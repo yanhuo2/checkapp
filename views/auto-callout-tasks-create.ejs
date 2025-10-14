@@ -154,8 +154,28 @@
             background-color: #f8f9fa;
         }
 
+        .data-table tbody tr.table-active {
+            background-color: #e7f3ff !important;
+        }
+
+        .data-table tbody tr.table-active:hover {
+            background-color: #d4e9ff !important;
+        }
+
         .data-table tbody tr:last-child td {
             border-bottom: none;
+        }
+
+        /* 复选框样式优化 */
+        .data-table input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            transform: scale(1.1);
+        }
+
+        .data-table th input[type="checkbox"] {
+            cursor: pointer;
         }
 
         /* 列操作按钮 */
@@ -1432,6 +1452,22 @@
             background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
         }
 
+        /* 批量删除按钮特殊样式 */
+        #batchDeleteBtn {
+            animation: fadeInRight 0.3s ease-out;
+        }
+
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
         /* 移动端工具栏适配 */
         @media (max-width: 768px) {
             .table-toolbar {
@@ -1593,6 +1629,10 @@
                             <button type="button" class="btn-tool btn-tool-success" id="addRowBtn">
                                 <i class="fas fa-plus-square"></i>
                                 <span>添加行</span>
+                            </button>
+                            <button type="button" class="btn-tool btn-tool-danger" id="batchDeleteBtn" style="display: none;">
+                                <i class="fas fa-trash-alt"></i>
+                                <span>批量删除 (<span id="selectedCount">0</span>)</span>
                             </button>
                             <button type="button" class="btn-tool btn-tool-danger" id="clearDataBtn">
                                 <i class="fas fa-broom"></i>
@@ -1917,6 +1957,7 @@
                 this.isLoading = false;
                 this.selectedCallers = []; // 选中的号码列表
                 this.selectedAiAgentConfig = null; // 选中的智能体配置
+                this.selectedRows = new Set(); // 选中的行索引集合
                 
                 // Excel导入相关（临时存储）
                 this.pendingExcelData = null;
@@ -2014,6 +2055,11 @@
                 // 清空数据按钮
                 document.getElementById('clearDataBtn')?.addEventListener('click', () => {
                     this.clearData();
+                });
+
+                // 批量删除按钮
+                document.getElementById('batchDeleteBtn')?.addEventListener('click', () => {
+                    this.batchDeleteRows();
                 });
 
                 // 添加列按钮
@@ -2523,6 +2569,7 @@
                     }
                 ];
                 this.rows = [];
+                this.selectedRows.clear(); // 清空选中状态
                 
                 this.renderDataTable();
                 this.showSuccess('数据已清空');
@@ -2538,7 +2585,13 @@
                 // 渲染表头
                 const headerHtml = `
                     <tr>
-                        <th style="width: 30px; min-width: 30px; text-align: center;"></th>
+                        <th style="width: 50px; min-width: 50px; text-align: center;">
+                            <input type="checkbox" 
+                                   id="selectAllCheckbox" 
+                                   onchange="taskManager.toggleSelectAll(this.checked)"
+                                   title="全选/反选">
+                        </th>
+                        <th style="width: 60px; min-width: 60px; text-align: center;">序号</th>
                         ${this.columns.map((col, colIndex) => `
                             <th style="width: ${col.width || 120}px; min-width: 80px; text-align: center;"
                                 data-column-key="${col.key}"
@@ -2570,7 +2623,7 @@
                                      onmousedown="taskManager.startColumnResize(event, '${col.key}')"></div>
                             </th>
                         `).join('')}
-                        <th width="80" style="text-align: center;">操作</th>
+                        <th style="width: 80px; min-width: 80px; text-align: center;">操作</th>
                     </tr>
                 `;
                 tableHeaders.innerHTML = headerHtml;
@@ -2579,14 +2632,22 @@
                 if (this.rows.length === 0) {
                     tableBody.innerHTML = `
                         <tr>
-                            <td colspan="${this.columns.length + 2}" class="text-center text-muted py-4">
+                            <td colspan="${this.columns.length + 3}" class="text-center text-muted py-4">
                                 暂无数据，请添加行或导入Excel数据
                             </td>
                         </tr>
                     `;
                 } else {
-                    const bodyHtml = this.rows.map((row, rowIndex) => `
-                        <tr>
+                    const bodyHtml = this.rows.map((row, rowIndex) => {
+                        const isSelected = this.selectedRows.has(rowIndex);
+                        return `
+                        <tr class="${isSelected ? 'table-active' : ''}">
+                            <td style="text-align: center;">
+                                <input type="checkbox" 
+                                       ${isSelected ? 'checked' : ''}
+                                       onchange="taskManager.toggleRowSelection(${rowIndex}, this.checked)"
+                                       title="选择此行">
+                            </td>
                             <td style="text-align: center; color: #6c757d; font-weight: 500;">${rowIndex + 1}</td>
                             ${this.columns.map(col => `
                                 <td class="editable-cell">
@@ -2602,12 +2663,133 @@
                                 </button>
                             </td>
                         </tr>
-                    `).join('');
+                    `;
+                    }).join('');
                     
                     tableBody.innerHTML = bodyHtml;
                 }
+                
+                // 更新全选复选框状态
+                this.updateSelectAllCheckbox();
+                // 更新批量删除按钮显示
+                this.updateBatchDeleteButton();
             }
 
+            /**
+             * 全选/反选所有行
+             */
+            toggleSelectAll(checked) {
+                if (checked) {
+                    // 全选所有行
+                    this.selectedRows.clear();
+                    this.rows.forEach((row, index) => {
+                        this.selectedRows.add(index);
+                    });
+                } else {
+                    // 取消全选
+                    this.selectedRows.clear();
+                }
+                
+                // 重新渲染表格
+                this.renderDataTable();
+            }
+
+            /**
+             * 切换单行选择状态
+             */
+            toggleRowSelection(rowIndex, checked) {
+                if (checked) {
+                    this.selectedRows.add(rowIndex);
+                } else {
+                    this.selectedRows.delete(rowIndex);
+                }
+                
+                // 更新全选复选框状态
+                this.updateSelectAllCheckbox();
+                // 更新批量删除按钮显示
+                this.updateBatchDeleteButton();
+            }
+
+            /**
+             * 更新全选复选框状态
+             */
+            updateSelectAllCheckbox() {
+                const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+                if (!selectAllCheckbox) return;
+                
+                if (this.rows.length === 0) {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = false;
+                } else if (this.selectedRows.size === this.rows.length) {
+                    selectAllCheckbox.checked = true;
+                    selectAllCheckbox.indeterminate = false;
+                } else if (this.selectedRows.size > 0) {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = true;
+                } else {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = false;
+                }
+            }
+
+            /**
+             * 更新批量删除按钮显示
+             */
+            updateBatchDeleteButton() {
+                const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+                const selectedCount = document.getElementById('selectedCount');
+                
+                if (!batchDeleteBtn) return;
+                
+                if (this.selectedRows.size > 0) {
+                    batchDeleteBtn.style.display = '';
+                    if (selectedCount) {
+                        selectedCount.textContent = this.selectedRows.size;
+                    }
+                } else {
+                    batchDeleteBtn.style.display = 'none';
+                }
+            }
+
+            /**
+             * 批量删除选中的行
+             */
+            async batchDeleteRows() {
+                if (this.selectedRows.size === 0) {
+                    this.showWarning('请先选择要删除的行');
+                    return;
+                }
+                
+                const confirmed = await toast.confirm(
+                    `确定要删除选中的 ${this.selectedRows.size} 行数据吗？此操作不可恢复。`,
+                    {
+                        title: '批量删除',
+                        confirmText: '确定删除',
+                        cancelText: '取消',
+                        allowOutsideClick: false
+                    }
+                );
+                
+                if (!confirmed) {
+                    return;
+                }
+                
+                // 将选中的索引转换为数组并从大到小排序，避免删除时索引错位
+                const selectedIndexes = Array.from(this.selectedRows).sort((a, b) => b - a);
+                
+                // 删除选中的行
+                selectedIndexes.forEach(index => {
+                    this.rows.splice(index, 1);
+                });
+                
+                // 清空选中状态
+                this.selectedRows.clear();
+                
+                // 重新渲染表格
+                this.renderDataTable();
+                
+                this.showSuccess(`成功删除 ${selectedIndexes.length} 行数据`);
+            }
 
             /**
              * 添加列
@@ -2726,6 +2908,18 @@
                 }
 
                 this.rows.splice(rowIndex, 1);
+                
+                // 更新选中状态：删除该行后，需要重新调整索引
+                const newSelectedRows = new Set();
+                this.selectedRows.forEach(index => {
+                    if (index < rowIndex) {
+                        newSelectedRows.add(index);
+                    } else if (index > rowIndex) {
+                        newSelectedRows.add(index - 1);
+                    }
+                    // index === rowIndex 的不添加（即删除）
+                });
+                this.selectedRows = newSelectedRows;
 
                 // 重新渲染表格
                 this.renderDataTable();
@@ -2763,6 +2957,9 @@
                     if (fileUploadHint && fileNameDisplay) {
                         fileUploadHint.classList.remove('hidden');
                         fileNameDisplay.classList.add('hidden');
+                        if (fileNameSpan) {
+                            fileNameSpan.textContent = '';
+                        }
                     }
                 }
             }
@@ -2876,6 +3073,9 @@
 
                         console.log(`Excel 导入 (使用列表列名): 新增 ${this.rows.length} 行数据`);
                     }
+
+                    // 清空选中状态
+                    this.selectedRows.clear();
 
                     // 重新渲染表格
                     this.renderDataTable();
@@ -3341,6 +3541,9 @@
                     
                     console.log(`转换完成: 成功 ${successCount} 条, 跳过 ${skipCount} 条`);
                     
+                    // 清空选中状态（因为可能添加了新列）
+                    this.selectedRows.clear();
+                    
                     // 刷新表格
                     this.renderDataTable();
                     
@@ -3522,6 +3725,9 @@
                 
                 // 清空待导入数据
                 this.pendingExcelData = null;
+                
+                // 清空选中状态
+                this.selectedRows.clear();
                 
                 // 关闭模态框
                 const modal = bootstrap.Modal.getInstance(document.getElementById('excelColumnSelectModal'));
