@@ -91,6 +91,7 @@ import { TestApiModule } from "./test-api/test-api.module";
 import { AiAgentConfigModule } from "./ai-agent-config/ai-agent-config.module";
 import { AutoCalloutTaskModule } from "./auto-callout-task/auto-callout-task.module";
 import { TelStatusDictModule } from "./tel-status-dict/tel-status-dict.module";
+import { TaskModule } from "./task/task.module";
 
 @Module({
   imports: [
@@ -210,6 +211,7 @@ import { TelStatusDictModule } from "./tel-status-dict/tel-status-dict.module";
     AiAgentConfigModule,
     AutoCalloutTaskModule,
     TelStatusDictModule,
+    TaskModule,
   ],
   controllers: [
     AppController,
