@@ -15,16 +15,15 @@ import { TaskGenerateLogParams } from "../types/followup-task-generator.types";
  * 重大阳性复查提醒任务生成服务
  *
  * 生成规则:
- * - 查找4个月前的重大阳性订单
- * - 判断客户是否已复查（在4个月内是否有新订单）
- * - 如果未复查，生成复查提醒任务
+ * - 时间范围：查前一天（北京时间）基于 Orders.Order_Time
+ * - 条件：存在重大阳性 Summary (isCritical = 1) 且存在 Summary_AiDify.interval 不为空
+ * - 若一个 Summary 存在多个 AiDify 记录，则对 interval 去重；相同 interval 不重复创建，不同 interval 需可区分
+ * - 同一客户同一天只生成一次“重大阳性复查随访任务”；若存在非 pending 状态，跳过
+ * - 任务开始时间：startDateTime = order.Order_Time + interval(月)
  */
 @Injectable()
 export class SeriousReminderService {
   private readonly logger = new Logger(SeriousReminderService.name);
-
-  // 复查提醒时间间隔（月）
-  private readonly REVIEW_INTERVAL_MONTHS = 4;
 
   constructor(
     @InjectRepository(FollowupTask)
@@ -54,38 +53,59 @@ export class SeriousReminderService {
     username: string = "system"
   ): Promise<number> {
     try {
-      this.logger.log("开始生成重大阳性复查提醒任务");
+      this.logger.log("开始生成重大阳性复查随访任务（前一天窗口）");
 
-      // 计算4个月前的日期范围
+      // 计算北京时间“昨天”的 00:00:00 ~ 23:59:59 对应的 UTC 时间范围
       const now = new Date();
-      const fourMonthsAgo = new Date(now);
-      fourMonthsAgo.setMonth(fourMonthsAgo.getMonth() - this.REVIEW_INTERVAL_MONTHS);
-      
-      const startDate = new Date(fourMonthsAgo);
-      startDate.setHours(0, 0, 0, 0);
-      
-      const endDate = new Date(fourMonthsAgo);
-      endDate.setHours(23, 59, 59, 999);
+      const beijingOffsetMs = 8 * 60 * 60 * 1000; // UTC+8
+      const nowBj = new Date(now.getTime() + beijingOffsetMs);
+      const yesterdayBj = new Date(nowBj);
+      yesterdayBj.setDate(yesterdayBj.getDate() - 1);
+      const dayStartBj = new Date(
+        Date.UTC(
+          yesterdayBj.getUTCFullYear(),
+          yesterdayBj.getUTCMonth(),
+          yesterdayBj.getUTCDate(),
+          0,
+          0,
+          0,
+          0
+        )
+      );
+      const dayEndBj = new Date(
+        Date.UTC(
+          yesterdayBj.getUTCFullYear(),
+          yesterdayBj.getUTCMonth(),
+          yesterdayBj.getUTCDate(),
+          23,
+          59,
+          59,
+          999
+        )
+      );
+      const startDate = new Date(dayStartBj.getTime() - beijingOffsetMs);
+      const endDate = new Date(dayEndBj.getTime() - beijingOffsetMs);
 
       this.logger.log(
-        `查找时间范围: ${startDate.toISOString()} 至 ${endDate.toISOString()}`
+        `查找时间范围（北京时间昨日）: ${startDate.toISOString()} 至 ${endDate.toISOString()}`
       );
 
-      // 查找4个月前有重大阳性发现的订单
-      const criticalOrders = await this.findCriticalOrders(startDate, endDate);
+      // 查找在时间范围内，存在重大阳性且有 AiDify.interval 的订单记录（含interval）
+      const orderIntervalRows = await this.findCriticalOrdersWithIntervals(
+        startDate,
+        endDate
+      );
 
-      this.logger.log(`找到${criticalOrders.length}个重大阳性订单`);
+      this.logger.log(`匹配到${orderIntervalRows.length}条订单-间隔记录`);
 
       // 一天内同一客户仅生成一个任务：预查询当天已存在任务
       const taskDict = await this.taskDictRepository.findOne({
         where: { code: "after_recheck_critical", is_active: true },
       });
-      const dayStart = new Date(startDate);
-      dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(startDate);
-      dayEnd.setHours(23, 59, 59, 999);
+      const dayStart = startDate;
+      const dayEnd = endDate;
       const customerIds = Array.from(
-        new Set(criticalOrders.map((o) => o.userId))
+        new Set(orderIntervalRows.map((r) => r.customerId))
       );
       const existedCustomersToday: Set<number> = new Set();
       if (taskDict && customerIds.length > 0) {
@@ -106,38 +126,100 @@ export class SeriousReminderService {
       let successCount = 0;
       let skipCount = 0;
 
-      // 逐个处理订单
-      for (const order of criticalOrders) {
+      // 将同一订单的多条 interval 进行去重与汇总
+      const orderIdToInfo = new Map<
+        number,
+        {
+          orderId: number;
+          customerId: number;
+          orderTime: Date;
+          hospitalId?: number;
+          intervals: number[];
+          diagnosisNames: string[];
+        }
+      >();
+      for (const row of orderIntervalRows) {
+        const key = row.orderId;
+        const existing = orderIdToInfo.get(key);
+        const intervalVal = row.interval || 0;
+        if (!existing) {
+          orderIdToInfo.set(key, {
+            orderId: row.orderId,
+            customerId: row.customerId,
+            orderTime: row.orderTime,
+            hospitalId: row.hospitalId,
+            intervals: intervalVal != null ? [intervalVal] : [],
+            diagnosisNames: row.diagnosisName ? [row.diagnosisName] : [],
+          });
+        } else {
+          if (
+            intervalVal != null &&
+            !existing.intervals.includes(intervalVal)
+          ) {
+            existing.intervals.push(intervalVal);
+          }
+          if (
+            row.diagnosisName &&
+            !existing.diagnosisNames.includes(row.diagnosisName)
+          ) {
+            existing.diagnosisNames.push(row.diagnosisName);
+          }
+        }
+      }
+
+      // 逐个处理订单（按客户当天只生成一次，选择最小间隔优先）
+      for (const info of orderIdToInfo.values()) {
         try {
           // 当天同一客户仅生成一个任务：若已存在则跳过
-          if (existedCustomersToday.has(order.userId)) {
+          if (existedCustomersToday.has(info.customerId)) {
             this.logger.log(
-              `客户${order.ID}当天已存在复查提醒任务，跳过订单${order.ID}`
+              `客户${info.customerId}当天已存在重大阳性复查任务，跳过订单${info.orderId}`
             );
             skipCount++;
             continue;
           }
 
-          // 判断是否已复查
-          const hasReviewed = await this.hasReviewed(order.userId, endDate);
+          // 判断是否已复查（在当天窗口之后是否有新订单）
+          const hasReviewed = await this.hasReviewed(info.customerId, dayEnd);
 
           if (hasReviewed) {
-            this.logger.log(`客户${order.userId}已复查，跳过订单${order.ID}`);
+            this.logger.log(
+              `客户${info.customerId}已复查，跳过订单${info.orderId}`
+            );
             skipCount++;
             continue;
           }
 
-          // 生成复查提醒任务
-          const created = await this.createReminderTask(order, username);
+          // 选择该订单的最小间隔（按月）
+          const intervals =
+            info.intervals && info.intervals.length > 0
+              ? info.intervals.slice().sort((a, b) => a - b)
+              : [];
+          if (intervals.length === 0) {
+            skipCount++;
+            continue;
+          }
+
+          const chosenInterval = intervals[0];
+
+          // 生成复查提醒任务（包含 interval 信息与诊断备注）
+          const created = await this.createReminderTaskWithInterval(
+            info.orderId,
+            info.customerId,
+            info.hospitalId || 0,
+            info.orderTime,
+            chosenInterval,
+            info.diagnosisNames.join("、"),
+            username
+          );
 
           if (created) {
             successCount++;
-            // 标记该客户当天已创建，避免本批次后续重复创建
-            existedCustomersToday.add(order.userId);
+            existedCustomersToday.add(info.customerId);
           }
         } catch (error) {
           this.logger.error(
-            `处理订单${order.ID}时发生错误: ${error.message}`,
+            `处理订单${info.orderId}时发生错误: ${error.message}`,
             error.stack
           );
         }
@@ -149,7 +231,7 @@ export class SeriousReminderService {
         count: successCount,
         status: "completed",
         username,
-        mark: `查找到${criticalOrders.length}个重大阳性订单，成功生成${successCount}个任务，跳过${skipCount}个已复查客户`,
+        mark: `处理订单数:${orderIdToInfo.size}，成功生成${successCount}个任务，跳过${skipCount}个客户`,
       });
 
       this.logger.log(
@@ -181,28 +263,47 @@ export class SeriousReminderService {
    * @param endDate 结束日期
    * @returns 订单列表
    */
-  private async findCriticalOrders(
+  private async findCriticalOrdersWithIntervals(
     startDate: Date,
     endDate: Date
-  ): Promise<Order[]> {
-    // 使用原生SQL查询，通过Order_Summary关联Summary表判断是否有重大阳性
+  ): Promise<
+    Array<{
+      orderId: number;
+      customerId: number;
+      orderTime: Date;
+      hospitalId?: number;
+      interval: number | null;
+      diagnosisName: string;
+    }>
+  > {
+    // 通过 Order_Summary -> Summary (isCritical=1) -> Summary_AiDify (interval not null)
     const query = `
-      SELECT DISTINCT o.*
-      FROM Orders o
-      INNER JOIN Order_Summary os ON o.ID = os.OrderID
-      INNER JOIN Summary s ON os.SummaryID = s.ID
-      WHERE o.Order_Time >= ?
-        AND o.Order_Time <= ?
-        AND s.isCritical = 1
-      ORDER BY o.Order_Time ASC
+      SELECT 
+        o.\`ID\` AS orderId,
+        o.\`Customer_ID\` AS customerId,
+        o.\`Order_Time\` AS orderTime,
+        o.\`hospital_id\` AS hospitalId,
+        sa.\`Interval\` AS \`interval\`,
+        s.\`diagnosisName\` AS diagnosisName
+      FROM \`Orders\` o
+      INNER JOIN \`Order_Summary\` os ON o.\`ID\` = os.\`OrderID\`
+      INNER JOIN \`Summary\` s ON os.\`SummaryID\` = s.\`ID\`
+      INNER JOIN \`Summary_AiDify\` sa ON sa.\`SummaryID\` = s.\`ID\`
+      WHERE o.\`Order_Time\` >= ?
+        AND o.\`Order_Time\` <= ?
+        AND s.\`isCritical\` = 1
+        AND sa.\`Interval\` IS NOT NULL
+      ORDER BY o.\`Order_Time\` ASC
     `;
-
-    const results = await this.orderRepository.query(query, [
-      startDate,
-      endDate,
-    ]);
-
-    return results;
+    const rows = await this.orderRepository.query(query, [startDate, endDate]);
+    return rows as Array<{
+      orderId: number;
+      customerId: number;
+      orderTime: Date;
+      hospitalId?: number;
+      interval: number | null;
+      diagnosisName: string;
+    }>;
   }
 
   /**
@@ -230,8 +331,13 @@ export class SeriousReminderService {
    * @param username 操作人
    * @returns 是否成功创建
    */
-  private async createReminderTask(
-    order: Order,
+  private async createReminderTaskWithInterval(
+    orderId: number,
+    customerId: number,
+    hospitalId: number,
+    orderTime: Date,
+    intervalMonths: number,
+    diagnosisNames: string,
     username: string
   ): Promise<boolean> {
     try {
@@ -249,43 +355,40 @@ export class SeriousReminderService {
 
       // 查询客户信息
       const customer = await this.customerRepository.findOne({
-        where: { ID: order.userId },
+        where: { ID: customerId },
       });
-
       if (!customer) {
-        this.logger.warn(`订单${order.ID}的客户不存在，跳过任务创建`);
+        this.logger.warn(`订单${orderId}的客户不存在，跳过任务创建`);
         return false;
       }
 
-      // 检查是否已存在该类型的任务
-      const existingTask = await this.followupTaskRepository.findOne({
-        where: {
-          customer_id: customer.ID,
-          dict_id: taskDict.id,
-          order_id: order.ID,
-        },
-      });
+      // 生成该任务的筛选标记（用于区分不同 interval）
+      const filterJson = JSON.stringify({ intervalMonths });
 
-      let logDetail = "";
+      // 检查是否已存在该类型且相同 interval 的任务（允许同一订单不同 interval 并行存在）
+      const existingSameInterval = await this.followupTaskRepository
+        .createQueryBuilder("task")
+        .where("task.customer_id = :customerId", { customerId: customer.ID })
+        .andWhere("task.dict_id = :dictId", { dictId: taskDict.id })
+        .andWhere("task.order_id = :orderId", { orderId })
+        .andWhere("task.filter_json = :filterJson", { filterJson })
+        .getOne();
 
-      // 如果存在pending状态的任务，先删除
-      if (existingTask) {
-        if (existingTask.status === "pending") {
-          this.logger.log(
-            `删除客户${customer.ID}的已存在pending任务[ID:${existingTask.id}]`
-          );
-          await this.followupTaskRepository.remove(existingTask);
-          logDetail = `删除原有任务[ID:${existingTask.id}]并重新创建`;
-        } else {
+      if (existingSameInterval) {
+        if (existingSameInterval.status !== "pending") {
+          // 已存在非pending同interval任务，按规则跳过
           this.logger.warn(
-            `客户${customer.ID}已存在非pending状态的复查提醒任务，跳过创建`
+            `客户${customer.ID}已存在非pending同间隔任务[ID:${existingSameInterval.id}]，跳过创建`
           );
           return false;
         }
+        // 已存在pending同interval任务，删除并重建
+        await this.followupTaskRepository.remove(existingSameInterval);
       }
 
       // 创建新任务
       const now = new Date();
+      const startDateTime = this.addMonths(orderTime, intervalMonths);
       const task = this.followupTaskRepository.create({
         dict_id: taskDict.id,
         customer_id: customer.ID,
@@ -293,30 +396,30 @@ export class SeriousReminderService {
         status: "pending",
         priority: "high",
         contact_method: "phone",
-        notes: `4个月前有重大阳性发现，提醒复查`,
+        notes: `重大阳性发现: ${diagnosisNames}；间隔${intervalMonths}月复查`,
         weight_score: taskDict.weight_score || 0,
-        order_id: order.ID,
+        order_id: orderId,
         create_time: now,
         update_time: now,
-        startDateTime: now,
+        startDateTime,
         endDateTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
-        group_id: order.hospitalId || 0,
+        group_id: hospitalId || 0,
+        filter_json: filterJson,
       });
 
       await this.followupTaskRepository.save(task);
 
       this.logger.log(
-        `成功为客户${customer.name}(ID:${customer.ID})创建重大阳性复查提醒任务[ID:${task.id}]`
+        `成功为客户${customer.name}(ID:${customer.ID})创建重大阳性复查任务[ID:${task.id}]，开始时间: ${startDateTime.toISOString()}`
       );
 
       // 记录生成日志
-      const finalLogDetail = logDetail || `创建新任务[ID:${task.id}]`;
       await this.logTaskGeneration({
-        title: `订单${order.ID}的重大阳性复查提醒任务生成`,
+        title: `订单${orderId}的重大阳性复查任务生成`,
         count: 1,
         status: "completed",
         username,
-        mark: `${finalLogDetail}，客户:${customer.name}(ID:${customer.ID})`,
+        mark: `创建新任务[ID:${task.id}]，客户:${customer.name}(ID:${customer.ID})，间隔:${intervalMonths}月`,
       });
 
       return true;
@@ -327,6 +430,17 @@ export class SeriousReminderService {
       );
       return false;
     }
+  }
+
+  private addMonths(date: Date, months: number): Date {
+    const d = new Date(date);
+    const day = d.getDate();
+    d.setMonth(d.getMonth() + months);
+    // 处理月底溢出
+    if (d.getDate() < day) {
+      d.setDate(0);
+    }
+    return d;
   }
 
   /**
