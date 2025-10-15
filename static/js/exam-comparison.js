@@ -1678,12 +1678,13 @@ class ExamComparison {
      */
     initResizers() {
         const resizers = this.container.querySelectorAll('.column-resizer');
+        
         if (!resizers || resizers.length === 0) {
-            console.log('未找到拖拽分隔线');
-            return;
+            console.log('⚠️ 未找到拖拽分隔线（可能只有一条体检记录）');
+            // 不要 return，继续执行边缘拖拽初始化
+        } else {
+            console.log('📏 初始化拖拽分隔线功能，分隔线数量:', resizers.length);
         }
-
-        console.log('初始化拖拽分隔线功能，分隔线数量:', resizers.length);
 
         let isResizing = false;
         let currentResizer = null;
@@ -1776,30 +1777,69 @@ class ExamComparison {
             }
         };
 
-        // 为每个分隔线绑定事件
-        resizers.forEach(resizer => {
-            resizer.addEventListener('mousedown', (e) => startResize(e, resizer));
-        });
+        // 为每个分隔线绑定事件（只在有分隔线时才执行）
+        if (resizers && resizers.length > 0) {
+            resizers.forEach(resizer => {
+                resizer.addEventListener('mousedown', (e) => startResize(e, resizer));
+            });
+        }
 
-        // 允许在列右侧边缘拖拽（宽度8px热区）
-        const EDGE_DRAG_GUTTER = 8;
+        // 允许在列右侧边缘拖拽（增加热区宽度到32px，提高可用性）
+        const EDGE_DRAG_GUTTER = 32;
         const enableEdgeDrag = (columnEl) => {
             if (!columnEl) return;
-            columnEl.addEventListener('mousemove', (e) => {
+            
+            console.log('为列启用边缘拖拽:', columnEl.querySelector('.column-title')?.textContent || '未知列');
+            
+            // 使用全局事件处理器，性能更好
+            const handleMouseMove = (e) => {
                 const rect = columnEl.getBoundingClientRect();
-                const nearRightEdge = rect.right - e.clientX <= EDGE_DRAG_GUTTER && rect.right - e.clientX >= -2;
-                columnEl.style.cursor = nearRightEdge ? 'col-resize' : '';
-            });
-            columnEl.addEventListener('mousedown', (e) => {
+                const distanceFromRight = rect.right - e.clientX;
+                // 允许在边缘外5px内也能触发（解决最右侧边缘难以点击的问题）
+                const nearRightEdge = distanceFromRight <= EDGE_DRAG_GUTTER && distanceFromRight >= -5;
+                
+                // 检查鼠标是否在列的范围内或边缘外5px（考虑Y轴）
+                const inColumn = e.clientX >= rect.left && e.clientX <= rect.right + 5 &&
+                                e.clientY >= rect.top && e.clientY <= rect.bottom;
+                
+                if (inColumn && nearRightEdge) {
+                    // 设置光标为调整大小
+                    document.body.style.cursor = 'col-resize';
+                    columnEl.style.cursor = 'col-resize';
+                } else if (inColumn) {
+                    // 在列内但不在边缘
+                    if (document.body.style.cursor === 'col-resize') {
+                        document.body.style.cursor = '';
+                    }
+                    columnEl.style.cursor = '';
+                }
+            };
+            
+            const handleMouseDown = (e) => {
                 const rect = columnEl.getBoundingClientRect();
-                const nearRightEdge = rect.right - e.clientX <= EDGE_DRAG_GUTTER && rect.right - e.clientX >= -2;
+                const distanceFromRight = rect.right - e.clientX;
+                // 允许在边缘外5px内也能触发
+                const nearRightEdge = distanceFromRight <= EDGE_DRAG_GUTTER && distanceFromRight >= -5;
+                
+                console.log('🖱️ mousedown 事件:', {
+                    nearRightEdge,
+                    rectRight: rect.right,
+                    clientX: e.clientX,
+                    distanceFromRight,
+                    target: e.target.tagName
+                });
+                
                 if (!nearRightEdge) return;
                 
                 // 找到该列右侧的分隔线
                 let edgeResizer = columnEl.nextElementSibling;
                 
-                // 如果没有分隔线（最后一列），手动触发拖拽开始
+                console.log('右侧元素:', edgeResizer?.className || 'null');
+                
+                // 如果没有分隔线（最后一列或唯一一列），手动触发拖拽开始
                 if (!(edgeResizer && edgeResizer.classList.contains('column-resizer'))) {
+                    console.log('✅ 检测到最后一列/唯一一列，启用边缘拖拽');
+                    
                     // 最后一列的特殊处理
                     isResizing = true;
                     currentResizer = null; // 最后一列没有实际分隔线
@@ -1812,16 +1852,30 @@ class ExamComparison {
                     document.body.style.cursor = 'col-resize';
                     document.body.style.userSelect = 'none';
                     
-                    console.log('开始拖拽最后一列，宽度:', startLeftWidth);
+                    console.log('🎯 开始拖拽最后一列，初始宽度:', startLeftWidth);
                     e.preventDefault();
+                    e.stopPropagation();
+                    return false;
                 } else {
+                    console.log('使用标准分隔线拖拽');
                     // 非最后一列，使用标准拖拽
                     startResize(e, edgeResizer);
                 }
-            });
+            };
+            
+            // 将事件处理器存储到列元素上，便于后续移除
+            columnEl._handleMouseMove = handleMouseMove;
+            columnEl._handleMouseDown = handleMouseDown;
+            
+            // 绑定到document，使用捕获阶段
+            document.addEventListener('mousemove', handleMouseMove, false);
+            document.addEventListener('mousedown', handleMouseDown, false);
         };
+        
         // 启用所有体检列边缘拖拽
-        this.container.querySelectorAll('.exam-column').forEach(enableEdgeDrag);
+        const examColumns = this.container.querySelectorAll('.exam-column');
+        console.log('📊 找到体检列数量:', examColumns.length);
+        examColumns.forEach(enableEdgeDrag);
 
         // 绑定全局事件
         document.addEventListener('mousemove', doResize);
