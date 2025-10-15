@@ -1483,12 +1483,17 @@ class CustomerMedicalRecords {
       itemsHTML = '<div class="text-muted">暂无详细数据</div>';
     } else {
       console.log(exam.Exam_Name, details, 'details')
-      // 判断是否为影像类型：单条明细，且 Item_Name、Unit、Ref_Range 同时为空
+      
+      // 判断是否为影像类型：
+      // 1. 单条明细
+      // 2. 有 Text_Value 或 Diagnosis 字段
+      // 3. Unit 和 Ref_Range 为空（影像检查通常没有单位和参考范围）
       const isImagingExam =
         details.length === 1 &&
-        (details[0].Item_Name === null || details[0].Item_Name === "") &&
         (details[0].Unit === null || details[0].Unit === "") &&
-        (details[0].Ref_Range === null || details[0].Ref_Range === "");
+        (details[0].Ref_Range === null || details[0].Ref_Range === "") &&
+        ((details[0].Text_Value && details[0].Text_Value.trim() !== "") ||
+         (details[0].Diagnosis && details[0].Diagnosis.trim() !== ""));
 
       // 调试信息
       console.log('检查项目判断:', {
@@ -1496,6 +1501,7 @@ class CustomerMedicalRecords {
         detailsLength: details.length,
         itemName: details[0]?.Item_Name,
         unit: details[0]?.Unit,
+        textValue: details[0]?.Text_Value?.substring(0, 50),
         diagnosis: details[0]?.Diagnosis,
         isImagingExam: isImagingExam
       });
@@ -1823,13 +1829,17 @@ class CustomerMedicalRecords {
    * 判断是否为影像类型检查
    */
   isImagingType(details) {
-    // 影像类型：单条明细，且 Item_Name、Unit、Ref_Range 同时为空
+    // 影像类型：
+    // 1. 单条明细
+    // 2. 有 Text_Value 或 Diagnosis 字段
+    // 3. Unit 和 Ref_Range 为空（影像检查通常没有单位和参考范围）
     return (
       details.length === 1 &&
       details[0] &&
-      (details[0].Item_Name === null || details[0].Item_Name === "") &&
       (details[0].Unit === null || details[0].Unit === "") &&
-      (details[0].Ref_Range === null || details[0].Ref_Range === "")
+      (details[0].Ref_Range === null || details[0].Ref_Range === "") &&
+      ((details[0].Text_Value && details[0].Text_Value.trim() !== "") ||
+       (details[0].Diagnosis && details[0].Diagnosis.trim() !== ""))
     );
   }
 
