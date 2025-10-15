@@ -2286,6 +2286,9 @@
                                             rightColumn.getBoundingClientRect().width
                                         ];
                                         console.log('拖拽结束，同步宽度数据:', startWidths);
+                                        
+                                        // 保存宽度到localStorage（使用节流优化）
+                                        saveColumnWidths();
                                     }, 10);
                                 }
                             }
@@ -2314,6 +2317,73 @@
                                     }, 100);
                                 }
                             });
+
+                            // 保存列宽到localStorage的定时器
+                            let saveColumnWidthsTimer = null;
+
+                            /**
+                             * 保存列宽到localStorage（使用节流优化性能）
+                             */
+                            function saveColumnWidths() {
+                                // 使用节流避免频繁写入localStorage
+                                if (saveColumnWidthsTimer) {
+                                    clearTimeout(saveColumnWidthsTimer);
+                                }
+
+                                saveColumnWidthsTimer = setTimeout(() => {
+                                    try {
+                                        const containerRect = container.getBoundingClientRect();
+                                        const totalWidth = containerRect.width - 16;
+                                        
+                                        // 计算并保存百分比
+                                        const widths = {
+                                            left: (leftColumn.getBoundingClientRect().width / totalWidth) * 100,
+                                            center: (centerColumn.getBoundingClientRect().width / totalWidth) * 100,
+                                            right: (rightColumn.getBoundingClientRect().width / totalWidth) * 100
+                                        };
+
+                                        localStorage.setItem('customerHealthColumnWidths', JSON.stringify(widths));
+                                        console.log('保存列宽百分比:', widths);
+                                    } catch (error) {
+                                        console.error('保存列宽失败:', error);
+                                    }
+                                }, 300); // 300ms延迟，避免频繁保存
+                            }
+
+                            /**
+                             * 从localStorage加载列宽
+                             */
+                            function loadColumnWidths() {
+                                try {
+                                    const savedWidths = localStorage.getItem('customerHealthColumnWidths');
+                                    if (!savedWidths) {
+                                        console.log('没有保存的列宽数据');
+                                        return;
+                                    }
+
+                                    const widths = JSON.parse(savedWidths);
+                                    
+                                    // 应用保存的百分比
+                                    leftColumn.style.flex = `0 0 ${widths.left}%`;
+                                    centerColumn.style.flex = `0 0 ${widths.center}%`;
+                                    rightColumn.style.flex = `0 0 ${widths.right}%`;
+
+                                    // 更新startWidths
+                                    setTimeout(() => {
+                                        startWidths = [
+                                            leftColumn.getBoundingClientRect().width,
+                                            centerColumn.getBoundingClientRect().width,
+                                            rightColumn.getBoundingClientRect().width
+                                        ];
+                                        console.log('加载列宽百分比:', widths, '实际宽度:', startWidths);
+                                    }, 100);
+                                } catch (error) {
+                                    console.error('加载列宽失败:', error);
+                                }
+                            }
+
+                            // 初始化时加载保存的列宽
+                            loadColumnWidths();
                         }
 
                         // 转诊功能实现
