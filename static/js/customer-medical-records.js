@@ -1023,6 +1023,7 @@ class CustomerMedicalRecords {
       // 首先获取当前订单信息以获取客户ID
       console.log(`请求客户订单API: /api/orders/${orderId}`);
       let orderResponse = await fetch(`/api/orders/${orderId}`);
+      debugger
 
       if (!orderResponse.ok) {
         throw new Error(
@@ -1354,15 +1355,17 @@ class CustomerMedicalRecords {
         const summaries = orderInfo.summaries || [];
 
         if (summaries.length > 0) {
-          // 转换为原有格式，并添加summaryId
+          // 转换为原有格式，并添加summaryId、isCritical和sort
           return summaries
             .filter(summary => summary.diagnosisName && summary.diagnosisName.trim())
             .map((summary) => ({
               name: summary.diagnosisName,
-              value: "阳性",
+              value: summary.isCritical === 1 ? "重大阳性" : "阳性",
               note: "请注意相关指标",
               interpretation: "建议咨询医生获取详细解释",
-              summaryId: summary.summaryId
+              summaryId: summary.summaryId,
+              isCritical: summary.isCritical,
+              sort: summary.sort
             }));
         }
       }
