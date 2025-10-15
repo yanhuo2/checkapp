@@ -48,33 +48,10 @@ export class AutoCalloutTaskController {
   }
 
   /**
-   * 创建自动外呼任务
-   */
-  @Post('api')
-  async create(@Body(ValidationPipe) createDto: CreateAutoCalloutTaskDto): Promise<any> {
-    try {
-      const task = await this.autoCalloutTaskService.create(createDto);
-      return {
-        success: true,
-        message: '创建自动外呼任务成功',
-        data: task,
-      };
-    } catch (error) {
-      throw new HttpException(
-        {
-          success: false,
-          message: error.message || '创建自动外呼任务失败',
-        },
-        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  /**
-   * 查询自动外呼任务列表
+   * 查询自动外呼任务列表（API）
    */
   @Get('api')
-  async findAll(@Query(ValidationPipe) queryDto: QueryAutoCalloutTaskDto): Promise<any> {
+  async getTaskList(@Query(ValidationPipe) queryDto: QueryAutoCalloutTaskDto): Promise<any> {
     try {
       const result = await this.autoCalloutTaskService.findAll(queryDto);
       return {
@@ -96,10 +73,10 @@ export class AutoCalloutTaskController {
   }
 
   /**
-   * 根据ID查询自动外呼任务
+   * 根据ID查询自动外呼任务（API）
    */
   @Get('api/:id')
-  async findOne(@Param('id', ParseIntPipe) id: number): Promise<any> {
+  async getTaskById(@Param('id', ParseIntPipe) id: number): Promise<any> {
     try {
       const task = await this.autoCalloutTaskService.findOne(id);
       return {
@@ -115,6 +92,43 @@ export class AutoCalloutTaskController {
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
+  }
+
+  /**
+   * 创建自动外呼任务（API）
+   */
+  @Post('api')
+  async createTask(@Body(ValidationPipe) createDto: CreateAutoCalloutTaskDto): Promise<any> {
+    try {
+      const task = await this.autoCalloutTaskService.create(createDto);
+      return {
+        success: true,
+        message: '创建自动外呼任务成功',
+        data: task,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '创建自动外呼任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 渲染自动外呼任务详情页面
+   * 注意：此路由必须放在最后，因为 :id 会匹配任何路径
+   */
+  @Get(':id')
+  @Render('auto-callout-task-detail')
+  async renderTaskDetailPage(@Param('id', ParseIntPipe) id: number, @Req() req: any): Promise<any> {
+    return {
+      session: req.session,
+      path: '/auto-callout-tasks',
+      taskId: id,
+    };
   }
 }
 

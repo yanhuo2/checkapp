@@ -559,11 +559,13 @@ export class OrderService {
           const summariesQuery = `
             SELECT 
               s.ID as summaryId,
-              s.diagnosisName
+              s.diagnosisName,
+              s.isCritical,
+              s.sort
             FROM Order_Summary os 
             JOIN Summary s ON os.SummaryID = s.ID 
             WHERE os.OrderID = ? AND s.diagnosisName IS NOT NULL AND s.diagnosisName != ''
-            ORDER BY s.ID
+            ORDER BY s.isCritical DESC, s.sort ASC, s.ID ASC
           `;
 
           const summaries = await this.orderRepository.query(summariesQuery, [

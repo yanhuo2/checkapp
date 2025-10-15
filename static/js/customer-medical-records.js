@@ -28,6 +28,8 @@ class CustomerMedicalRecords {
     this.container = document.getElementById("exam-records-list");
     this.setupEventListeners();
     this.injectStyles();
+    this.createBackToTopButton();
+    this.setupScrollListener();
     this.isInitialized = true;
   }
 
@@ -470,6 +472,235 @@ class CustomerMedicalRecords {
                 margin-right: 8px;
                 width: 14px;
             }
+
+            /* ========== 快速跳转功能样式 ========== */
+            
+            /* 导航区域容器 */
+            .column-navigation {
+                background: #f8f9fa;
+                border-bottom: 1px solid #dee2e6;
+                padding: 0.75rem 1rem;
+            }
+
+            .column-navigation .nav-menu {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+
+            .column-navigation .nav-item {
+                background: #e9ecef;
+                color: #495057;
+                padding: 0.25rem 0.5rem;
+                border-radius: 15px;
+                font-size: 0.75rem;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                text-decoration: none;
+            }
+
+            .column-navigation .nav-item:hover {
+                background: #007bff;
+                color: white;
+                text-decoration: none;
+            }
+
+            /* 快速跳转容器 */
+            .quick-jump-container {
+                position: relative;
+                margin-left: auto;
+            }
+
+            .quick-jump-btn {
+                background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+                color: white;
+                border: none;
+                padding: 0.25rem 0.75rem;
+                border-radius: 15px;
+                font-size: 0.75rem;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                display: flex;
+                align-items: center;
+                gap: 0.25rem;
+                white-space: nowrap;
+            }
+
+            .quick-jump-btn:hover {
+                background: linear-gradient(135deg, #218838 0%, #1e7e34 100%);
+                transform: translateY(-1px);
+                box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
+            }
+
+            .quick-jump-menu {
+                position: absolute;
+                top: 100%;
+                right: 0;
+                z-index: 1000;
+                background: white;
+                border: 1px solid #dee2e6;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                min-width: 250px;
+                max-width: 300px;
+                max-height: 400px;
+                overflow-y: auto;
+                margin-top: 0.25rem;
+            }
+
+            .quick-jump-header {
+                background: #f8f9fa;
+                padding: 0.75rem 1rem;
+                border-bottom: 1px solid #dee2e6;
+                font-weight: 600;
+                font-size: 0.9rem;
+                color: #495057;
+            }
+
+            .quick-jump-group {
+                border-bottom: 1px solid #f1f3f4;
+            }
+
+            .quick-jump-group:last-child {
+                border-bottom: none;
+            }
+
+            .quick-jump-group-title {
+                background: #f8f9fa;
+                padding: 0.5rem 1rem;
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: #6c757d;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .quick-jump-item {
+                padding: 0.5rem 1rem;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                transition: all 0.2s ease;
+                font-size: 0.85rem;
+                border-left: 3px solid transparent;
+            }
+
+            .quick-jump-item:hover {
+                background: #f8f9fa;
+                border-left-color: #007bff;
+                padding-left: 1.25rem;
+            }
+
+            .quick-jump-item i {
+                width: 14px;
+                text-align: center;
+                font-size: 0.8rem;
+            }
+
+            .quick-jump-item span {
+                flex: 1;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .quick-jump-empty {
+                padding: 2rem 1rem;
+                text-align: center;
+                color: #6c757d;
+                font-style: italic;
+            }
+
+            /* 快速跳转高亮效果 */
+            .quick-jump-highlight {
+                background: linear-gradient(120deg, #e3f2fd 0%, #bbdefb 100%);
+                border: 2px solid #2196f3 !important;
+                animation: quickJumpPulse 2s ease-out;
+                position: relative;
+            }
+
+            .quick-jump-highlight::after {
+                content: '';
+                position: absolute;
+                top: -2px;
+                left: -2px;
+                right: -2px;
+                bottom: -2px;
+                background: linear-gradient(45deg, #2196f3, transparent, #2196f3);
+                border-radius: inherit;
+                z-index: -1;
+                animation: quickJumpBorderGlow 2s ease-out;
+            }
+
+            @keyframes quickJumpPulse {
+                0% {
+                    transform: scale(1);
+                    box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.7);
+                }
+                70% {
+                    transform: scale(1.02);
+                    box-shadow: 0 0 0 10px rgba(33, 150, 243, 0);
+                }
+                100% {
+                    transform: scale(1);
+                    box-shadow: 0 0 0 0 rgba(33, 150, 243, 0);
+                }
+            }
+
+            @keyframes quickJumpBorderGlow {
+                0%, 100% {
+                    opacity: 0;
+                }
+                50% {
+                    opacity: 1;
+                }
+            }
+
+            /* ========== 返回顶部按钮样式 ========== */
+            .back-to-top-btn {
+                position: fixed;
+                width: 50px;
+                height: 50px;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                border: none;
+                border-radius: 50%;
+                cursor: pointer;
+                box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+                transition: all 0.3s ease;
+                z-index: 999;
+                opacity: 0;
+                visibility: hidden;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 20px;
+            }
+
+            .back-to-top-btn.show {
+                opacity: 1;
+                visibility: visible;
+            }
+
+            .back-to-top-btn:hover {
+                background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+                transform: translateY(-3px);
+                box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+            }
+
+            .back-to-top-btn:active {
+                transform: translateY(-1px);
+            }
+
+            .back-to-top-btn i {
+                transition: transform 0.3s ease;
+            }
+
+            .back-to-top-btn:hover i {
+                transform: translateY(-2px);
+            }
         `;
 
     document.head.appendChild(style);
@@ -792,6 +1023,7 @@ class CustomerMedicalRecords {
       // 首先获取当前订单信息以获取客户ID
       console.log(`请求客户订单API: /api/orders/${orderId}`);
       let orderResponse = await fetch(`/api/orders/${orderId}`);
+      debugger
 
       if (!orderResponse.ok) {
         throw new Error(
@@ -1123,15 +1355,17 @@ class CustomerMedicalRecords {
         const summaries = orderInfo.summaries || [];
 
         if (summaries.length > 0) {
-          // 转换为原有格式，并添加summaryId
+          // 转换为原有格式，并添加summaryId、isCritical和sort
           return summaries
             .filter(summary => summary.diagnosisName && summary.diagnosisName.trim())
             .map((summary) => ({
               name: summary.diagnosisName,
-              value: "阳性",
+              value: summary.isCritical === 1 ? "重大阳性" : "阳性",
               note: "请注意相关指标",
               interpretation: "建议咨询医生获取详细解释",
-              summaryId: summary.summaryId
+              summaryId: summary.summaryId,
+              isCritical: summary.isCritical,
+              sort: summary.sort
             }));
         }
       }
@@ -1184,14 +1418,45 @@ class CustomerMedicalRecords {
         });
       }
 
-      // 渲染检查项目
-      let html = "";
-      exams.forEach((exam) => {
-        const examId = exam.ID;
-        const examDetails = detailsByExam[examId] || [];
+      // 分离影像检查和常规检查
+      const { imagingExams, regularExams } = this.separateImagingExams(exams, detailsByExam);
 
-        html += this.renderExamCategory(exam, examDetails);
-      });
+      // 渲染检查项目 - 先常规检查,后影像检查
+      let html = "";
+
+      // 1. 渲染检查项目情况区块（不含影像类）
+      if (regularExams.length > 0) {
+        html += `
+          <div class="detail-section" id="regular-${orderId}">
+            <div class="detail-section-title">
+              <i class="fas fa-stethoscope"></i>
+              检查项目情况
+            </div>
+        `;
+        regularExams.forEach((exam) => {
+          const examId = exam.ID;
+          const examDetails = detailsByExam[examId] || [];
+          html += this.renderExamCategory(exam, examDetails);
+        });
+        html += `</div>`;
+      }
+
+      // 2. 渲染影像检查情况区块
+      if (imagingExams.length > 0) {
+        html += `
+          <div class="detail-section" id="imaging-${orderId}">
+            <div class="detail-section-title">
+              <i class="fas fa-x-ray"></i>
+              影像检查情况
+            </div>
+        `;
+        imagingExams.forEach((exam) => {
+          const examId = exam.ID;
+          const examDetails = detailsByExam[examId] || [];
+          html += this.renderExamCategory(exam, examDetails);
+        });
+        html += `</div>`;
+      }
 
       container.innerHTML = html;
     } catch (error) {
@@ -1316,7 +1581,7 @@ class CustomerMedicalRecords {
 
     return `
             <div class="exam-category">
-                <div class="category-title">
+                <div class="category-title exam-category-title">
                     ${exam.Exam_Name || "未知检查项目"}
                     ${reportButton}
                 </div>
@@ -1938,9 +2203,10 @@ ${this.createReportDropdown(exam.reportUrl, false)}
                     </div>
                 </div>
                 <div class="collapse-card-body">
+                    ${this.renderNavigation(exam.id)}
                     <div class="exam-details">
+                        ${(() => { this.currentExamId = exam.id; return ''; })()}
                         ${this.renderPositiveIndicators(exam.positiveIndicators)}
-                        ${this.renderPhysicalMeasurements(exam.physicalData)}
                         ${this.renderExamCategories(exam)}
                     </div>
                 </div>
@@ -1968,7 +2234,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     }
 
     return `
-            <div class="detail-section">
+            <div class="detail-section" id="positive-${this.currentExamId}">
                 <div class="detail-section-title">
                     <i class="fas fa-exclamation-triangle"></i>
                     诊断结果（阳性指标）
@@ -2065,8 +2331,6 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     return `
             <div class="detail-section">
                 <div class="detail-section-title">
-                    <i class="fas fa-stethoscope"></i>
-                    检查项目情况
                 </div>
                 <div id="exam-items-${exam.id}" class="exam-categories-container">
                     <div class="text-center py-3">
@@ -2104,6 +2368,483 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       headerElement.classList.add("expanded");
       toggle.classList.add("expanded");
     }
+  }
+
+  /**
+   * 分离影像检查和常规检查
+   * @param {Array} exams - 所有检查项目数组
+   * @param {Object} detailsByExam - 检查详情数据字典
+   * @returns {Object} { imagingExams: [], regularExams: [] }
+   */
+  separateImagingExams(exams, detailsByExam) {
+    const imagingExams = [];
+    const regularExams = [];
+
+    exams.forEach(exam => {
+      const examDetails = detailsByExam[exam.ID] || [];
+      if (this.isImagingType(examDetails)) {
+        imagingExams.push(exam);
+      } else {
+        regularExams.push(exam);
+      }
+    });
+
+    return { imagingExams, regularExams };
+  }
+
+  /**
+   * 渲染导航区域（包含快捷按钮和快速跳转）
+   * @param {String} examId - 体检记录ID
+   * @returns {String} HTML字符串
+   */
+  renderNavigation(examId) {
+    return `
+      <div class="column-navigation">
+        <div class="nav-menu">
+          <a href="#positive-${examId}" class="nav-item">阳性指标</a>
+          <a href="#regular-${examId}" class="nav-item">分科检查</a>
+          <a href="#imaging-${examId}" class="nav-item">影像检查</a>
+          <div class="quick-jump-container">
+            <button class="quick-jump-btn" onclick="customerMedicalRecords.toggleQuickJump('${examId}')">
+              <i class="fas fa-compass"></i>快速跳转
+            </button>
+            <div class="quick-jump-menu" id="quick-jump-menu-${examId}" style="display: none;">
+              <div class="quick-jump-header">快速定位检查项目</div>
+              <div class="quick-jump-items" id="quick-jump-items-${examId}">
+                <!-- 动态加载检查项目 -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * 切换快速跳转菜单显示/隐藏
+   * @param {String} examId - 体检记录ID
+   */
+  toggleQuickJump(examId) {
+    const menu = document.getElementById(`quick-jump-menu-${examId}`);
+    const itemsContainer = document.getElementById(`quick-jump-items-${examId}`);
+
+    if (!menu || !itemsContainer) return;
+
+    const isVisible = menu.style.display !== 'none';
+
+    // 隐藏所有其他快速跳转菜单
+    document.querySelectorAll('.quick-jump-menu').forEach(m => {
+      if (m !== menu) m.style.display = 'none';
+    });
+
+    if (isVisible) {
+      menu.style.display = 'none';
+    } else {
+      // 加载检查项目列表
+      this.loadQuickJumpItems(examId);
+      menu.style.display = 'block';
+    }
+  }
+
+  /**
+   * 加载快速跳转菜单项
+   * @param {String} examId - 体检记录ID
+   */
+  loadQuickJumpItems(examId) {
+    const itemsContainer = document.getElementById(`quick-jump-items-${examId}`);
+    if (!itemsContainer) return;
+
+    const examContainer = document.getElementById(`exam-items-${examId}`);
+    if (!examContainer) return;
+
+    const items = [];
+
+    // 1. 收集阳性指标
+    const positiveSection = examContainer.closest('.exam-details').querySelector('.detail-section');
+    if (positiveSection) {
+      const positiveIndicators = positiveSection.querySelectorAll('.positive-indicator .indicator-name');
+      positiveIndicators.forEach(indicator => {
+        items.push({
+          type: 'positive',
+          name: indicator.textContent.trim(),
+          element: indicator.closest('.positive-indicator'),
+          icon: 'fas fa-exclamation-triangle',
+          color: '#dc3545'
+        });
+      });
+    }
+
+    // 2. 收集异常项目
+    const abnormalItems = examContainer.querySelectorAll('.exam-item.abnormal-row .exam-item-name');
+    abnormalItems.forEach(item => {
+      const itemName = item.textContent.trim();
+      if (itemName) {
+        items.push({
+          type: 'abnormal',
+          name: itemName,
+          element: item.closest('.exam-item'),
+          icon: 'fas fa-exclamation-circle',
+          color: '#dc3545'
+        });
+      }
+    });
+
+    // 3. 收集影像检查项目
+    const imagingSection = document.getElementById(`imaging-${examId}`);
+    if (imagingSection) {
+      const imagingCategories = imagingSection.querySelectorAll('.exam-category-title');
+      imagingCategories.forEach(category => {
+        // 只提取项目名称，不包括按钮文本
+        const categoryText = category.childNodes[0]?.textContent?.trim() || '';
+        if (categoryText) {
+          items.push({
+            type: 'imaging',
+            name: categoryText,
+            element: category.closest('.exam-category'),
+            icon: 'fas fa-x-ray',
+            color: '#17a2b8'
+          });
+        }
+      });
+    }
+
+    // 4. 收集检查分类（不含影像类）
+    const regularSection = document.getElementById(`regular-${examId}`);
+    if (regularSection) {
+      const examCategories = regularSection.querySelectorAll('.exam-category-title');
+      examCategories.forEach(category => {
+        // 只提取项目名称，不包括按钮文本
+        const categoryText = category.childNodes[0]?.textContent?.trim() || '';
+        if (categoryText) {
+          items.push({
+            type: 'category',
+            name: categoryText,
+            element: category.closest('.exam-category'),
+            icon: 'fas fa-clipboard-list',
+            color: '#007bff'
+          });
+        }
+      });
+    }
+
+    // 按类型分组并渲染
+    const groupedItems = {
+      positive: items.filter(item => item.type === 'positive'),
+      abnormal: items.filter(item => item.type === 'abnormal'),
+      imaging: items.filter(item => item.type === 'imaging'),
+      category: items.filter(item => item.type === 'category')
+    };
+
+    let html = '';
+
+    if (groupedItems.positive.length > 0) {
+      html += `<div class="quick-jump-group">
+        <div class="quick-jump-group-title">
+          <i class="fas fa-exclamation-triangle"></i>阳性指标
+        </div>`;
+      groupedItems.positive.forEach(item => {
+        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(item.name)}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
+          <i class="${item.icon}" style="color: ${item.color}"></i>
+          <span>${item.name}</span>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    if (groupedItems.abnormal.length > 0) {
+      html += `<div class="quick-jump-group">
+        <div class="quick-jump-group-title">
+          <i class="fas fa-exclamation-circle"></i>异常项目
+        </div>`;
+      groupedItems.abnormal.forEach(item => {
+        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(item.name)}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
+          <i class="${item.icon}" style="color: ${item.color}"></i>
+          <span>${item.name}</span>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    if (groupedItems.imaging.length > 0) {
+      html += `<div class="quick-jump-group">
+        <div class="quick-jump-group-title">
+          <i class="fas fa-x-ray"></i>影像检查
+        </div>`;
+      groupedItems.imaging.forEach(item => {
+        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(item.name)}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
+          <i class="${item.icon}" style="color: ${item.color}"></i>
+          <span>${item.name}</span>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    if (groupedItems.category.length > 0) {
+      html += `<div class="quick-jump-group">
+        <div class="quick-jump-group-title">
+          <i class="fas fa-clipboard-list"></i>检查分类
+        </div>`;
+      groupedItems.category.forEach(item => {
+        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(item.name)}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
+          <i class="${item.icon}" style="color: ${item.color}"></i>
+          <span>${item.name}</span>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    if (html === '') {
+      html = '<div class="quick-jump-empty">暂无可跳转的项目</div>';
+    }
+
+    itemsContainer.innerHTML = html;
+
+    // 存储项目数据到元素上,供跳转使用
+    itemsContainer.setAttribute('data-items', JSON.stringify(items));
+  }
+
+  /**
+   * 跳转到指定检查项目
+   * @param {Event} event - 点击事件
+   * @param {String} examId - 体检记录ID
+   */
+  jumpToExamItem(event, examId) {
+    event.stopPropagation();
+
+    const clickedItem = event.currentTarget;
+    const itemName = clickedItem.getAttribute('data-item-name') || clickedItem.querySelector('span').textContent.trim();
+    const itemsContainer = document.getElementById(`quick-jump-items-${examId}`);
+    const items = JSON.parse(itemsContainer.getAttribute('data-items') || '[]');
+
+    const targetItem = items.find(item => item.name === itemName);
+    if (!targetItem) return;
+
+    // 重新查找元素(因为JSON序列化后丢失了DOM引用)
+    const examContainer = document.getElementById(`exam-items-${examId}`);
+    if (!examContainer) return;
+
+    let targetElement = null;
+
+    if (targetItem.type === 'positive') {
+      // 查找阳性指标
+      const positiveSection = examContainer.closest('.exam-details').querySelector('.detail-section');
+      if (positiveSection) {
+        const indicators = positiveSection.querySelectorAll('.positive-indicator .indicator-name');
+        for (const indicator of indicators) {
+          if (indicator.textContent.trim() === itemName) {
+            targetElement = indicator.closest('.positive-indicator');
+            break;
+          }
+        }
+      }
+    } else if (targetItem.type === 'abnormal') {
+      // 查找异常项目
+      const abnormalItems = examContainer.querySelectorAll('.exam-item.abnormal-row .exam-item-name');
+      for (const item of abnormalItems) {
+        if (item.textContent.trim() === itemName) {
+          targetElement = item.closest('.exam-item');
+          break;
+        }
+      }
+    } else if (targetItem.type === 'imaging') {
+      // 查找影像检查项目
+      const imagingSection = document.getElementById(`imaging-${examId}`);
+      if (imagingSection) {
+        const categories = imagingSection.querySelectorAll('.exam-category-title');
+        for (const category of categories) {
+          // 只提取项目名称，不包括按钮文本（与loadQuickJumpItems保持一致）
+          const categoryText = category.childNodes[0]?.textContent?.trim() || '';
+          if (categoryText === itemName) {
+            targetElement = category.closest('.exam-category');
+            break;
+          }
+        }
+      }
+    } else if (targetItem.type === 'category') {
+      // 查找检查分类
+      const regularSection = document.getElementById(`regular-${examId}`);
+      if (regularSection) {
+        const categories = regularSection.querySelectorAll('.exam-category-title');
+        for (const category of categories) {
+          // 只提取项目名称，不包括按钮文本（与loadQuickJumpItems保持一致）
+          const categoryText = category.childNodes[0]?.textContent?.trim() || '';
+          if (categoryText === itemName) {
+            targetElement = category.closest('.exam-category');
+            break;
+          }
+        }
+      }
+    }
+
+    if (targetElement) {
+      // 隐藏快速跳转菜单
+      const menu = document.getElementById(`quick-jump-menu-${examId}`);
+      if (menu) menu.style.display = 'none';
+
+      // 高亮目标元素
+      targetElement.classList.add('quick-jump-highlight');
+      setTimeout(() => {
+        targetElement.classList.remove('quick-jump-highlight');
+      }, 2000);
+
+      // 滚动到目标元素
+      targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  /**
+   * HTML转义,避免注入
+   * @param {String} text - 需要转义的文本
+   * @returns {String} 转义后的文本
+   */
+  escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  /**
+   * 创建返回顶部按钮
+   */
+  createBackToTopButton() {
+    // 检查是否已存在按钮
+    if (document.getElementById('back-to-top-btn')) {
+      return;
+    }
+
+    const button = document.createElement('button');
+    button.id = 'back-to-top-btn';
+    button.className = 'back-to-top-btn';
+    button.innerHTML = '<i class="fas fa-arrow-up"></i>';
+    button.title = '返回顶部';
+    button.onclick = () => this.scrollToTop();
+
+    document.body.appendChild(button);
+
+    // 动态计算按钮位置
+    this.updateButtonPosition();
+
+    // 监听窗口大小变化
+    window.addEventListener('resize', () => this.updateButtonPosition());
+  }
+
+  /**
+   * 更新返回顶部按钮的位置
+   */
+  updateButtonPosition() {
+    const button = document.getElementById('back-to-top-btn');
+    if (!button) return;
+
+    const leftColumn = document.querySelector('.health-column.left-column');
+    if (leftColumn) {
+      const rect = leftColumn.getBoundingClientRect();
+      // 定位在左侧栏的右下角
+      button.style.left = `${rect.right - 80}px`;
+      button.style.bottom = '30px';
+    } else {
+      // 默认位置
+      button.style.right = '30px';
+      button.style.bottom = '30px';
+      button.style.left = 'auto';
+    }
+  }
+
+  /**
+   * 获取滚动容器
+   */
+  getScrollContainer() {
+    // 体检记录选项卡
+    const examTab = document.getElementById('exam-records-tab');
+    if (examTab) {
+      // 查找具有滚动的父容器
+      let parent = examTab.parentElement;
+      while (parent && parent !== document.body) {
+        const overflow = window.getComputedStyle(parent).overflowY;
+        if (overflow === 'auto' || overflow === 'scroll') {
+          return parent;
+        }
+        parent = parent.parentElement;
+      }
+    }
+    // 默认返回window
+    return window;
+  }
+
+  /**
+   * 设置滚动监听
+   */
+  setupScrollListener() {
+    const scrollContainer = this.getScrollContainer();
+    let scrollTimeout;
+    
+    const handleScrollEvent = () => {
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => {
+        this.handleScroll();
+      }, 50); // 节流，每50ms检查一次
+    };
+
+    if (scrollContainer === window) {
+      window.addEventListener('scroll', handleScrollEvent);
+    } else {
+      scrollContainer.addEventListener('scroll', handleScrollEvent);
+    }
+  }
+
+  /**
+   * 处理滚动事件
+   */
+  handleScroll() {
+    const button = document.getElementById('back-to-top-btn');
+    if (!button) return;
+
+    const scrollContainer = this.getScrollContainer();
+    let scrollTop = 0;
+
+    if (scrollContainer === window) {
+      scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    } else {
+      scrollTop = scrollContainer.scrollTop;
+    }
+
+    // 滚动超过300px时显示按钮
+    if (scrollTop > 300) {
+      button.classList.add('show');
+    } else {
+      button.classList.remove('show');
+    }
+  }
+
+  /**
+   * 滚动到顶部
+   */
+  scrollToTop() {
+    const duration = 200; // 滚动持续时间（毫秒）- 加快一倍速度
+    const scrollContainer = this.getScrollContainer();
+    const start = scrollContainer === window ? window.pageYOffset : scrollContainer.scrollTop;
+    const startTime = performance.now();
+
+    const easeInOutQuad = (t) => {
+      return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+    };
+
+    const animateScroll = (currentTime) => {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easeProgress = easeInOutQuad(progress);
+
+      if (scrollContainer === window) {
+        window.scrollTo(0, start * (1 - easeProgress));
+      } else {
+        scrollContainer.scrollTop = start * (1 - easeProgress);
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(animateScroll);
+      }
+    };
+
+    requestAnimationFrame(animateScroll);
   }
 
   /**
