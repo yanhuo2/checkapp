@@ -58,4 +58,11 @@ export class TelRecordController {
   remove(@Param("id", ParseIntPipe) id: number) {
     return this.telRecordService.remove(id);
   }
+
+  @Post("batch/session-ids")
+  @ApiOperation({ summary: "批量通过会话ID查询通话记录" })
+  @ApiResponse({ status: 200, type: TelRecordVo, isArray: true })
+  findBySessionIds(@Body() body: { sessionIds: string[] }) {
+    return this.telRecordService.findBySessionIds(body.sessionIds);
+  }
 }

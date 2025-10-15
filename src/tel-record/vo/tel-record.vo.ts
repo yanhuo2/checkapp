@@ -43,6 +43,9 @@ export class TelRecordVo {
   @ApiProperty({ description: "结束状态字符串", required: false })
   end_status_string?: string;
 
+  @ApiProperty({ description: "结束状态中文描述", required: false })
+  end_status_string_zh?: string;
+
   @ApiProperty({ description: "技能组名称", required: false })
   skill_group?: string;
 

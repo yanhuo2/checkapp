@@ -1,17 +1,17 @@
 import { Processor, WorkerHost, OnWorkerEvent } from "@nestjs/bullmq";
-import { Logger, Inject, forwardRef } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { Job } from "bullmq";
 import {
   getQueueNames,
   JOB_TYPES,
   QUEUE_CONFIG,
 } from "../../common/queue/queue.constants";
-import { FollowupTaskGeneratorService } from "../services/followup-task-generator.service";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { HospitalSystemApi } from "../../hospital/entities/hospital-system-api.entity";
 import { Order } from "../../order/entities/order.entity";
 import { QueueConfigService } from "../../queue-config/queue-config.service";
+import { FollowupTaskGeneratorService } from "../services/followup-task-generator.service";
 
 /**
  * 随访任务生成任务的数据接口
@@ -33,13 +33,12 @@ export class FollowupTaskGenerationProcessor extends WorkerHost {
   private readonly logger = new Logger(FollowupTaskGenerationProcessor.name);
 
   constructor(
-    @Inject(forwardRef(() => FollowupTaskGeneratorService))
-    private readonly followupTaskGeneratorService: FollowupTaskGeneratorService,
     @InjectRepository(HospitalSystemApi)
     private readonly hospitalSystemApiRepository: Repository<HospitalSystemApi>,
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
-    private readonly queueConfigService: QueueConfigService
+    private readonly queueConfigService: QueueConfigService,
+    private readonly followupTaskGeneratorService: FollowupTaskGeneratorService,
   ) {
     super();
   }
@@ -99,29 +98,33 @@ export class FollowupTaskGenerationProcessor extends WorkerHost {
       await job.updateProgress(30);
 
       // 调用随访任务生成服务
-      const result =
-        await this.followupTaskGeneratorService.generateTasksForOrder(
-          {
-            orderInternalId: orderId,
-            isUpdate: false,
-          },
-          apiConfig
-        );
-
-      // 更新任务进度到完成
-      await job.updateProgress(100);
-
-      const duration = Date.now() - startTime;
-      this.logger.log(
-        `✅ [随访任务生成] 队列任务完成: 订单${orderId}随访任务生成结果 - ${result.error ? "失败" : result.skipped ? "跳过" : "成功"} (耗时: ${duration}ms) [任务ID: ${job.id}]`
+      const success = await this.followupTaskGeneratorService.generateFollowupTask(
+        orderId,
+        'system',
       );
 
+      await job.updateProgress(80);
+
+      const duration = Date.now() - startTime;
+      
+      if (success) {
+        this.logger.log(
+          `✅ [随访任务生成] 队列任务完成: 订单${orderId}的随访任务生成成功 (耗时: ${duration}ms) [任务ID: ${job.id}]`,
+        );
+      } else {
+        this.logger.warn(
+          `⚠️  [随访任务生成] 队列任务完成但未生成任务: 订单${orderId}不满足任何随访任务生成条件 (耗时: ${duration}ms) [任务ID: ${job.id}]`,
+        );
+      }
+
+      await job.updateProgress(100);
+      
       return {
-        success: !result.error,
-        orderId: orderId,
-        result: result,
-        duration: duration,
+        success: true,
+        orderId,
+        taskGenerated: success,
       };
+
     } catch (error) {
       const duration = Date.now() - startTime;
       this.logger.error(

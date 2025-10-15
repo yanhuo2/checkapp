@@ -88,6 +88,10 @@ import { QueueConfigModule } from "./queue-config/queue-config.module";
 import { WorkflowModule } from "./workflow/workflow.module";
 import { AiScriptConfigModule } from "./ai-script-config/ai-script-config.module";
 import { TestApiModule } from "./test-api/test-api.module";
+import { AiAgentConfigModule } from "./ai-agent-config/ai-agent-config.module";
+import { AutoCalloutTaskModule } from "./auto-callout-task/auto-callout-task.module";
+import { TelStatusDictModule } from "./tel-status-dict/tel-status-dict.module";
+import { TaskModule } from "./task/task.module";
 
 @Module({
   imports: [
@@ -204,6 +208,10 @@ import { TestApiModule } from "./test-api/test-api.module";
     WorkflowModule,
     AiScriptConfigModule,
     TestApiModule,
+    AiAgentConfigModule,
+    AutoCalloutTaskModule,
+    TelStatusDictModule,
+    TaskModule,
   ],
   controllers: [
     AppController,
