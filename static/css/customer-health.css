@@ -1244,6 +1244,114 @@
     display: block;
 }
 
+/* ==================== 体检记录表格样式 ==================== */
+
+/* 检查项目容器 */
+.exam-items-container {
+    margin: 15px 0;
+}
+
+/* 表格头部 */
+.exam-items-header {
+    display: grid;
+    grid-template-columns: 2fr 2fr 1fr 2fr 1fr;
+    gap: 10px;
+    padding: 12px 15px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 8px 8px 0 0;
+    font-weight: 600;
+    color: #ffffff;
+    font-size: 13px;
+}
+
+.exam-header-item {
+    text-align: left;
+}
+
+.exam-header-item:last-child {
+    text-align: center;
+}
+
+/* 表格内容网格 */
+.exam-items-grid {
+    background: #ffffff;
+    border: 1px solid #e9ecef;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+}
+
+/* 检查项目行 */
+.exam-item {
+    display: grid;
+    grid-template-columns: 2fr 2fr 1fr 2fr 1fr;
+    gap: 10px;
+    padding: 12px 15px;
+    border-bottom: 1px solid #f0f0f0;
+    align-items: center;
+    font-size: 14px;
+    transition: background-color 0.2s ease;
+}
+
+.exam-item:last-child {
+    border-bottom: none;
+}
+
+.exam-item:hover {
+    background-color: #f8f9fa;
+}
+
+/* 异常项目行 */
+.exam-item.abnormal-row {
+    background: #fff5f5;
+    border-left: 3px solid #dc3545;
+}
+
+.exam-item.abnormal-row:hover {
+    background: #ffe5e5;
+}
+
+/* 检查项目名称 */
+.exam-item-name {
+    font-weight: 500;
+    color: #333;
+}
+
+/* 检测结果 - 纯黑色 */
+.exam-item-value {
+    color: #000;
+    font-weight: 500;
+}
+
+/* 单位 - 纯黑色 */
+.exam-item-unit {
+    color: #000;
+    font-size: 13px;
+}
+
+/* 参考范围 - 纯黑色 */
+.exam-item-reference {
+    color: #000;
+    font-size: 13px;
+}
+
+/* 检查分类 */
+.exam-category {
+    margin-bottom: 20px;
+}
+
+.exam-category-title {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 10px;
+    padding: 10px 15px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
 /* 卡片进入动画 */
 @keyframes slideInUp {
     from {
@@ -1462,7 +1570,7 @@
             margin-top: 2px;
         }
         
-        /* 检查项目样式 */
+        /* 检查项目样式 - 移动端优化 */
         .exam-category {
             margin-bottom: 20px;
         }
@@ -1484,16 +1592,17 @@
         
         .exam-item {
             display: grid;
-            grid-template-columns: 1fr 2fr 1fr 60px;
-            gap: 10px;
+            grid-template-columns: 1.2fr 1.5fr 0.8fr 1.2fr 0.6fr;
+            gap: 8px;
             padding: 8px;
             background: #f8f9fa;
             border-radius: 4px;
             align-items: center;
-            font-size: 13px;
+            font-size: 12px;
         }
         
-        .exam-item.abnormal {
+        .exam-item.abnormal,
+        .exam-item.abnormal-row {
             background: #fff5f5;
             border-left: 3px solid #dc3545;
         }
@@ -1501,15 +1610,23 @@
         .exam-item-name {
             font-weight: 500;
             color: #333;
+            font-size: 12px;
         }
         
         .exam-item-value {
-            color: #666;
+            color: #000;
+            font-weight: 500;
+            font-size: 12px;
+        }
+        
+        .exam-item-unit {
+            color: #000;
+            font-size: 11px;
         }
         
         .exam-item-reference {
             font-size: 11px;
-            color: #999;
+            color: #000;
         }
         
         .exam-item-status {
