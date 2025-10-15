@@ -1,17 +1,17 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { FollowupTask } from '../entities/followup-task.entity';
-import { FollowupTaskGenerateLog } from '../entities/followup-task-generate-log.entity';
-import { FollowupTaskDict } from '../../followup-task-dict/entities/followup-task-dict.entity';
-import { Order } from '../../order/entities/order.entity';
-import { Customer } from '../../customer/entities/customer.entity';
-import { OrderExam } from '../../exam/entities/order-exam.entity';
-import { TaskGenerateLogParams } from '../types/followup-task-generator.types';
+import { Injectable, Logger } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { FollowupTask } from "../entities/followup-task.entity";
+import { FollowupTaskGenerateLog } from "../entities/followup-task-generate-log.entity";
+import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
+import { Order } from "../../order/entities/order.entity";
+import { Customer } from "../../customer/entities/customer.entity";
+import { OrderExam } from "../../exam/entities/order-exam.entity";
+import { TaskGenerateLogParams } from "../types/followup-task-generator.types";
 
 /**
  * 年度复查提醒任务生成服务
- * 
+ *
  * 生成规则:
  * - 查找1年前（减去30天容差期）的订单
  * - 订单类型必须是"个检"
@@ -45,7 +45,7 @@ export class YearlyReminderService {
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
     @InjectRepository(OrderExam)
-    private readonly orderExamRepository: Repository<OrderExam>,
+    private readonly orderExamRepository: Repository<OrderExam>
   ) {}
 
   /**
@@ -54,26 +54,50 @@ export class YearlyReminderService {
    * @returns 生成的任务数量
    */
   async generateYearlyReminderTasks(
-    username: string = 'system',
+    username: string = "system"
   ): Promise<number> {
     try {
-      this.logger.log('开始生成年度复查提醒任务');
+      this.logger.log("开始生成年度复查提醒任务");
 
-      // 计算以“当前日期减去12个月”为中心的±30天时间窗口
-      // const now = new Date();
-      const now = new Date("2024-10-28")
-      const anchorDate = new Date(now);
-      anchorDate.setMonth(anchorDate.getMonth() - this.YEARLY_INTERVAL_MONTHS);
-
-      const startDate = new Date(anchorDate);
-      startDate.setDate(startDate.getDate() - this.GRACE_PERIOD_DAYS);
-      startDate.setHours(0, 0, 0, 0);
-
-      const endDate = new Date(anchorDate);
-      endDate.setDate(endDate.getDate() + this.GRACE_PERIOD_DAYS);
+      // 计算北京时间的“当前时间 - 1年 + 30天（容差期）”，并限定为该自然日的 00:00:00 ~ 23:59:59
+      const now = new Date();
+      const beijingOffsetMs = 8 * 60 * 60 * 1000; // UTC+8
+      const nowBeijingMs = now.getTime() + beijingOffsetMs;
+      const oneYearAgoPlusGraceMs = new Date(nowBeijingMs).setFullYear(
+        new Date(nowBeijingMs).getFullYear() - 1
+      );
+      const targetBeijingMs =
+        new Date(oneYearAgoPlusGraceMs).getTime() +
+        this.GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000;
+      const targetBeijingDate = new Date(targetBeijingMs);
+      const dayStartBeijing = new Date(
+        Date.UTC(
+          targetBeijingDate.getUTCFullYear(),
+          targetBeijingDate.getUTCMonth(),
+          targetBeijingDate.getUTCDate(),
+          0,
+          0,
+          0,
+          0
+        )
+      );
+      const dayEndBeijing = new Date(
+        Date.UTC(
+          targetBeijingDate.getUTCFullYear(),
+          targetBeijingDate.getUTCMonth(),
+          targetBeijingDate.getUTCDate(),
+          23,
+          59,
+          59,
+          999
+        )
+      );
+      // 转回系统本地时区的实际时间点（以UTC存储/比较）
+      const startDate = new Date(dayStartBeijing.getTime() - beijingOffsetMs);
+      const endDate = new Date(dayEndBeijing.getTime() - beijingOffsetMs);
 
       this.logger.log(
-        `查找时间范围: ${startDate.toISOString()} 至 ${endDate.toISOString()}`,
+        `查找时间范围（北京时间单日）: ${startDate.toISOString()} 至 ${endDate.toISOString()}`
       );
 
       // 查找符合条件的订单
@@ -93,12 +117,12 @@ export class YearlyReminderService {
           // 判断是否已进行年度复查
           const hasReviewed = await this.hasYearlyReviewed(
             order.userId,
-            endDate,
+            endDate
           );
 
           if (hasReviewed) {
             this.logger.log(
-              `客户${order.userId}已进行年度复查，跳过订单${order.ID}`,
+              `客户${order.userId}已进行年度复查，跳过订单${order.ID}`
             );
             skipCount++;
             continue;
@@ -107,7 +131,7 @@ export class YearlyReminderService {
           // 同一客户当日仅生成一次
           if (generatedTodayCustomerIds.has(order.userId)) {
             this.logger.log(
-              `客户${order.userId}当日已生成年度复查任务，跳过订单${order.ID}`,
+              `客户${order.userId}当日已生成年度复查任务，跳过订单${order.ID}`
             );
             skipCount++;
             continue;
@@ -123,35 +147,35 @@ export class YearlyReminderService {
         } catch (error) {
           this.logger.error(
             `处理订单${order.ID}时发生错误: ${error.message}`,
-            error.stack,
+            error.stack
           );
         }
       }
 
       // 记录生成日志
       await this.logTaskGeneration({
-        title: '年度复查提醒任务批量生成',
+        title: "年度复查提醒任务批量生成",
         count: successCount,
-        status: 'completed',
+        status: "completed",
         username,
         mark: `查找到${eligibleOrders.length}个符合条件的订单，成功生成${successCount}个任务，跳过${skipCount}个已复查客户`,
       });
 
       this.logger.log(
-        `年度复查提醒任务生成完成: 成功${successCount}个，跳过${skipCount}个`,
+        `年度复查提醒任务生成完成: 成功${successCount}个，跳过${skipCount}个`
       );
 
       return successCount;
     } catch (error) {
       this.logger.error(
         `生成年度复查提醒任务时发生错误: ${error.message}`,
-        error.stack,
+        error.stack
       );
 
       await this.logTaskGeneration({
-        title: '年度复查提醒任务批量生成',
+        title: "年度复查提醒任务批量生成",
         count: 0,
-        status: 'failed',
+        status: "failed",
         username,
         mark: `错误: ${error.message}`,
       });
@@ -168,16 +192,16 @@ export class YearlyReminderService {
    */
   private async findEligibleOrders(
     startDate: Date,
-    endDate: Date,
+    endDate: Date
   ): Promise<Order[]> {
     // 查询符合条件的订单
     const orders = await this.orderRepository
-      .createQueryBuilder('order')
-      .where('order.Order_Time >= :startDate', { startDate })
-      .andWhere('order.Order_Time <= :endDate', { endDate })
-      .andWhere('order.Order_Type = :orderType', { orderType: '个检' })
-      .andWhere('order.Cost >= :minFee', { minFee: this.MIN_FEE })
-      .orderBy('order.Order_Time', 'ASC')
+      .createQueryBuilder("order")
+      .where("order.Order_Time >= :startDate", { startDate })
+      .andWhere("order.Order_Time <= :endDate", { endDate })
+      .andWhere("order.Order_Type = :orderType", { orderType: "个检" })
+      .andWhere("order.Cost >= :minFee", { minFee: this.MIN_FEE })
+      .orderBy("order.Order_Time", "ASC")
       .getMany();
 
     // 过滤检查项目数量 > 3 的订单
@@ -204,13 +228,13 @@ export class YearlyReminderService {
    */
   private async hasYearlyReviewed(
     customerId: number,
-    afterDateTime: Date,
+    afterDateTime: Date
   ): Promise<boolean> {
     // 查询在指定时间之后的订单
     const orders = await this.orderRepository
-      .createQueryBuilder('order')
-      .where('order.Customer_ID = :customerId', { customerId })
-      .andWhere('order.Order_Time > :afterDateTime', { afterDateTime })
+      .createQueryBuilder("order")
+      .where("order.Customer_ID = :customerId", { customerId })
+      .andWhere("order.Order_Time > :afterDateTime", { afterDateTime })
       .getMany();
 
     if (!orders || orders.length === 0) {
@@ -239,17 +263,17 @@ export class YearlyReminderService {
    */
   private async createReminderTask(
     order: Order,
-    username: string,
+    username: string
   ): Promise<boolean> {
     try {
       // 查询任务类型字典
       const taskDict = await this.taskDictRepository.findOne({
-        where: { code: 'yearly_reminder', is_active: true },
+        where: { code: "yearly_reminder", is_active: true },
       });
 
       if (!taskDict) {
         this.logger.warn(
-          '任务类型[yearly_reminder]不存在或未启用，跳过任务创建',
+          "任务类型[yearly_reminder]不存在或未启用，跳过任务创建"
         );
         return false;
       }
@@ -273,19 +297,19 @@ export class YearlyReminderService {
         },
       });
 
-      let logDetail = '';
+      let logDetail = "";
 
       // 如果存在pending状态的任务，先删除
       if (existingTask) {
-        if (existingTask.status === 'pending') {
+        if (existingTask.status === "pending") {
           this.logger.log(
-            `删除客户${customer.ID}的已存在pending任务[ID:${existingTask.id}]`,
+            `删除客户${customer.ID}的已存在pending任务[ID:${existingTask.id}]`
           );
           await this.followupTaskRepository.remove(existingTask);
           logDetail = `删除原有任务[ID:${existingTask.id}]并重新创建`;
         } else {
           this.logger.warn(
-            `客户${customer.ID}已存在非pending状态的年度复查提醒任务，跳过创建`,
+            `客户${customer.ID}已存在非pending状态的年度复查提醒任务，跳过创建`
           );
           return false;
         }
@@ -297,9 +321,9 @@ export class YearlyReminderService {
         dict_id: taskDict.id,
         customer_id: customer.ID,
         staff_id: 0,
-        status: 'pending',
-        priority: 'normal',
-        contact_method: 'phone',
+        status: "pending",
+        priority: "normal",
+        contact_method: "phone",
         notes: `年度体检到期，提醒复查`,
         weight_score: taskDict.weight_score || 0,
         order_id: order.ID,
@@ -313,7 +337,7 @@ export class YearlyReminderService {
       await this.followupTaskRepository.save(task);
 
       this.logger.log(
-        `成功为客户${customer.name}(ID:${customer.ID})创建年度复查提醒任务[ID:${task.id}]`,
+        `成功为客户${customer.name}(ID:${customer.ID})创建年度复查提醒任务[ID:${task.id}]`
       );
 
       // 记录生成日志
@@ -321,7 +345,7 @@ export class YearlyReminderService {
       await this.logTaskGeneration({
         title: `订单${order.ID}的年度复查提醒任务生成`,
         count: 1,
-        status: 'completed',
+        status: "completed",
         username,
         mark: `${finalLogDetail}，客户:${customer.name}(ID:${customer.ID})`,
       });
@@ -330,7 +354,7 @@ export class YearlyReminderService {
     } catch (error) {
       this.logger.error(
         `创建年度复查提醒任务时发生错误: ${error.message}`,
-        error.stack,
+        error.stack
       );
       return false;
     }
@@ -341,7 +365,7 @@ export class YearlyReminderService {
    * @param params 日志参数
    */
   private async logTaskGeneration(
-    params: TaskGenerateLogParams,
+    params: TaskGenerateLogParams
   ): Promise<void> {
     try {
       const log = this.generateLogRepository.create({
@@ -353,9 +377,8 @@ export class YearlyReminderService {
     } catch (error) {
       this.logger.error(
         `记录任务生成日志时发生错误: ${error.message}`,
-        error.stack,
+        error.stack
       );
     }
   }
 }
-
