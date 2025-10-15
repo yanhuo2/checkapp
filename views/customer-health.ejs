@@ -1354,6 +1354,19 @@
                     <!-- 呼叫确认模态框已删除 -->
                     <!-- 任务管理脚本已删除 -->
 
+                    <!-- 浮动操作按钮 -->
+                    <button class="floating-action-btn" id="floating-action-btn" title="更多操作">
+                        <i class="fas fa-cog"></i>
+                    </button>
+
+                    <!-- 浮动菜单 -->
+                    <div class="floating-menu" id="floating-menu">
+                        <div class="floating-menu-item" onclick="resetColumnWidths()">
+                            <i class="fas fa-undo"></i>
+                            <span>还原页面宽度</span>
+                        </div>
+                    </div>
+
                     <!-- JavaScript库 -->
                     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
                     <script src="/static/vendor/qrcode/qrcode.min.js"></script>
@@ -1432,6 +1445,9 @@
 
                             // 确保背景颜色立即设置
                             document.body.style.backgroundColor = '#f5f7fa';
+
+                            // 初始化浮动按钮
+                            initFloatingButton();
 
                             // 确保导航栏高亮显示
                             const customerNav = document.querySelector('.nav-pill[href="/CustomerList"]');
@@ -2384,6 +2400,61 @@
 
                             // 初始化时加载保存的列宽
                             loadColumnWidths();
+                        }
+
+                        /**
+                         * 还原默认列宽
+                         */
+                        function resetColumnWidths() {
+                            // 清除localStorage中保存的列宽
+                            localStorage.removeItem('customerHealthColumnWidths');
+                            
+                            // 清除所有列的内联样式，恢复CSS默认值
+                            const leftColumn = document.querySelector('.left-column');
+                            const centerColumn = document.querySelector('.center-column');
+                            const rightColumn = document.querySelector('.right-column');
+                            
+                            if (leftColumn && centerColumn && rightColumn) {
+                                leftColumn.style.flex = ''; // 清除内联样式，恢复CSS默认值 flex: 1
+                                centerColumn.style.flex = ''; // 清除内联样式，恢复CSS默认值 flex: 1
+                                rightColumn.style.flex = ''; // 清除内联样式，恢复CSS默认值 flex: 1
+                                
+                                console.log('已还原默认列宽');
+                                
+                                // 关闭浮动菜单
+                                const floatingMenu = document.getElementById('floating-menu');
+                                if (floatingMenu) {
+                                    floatingMenu.classList.remove('show');
+                                }
+                            }
+                        }
+
+                        /**
+                         * 初始化浮动按钮
+                         */
+                        function initFloatingButton() {
+                            const floatingBtn = document.getElementById('floating-action-btn');
+                            const floatingMenu = document.getElementById('floating-menu');
+
+                            if (!floatingBtn || !floatingMenu) {
+                                console.warn('浮动按钮元素未找到');
+                                return;
+                            }
+
+                            // 点击浮动按钮切换菜单显示
+                            floatingBtn.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                floatingMenu.classList.toggle('show');
+                            });
+
+                            // 点击页面其他地方关闭菜单
+                            document.addEventListener('click', function(e) {
+                                if (!floatingMenu.contains(e.target) && e.target !== floatingBtn) {
+                                    floatingMenu.classList.remove('show');
+                                }
+                            });
+
+                            console.log('浮动按钮初始化成功');
                         }
 
                         // 转诊功能实现

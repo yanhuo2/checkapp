@@ -20,17 +20,7 @@
 <!-- 1. 然后引入 TinyMCE 富文本编辑器（必需） -->
 <script src="/static/vendor/tinymce/tinymce.min.js"></script>
 
-<!-- 2. 引入持久化管理类 -->
-<script src="/static/js/floating-script-persistence.js"></script>
-
-<!-- 3. 引入跨页面通信管理器 -->
-<script src="/static/js/cross-page-manager.js"></script>
-
-<!-- 4. 引入扩展功能 -->
-<script src="/static/js/floating-script-extensions.js"></script>
-
-<!-- 5. 引入全局管理器（会自动初始化） -->
-<script src="/static/js/floating-script-global.js"></script>
+<!-- 移除在本页未使用且不存在的脚本以避免404 -->
 
 <!-- 6. 最后引入原有的随访话术脚本 -->
 <script src="/static/js/followwup-scirpt.js"></script>
@@ -1098,6 +1088,19 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- 浮动操作按钮 -->
+    <button class="floating-action-btn" id="floating-action-btn" title="更多操作">
+        <i class="fas fa-cog"></i>
+    </button>
+
+    <!-- 浮动菜单 -->
+    <div class="floating-menu" id="floating-menu">
+        <div class="floating-menu-item" onclick="window.examComparison.resetColumnWidths()">
+            <i class="fas fa-undo"></i>
+            <span>还原页面宽度</span>
         </div>
     </div>
 
