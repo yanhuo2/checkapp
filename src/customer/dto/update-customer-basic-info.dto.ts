@@ -27,11 +27,10 @@ export class UpdateCustomerBasicInfoDto {
   @Matches(/^[0-9Xx]+$/, { message: '身份证号只能包含数字和X' })
   customerNumber: string;
 
-  @ApiProperty({ description: '手机号', example: '13800138000' })
+  @ApiProperty({ description: '手机号', example: '13800138000', required: false })
+  @IsOptional()
   @IsString({ message: '手机号必须是字符串' })
-  @Length(11, 11, { message: '手机号必须是11位数字' })
-  @Matches(/^1[3-9]\d{9}$/, { message: '手机号格式不正确' })
-  phone: string;
+  phone?: string;
 
   @ApiProperty({ description: '邮箱', example: 'zhangsan@example.com', required: false })
   @IsOptional()

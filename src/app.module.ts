@@ -92,6 +92,7 @@ import { AiAgentConfigModule } from "./ai-agent-config/ai-agent-config.module";
 import { AutoCalloutTaskModule } from "./auto-callout-task/auto-callout-task.module";
 import { TelStatusDictModule } from "./tel-status-dict/tel-status-dict.module";
 import { TaskModule } from "./task/task.module";
+import { CustomerPhoneModule } from "./customer-phone/customer-phone.module";
 
 @Module({
   imports: [
@@ -212,6 +213,7 @@ import { TaskModule } from "./task/task.module";
     AutoCalloutTaskModule,
     TelStatusDictModule,
     TaskModule,
+    CustomerPhoneModule,
   ],
   controllers: [
     AppController,
