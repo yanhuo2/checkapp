@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from "typeorm";
+import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
 
 @Entity("Followup_Task")
 export class FollowupTask {
@@ -6,6 +7,10 @@ export class FollowupTask {
   id: number;
   @Column({ name: "dict_id", comment: "关联随访任务字典表的ID" })
   dict_id: number;
+  
+  @ManyToOne(() => FollowupTaskDict)
+  @JoinColumn({ name: "dict_id" })
+  dict: FollowupTaskDict;
   @Column({ name: "customer_id", comment: "关联客户表的ID" })
   customer_id: number;
   @Column({ name: "staff_id", comment: "关联负责的客服人员ID" })

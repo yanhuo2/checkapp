@@ -881,6 +881,20 @@
             return '未知状态';
         }
 
+        /**
+         * 获取挂机方的中文描述
+         * @param {string} hungUpSide - 挂机方标识
+         * @returns {string} 中文描述
+         */
+        function getHungUpSideText(hungUpSide) {
+            const hungUpSideMap = {
+                'seat': '座席',
+                'user': '用户',
+                'system': '系统'
+            };
+            return hungUpSideMap[hungUpSide] || hungUpSide || '未知';
+        }
+
         // 页面加载时获取任务详情
         document.addEventListener('DOMContentLoaded', function() {
             loadTaskDetail();
@@ -1313,7 +1327,7 @@
                         ${session.hung_up_side ? `
                             <div class="session-detail-row">
                                 <span class="session-detail-label">挂机方</span>
-                                <span class="session-detail-value">${escapeHtml(session.hung_up_side)}</span>
+                                <span class="session-detail-value">${escapeHtml(getHungUpSideText(session.hung_up_side))}</span>
                             </div>
                         ` : ''}
                         
