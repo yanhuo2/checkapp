@@ -280,9 +280,9 @@ export class FollowupRecordService {
     }
 
     // 根据录音ID查找通话记录
-    // 注意：followupRecord.recordingId 对应 Tel_Record 表的 id 字段，不是 record_id 字段
+    // 注意：followupRecord.recordingId 对应 Tel_Record 表的 record_id 字段（UUID字符串）
     const telRecord = await this.telRecordRepository.findOne({
-      where: { id: parseInt(followupRecord.recordingId) },
+      where: { recordId: followupRecord.recordingId },
     });
 
     if (!telRecord) {
