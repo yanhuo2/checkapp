@@ -37,7 +37,6 @@ export class HealthRecordProcessor extends WorkerHost {
   constructor(
     @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
-    @InjectQueue(getQueueNames().RECHECK_FOLLOWUP_TASK)
     private readonly queueConfigService: QueueConfigService,
     private readonly workflowService: WorkflowService
   ) {
