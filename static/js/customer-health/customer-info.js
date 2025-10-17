@@ -99,6 +99,7 @@ function fillCustomerBasicInfo(customer) {
     setInfoItemContent('customer-weight', customer.weight ? `${customer.weight}kg` : '-');
     setInfoItemContent('customer-marital', customer.maritalStatus || '-');
     setInfoItemContent('customer-email', customer.email || '-');
+    setInfoItemContent('customer-check-group', customer.checkGroupName || '-');
     setInfoItemContent('customer-address', customer.address || '-');
 }
 

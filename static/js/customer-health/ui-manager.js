@@ -29,7 +29,8 @@
             'customer-blood-type': (customer.bloodType && customer.bloodType !== '-') ? customer.bloodType : '-',
             'customer-insurance-type': (customer.insuranceType && customer.insuranceType !== '-' && customer.insuranceType !== '未知') ? customer.insuranceType : '未知',
             'customer-emergency-contact': (customer.emergencyContact && customer.emergencyContact !== '-') ? customer.emergencyContact : '-',
-            'customer-emergency-phone': (customer.emergencyPhone && customer.emergencyPhone !== '-') ? customer.emergencyPhone : '-'
+            'customer-emergency-phone': (customer.emergencyPhone && customer.emergencyPhone !== '-') ? customer.emergencyPhone : '-',
+            'customer-check-group': (customer.checkGroupName && customer.checkGroupName !== '-') ? customer.checkGroupName : '-'
         };
 
         Object.entries(elements).forEach(([id, value]) => {

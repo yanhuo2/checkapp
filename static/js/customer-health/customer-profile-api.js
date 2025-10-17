@@ -98,6 +98,7 @@
             window.setInfoItemContent('customer-blood-type', profile.bloodType || '-');
             window.setInfoItemContent('customer-emergency-contact', profile.emergencyContact || '-');
             window.setInfoItemContent('customer-emergency-phone', profile.emergencyPhone || '-');
+            window.setInfoItemContent('customer-check-group', profile.checkGroupName || '-');
             window.setInfoItemContent('customer-insurance-type', profile.insuranceType || '-');
             window.setInfoItemContent('contact-customer-name', profile.name || '-');
             window.setInfoItemContent('contact-customer-phone', profile.phone || '-');
