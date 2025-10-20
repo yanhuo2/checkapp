@@ -8,6 +8,10 @@ export class SummaryAiDify {
   @Column({ name: 'SummaryID' })
   summaryId: number;
 
+  // 复查间隔（月）
+  @Column({ name: 'Interval', type: 'int', nullable: true })
+  interval: number;
+
   @Column({ name: 'DiagnosisName', nullable: true })
   diagnosisName: string;
 

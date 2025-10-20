@@ -12,7 +12,6 @@ import {
   JOB_TYPES,
   QUEUE_CONFIG,
 } from "../../common/queue/queue.constants";
-import { RecheckFollowupTaskJobData } from "../../followup-task/processors/recheck-followup-task-generation.processor";
 import { QueueConfigService } from "../../queue-config/queue-config.service";
 import { WorkflowService } from "../../workflow/workflow.service";
 import { WorkflowCallSource } from "../../workflow/types/workflow.types";
@@ -38,8 +37,6 @@ export class HealthRecordProcessor extends WorkerHost {
   constructor(
     @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
-    @InjectQueue(getQueueNames().RECHECK_FOLLOWUP_TASK)
-    private readonly recheckFollowupTaskQueue: Queue<RecheckFollowupTaskJobData>,
     private readonly queueConfigService: QueueConfigService,
     private readonly workflowService: WorkflowService
   ) {
@@ -120,9 +117,6 @@ export class HealthRecordProcessor extends WorkerHost {
         `🔄 [统一工作流] 订单${orderId}统一工作流处理${result.success ? "成功" : "失败"}`
       );
 
-      // 在保存阳性小结之后（无论成功或失败）添加复查随访任务队列
-      await this.addRecheckFollowupTaskAfterHealthRecord(orderId);
-
       // 更新任务进度到完成
       await job.updateProgress(100);
 
@@ -179,41 +173,5 @@ export class HealthRecordProcessor extends WorkerHost {
       `💥 [并发处理] 队列任务失败: 订单${orderId}的健康记录分析任务处理失败 - ${error.message} [任务ID: ${job.id}]`,
       error.stack
     );
-  }
-
-  /**
-   * 在健康记录处理完成后添加复查随访任务队列
-   * @param orderId 订单ID
-   */
-  private async addRecheckFollowupTaskAfterHealthRecord(
-    orderId: number
-  ): Promise<void> {
-    try {
-      const job = await this.recheckFollowupTaskQueue.add(
-        JOB_TYPES.PROCESS_RECHECK_FOLLOWUP_TASK,
-        {
-          orderId,
-        },
-        {
-          removeOnComplete: 10,
-          removeOnFail: 50,
-          attempts: QUEUE_CONFIG.PROCESS_RECHECK_FOLLOWUP_TASK_ATTEMPTS,
-          backoff: {
-            type: "exponential",
-            delay: QUEUE_CONFIG.RETRY_DELAY,
-          },
-          delay: QUEUE_CONFIG.DEFAULT_DELAY + 1000,
-        }
-      );
-
-      this.logger.log(
-        `🔍 [健康记录处理] 已为订单${orderId}添加复查随访任务队列 [任务ID: ${job.id}]`
-      );
-    } catch (error) {
-      this.logger.error(
-        `❌ [健康记录处理] 为订单${orderId}添加复查随访任务队列失败: ${error.message}`,
-        error.stack
-      );
-    }
   }
 }

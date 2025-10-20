@@ -1354,6 +1354,19 @@
                     <!-- 呼叫确认模态框已删除 -->
                     <!-- 任务管理脚本已删除 -->
 
+                    <!-- 浮动操作按钮 -->
+                    <button class="floating-action-btn" id="floating-action-btn" title="更多操作">
+                        <i class="fas fa-cog"></i>
+                    </button>
+
+                    <!-- 浮动菜单 -->
+                    <div class="floating-menu" id="floating-menu">
+                        <div class="floating-menu-item" onclick="resetColumnWidths()">
+                            <i class="fas fa-undo"></i>
+                            <span>还原页面宽度</span>
+                        </div>
+                    </div>
+
                     <!-- JavaScript库 -->
                     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
                     <script src="/static/vendor/qrcode/qrcode.min.js"></script>
@@ -1437,6 +1450,9 @@
 
                             // 确保背景颜色立即设置
                             document.body.style.backgroundColor = '#f5f7fa';
+
+                            // 初始化浮动按钮
+                            initFloatingButton();
 
                             // 确保导航栏高亮显示
                             const customerNav = document.querySelector('.nav-pill[href="/CustomerList"]');
@@ -2291,6 +2307,9 @@
                                             rightColumn.getBoundingClientRect().width
                                         ];
                                         console.log('拖拽结束，同步宽度数据:', startWidths);
+                                        
+                                        // 保存宽度到localStorage（使用节流优化）
+                                        saveColumnWidths();
                                     }, 10);
                                 }
                             }
@@ -2319,6 +2338,128 @@
                                     }, 100);
                                 }
                             });
+
+                            // 保存列宽到localStorage的定时器
+                            let saveColumnWidthsTimer = null;
+
+                            /**
+                             * 保存列宽到localStorage（使用节流优化性能）
+                             */
+                            function saveColumnWidths() {
+                                // 使用节流避免频繁写入localStorage
+                                if (saveColumnWidthsTimer) {
+                                    clearTimeout(saveColumnWidthsTimer);
+                                }
+
+                                saveColumnWidthsTimer = setTimeout(() => {
+                                    try {
+                                        const containerRect = container.getBoundingClientRect();
+                                        const totalWidth = containerRect.width - 16;
+                                        
+                                        // 计算并保存百分比
+                                        const widths = {
+                                            left: (leftColumn.getBoundingClientRect().width / totalWidth) * 100,
+                                            center: (centerColumn.getBoundingClientRect().width / totalWidth) * 100,
+                                            right: (rightColumn.getBoundingClientRect().width / totalWidth) * 100
+                                        };
+
+                                        localStorage.setItem('customerHealthColumnWidths', JSON.stringify(widths));
+                                        console.log('保存列宽百分比:', widths);
+                                    } catch (error) {
+                                        console.error('保存列宽失败:', error);
+                                    }
+                                }, 300); // 300ms延迟，避免频繁保存
+                            }
+
+                            /**
+                             * 从localStorage加载列宽
+                             */
+                            function loadColumnWidths() {
+                                try {
+                                    const savedWidths = localStorage.getItem('customerHealthColumnWidths');
+                                    if (!savedWidths) {
+                                        console.log('没有保存的列宽数据');
+                                        return;
+                                    }
+
+                                    const widths = JSON.parse(savedWidths);
+                                    
+                                    // 应用保存的百分比
+                                    leftColumn.style.flex = `0 0 ${widths.left}%`;
+                                    centerColumn.style.flex = `0 0 ${widths.center}%`;
+                                    rightColumn.style.flex = `0 0 ${widths.right}%`;
+
+                                    // 更新startWidths
+                                    setTimeout(() => {
+                                        startWidths = [
+                                            leftColumn.getBoundingClientRect().width,
+                                            centerColumn.getBoundingClientRect().width,
+                                            rightColumn.getBoundingClientRect().width
+                                        ];
+                                        console.log('加载列宽百分比:', widths, '实际宽度:', startWidths);
+                                    }, 100);
+                                } catch (error) {
+                                    console.error('加载列宽失败:', error);
+                                }
+                            }
+
+                            // 初始化时加载保存的列宽
+                            loadColumnWidths();
+                        }
+
+                        /**
+                         * 还原默认列宽
+                         */
+                        function resetColumnWidths() {
+                            // 清除localStorage中保存的列宽
+                            localStorage.removeItem('customerHealthColumnWidths');
+                            
+                            // 清除所有列的内联样式，恢复CSS默认值
+                            const leftColumn = document.querySelector('.left-column');
+                            const centerColumn = document.querySelector('.center-column');
+                            const rightColumn = document.querySelector('.right-column');
+                            
+                            if (leftColumn && centerColumn && rightColumn) {
+                                leftColumn.style.flex = ''; // 清除内联样式，恢复CSS默认值 flex: 1
+                                centerColumn.style.flex = ''; // 清除内联样式，恢复CSS默认值 flex: 1
+                                rightColumn.style.flex = ''; // 清除内联样式，恢复CSS默认值 flex: 1
+                                
+                                console.log('已还原默认列宽');
+                                
+                                // 关闭浮动菜单
+                                const floatingMenu = document.getElementById('floating-menu');
+                                if (floatingMenu) {
+                                    floatingMenu.classList.remove('show');
+                                }
+                            }
+                        }
+
+                        /**
+                         * 初始化浮动按钮
+                         */
+                        function initFloatingButton() {
+                            const floatingBtn = document.getElementById('floating-action-btn');
+                            const floatingMenu = document.getElementById('floating-menu');
+
+                            if (!floatingBtn || !floatingMenu) {
+                                console.warn('浮动按钮元素未找到');
+                                return;
+                            }
+
+                            // 点击浮动按钮切换菜单显示
+                            floatingBtn.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                floatingMenu.classList.toggle('show');
+                            });
+
+                            // 点击页面其他地方关闭菜单
+                            document.addEventListener('click', function(e) {
+                                if (!floatingMenu.contains(e.target) && e.target !== floatingBtn) {
+                                    floatingMenu.classList.remove('show');
+                                }
+                            });
+
+                            console.log('浮动按钮初始化成功');
                         }
 
                         // 转诊功能实现

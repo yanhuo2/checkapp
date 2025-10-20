@@ -2502,21 +2502,26 @@ export class StatisticsService {
         dictParams,
       );
 
-      // 3) 获取员工列表
+      // 3) 获取员工列表 - 只查询健管师(PositionID=3)和健康管家(PositionID=4)
       const staffParams: any[] = [];
       let staffSql = `
-        SELECT ID as id, Name as name
-        FROM User
-        WHERE Enable = 1
+        SELECT U.ID as id, U.Name as name
+        FROM User U
+        LEFT JOIN Staff_Position SP ON U.PositionID = SP.ID
+        WHERE U.Enable = 1
+        AND (
+          (U.PositionID = 3 AND SP.Name = '健管师')
+          OR (U.PositionID = 4 AND SP.Name = '健康管家')
+        )
       `;
       if (staffIds) {
         const staffIdArray = staffIds.split(',').filter(id => id.trim());
         if (staffIdArray.length > 0) {
-          staffSql += ` AND ID IN (${staffIdArray.map(() => '?').join(',')})`;
+          staffSql += ` AND U.ID IN (${staffIdArray.map(() => '?').join(',')})`;
           staffParams.push(...staffIdArray);
         }
       }
-      staffSql += ` ORDER BY Name`;
+      staffSql += ` ORDER BY U.Name`;
 
       const staffRows: Array<{ id: number; name: string }> = await this.dataSource.query(
         staffSql,

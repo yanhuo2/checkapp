@@ -761,8 +761,18 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch(error => console.error('Error fetching departments:', error));
     }
 
-    // 默认加载第一个部分
-    loadSection('checkin-type');
+    // 默认加载第一个部分（仅在Setup页面）
+    if (window.location.pathname === '/Setup') {
+        // 检查URL参数中是否有section参数
+        const urlParams = new URLSearchParams(window.location.search);
+        const section = urlParams.get('section');
+        
+        if (section) {
+            loadSection(section);
+        } else {
+            loadSection('checkin-type');
+        }
+    }
 
     // 移除 updateButton 的点击事件监听器，直接在表单提交事件中调用 updateEntry 函数
     updateButton.addEventListener('click', (event) => {

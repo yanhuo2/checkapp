@@ -250,11 +250,8 @@ class ExamComparison {
             const examData = await examResponse.json();
             console.log('🩺 获取到体检记录:', examData);
 
-            // 获取检查项目数据（模拟）
-            const examItemsData = await this.getExamItemsData();
-
             // 合并订单和体检记录数据
-            this.examRecords = this.mergeOrdersAndExamData(orders, examData, examItemsData);
+            this.examRecords = this.mergeOrdersAndExamData(orders, examData, {});
 
             console.log('✅ 合并后的体检记录:', this.examRecords);
 
@@ -317,8 +314,8 @@ class ExamComparison {
                     waist: examRecord.waist || '-',
                     hip: examRecord.hip || '-'
                 },
-                // 检查项目数据
-                examItems: examItemsData || {},
+                // 检查项目数据（不再全量预取，逐单加载）
+                examItems: {},
                 // 阳性指标（基于真实的summaries数据）
                 positiveIndicators: positiveIndicators
             };
@@ -558,7 +555,7 @@ class ExamComparison {
 
         this.container.innerHTML = '';
 
-        // 如果客户信息栏存在，先重新添加
+        // 如果客户信息栏存在，先重新添加（不添加分隔线，客户档案不参与拖拽）
         if (customerColumn) {
             this.container.appendChild(customerColumn);
         }
@@ -567,9 +564,16 @@ class ExamComparison {
             const column = this.createExamColumn(record, index);
             this.container.appendChild(column);
 
+            // 在每个体检列后添加分隔线（最后一个除外）
+            if (index < this.examRecords.length - 1) {
+                this.container.appendChild(this.createResizer());
+            }
+
             // 异步加载检查项目数据
             this.loadExamItemsForRecord(record.orderId);
         });
+
+        // 不再追加尾部分隔线/占位列，改为最右列边缘直接拖拽自身
 
         // 初始化导航功能
         this.initNavigation();
@@ -579,6 +583,12 @@ class ExamComparison {
 
         // 初始化全局事件监听
         this.initGlobalEventListeners();
+
+        // 初始化拖拽功能
+        this.initResizers();
+
+        // 初始化浮动按钮
+        this.initFloatingButton();
     }
 
     /**
@@ -849,37 +859,63 @@ class ExamComparison {
             console.log('开始下载电子报告，订单ID:', orderId);
 
             // 构建API URL
-            const reportUrl = `http://localhost:3000/api/orders/report/${orderId}`;
+            const reportUrl = `/api/orders/report/${orderId}`;
 
-            // 调用API获取报告下载地址
+            // 使用fetch获取PDF数据
             const response = await fetch(reportUrl);
 
             if (!response.ok) {
                 throw new Error(`获取报告失败: ${response.status}`);
             }
 
-            const result = await response.json();
-
-            if (result.success && result.data && result.data.reportUrl) {
-                // 如果API返回了报告下载地址，直接跳转下载
-                window.open(result.data.reportUrl, '_blank');
-            } else if (result.data && result.data.pdfContent) {
-                // 如果API返回了PDF内容，创建下载链接
-                const blob = new Blob([atob(result.data.pdfContent)], { type: 'application/pdf' });
+            // 获取响应的内容类型
+            const contentType = response.headers.get('content-type');
+            
+            // 如果是PDF文件，直接下载
+            if (contentType && contentType.includes('application/pdf')) {
+                const blob = await response.blob();
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = `体检报告_${orderId}.pdf`;
+                a.style.display = 'none';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
                 window.URL.revokeObjectURL(url);
+                console.log('电子报告下载完成');
             } else {
-                // 如果API没有返回具体内容，直接访问API地址
-                window.open(reportUrl, '_blank');
+                // 如果是JSON响应，尝试解析并处理
+                const result = await response.json();
+                console.log('API返回的报告数据:', result);
+                
+                // API直接返回 { reportUrl: "..." } 格式
+                if (result.reportUrl) {
+                    // 如果API返回了报告下载地址，创建下载链接
+                    const a = document.createElement('a');
+                    a.href = result.reportUrl;
+                    a.download = `体检报告_${orderId}.pdf`;
+                    a.target = '_blank';
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    console.log('电子报告下载完成');
+                } else if (result.success && result.data && result.data.reportUrl) {
+                    // 兼容可能的其他格式
+                    const a = document.createElement('a');
+                    a.href = result.data.reportUrl;
+                    a.download = `体检报告_${orderId}.pdf`;
+                    a.target = '_blank';
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    console.log('电子报告下载完成');
+                } else {
+                    throw new Error('未获取到有效的报告数据');
+                }
             }
-
-            console.log('电子报告下载完成');
 
         } catch (error) {
             console.error('下载电子报告失败:', error);
@@ -1626,6 +1662,333 @@ class ExamComparison {
                 }
             }
         });
+    }
+
+    /**
+     * 创建拖拽分隔线
+     */
+    createResizer() {
+        const resizer = document.createElement('div');
+        resizer.className = 'column-resizer';
+        return resizer;
+    }
+
+    /**
+     * 初始化拖拽分隔线功能
+     */
+    initResizers() {
+        const resizers = this.container.querySelectorAll('.column-resizer');
+        
+        if (!resizers || resizers.length === 0) {
+            console.log('⚠️ 未找到拖拽分隔线（可能只有一条体检记录）');
+            // 不要 return，继续执行边缘拖拽初始化
+        } else {
+            console.log('📏 初始化拖拽分隔线功能，分隔线数量:', resizers.length);
+        }
+
+        let isResizing = false;
+        let currentResizer = null;
+        let startX = 0;
+        let leftColumn = null;
+        let rightColumn = null;
+        let startLeftWidth = 0;
+        let startRightWidth = 0;
+
+        const startResize = (e, resizer) => {
+            isResizing = true;
+            currentResizer = resizer;
+            startX = e.clientX;
+
+            // 获取分隔线左右两侧的列
+            leftColumn = currentResizer.previousElementSibling;
+            rightColumn = currentResizer.nextElementSibling;
+
+            if (!leftColumn || !rightColumn) {
+                console.error('未找到左右列');
+                return;
+            }
+
+            // 记录初始宽度
+            startLeftWidth = leftColumn.getBoundingClientRect().width;
+            startRightWidth = rightColumn.getBoundingClientRect().width;
+
+            console.log('开始拖拽，左列宽度:', startLeftWidth, '右列宽度:', startRightWidth);
+
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+            currentResizer.classList.add('resizing');
+
+            e.preventDefault();
+        };
+
+        const doResize = (e) => {
+            if (!isResizing || !leftColumn) return;
+
+            const deltaX = e.clientX - startX;
+            const minWidth = 200; // 最小列宽
+
+            // 如果没有右侧列（最后一列），只扩展左列
+            if (!rightColumn) {
+                let newLeftWidth = startLeftWidth + deltaX;
+                if (newLeftWidth < minWidth) {
+                    newLeftWidth = minWidth;
+                }
+                leftColumn.style.flex = `0 0 ${Math.round(newLeftWidth)}px`;
+                return;
+            }
+
+            // 计算新的宽度
+            let newLeftWidth = startLeftWidth + deltaX;
+            let newRightWidth = startRightWidth - deltaX;
+
+            // 应用最小宽度限制
+            if (newLeftWidth < minWidth) {
+                newLeftWidth = minWidth;
+                newRightWidth = startLeftWidth + startRightWidth - minWidth;
+            }
+            if (newRightWidth < minWidth) {
+                newRightWidth = minWidth;
+                newLeftWidth = startLeftWidth + startRightWidth - minWidth;
+            }
+
+            // 应用新的宽度（使用固定basis，避免flex缩放干扰）
+            leftColumn.style.flex = `0 0 ${Math.round(newLeftWidth)}px`;
+            rightColumn.style.flex = `0 0 ${Math.round(newRightWidth)}px`;
+        };
+
+        const stopResize = () => {
+            if (isResizing) {
+                isResizing = false;
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                
+                if (currentResizer) {
+                    currentResizer.classList.remove('resizing');
+                }
+
+                // 保存列宽到localStorage
+                this.saveColumnWidths();
+
+                currentResizer = null;
+                leftColumn = null;
+                rightColumn = null;
+
+                console.log('拖拽结束');
+            }
+        };
+
+        // 为每个分隔线绑定事件（只在有分隔线时才执行）
+        if (resizers && resizers.length > 0) {
+            resizers.forEach(resizer => {
+                resizer.addEventListener('mousedown', (e) => startResize(e, resizer));
+            });
+        }
+
+        // 允许在列右侧边缘拖拽（增加热区宽度到32px，提高可用性）
+        const EDGE_DRAG_GUTTER = 32;
+        const enableEdgeDrag = (columnEl) => {
+            if (!columnEl) return;
+            
+            console.log('为列启用边缘拖拽:', columnEl.querySelector('.column-title')?.textContent || '未知列');
+            
+            // 使用全局事件处理器，性能更好
+            const handleMouseMove = (e) => {
+                const rect = columnEl.getBoundingClientRect();
+                const distanceFromRight = rect.right - e.clientX;
+                // 允许在边缘外5px内也能触发（解决最右侧边缘难以点击的问题）
+                const nearRightEdge = distanceFromRight <= EDGE_DRAG_GUTTER && distanceFromRight >= -5;
+                
+                // 检查鼠标是否在列的范围内或边缘外5px（考虑Y轴）
+                const inColumn = e.clientX >= rect.left && e.clientX <= rect.right + 5 &&
+                                e.clientY >= rect.top && e.clientY <= rect.bottom;
+                
+                if (inColumn && nearRightEdge) {
+                    // 设置光标为调整大小
+                    document.body.style.cursor = 'col-resize';
+                    columnEl.style.cursor = 'col-resize';
+                } else if (inColumn) {
+                    // 在列内但不在边缘
+                    if (document.body.style.cursor === 'col-resize') {
+                        document.body.style.cursor = '';
+                    }
+                    columnEl.style.cursor = '';
+                }
+            };
+            
+            const handleMouseDown = (e) => {
+                const rect = columnEl.getBoundingClientRect();
+                const distanceFromRight = rect.right - e.clientX;
+                // 允许在边缘外5px内也能触发
+                const nearRightEdge = distanceFromRight <= EDGE_DRAG_GUTTER && distanceFromRight >= -5;
+                
+                console.log('🖱️ mousedown 事件:', {
+                    nearRightEdge,
+                    rectRight: rect.right,
+                    clientX: e.clientX,
+                    distanceFromRight,
+                    target: e.target.tagName
+                });
+                
+                if (!nearRightEdge) return;
+                
+                // 找到该列右侧的分隔线
+                let edgeResizer = columnEl.nextElementSibling;
+                
+                console.log('右侧元素:', edgeResizer?.className || 'null');
+                
+                // 如果没有分隔线（最后一列或唯一一列），手动触发拖拽开始
+                if (!(edgeResizer && edgeResizer.classList.contains('column-resizer'))) {
+                    console.log('✅ 检测到最后一列/唯一一列，启用边缘拖拽');
+                    
+                    // 最后一列的特殊处理
+                    isResizing = true;
+                    currentResizer = null; // 最后一列没有实际分隔线
+                    leftColumn = columnEl;
+                    rightColumn = null; // 最后一列没有右侧列
+                    startX = e.clientX;
+                    startLeftWidth = columnEl.getBoundingClientRect().width;
+                    startRightWidth = 0;
+                    
+                    document.body.style.cursor = 'col-resize';
+                    document.body.style.userSelect = 'none';
+                    
+                    console.log('🎯 开始拖拽最后一列，初始宽度:', startLeftWidth);
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                } else {
+                    console.log('使用标准分隔线拖拽');
+                    // 非最后一列，使用标准拖拽
+                    startResize(e, edgeResizer);
+                }
+            };
+            
+            // 将事件处理器存储到列元素上，便于后续移除
+            columnEl._handleMouseMove = handleMouseMove;
+            columnEl._handleMouseDown = handleMouseDown;
+            
+            // 绑定到document，使用捕获阶段
+            document.addEventListener('mousemove', handleMouseMove, false);
+            document.addEventListener('mousedown', handleMouseDown, false);
+        };
+        
+        // 启用所有体检列边缘拖拽
+        const examColumns = this.container.querySelectorAll('.exam-column');
+        console.log('📊 找到体检列数量:', examColumns.length);
+        examColumns.forEach(enableEdgeDrag);
+
+        // 绑定全局事件
+        document.addEventListener('mousemove', doResize);
+        document.addEventListener('mouseup', stopResize);
+
+        // 防止选择文本
+        document.addEventListener('selectstart', (e) => {
+            if (isResizing) e.preventDefault();
+        });
+
+        // 加载保存的列宽
+        this.loadColumnWidths();
+    }
+
+    /**
+     * 保存列宽到localStorage（使用节流优化性能）
+     */
+    saveColumnWidths() {
+        // 使用节流避免频繁写入
+        if (this.saveColumnWidthsTimer) {
+            clearTimeout(this.saveColumnWidthsTimer);
+        }
+
+        this.saveColumnWidthsTimer = setTimeout(() => {
+            // 只保存体检列的宽度，不包括客户档案列
+            const examColumns = this.container.querySelectorAll('.exam-column');
+            const widths = Array.from(examColumns).map(col => {
+                const width = col.getBoundingClientRect().width;
+                return Math.round(width);
+            });
+
+            localStorage.setItem('examComparisonColumnWidths', JSON.stringify(widths));
+            console.log('保存体检列宽:', widths);
+        }, 300); // 300ms延迟，避免频繁保存
+    }
+
+    /**
+     * 从localStorage加载列宽
+     */
+    loadColumnWidths() {
+        try {
+            const savedWidths = localStorage.getItem('examComparisonColumnWidths');
+            if (!savedWidths) return;
+
+            const widths = JSON.parse(savedWidths);
+            // 只加载体检列的宽度
+            const examColumns = this.container.querySelectorAll('.exam-column');
+
+            if (widths.length !== examColumns.length) {
+                console.log('保存的列宽数量与当前体检列数不匹配，跳过加载');
+                return;
+            }
+
+            examColumns.forEach((col, index) => {
+                if (widths[index]) {
+                    col.style.flex = `0 0 ${widths[index]}px`;
+                }
+            });
+
+            console.log('加载体检列宽:', widths);
+        } catch (error) {
+            console.error('加载列宽失败:', error);
+        }
+    }
+
+    /**
+     * 还原默认列宽
+     */
+    resetColumnWidths() {
+        // 清除localStorage中保存的列宽
+        localStorage.removeItem('examComparisonColumnWidths');
+        
+        // 清除所有体检列的内联样式，恢复CSS默认值
+        const examColumns = this.container.querySelectorAll('.exam-column');
+        examColumns.forEach(col => {
+            col.style.flex = ''; // 清除内联样式，恢复CSS默认值 flex: 0 0 380px
+        });
+
+        // 关闭浮动菜单
+        const floatingMenu = document.getElementById('floating-menu');
+        if (floatingMenu) {
+            floatingMenu.classList.remove('show');
+        }
+
+        console.log('已还原默认列宽');
+    }
+
+    /**
+     * 初始化浮动按钮
+     */
+    initFloatingButton() {
+        const floatingBtn = document.getElementById('floating-action-btn');
+        const floatingMenu = document.getElementById('floating-menu');
+
+        if (!floatingBtn || !floatingMenu) {
+            console.warn('浮动按钮元素未找到');
+            return;
+        }
+
+        // 点击浮动按钮切换菜单显示
+        floatingBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            floatingMenu.classList.toggle('show');
+        });
+
+        // 点击页面其他地方关闭菜单
+        document.addEventListener('click', (e) => {
+            if (!floatingMenu.contains(e.target) && e.target !== floatingBtn) {
+                floatingMenu.classList.remove('show');
+            }
+        });
+
+        console.log('浮动按钮初始化成功');
     }
 }
 

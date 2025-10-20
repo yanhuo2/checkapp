@@ -177,13 +177,23 @@ export class CustomerService {
             AND per.weight IS NOT NULL 
             ORDER BY per.exam_date DESC 
             LIMIT 1
-          ) as weight
+          ) as weight,
+          -- 从最新的订单中获取团检机构信息
+          (
+            SELECT o.Check_Group_Name 
+            FROM Orders o
+            WHERE o.Customer_ID = ?
+            AND o.Check_Group_Name IS NOT NULL 
+            ORDER BY o.Order_Time DESC 
+            LIMIT 1
+          ) as checkGroupName
         FROM Customer c
         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         WHERE c.ID = ?
       `;
 
       const result = await this.customerRepository.query(query, [
+        customerId,
         customerId,
         customerId,
         customerId,
@@ -205,6 +215,7 @@ export class CustomerService {
       profile.emergencyPhone = profile.emergencyPhone || "-";
       profile.height = profile.height || null;
       profile.weight = profile.weight || null;
+      profile.checkGroupName = profile.checkGroupName || "-";
 
       return profile;
     } catch (error) {

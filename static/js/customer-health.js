@@ -195,6 +195,7 @@ function fillCustomerBasicInfo(customer) {
     safeSetText('customer-bloodtype', customer.bloodType || '-');
     safeSetText('customer-emergency-contact', customer.emergencyContact || '-');
     safeSetText('customer-emergency-phone', customer.emergencyPhone || '-');
+    safeSetText('customer-check-group', customer.checkGroupName || '-');
     safeSetText('customer-address', customer.address || '-');
     
     // 处理医保类型显示

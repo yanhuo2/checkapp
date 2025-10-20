@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务详情 - 健康管理系统</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    
+    <!-- 基础样式库 -->
+    <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-attachment: fixed;
+        }
+
+        .main-content {
+            min-height: calc(100vh - 80px);
+            padding: 30px 20px;
+        }
+
+        .page-header {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 32px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .back-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .back-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+            color: white;
+        }
+
+        .page-header-content {
+            flex: 1;
+        }
+
+        .page-header h2 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .page-header p {
+            color: #6c757d;
+            font-size: 15px;
+            margin: 0;
+        }
+
+        .detail-header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 32px;
+            margin-bottom: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.3);
+        }
+
+        .detail-header h3 {
+            margin: 0 0 8px 0;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .detail-header p {
+            margin: 0;
+            opacity: 0.95;
+            font-size: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .stat-box {
+            background: white;
+            border-radius: 12px;
+            padding: 24px 20px;
+            text-align: center;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .stat-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+        }
+
+        .stat-box:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.2);
+            border-color: #4f46e5;
+        }
+
+        .stat-box.success::before {
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+        }
+
+        .stat-box.danger::before {
+            background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .stat-box.warning::before {
+            background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .stat-box.info::before {
+            background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+        }
+
+        .stat-box.secondary::before {
+            background: linear-gradient(90deg, #6b7280 0%, #4b5563 100%);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1;
+        }
+
+        .detail-section {
+            background: white;
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            color: #4f46e5;
+            font-size: 20px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .task-detail-info-item {
+            padding: 16px;
+            background: #f9fafb;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .task-detail-info-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .task-detail-info-value {
+            font-size: 15px;
+            color: #111827;
+            font-weight: 600;
+            word-break: break-word;
+        }
+
+        .phone-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .phone-tag {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 14px 24px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.8px;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .phone-tag .phone-location {
+            background: rgba(255, 255, 255, 0.25);
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 0.3px;
+        }
+
+        .phone-tag .phone-location i {
+            font-size: 11px;
+        }
+
+        /* 被叫号码表格优化 */
+        .callees-table-container {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .callees-table-wrapper {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .callees-table {
+            width: 100%;
+            margin: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .callees-table thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .callees-table thead th {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 16px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .callees-table thead th:first-child {
+            border-radius: 0;
+        }
+
+        .callees-table thead th:last-child {
+            border-radius: 0;
+        }
+
+        .callees-table tbody tr {
+            transition: background 0.2s ease;
+        }
+
+        .callees-table tbody tr:not(.session-details-row):hover {
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+        }
+
+        .callees-table tbody td {
+            padding: 20px;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: middle;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .callees-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .callee-number {
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            font-size: 20px;
+            color: #1f2937;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            gap: 6px;
+        }
+
+        .session-count {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 16px;
+            display: inline-block;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+        }
+
+        /* 展开按钮样式 */
+        .expand-btn {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+        }
+
+        .expand-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+        }
+
+        .expand-btn.expanded {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+        }
+
+        .expand-btn i {
+            transition: transform 0.3s ease;
+        }
+
+        .expand-btn.expanded i {
+            transform: rotate(180deg);
+        }
+
+        /* 会话详情行样式 */
+        .session-details-row {
+            display: none;
+            background: #f9fafb;
+        }
+
+        .session-details-row.show {
+            display: table-row;
+        }
+
+        .session-details-container {
+            padding: 30px;
+        }
+
+        .session-details-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .session-details-header h5 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #1f2937;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .session-details-header h5 i {
+            color: #4f46e5;
+        }
+
+        .sessions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .session-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid #e5e7eb;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .session-card:hover {
+            border-color: #4f46e5;
+            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.15);
+            transform: translateY(-4px);
+        }
+
+        .session-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .session-card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1f2937;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .session-card-title i {
+            color: #4f46e5;
+            font-size: 16px;
+        }
+
+        .session-detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            font-size: 14px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .session-detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .session-detail-label {
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        .session-detail-value {
+            color: #1f2937;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .session-duration {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 700;
+            display: inline-block;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        }
+
+        .session-phone {
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            color: #4f46e5;
+        }
+
+        .loading-spinner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: #4f46e5;
+        }
+
+        .loading-spinner i {
+            font-size: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .no-sessions {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+            font-size: 15px;
+        }
+
+        .no-sessions i {
+            font-size: 40px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        /* 音频播放器样式 - 紧凑版 */
+        .audio-player-container {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-top: 10px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .audio-player {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .audio-main-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .audio-control-btn {
+            background: #5b6af5;
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .audio-control-btn:hover {
+            background: #4854e0;
+        }
+
+        .audio-control-btn.play-btn {
+            width: 32px;
+            height: 32px;
+        }
+
+        .audio-control-btn i {
+            font-size: 12px;
+        }
+
+        .audio-control-btn.play-btn i {
+            font-size: 14px;
+        }
+
+        .audio-progress-section {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 180px;
+        }
+
+        .progress-wrapper {
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .progress-container {
+            position: relative;
+            width: 100%;
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+
+        .progress-bar {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            background: #5b6af5;
+            border-radius: 2px;
+            transition: width 0.1s linear;
+        }
+
+        .progress-handle {
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            background: #5b6af5;
+            border-radius: 50%;
+            cursor: grab;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .progress-container:hover .progress-handle {
+            opacity: 1;
+        }
+
+        .progress-handle:active {
+            cursor: grabbing;
+        }
+
+        .time-display {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 12px;
+            color: #6b7280;
+            white-space: nowrap;
+            flex-shrink: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        .time-separator {
+            color: #9ca3af;
+            margin: 0 1px;
+        }
+
+        .audio-extra-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .speed-label {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .speed-select {
+            border: 1px solid #d1d5db;
+            background: white;
+            color: #374151;
+            font-size: 12px;
+            padding: 3px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            outline: none;
+            font-weight: 500;
+        }
+
+        .speed-select:hover {
+            border-color: #5b6af5;
+        }
+
+        .speed-select:focus {
+            border-color: #5b6af5;
+            box-shadow: 0 0 0 2px rgba(91, 106, 245, 0.1);
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .volume-icon {
+            color: #6b7280;
+            font-size: 14px;
+            cursor: pointer;
+            transition: color 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .volume-icon:hover {
+            color: #5b6af5;
+        }
+
+        .volume-slider {
+            width: 60px;
+            height: 3px;
+            border-radius: 2px;
+            background: #e5e7eb;
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #5b6af5;
+            cursor: pointer;
+        }
+
+        .volume-slider::-moz-range-thumb {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #5b6af5;
+            border: none;
+            cursor: pointer;
+        }
+
+        .download-link {
+            color: #5b6af5;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            transition: color 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .download-link:hover {
+            color: #4854e0;
+        }
+
+        .download-link i {
+            font-size: 12px;
+        }
+
+        /* 响应式优化 */
+        @media (max-width: 768px) {
+            .audio-player {
+                gap: 8px;
+            }
+            
+            .audio-progress-section {
+                min-width: 100%;
+                order: 3;
+            }
+            
+            .volume-slider {
+                width: 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <%- include('header', { path: typeof path === 'string' ? path : '/auto-callout-tasks' }) %>
+
+    <div class="main-content">
+        <div class="container-fluid">
+            <!-- 页面标题 -->
+            <div class="page-header">
+                <a href="/auto-callout-tasks" class="back-button">
+                    <i class="fas fa-arrow-left"></i>返回列表
+                </a>
+                <div class="page-header-content">
+                    <h2 class="mb-0">自动外呼任务详情</h2>
+                    <p id="taskIdDisplay">加载中...</p>
+                </div>
+            </div>
+
+            <!-- 任务详情内容 -->
+            <div id="taskDetailContent">
+                <div class="loading-spinner">
+                    <i class="fas fa-spinner"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 基础脚本库 -->
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- SweetAlert2 通知系统 -->
+    <script src="/static/vendor/sweetalert2/sweetalert2.all.min.js"></script>
+    <!-- 中国区号数据 -->
+    <script src="/static/js/area-codes-china.js"></script>
+
+    <script>
+        const taskId = <%= taskId %>;
+
+        // 存储已加载的会话数据，避免重复请求
+        const sessionDataCache = {};
+
+        /**
+         * 解析号码归属地
+         * @param {string} phoneNumber - 电话号码
+         * @returns {object|null} - 归属地信息 { province, city, areaCode } 或 null
+         */
+        function parsePhoneLocation(phoneNumber) {
+            if (!phoneNumber || typeof AREA_CODES_CHINA === 'undefined') return null;
+            
+            let cleanNumber = phoneNumber.replace(/[\s\-]/g, '');
+            cleanNumber = cleanNumber.replace(/^(0086|\+86|86)/, '');
+            
+            let areaCode = null;
+            let match = cleanNumber.match(/^(0\d{3})\d+$/);
+            if (match && AREA_CODES_CHINA[match[1]]) {
+                areaCode = match[1];
+            } else {
+                match = cleanNumber.match(/^(0\d{2})\d+$/);
+                if (match && AREA_CODES_CHINA[match[1]]) {
+                    areaCode = match[1];
+                }
+            }
+            
+            if (areaCode && AREA_CODES_CHINA[areaCode]) {
+                const [province, city] = AREA_CODES_CHINA[areaCode];
+                return {
+                    province: province,
+                    city: city || province,
+                    areaCode: areaCode
+                };
+            }
+            
+            return null;
+        }
+
+        /**
+         * 获取结束状态的中文描述
+         * 优先使用数据库中的中文描述，其次使用英文标识符，最后显示状态码
+         */
+        function getEndStatusText(endStatus, endStatusString, endStatusStringZh) {
+            if (endStatusStringZh) {
+                return endStatusStringZh;
+            }
+            if (endStatusString) {
+                return endStatusString;
+            }
+            if (endStatus !== null && endStatus !== undefined) {
+                return `状态码: ${endStatus}`;
+            }
+            return '未知状态';
+        }
+
+        /**
+         * 获取挂机方的中文描述
+         * @param {string} hungUpSide - 挂机方标识
+         * @returns {string} 中文描述
+         */
+        function getHungUpSideText(hungUpSide) {
+            const hungUpSideMap = {
+                'seat': '座席',
+                'user': '用户',
+                'system': '系统'
+            };
+            return hungUpSideMap[hungUpSide] || hungUpSide || '未知';
+        }
+
+        // 页面加载时获取任务详情
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTaskDetail();
+        });
+
+        // 加载任务详情
+        async function loadTaskDetail() {
+            try {
+                // 获取本地任务数据
+                const localResponse = await fetch(`/auto-callout-tasks/api/${taskId}`);
+                const localResult = await localResponse.json();
+
+                if (!localResult.success) {
+                    throw new Error(localResult.message || '加载任务详情失败');
+                }
+
+                const task = localResult.data;
+
+                // 调用TCCC接口获取详细的任务执行信息
+                const tcccResponse = await fetch(`/tccc/auto-callout-task/${task.taskId}`);
+                
+                if (!tcccResponse.ok) {
+                    throw new Error('无法获取任务详情，请检查任务ID是否正确');
+                }
+                
+                const tcccTaskDetail = await tcccResponse.json();
+
+                // 渲染任务详情
+                renderTaskDetail(task, tcccTaskDetail);
+            } catch (error) {
+                console.error('加载任务详情失败:', error);
+                document.getElementById('taskDetailContent').innerHTML = `
+                    <div class="detail-section">
+                        <div class="alert alert-danger" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            加载失败: ${escapeHtml(error.message)}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // 渲染任务详情
+        function renderTaskDetail(task, detail) {
+            // 更新页面标题
+            document.getElementById('taskIdDisplay').textContent = `任务ID: ${task.taskId}`;
+
+            // 被叫号码状态映射
+            const calleeStateMap = {
+                0: { text: '初始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-circle' },
+                1: { text: '已接听', color: '#10b981', bgColor: '#d1fae5', icon: 'fa-check-circle' },
+                2: { text: '未接听', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-times-circle' },
+                3: { text: '呼叫中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-phone' },
+                4: { text: '待重试', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-redo' }
+            };
+
+            // 任务状态映射
+            const taskStateMap = {
+                0: { text: '初始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-hourglass-start' },
+                1: { text: '运行中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-play-circle' },
+                2: { text: '已完成', color: '#10b981', bgColor: '#d1fae5', icon: 'fa-check-circle' },
+                3: { text: '结束中', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-spinner' },
+                4: { text: '已终止', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-stop-circle' }
+            };
+
+            const taskState = taskStateMap[detail.State] || { text: '未知状态', color: '#6c757d', bgColor: '#e2e3e5', icon: 'fa-question-circle' };
+
+            // 统计各状态数量
+            const stats = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+            let totalSessions = 0;
+            detail.Callees.forEach(callee => {
+                stats[callee.State] = (stats[callee.State] || 0) + 1;
+                totalSessions += (callee.Sessions?.length || 0);
+            });
+
+            const totalCallees = detail.Callees.length;
+            const notBefore = new Date(detail.NotBefore * 1000).toLocaleString('zh-CN');
+            const notAfter = detail.NotAfter ? new Date(detail.NotAfter * 1000).toLocaleString('zh-CN') : '未设置';
+
+            // 渲染内容
+            const html = `
+                <!-- 任务头部 -->
+                <div class="detail-header">
+                    <h3>${escapeHtml(detail.Name || '未命名任务')}</h3>
+                    <p>${escapeHtml(detail.Description || '暂无描述')}</p>
+                </div>
+
+                <!-- 统计卡片 -->
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">总号码数</div>
+                        <div class="stat-value">${totalCallees}</div>
+                    </div>
+                    <div class="stat-box success">
+                        <div class="stat-label">已接听</div>
+                        <div class="stat-value">${stats[1]}</div>
+                    </div>
+                    <div class="stat-box danger">
+                        <div class="stat-label">未接听</div>
+                        <div class="stat-value">${stats[2]}</div>
+                    </div>
+                    <div class="stat-box info">
+                        <div class="stat-label">呼叫中</div>
+                        <div class="stat-value">${stats[3]}</div>
+                    </div>
+                    <div class="stat-box warning">
+                        <div class="stat-label">待重试</div>
+                        <div class="stat-value">${stats[4]}</div>
+                    </div>
+                    <div class="stat-box secondary">
+                        <div class="stat-label">初始状态</div>
+                        <div class="stat-value">${stats[0]}</div>
+                    </div>
+                </div>
+
+                <!-- 基本信息 -->
+                <div class="detail-section">
+                    <div class="section-title">
+                        <i class="fas fa-info-circle"></i>
+                        基本信息
+                    </div>
+                    <div class="info-grid">
+                        <div class="task-detail-info-item">
+                            <div class="task-detail-info-label">任务ID</div>
+                            <div class="task-detail-info-value">${task.taskId || '-'}</div>
+                        </div>
+                        <div class="task-detail-info-item">
+                            <div class="task-detail-info-label">任务状态</div>
+                            <div class="task-detail-info-value">
+                                <span class="status-badge" style="background: ${taskState.bgColor}; color: ${taskState.color};">
+                                    <i class="fas ${taskState.icon}"></i>
+                                    ${taskState.text}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="task-detail-info-item">
+                            <div class="task-detail-info-label">总会话数</div>
+                            <div class="task-detail-info-value">${totalSessions}</div>
+                        </div>
+                        <div class="task-detail-info-item">
+                            <div class="task-detail-info-label">任务开始时间</div>
+                            <div class="task-detail-info-value" style="font-size: 13px;">${notBefore}</div>
+                        </div>
+                        <div class="task-detail-info-item">
+                            <div class="task-detail-info-label">任务结束时间</div>
+                            <div class="task-detail-info-value" style="font-size: 13px;">${notAfter}</div>
+                        </div>
+                        <div class="task-detail-info-item">
+                            <div class="task-detail-info-label">尝试次数</div>
+                            <div class="task-detail-info-value">${detail.Tries || 1}次</div>
+                        </div>
+                        <div class="task-detail-info-item">
+                            <div class="task-detail-info-label">请求ID</div>
+                            <div class="task-detail-info-value" style="font-size: 11px; word-break: break-all;">${detail.RequestId || '未设置'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 主叫号码 -->
+                <div class="detail-section">
+                    <div class="section-title">
+                        <i class="fas fa-phone-volume"></i>
+                        主叫号码
+                    </div>
+                    <div class="phone-tags">
+                        ${detail.Callers.map(caller => {
+                            const location = parsePhoneLocation(caller);
+                            const locationHtml = location 
+                                ? `<span class="phone-location" title="${location.province} - ${location.city}">
+                                       <i class="fas fa-map-marker-alt"></i>
+                                       ${location.city}
+                                   </span>` 
+                                : '';
+                            return `
+                                <span class="phone-tag">
+                                    <span>${escapeHtml(caller)}</span>
+                                    ${locationHtml}
+                                </span>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- 被叫号码详情 -->
+                <div class="detail-section">
+                    <div class="section-title">
+                        <i class="fas fa-phone-alt"></i>
+                        被叫号码详情 (${totalCallees})
+                    </div>
+                    <div class="callees-table-container">
+                        <div class="callees-table-wrapper">
+                            <table class="callees-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 8%;">序号</th>
+                                        <th style="width: 30%;">被叫号码</th>
+                                        <th style="width: 18%;">状态</th>
+                                        <th style="width: 15%;">会话数</th>
+                                        <th style="width: 29%;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${detail.Callees.map((callee, index) => {
+                                        const state = calleeStateMap[callee.State] || calleeStateMap[0];
+                                        const sessionCount = callee.Sessions?.length || 0;
+                                        const sessionIds = callee.Sessions || [];
+                                        const rowId = `callee-${index}`;
+                                        
+                                        return `
+                                            <tr id="${rowId}">
+                                                <td><strong>#${index + 1}</strong></td>
+                                                <td><span class="callee-number">${escapeHtml(callee.Callee)}</span></td>
+                                                <td>
+                                                    <span class="status-badge" style="background: ${state.bgColor}; color: ${state.color};">
+                                                        <i class="fas ${state.icon}"></i>
+                                                        ${state.text}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    ${sessionCount > 0 
+                                                        ? `<span class="session-count">${sessionCount}</span>` 
+                                                        : '<span style="color: #adb5bd;">0</span>'}
+                                                </td>
+                                                <td>
+                                                    ${sessionCount > 0 
+                                                        ? `<button class="expand-btn" onclick="toggleSessionDetails('${rowId}', ${JSON.stringify(sessionIds).replace(/"/g, '&quot;')})">
+                                                               <i class="fas fa-chevron-down"></i>
+                                                               查看详情
+                                                           </button>` 
+                                                        : '<span style="color: #adb5bd; font-size: 13px;">无会话</span>'}
+                                                </td>
+                                            </tr>
+                                            ${sessionCount > 0 
+                                                ? `<tr class="session-details-row" id="${rowId}-details">
+                                                       <td colspan="5">
+                                                           <div class="session-details-container" id="${rowId}-content">
+                                                               <div class="loading-spinner">
+                                                                   <i class="fas fa-spinner"></i>
+                                                               </div>
+                                                           </div>
+                                                       </td>
+                                                   </tr>` 
+                                                : ''}
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('taskDetailContent').innerHTML = html;
+        }
+
+        /**
+         * 切换会话详情显示
+         * @param {string} rowId - 行ID
+         * @param {string[]} sessionIds - 会话ID数组（纯字符串数组）
+         */
+        async function toggleSessionDetails(rowId, sessionIds) {
+            const detailsRow = document.getElementById(`${rowId}-details`);
+            const contentDiv = document.getElementById(`${rowId}-content`);
+            const expandBtn = document.querySelector(`#${rowId} .expand-btn`);
+            
+            // 如果已经展开，则收起
+            if (detailsRow.classList.contains('show')) {
+                detailsRow.classList.remove('show');
+                expandBtn.classList.remove('expanded');
+                expandBtn.innerHTML = '<i class="fas fa-chevron-down"></i> 查看详情';
+                return;
+            }
+            
+            // 展开
+            detailsRow.classList.add('show');
+            expandBtn.classList.add('expanded');
+            expandBtn.innerHTML = '<i class="fas fa-chevron-up"></i> 收起';
+            
+            // 如果已经加载过数据，直接显示
+            if (sessionDataCache[rowId]) {
+                contentDiv.innerHTML = renderSessionDetails(sessionDataCache[rowId]);
+                return;
+            }
+            
+            // 显示加载中
+            contentDiv.innerHTML = `
+                <div class="loading-spinner">
+                    <i class="fas fa-spinner"></i>
+                </div>
+            `;
+            
+            try {
+                // 批量获取会话详情
+                const response = await fetch('/tel-record/batch/session-ids', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ sessionIds: sessionIds })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('获取会话详情失败');
+                }
+                
+                const sessions = await response.json();
+                
+                // 缓存数据
+                sessionDataCache[rowId] = sessions;
+                
+                // 渲染会话详情
+                contentDiv.innerHTML = renderSessionDetails(sessions);
+            } catch (error) {
+                console.error('获取会话详情失败:', error);
+                contentDiv.innerHTML = `
+                    <div class="no-sessions">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>获取会话详情失败，请稍后重试</p>
+                    </div>
+                `;
+            }
+        }
+
+        /**
+         * 渲染会话详情
+         * @param {Array} sessions - 会话数据数组
+         * @returns {string} HTML字符串
+         */
+        function renderSessionDetails(sessions) {
+            if (!sessions || sessions.length === 0) {
+                return `
+                    <div class="no-sessions">
+                        <i class="fas fa-inbox"></i>
+                        <p>暂无会话详情</p>
+                    </div>
+                `;
+            }
+            
+            const sessionsHtml = sessions.map((session, index) => {
+                // 转换通话时长为分钟
+                const durationMinutes = session.duration ? (session.duration / 60).toFixed(2) : 0;
+                const durationDisplay = session.duration 
+                    ? `${durationMinutes} 分钟 (${session.duration}秒)` 
+                    : '未接通';
+                
+                // 格式化时间
+                const callTime = session.time ? new Date(session.time * 1000).toLocaleString('zh-CN') : '未知';
+                const acceptTime = session.accept_timestamp ? new Date(session.accept_timestamp * 1000).toLocaleString('zh-CN') : '未接听';
+                const endTime = session.ended_timestamp ? new Date(session.ended_timestamp * 1000).toLocaleString('zh-CN') : '未结束';
+                
+                // 呼叫类型映射
+                const callTypeMap = {
+                    1: '呼出',
+                    2: '呼入',
+                    3: '音频呼入',
+                    5: '预测式外呼',
+                    6: '内线呼叫'
+                };
+                const callType = callTypeMap[session.call_type] || '未知';
+                
+                // 呼叫方向映射
+                const directionMap = { 0: '呼入', 1: '呼出' };
+                const direction = directionMap[session.direction] || '未知';
+                
+                // 结束状态中文描述（优先使用数据库中的中文描述）
+                const endStatusText = getEndStatusText(session.end_status, session.end_status_string, session.end_status_string_zh);
+                
+                return `
+                    <div class="session-card">
+                        <div class="session-card-header">
+                            <div class="session-card-title">
+                                <i class="fas fa-phone-volume"></i>
+                                会话 #${index + 1}
+                            </div>
+                            ${session.duration > 0 
+                                ? `<span class="session-duration">${durationMinutes} 分钟</span>`
+                                : `<span class="status-badge" style="background: #fee2e2; color: #ef4444;">未接通</span>`}
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">会话ID</span>
+                            <span class="session-detail-value" style="font-size: 11px; font-family: monospace;">${escapeHtml(session.session_id || '-')}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">主叫号码</span>
+                            <span class="session-detail-value session-phone">${escapeHtml(session.caller || '-')}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">被叫号码</span>
+                            <span class="session-detail-value session-phone">${escapeHtml(session.callee || '-')}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">通话时长</span>
+                            <span class="session-detail-value">${durationDisplay}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">呼叫类型</span>
+                            <span class="session-detail-value">${callType}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">呼叫方向</span>
+                            <span class="session-detail-value">${direction}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">呼叫时间</span>
+                            <span class="session-detail-value" style="font-size: 12px;">${callTime}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">接听时间</span>
+                            <span class="session-detail-value" style="font-size: 12px;">${acceptTime}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">结束时间</span>
+                            <span class="session-detail-value" style="font-size: 12px;">${endTime}</span>
+                        </div>
+                        
+                        <div class="session-detail-row">
+                            <span class="session-detail-label">结束状态</span>
+                            <span class="session-detail-value">${escapeHtml(endStatusText)}</span>
+                        </div>
+                        
+                        ${session.hung_up_side ? `
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">挂机方</span>
+                                <span class="session-detail-value">${escapeHtml(getHungUpSideText(session.hung_up_side))}</span>
+                            </div>
+                        ` : ''}
+                        
+                        ${session.record_url ? `
+                            <div style="border-top: 2px solid #e5e7eb; margin-top: 16px; padding-top: 16px;">
+                                <div class="session-detail-label" style="margin-bottom: 10px;">
+                                    <i class="fas fa-file-audio"></i> 通话录音
+                                </div>
+                                <div class="audio-player-container">
+                                    <div class="audio-player" data-audio-url="${escapeHtml(session.record_url)}" data-session-id="${escapeHtml(session.session_id || '')}">
+                                        <!-- 播放控制按钮 -->
+                                        <div class="audio-main-controls">
+                                            <button class="audio-control-btn play-btn" onclick="togglePlay(this)">
+                                                <i class="fas fa-play"></i>
+                                            </button>
+                                            <button class="audio-control-btn" onclick="skipTime(this, -5)" title="后退5秒">
+                                                <i class="fas fa-undo"></i>
+                                            </button>
+                                            <button class="audio-control-btn" onclick="skipTime(this, 5)" title="前进5秒">
+                                                <i class="fas fa-redo"></i>
+                                            </button>
+                                        </div>
+                                        
+                                        <!-- 进度条和时间 -->
+                                        <div class="audio-progress-section">
+                                            <div class="progress-wrapper">
+                                                <div class="progress-container" onclick="seekAudio(event, this)">
+                                                    <div class="progress-bar" style="width: 0%;"></div>
+                                                    <div class="progress-handle" style="left: 0%;" onmousedown="startDrag(event, this)"></div>
+                                                </div>
+                                            </div>
+                                            <div class="time-display">
+                                                <span class="current-time">00:00</span>
+                                                <span class="time-separator">/</span>
+                                                <span class="total-time">01:08</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- 倍速、音量、下载 -->
+                                        <div class="audio-extra-controls">
+                                            <div class="speed-control">
+                                                <span class="speed-label">倍速</span>
+                                                <select class="speed-select" onchange="changeSpeed(this)">
+                                                    <option value="0.5">0.5x</option>
+                                                    <option value="0.75">0.75x</option>
+                                                    <option value="1" selected>1x</option>
+                                                    <option value="1.25">1.25x</option>
+                                                    <option value="1.5">1.5x</option>
+                                                    <option value="2">2x</option>
+                                                </select>
+                                            </div>
+                                            <div class="volume-control">
+                                                <i class="fas fa-volume-up volume-icon" onclick="toggleMute(this)"></i>
+                                                <input type="range" class="volume-slider" min="0" max="100" value="80" oninput="changeVolume(this)">
+                                            </div>
+                                            <a href="${escapeHtml(session.record_url)}" download class="download-link">
+                                                <i class="fas fa-download"></i>下载录音
+                                            </a>
+                                        </div>
+                                        
+                                        <audio preload="metadata"></audio>
+                                    </div>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+            
+            return `
+                <div class="session-details-header">
+                    <h5>
+                        <i class="fas fa-list-ul"></i>
+                        通话会话详情 (${sessions.length} 个会话)
+                    </h5>
+                </div>
+                <div class="sessions-grid">
+                    ${sessionsHtml}
+                </div>
+            `;
+        }
+
+        // HTML转义函数
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text ? text.replace(/[&<>"']/g, m => map[m]) : '';
+        }
+
+        // ==================== 音频播放器控制函数 ====================
+
+        /**
+         * 初始化音频播放器
+         * @param {HTMLElement} playerContainer - 播放器容器元素
+         */
+        function initAudioPlayer(playerContainer) {
+            const audio = playerContainer.querySelector('audio');
+            const audioUrl = playerContainer.dataset.audioUrl;
+            
+            if (!audio || !audioUrl) return;
+            
+            // 设置音频源
+            audio.src = audioUrl;
+            
+            // 设置初始音量
+            const volumeSlider = playerContainer.querySelector('.volume-slider');
+            audio.volume = volumeSlider.value / 100;
+            
+            // 监听音频元数据加载完成
+            audio.addEventListener('loadedmetadata', () => {
+                const totalTime = playerContainer.querySelector('.total-time');
+                totalTime.textContent = formatTime(audio.duration);
+            });
+            
+            // 监听播放进度更新
+            audio.addEventListener('timeupdate', () => {
+                updateProgress(playerContainer);
+            });
+            
+            // 监听播放结束
+            audio.addEventListener('ended', () => {
+                const playBtn = playerContainer.querySelector('.play-btn');
+                playBtn.innerHTML = '<i class="fas fa-play"></i>';
+                playerContainer.querySelector('.progress-bar').style.width = '0%';
+                playerContainer.querySelector('.progress-handle').style.left = '0%';
+                playerContainer.querySelector('.current-time').textContent = '00:00';
+            });
+            
+            // 监听加载错误
+            audio.addEventListener('error', (e) => {
+                console.error('音频加载失败:', e);
+                Swal.fire({
+                    icon: 'error',
+                    title: '加载失败',
+                    text: '无法加载录音文件，请稍后重试或尝试下载',
+                    confirmButtonText: '确定'
+                });
+            });
+        }
+
+        /**
+         * 格式化时间显示
+         * @param {number} seconds - 秒数
+         * @returns {string} 格式化的时间字符串 (MM:SS)
+         */
+        function formatTime(seconds) {
+            if (isNaN(seconds) || !isFinite(seconds)) return '00:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        /**
+         * 更新播放进度
+         * @param {HTMLElement} playerContainer - 播放器容器
+         */
+        function updateProgress(playerContainer) {
+            const audio = playerContainer.querySelector('audio');
+            const progressBar = playerContainer.querySelector('.progress-bar');
+            const progressHandle = playerContainer.querySelector('.progress-handle');
+            const currentTime = playerContainer.querySelector('.current-time');
+            
+            if (!audio.duration) return;
+            
+            const progress = (audio.currentTime / audio.duration) * 100;
+            progressBar.style.width = `${progress}%`;
+            progressHandle.style.left = `${progress}%`;
+            currentTime.textContent = formatTime(audio.currentTime);
+        }
+
+        /**
+         * 切换播放/暂停状态
+         * @param {HTMLElement} btn - 播放按钮
+         */
+        function togglePlay(btn) {
+            const playerContainer = btn.closest('.audio-player');
+            const audio = playerContainer.querySelector('audio');
+            
+            // 首次点击时初始化播放器
+            if (!audio.src) {
+                initAudioPlayer(playerContainer);
+            }
+            
+            if (audio.paused) {
+                // 暂停其他所有正在播放的音频
+                document.querySelectorAll('.audio-player audio').forEach(otherAudio => {
+                    if (otherAudio !== audio && !otherAudio.paused) {
+                        otherAudio.pause();
+                        const otherBtn = otherAudio.closest('.audio-player').querySelector('.play-btn');
+                        otherBtn.innerHTML = '<i class="fas fa-play"></i>';
+                    }
+                });
+                
+                audio.play();
+                btn.innerHTML = '<i class="fas fa-pause"></i>';
+            } else {
+                audio.pause();
+                btn.innerHTML = '<i class="fas fa-play"></i>';
+            }
+        }
+
+        /**
+         * 快进或快退
+         * @param {HTMLElement} btn - 快进/快退按钮
+         * @param {number} seconds - 秒数（正数前进，负数后退）
+         */
+        function skipTime(btn, seconds) {
+            const playerContainer = btn.closest('.audio-player');
+            const audio = playerContainer.querySelector('audio');
+            
+            if (!audio.src) {
+                initAudioPlayer(playerContainer);
+                return;
+            }
+            
+            if (!audio.duration) return;
+            
+            audio.currentTime = Math.max(0, Math.min(audio.currentTime + seconds, audio.duration));
+        }
+
+        /**
+         * 点击进度条跳转
+         * @param {Event} event - 点击事件
+         * @param {HTMLElement} progressContainer - 进度条容器
+         */
+        function seekAudio(event, progressContainer) {
+            const playerContainer = progressContainer.closest('.audio-player');
+            const audio = playerContainer.querySelector('audio');
+            
+            if (!audio.duration) return;
+            
+            const rect = progressContainer.getBoundingClientRect();
+            const clickX = event.clientX - rect.left;
+            const percentage = clickX / rect.width;
+            
+            audio.currentTime = percentage * audio.duration;
+        }
+
+        /**
+         * 开始拖动进度条手柄
+         * @param {Event} event - 鼠标按下事件
+         * @param {HTMLElement} handle - 进度条手柄
+         */
+        function startDrag(event, handle) {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const playerContainer = handle.closest('.audio-player');
+            const audio = playerContainer.querySelector('audio');
+            const progressContainer = handle.closest('.progress-container');
+            
+            if (!audio.duration) return;
+            
+            const wasPaused = audio.paused;
+            if (!wasPaused) audio.pause();
+            
+            function onMouseMove(e) {
+                const rect = progressContainer.getBoundingClientRect();
+                let x = e.clientX - rect.left;
+                x = Math.max(0, Math.min(x, rect.width));
+                
+                const percentage = x / rect.width;
+                audio.currentTime = percentage * audio.duration;
+            }
+            
+            function onMouseUp() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                
+                if (!wasPaused) audio.play();
+            }
+            
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        }
+
+        /**
+         * 改变播放速度
+         * @param {HTMLElement} select - 速度选择器
+         */
+        function changeSpeed(select) {
+            const playerContainer = select.closest('.audio-player');
+            const audio = playerContainer.querySelector('audio');
+            audio.playbackRate = parseFloat(select.value);
+        }
+
+        /**
+         * 改变音量
+         * @param {HTMLElement} slider - 音量滑块
+         */
+        function changeVolume(slider) {
+            const playerContainer = slider.closest('.audio-player');
+            const audio = playerContainer.querySelector('audio');
+            const volumeIcon = playerContainer.querySelector('.volume-icon');
+            
+            const volume = slider.value / 100;
+            audio.volume = volume;
+            
+            // 更新音量图标
+            if (volume === 0) {
+                volumeIcon.className = 'fas fa-volume-mute volume-icon';
+            } else if (volume < 0.5) {
+                volumeIcon.className = 'fas fa-volume-down volume-icon';
+            } else {
+                volumeIcon.className = 'fas fa-volume-up volume-icon';
+            }
+        }
+
+        /**
+         * 切换静音
+         * @param {HTMLElement} icon - 音量图标
+         */
+        function toggleMute(icon) {
+            const playerContainer = icon.closest('.audio-player');
+            const audio = playerContainer.querySelector('audio');
+            const volumeSlider = playerContainer.querySelector('.volume-slider');
+            
+            if (audio.muted) {
+                audio.muted = false;
+                volumeSlider.value = audio.volume * 100;
+                if (audio.volume === 0) {
+                    audio.volume = 0.8;
+                    volumeSlider.value = 80;
+                }
+                changeVolume(volumeSlider);
+            } else {
+                audio.muted = true;
+                icon.className = 'fas fa-volume-mute volume-icon';
+            }
+        }
+    </script>
+</body>
+</html>
+

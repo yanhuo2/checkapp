@@ -67,17 +67,71 @@
     background: #f5f7fa;
     padding: 1.5rem;
     min-height: calc(100vh - 140px);
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 
 /* 体检记录列 */
 .exam-column {
+    flex: 0 0 380px;
     background: white;
     border-radius: 16px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.08);
     border: 1px solid #e9ecef;
     transition: all 0.3s ease;
     position: relative;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* 列右边缘拖拽热区视觉提示 - 只在唯一体检列时显示 */
+/* 当容器内只有客户档案列+1个体检列时，体检列是第2个且是最后一个 */
+.exam-column:nth-child(2):last-child::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 32px;
+    background: transparent;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 10;
+}
+
+.exam-column:nth-child(2):last-child:hover::after {
+    background: linear-gradient(to left, rgba(0, 123, 255, 0.08), transparent);
+}
+
+/* 拖拽手柄 - 只在唯一体检列时显示（第2个且是最后一个）*/
+.exam-column:nth-child(2):last-child::before {
+    content: '⋮⋮';
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 24px;
+    color: rgba(102, 126, 234, 0.25);
+    pointer-events: none;
+    z-index: 11;
+    transition: all 0.3s ease;
+    letter-spacing: -3px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.exam-column:nth-child(2):last-child:hover::before {
+    color: rgba(102, 126, 234, 0.7);
+    right: 6px;
+    font-size: 26px;
+}
+
+/* 尾部占位列：占满剩余空间，用于与最后一列形成拖拽对 */
+.spacer-column {
+    flex: 0 0 0;
+    min-width: 0;
+    pointer-events: none; /* 避免拦截鼠标 */
 }
 
 /* 客户信息列 */
@@ -90,7 +144,44 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    margin-right: 0.75rem;
+}
+
+/* 拖拽分隔线样式 */
+.column-resizer {
+    width: 8px;
+    background: #f0f0f0;
+    cursor: col-resize;
+    position: relative;
+    transition: background-color 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    flex: 0 0 8px; /* 固定宽度，避免被挤压 */
+}
+
+.column-resizer:hover {
+    background: #007bff;
+}
+
+.column-resizer::before {
+    content: '';
+    width: 2px;
+    height: 30px;
+    background: #ccc;
+    border-radius: 1px;
+}
+
+.column-resizer:hover::before {
+    background: white;
+}
+
+.column-resizer.resizing {
+    background: #007bff;
+}
+
+.column-resizer.resizing::before {
+    background: white;
 }
 
 .customer-header {
@@ -814,4 +905,94 @@
 
 .section.highlight {
     animation: highlight 2s ease-out;
+}
+
+/* 浮动操作按钮 */
+.floating-action-btn {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    transition: all 0.3s ease;
+    z-index: 1000;
+}
+
+.floating-action-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+}
+
+.floating-action-btn:active {
+    transform: scale(0.95);
+}
+
+/* 浮动菜单 */
+.floating-menu {
+    position: fixed;
+    bottom: 100px;
+    right: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    padding: 8px;
+    min-width: 180px;
+    z-index: 999;
+    display: none;
+    animation: slideUp 0.3s ease-out;
+}
+
+.floating-menu.show {
+    display: block;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.floating-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #495057;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.floating-menu-item:hover {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    color: #667eea;
+}
+
+.floating-menu-item i {
+    font-size: 18px;
+    width: 20px;
+    text-align: center;
+}
+
+.floating-menu-divider {
+    height: 1px;
+    background: #e9ecef;
+    margin: 4px 0;
 }

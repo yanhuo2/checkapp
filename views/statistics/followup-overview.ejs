@@ -6,7 +6,7 @@
   <title>随访情况统计表 - 健康管理系统</title>
   <link href="/static/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <link href="/static/vendor/select2/css/min.css" rel="stylesheet" />
   <style>
     body { background: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif; }
     .dashboard-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem 0; margin-bottom: 2rem; }
@@ -422,9 +422,9 @@
 
   <script src="/static/js/jquery.min.js"></script>
   <script src="/static/js/bootstrap.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="/static/vendor/select2/js/min.js"></script>
+  <script src="/static/vendor/chart/chart.umd.js"></script>
+  <script src="/static/vendor/xlsx/xlsx.full.min.js"></script>
   <script>
     let currentData = [];
     let currentParams = {};
@@ -1290,14 +1290,17 @@
         // 任务类型列
         taskTypes.forEach(function(taskType) {
           const count = row.taskStats[taskType.id] || 0;
-          bodyHtml += `<td><span class="task-count-cell">${count}</span></td>`;
+          const displayValue = count >= 1 ? count : '';
+          bodyHtml += `<td><span class="task-count-cell">${displayValue}</span></td>`;
         });
         
         // 拨打电话数
-        bodyHtml += `<td><span class="number-highlight">${row.totalCalls}</span></td>`;
+        const totalCallsDisplay = row.totalCalls >= 1 ? row.totalCalls : '';
+        bodyHtml += `<td><span class="number-highlight">${totalCallsDisplay}</span></td>`;
         
         // 未接听数
-        bodyHtml += `<td><span class="calls-count">${row.unansweredCalls}</span></td>`;
+        const unansweredDisplay = row.unansweredCalls >= 1 ? row.unansweredCalls : '';
+        bodyHtml += `<td><span class="calls-count">${unansweredDisplay}</span></td>`;
         
         // 人均有效电话量/天
         bodyHtml += `<td><span class="effective-calls">${row.avgEffectiveCalls}</span></td>`;
@@ -1347,9 +1350,13 @@
       summaryData.summaryData.forEach(function(row) {
         let dataRow = [row.staffName];
         summaryData.taskTypes.forEach(function(taskType) {
-          dataRow.push(row.taskStats[taskType.id] || 0);
+          const count = row.taskStats[taskType.id] || 0;
+          dataRow.push(count >= 1 ? count : '');
         });
-        dataRow.push(row.totalCalls, row.unansweredCalls, row.avgEffectiveCalls);
+        const totalCallsValue = row.totalCalls >= 1 ? row.totalCalls : '';
+        const unansweredValue = row.unansweredCalls >= 1 ? row.unansweredCalls : '';
+        const avgEffectiveValue = parseFloat(row.avgEffectiveCalls) >= 1 ? row.avgEffectiveCalls : '';
+        dataRow.push(totalCallsValue, unansweredValue, avgEffectiveValue);
         tableData.push(dataRow);
       });
       
