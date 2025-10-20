@@ -251,7 +251,7 @@ export class FollowupTaskGeneratorService {
         create_time: now,
         update_time: now,
         startDateTime: now,
-        endDateTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000), // 默认7天后到期
+        endDateTime: this.getEndOfDay(now), // 默认当天23:59:59到期
         group_id: order.hospitalId || 0,
       });
 
@@ -399,6 +399,17 @@ export class FollowupTaskGeneratorService {
     }
 
     return false;
+  }
+
+  /**
+   * 获取当天的结束时间（23:59:59.999）
+   * @param date 基准日期
+   * @returns 当天结束时间
+   */
+  private getEndOfDay(date: Date): Date {
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+    return endOfDay;
   }
 }
 
