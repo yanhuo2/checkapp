@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/static/css/customer-health/layout.css">
     <link rel="stylesheet" href="/static/css/followup-operations.css">
     <link rel="stylesheet" href="/static/css/tccc-integration.css">
+    <link rel="stylesheet" href="/public/css/customer-phone-manager.css">
     <!-- task-management.css 已删除 -->
 
     <!-- 简单预加载样式 -->
@@ -1370,6 +1371,7 @@
                     <!-- JavaScript库 -->
                     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
                     <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+                    <script src="/static/vendor/sweetalert2/sweetalert2.all.min.js"></script>
 
                     <!-- FullCalendar 依赖 -->
                     <script src="/static/vendor/fullcalendar/fullcalendar.min.js"></script>
@@ -1410,6 +1412,8 @@
                     <script src="/static/js/customer-health/health-info-manager.js"></script>
                     <script src="/static/js/customer-health/health-plan-manager.js"></script>
                     <script src="/static/js/customer-relations.js"></script>
+                    <!-- 客户手机号码管理 -->
+                    <script src="/public/js/customer-phone-manager.js"></script>
                     <!-- 随访话术功能脚本 -->
                     <script src="/static/js/followwup-scirpt.js"></script>
                     <!-- 体检记录管理脚本 -->
@@ -3758,7 +3762,7 @@
                     <!-- 编辑基本信息功能 -->
                     <script>
                         // 编辑基本信息功能
-                        window.editBasicInfo = function () {
+                        window.editBasicInfo = async function () {
                             console.log('编辑基本信息');
 
                             // 获取当前客户ID
@@ -3776,6 +3780,17 @@
 
                             // 获取当前客户信息并填充到编辑表单
                             loadCustomerInfoForEdit(customerId);
+                            
+                            // 加载客户手机号码列表并初始化编辑数据
+                            if (typeof window.loadCustomerPhones === 'function') {
+                                await window.loadCustomerPhones(parseInt(customerId));
+                                if (typeof window.initEditingPhones === 'function') {
+                                    window.initEditingPhones();
+                                }
+                                if (typeof window.renderEditPhonesList === 'function') {
+                                    window.renderEditPhonesList();
+                                }
+                            }
 
                             // 显示编辑模态框
                             const modal = new bootstrap.Modal(document.getElementById('basicInfoModal'));
@@ -3884,6 +3899,88 @@
                             }
                         }
 
+                        // 更新页面显示的基本信息
+                        function updateBasicInfoDisplay(updateData) {
+                            // 更新姓名
+                            if (updateData.name && document.getElementById('customer-name')) {
+                                document.getElementById('customer-name').textContent = updateData.name;
+                            }
+                            
+                            // 更新性别
+                            if (updateData.gender && document.getElementById('customer-gender')) {
+                                document.getElementById('customer-gender').textContent = updateData.gender;
+                            }
+                            
+                            // 更新生日
+                            if (updateData.birthday && document.getElementById('customer-birthday')) {
+                                const date = new Date(updateData.birthday);
+                                const formatted = `${date.getFullYear()}年${(date.getMonth() + 1)}月${date.getDate()}日`;
+                                document.getElementById('customer-birthday').textContent = formatted;
+                            }
+                            
+                            // 更新身份证号
+                            if (updateData.customerNumber && document.getElementById('customer-idcard')) {
+                                document.getElementById('customer-idcard').textContent = updateData.customerNumber;
+                            }
+                            
+                            // 更新邮箱
+                            if (document.getElementById('customer-email')) {
+                                document.getElementById('customer-email').textContent = updateData.email || '-';
+                            }
+                            
+                            // 更新身高
+                            if (document.getElementById('customer-height')) {
+                                document.getElementById('customer-height').textContent = updateData.height ? `${updateData.height}cm` : '-';
+                            }
+                            
+                            // 更新体重
+                            if (document.getElementById('customer-weight')) {
+                                document.getElementById('customer-weight').textContent = updateData.weight ? `${updateData.weight}kg` : '-';
+                            }
+                            
+                            // 更新婚姻状况
+                            if (document.getElementById('customer-marital')) {
+                                document.getElementById('customer-marital').textContent = updateData.maritalStatus || '未知';
+                            }
+                            
+                            // 更新职业
+                            if (document.getElementById('customer-occupation')) {
+                                document.getElementById('customer-occupation').textContent = updateData.occupation || '-';
+                            }
+                            
+                            // 更新血型
+                            if (document.getElementById('customer-blood-type')) {
+                                document.getElementById('customer-blood-type').textContent = updateData.bloodType || '-';
+                            }
+                            
+                            // 更新医保类型
+                            if (document.getElementById('customer-insurance-type')) {
+                                const insuranceMap = {
+                                    '1': '城镇职工基本医疗保险',
+                                    '2': '城镇居民基本医疗保险',
+                                    '3': '新型农村合作医疗',
+                                    '4': '商业医疗保险',
+                                    '5': '其他'
+                                };
+                                document.getElementById('customer-insurance-type').textContent = insuranceMap[updateData.insuranceType] || '未知';
+                            }
+                            
+                            // 更新紧急联系人
+                            if (document.getElementById('customer-emergency-contact')) {
+                                document.getElementById('customer-emergency-contact').textContent = updateData.emergencyContact || '-';
+                            }
+                            
+                            // 更新紧急联系电话
+                            if (document.getElementById('customer-emergency-phone')) {
+                                document.getElementById('customer-emergency-phone').textContent = updateData.emergencyPhone || '-';
+                            }
+                            
+                            // 更新联系地址
+                            if (document.getElementById('customer-address')) {
+                                document.getElementById('customer-address').textContent = updateData.address || '-';
+                            }
+                        }
+
                         // 保存基本信息
                         window.saveBasicInfo = async function () {
                             try {
@@ -3940,6 +4037,19 @@
                                     saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>保存中...';
                                 }
 
+                                // 先保存手机号码
+                                if (typeof window.saveAllPhoneChanges === 'function') {
+                                    const phoneSaved = await window.saveAllPhoneChanges();
+                                    if (!phoneSaved) {
+                                        // 恢复按钮状态
+                                        if (saveBtn) {
+                                            saveBtn.disabled = false;
+                                            saveBtn.innerHTML = '<i class="fas fa-save me-1"></i>保存';
+                                        }
+                                        return;
+                                    }
+                                }
+
                                 // 发送更新请求
                                 const response = await fetch(`/api/customer/${customerId}/basic-info`, {
                                     method: 'PATCH',
@@ -3954,23 +4064,21 @@
                                 if (response.ok && result.success) {
                                     console.log('基本信息更新成功:', result);
 
+                                    // 更新页面显示的信息
+                                    updateBasicInfoDisplay(updateData);
+
                                     // 关闭模态框
                                     const modal = bootstrap.Modal.getInstance(document.getElementById('basicInfoModal'));
                                     if (modal) {
                                         modal.hide();
                                     }
 
-                                    // 刷新页面显示
+                                    // 显示成功消息
                                     if (typeof showMessage === 'function') {
                                         showMessage('客户基本信息更新成功', 'success');
                                     } else {
                                         alert('客户基本信息更新成功');
                                     }
-
-                                    // 刷新页面以显示最新数据
-                                    setTimeout(() => {
-                                        window.location.reload();
-                                    }, 1000);
 
                                 } else {
                                     console.error('更新失败:', result);

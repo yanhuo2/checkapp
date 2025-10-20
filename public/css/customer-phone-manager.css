@@ -1,0 +1,215 @@
+/**
+ * 客户手机号码管理样式
+ */
+
+/* 手机号码列表 - 多行显示 */
+#customer-phones-list {
+    display: block;
+}
+
+.phone-item {
+    display: block;
+    margin-bottom: 0.25rem;
+    line-height: 2;
+}
+
+.phone-item:last-child {
+    margin-bottom: 0;
+}
+
+.phone-number {
+    color: #333;
+    margin-right: 0.5rem;
+}
+
+.phone-label-badge {
+    margin-left: 0.25rem;
+    font-size: 0.85rem;
+    background-color: #e9ecef !important;
+    color: #495057 !important;
+    border: 1px solid #dee2e6;
+}
+
+.phone-label-badge .fa-star {
+    margin-left: 0.5rem;
+    color: #ffc107;
+}
+
+/* 编辑模态框中的手机号码项 */
+.edit-phone-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    margin-bottom: 0.5rem;
+    border: 1px solid #e9ecef;
+}
+
+.edit-phone-item:hover {
+    background-color: #e9ecef;
+}
+
+.edit-phone-item .form-control {
+    flex: 1;
+}
+
+.edit-phone-item .phone-label-input {
+    width: 150px;
+}
+
+.edit-phone-item .btn-group {
+    display: flex;
+    gap: 0.25rem;
+}
+
+/* 手机号码管理对话框 */
+.phone-manager-dialog {
+    text-align: left;
+}
+
+.phone-manager-dialog .dialog-header {
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.phone-manager-dialog .dialog-header h5 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.phone-manager-dialog .dialog-body {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+/* 手机号码管理列表项 */
+.phone-manager-item {
+    border: 1px solid #e9ecef;
+    transition: all 0.2s;
+}
+
+.phone-manager-item:hover {
+    border-color: #007bff;
+    box-shadow: 0 2px 4px rgba(0, 123, 255, 0.1);
+}
+
+.phone-manager-item .fw-bold {
+    color: #333;
+    font-size: 1rem;
+}
+
+.phone-manager-item small {
+    display: block;
+    margin-top: 0.25rem;
+}
+
+/* 按钮组 */
+.phone-manager-item .btn-group {
+    gap: 0.25rem;
+}
+
+.phone-manager-item .btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+
+/* SweetAlert2自定义样式 */
+.swal2-input,
+.form-control {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0.5rem 0 !important;
+}
+
+.form-label {
+    display: block;
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+    color: #495057;
+}
+
+.form-check {
+    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+}
+
+.form-check-input {
+    margin-right: 0.5rem;
+}
+
+/* 编辑模态框内的按钮组样式 */
+.phone-action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.phone-primary-btn {
+    min-width: 100px;
+    font-weight: 500;
+}
+
+.phone-primary-btn.btn-warning {
+    background-color: #ffc107;
+    border-color: #ffc107;
+    color: #000;
+}
+
+.phone-primary-btn.btn-outline-warning:hover {
+    background-color: #ffc107;
+    border-color: #ffc107;
+    color: #000;
+}
+
+.phone-delete-btn {
+    min-width: 80px;
+    font-weight: 500;
+}
+
+.phone-delete-btn:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: #fff;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .phone-item {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+
+    .phone-item .ms-auto {
+        margin-left: 0 !important;
+        margin-top: 0.5rem;
+        width: 100%;
+    }
+
+    .phone-manager-item .d-flex {
+        flex-direction: column;
+    }
+
+    .phone-manager-item .btn-group {
+        margin-top: 0.5rem;
+        width: 100%;
+    }
+
+    .phone-manager-item .btn-sm {
+        flex: 1;
+    }
+    
+    .phone-action-buttons {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .phone-action-buttons button {
+        width: 100%;
+    }
+}
+

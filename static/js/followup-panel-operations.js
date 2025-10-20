@@ -3200,29 +3200,124 @@
                 return;
             }
 
-            // 获取客户信息，包括电话号码
-            const customerResponse = await fetch(`/api/customer-profile-by-id/${customerId}`);
-            if (!customerResponse.ok) {
-                throw new Error('获取客户信息失败');
+            // 获取客户所有手机号码
+            const phonesResponse = await fetch(`/api/customer-phone/customer/${customerId}`);
+            if (!phonesResponse.ok) {
+                throw new Error('获取客户手机号码失败');
             }
 
-            const customer = await customerResponse.json();
-            console.log('客户信息:', customer);
+            const phonesResult = await phonesResponse.json();
+            const customerPhones = phonesResult.data || [];
 
-            // 查找客户电话号码
-            let phoneNumber = customer.phone;
-
-            // 如果电话号码是 '-'，表示没有电话号码
-            if (phoneNumber === '-' || !phoneNumber) {
-                phoneNumber = null;
-            }
-
-            if (!phoneNumber) {
-                showMessage('未找到客户电话号码，无法发起呼叫', 'warning');
+            if (!customerPhones || customerPhones.length === 0) {
+                showMessage('未找到客户手机号码，无法发起呼叫', 'warning');
                 return;
             }
 
-            console.log('客户电话号码:', phoneNumber);
+            // 如果客户有多个手机号码，让用户选择拨打哪个
+            let phoneNumber = null;
+            let phoneLabel = '';
+            
+            if (customerPhones.length === 1) {
+                // 只有一个号码，直接使用
+                phoneNumber = customerPhones[0].phone;
+                phoneLabel = customerPhones[0].label || '本人';
+            } else {
+                // 多个号码，弹出选择对话框
+                // 获取上次选择的号码（从 localStorage）
+                const lastSelectedPhone = localStorage.getItem(`lastSelectedPhone_${customerId}`);
+                
+                const phoneOptions = customerPhones.map(p => {
+                    const isPrimary = p.isPrimary === 1;
+                    const label = p.label || '本人';
+                    return {
+                        value: p.phone,
+                        text: `${p.phone} (${label})${isPrimary ? ' [主要]' : ''}`,
+                        isLast: p.phone === lastSelectedPhone
+                    };
+                });
+
+                // 如果有上次选择的号码，将其排在第一位
+                if (lastSelectedPhone) {
+                    phoneOptions.sort((a, b) => {
+                        if (a.isLast) return -1;
+                        if (b.isLast) return 1;
+                        return 0;
+                    });
+                }
+
+                const optionsHtml = phoneOptions.map(opt => 
+                    `<option value="${opt.value}" ${opt.isLast ? 'selected' : ''}>${opt.text}${opt.isLast ? ' [上次选择]' : ''}</option>`
+                ).join('');
+
+                // 使用 Promise 创建选择对话框
+                const selectedPhone = await new Promise((resolve) => {
+                    // 创建模态框 HTML
+                    const modalHtml = `
+                        <div class="modal fade" id="phoneSelectModal" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <div class="modal-header border-0 pb-2">
+                                        <h6 class="modal-title fw-bold text-dark">
+                                            <i class="fas fa-phone me-2"></i>选择拨打号码
+                                        </h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                                    </div>
+                                    <div class="modal-body pt-2">
+                                        <select id="phone-select-dropdown" class="form-select form-select-lg">
+                                            ${optionsHtml}
+                                        </select>
+                                    </div>
+                                    <div class="modal-footer border-0 pt-2">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                            <i class="fas fa-times me-1"></i>取消
+                                        </button>
+                                        <button type="button" class="btn btn-primary" id="confirm-call-btn">
+                                            <i class="fas fa-phone me-1"></i>拨打
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // 添加到页面
+                    document.body.insertAdjacentHTML('beforeend', modalHtml);
+                    
+                    const modalElement = document.getElementById('phoneSelectModal');
+                    const modal = new bootstrap.Modal(modalElement);
+                    
+                    // 确认按钮点击事件
+                    document.getElementById('confirm-call-btn').addEventListener('click', () => {
+                        const select = document.getElementById('phone-select-dropdown');
+                        resolve(select.value);
+                        modal.hide();
+                    });
+                    
+                    // 模态框关闭后清理
+                    modalElement.addEventListener('hidden.bs.modal', () => {
+                        modalElement.remove();
+                        if (!document.getElementById('phone-select-dropdown')) {
+                            resolve(null);
+                        }
+                    });
+                    
+                    modal.show();
+                });
+
+                if (!selectedPhone) {
+                    return; // 用户取消
+                }
+
+                phoneNumber = selectedPhone;
+                const selectedPhoneObj = customerPhones.find(p => p.phone === selectedPhone);
+                phoneLabel = selectedPhoneObj ? (selectedPhoneObj.label || '本人') : '';
+                
+                // 保存用户选择的号码到 localStorage
+                localStorage.setItem(`lastSelectedPhone_${customerId}`, selectedPhone);
+            }
+
+            console.log(`选择的电话号码: ${phoneNumber} (${phoneLabel})`);
 
             // 设置当前执行的任务（用于通话结束后的回调）
             window.currentExecutingTask = {
@@ -3269,7 +3364,7 @@
                 }
             }
 
-            showMessage(`正在呼叫 ${phoneNumber}...`, 'info');
+            showMessage(`正在呼叫 ${phoneNumber} (${phoneLabel})...`, 'info');
 
             // 发起呼叫
             await window.tcccIntegration.makeOutboundCall(phoneNumber);
@@ -3312,7 +3407,7 @@
             }
 
             // 显示连接提示，保存消息元素引用用于后续隐藏
-            window.currentConnectingMessage = showMessage(`正在连接客户 ${customer.name || ''}...`, 'success', 0); // 不自动隐藏
+            window.currentConnectingMessage = showMessage(`正在连接 ${phoneNumber} (${phoneLabel})...`, 'success', 0); // 不自动隐藏
             console.log('📝 连接提示已显示，消息元素:', window.currentConnectingMessage);
 
             // 5秒后强制隐藏连接提示（作为备用方案）
