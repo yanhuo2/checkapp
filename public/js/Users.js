@@ -374,7 +374,9 @@ document.addEventListener("DOMContentLoaded", function () {
       campusId: formData.get('campusId') ? parseInt(formData.get('campusId')) : null,
       departmentId: formData.get('departmentId') ? parseInt(formData.get('departmentId')) : null,
       positionId: formData.get('positionId') ? parseInt(formData.get('positionId')) : null,
-      tcccUserId: formData.get('tcccUserId') || null
+      tcccUserId: formData.get('tcccUserId') || null,
+      canCallOut: document.getElementById('edit-can-call-out').checked,
+      canReceiveCall: document.getElementById('edit-can-receive-call').checked
     };
     
     try {
@@ -482,6 +484,10 @@ document.addEventListener("DOMContentLoaded", function () {
       form.querySelector('[name="departmentId"]').value = user.departmentId || user.department?.ID || '';
       form.querySelector('[name="positionId"]').value = user.positionId || user.position?.ID || '';
       form.querySelector('[name="tcccUserId"]').value = user.tcccUserId || '';
+      
+      // 设置呼叫权限复选框状态
+      document.getElementById('edit-can-call-out').checked = user.canCallOut || false;
+      document.getElementById('edit-can-receive-call').checked = user.canReceiveCall || false;
       
       editUserModal.show();
     } catch (error) {

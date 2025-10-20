@@ -20,7 +20,12 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "script:batch-ai": "ts-node -r tsconfig-paths/register src/scripts/batch-generate-ai-scripts.ts",
-    "script:convert-content": "ts-node -r tsconfig-paths/register scripts/convert-ai-script-content.ts"
+    "script:convert-content": "ts-node -r tsconfig-paths/register scripts/convert-ai-script-content.ts",
+    "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli",
+    "migration:run": "npm run typeorm migration:run -- -d ./datasource.ts",
+    "migration:revert": "npm run typeorm migration:revert -- -d ./datasource.ts",
+    "migration:generate": "npm run typeorm migration:generate -- -d ./datasource.ts",
+    "migration:create": "npm run typeorm migration:create"
   },
   "dependencies": {
     "@nestjs/axios": "^3.1.3",

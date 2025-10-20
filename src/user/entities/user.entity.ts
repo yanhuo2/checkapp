@@ -48,6 +48,12 @@ export class User {
   @Column({ name: 'TCCC_USER_ID', length: 100, nullable: true })
   tcccUserId: string;
 
+  @Column({ name: 'can_call_out', type: 'tinyint', default: 0, comment: '是否允许呼出：1-允许 0-不允许' })
+  canCallOut: boolean;
+
+  @Column({ name: 'can_receive_call', type: 'tinyint', default: 0, comment: '是否允许呼入：1-允许 0-不允许' })
+  canReceiveCall: boolean;
+
   @ManyToOne(() => Group)
   @JoinColumn({ name: 'GroupID' })
   group: Group;

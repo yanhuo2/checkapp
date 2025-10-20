@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCCC座席池管理</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/libs/font-awesome/all.min.css">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 0;
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+        }
+
+        .stat-icon.total { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .stat-icon.available { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; }
+        .stat-icon.occupied { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .stat-icon.inactive { background: linear-gradient(135deg, #a8a8a8 0%, #7d7d7d 100%); color: white; }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .card {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+        }
+
+        .card-header {
+            background: white;
+            border-bottom: 2px solid #f0f2f5;
+            padding: 1.25rem 1.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1.125rem;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead th {
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            color: #495057;
+            font-weight: 600;
+            font-size: 0.875rem;
+            padding: 1rem;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            color: #495057;
+            font-size: 0.875rem;
+        }
+
+        .table tbody tr:hover {
+            background-color: rgba(102, 126, 234, 0.05);
+        }
+
+        .badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.75rem;
+        }
+
+        .badge-success { background-color: #28a745; }
+        .badge-warning { background-color: #ffc107; color: #000; }
+        .badge-danger { background-color: #dc3545; }
+        .badge-secondary { background-color: #6c757d; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 0.5rem 1.25rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.8rem;
+            color: #000;
+        }
+
+        .btn-sm {
+            padding: 0.35rem 0.75rem;
+            font-size: 0.8rem;
+        }
+
+        .modal-content {
+            border-radius: 12px;
+            border: none;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid #f0f2f5;
+            padding: 1.25rem 1.5rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control, .form-select {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 0.6rem 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            color: #dee2e6;
+        }
+
+        @media (max-width: 768px) {
+            .page-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .table {
+                font-size: 0.8rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 引入公共头部文件 -->
+    <%- include('header.ejs'); %>
+
+    <div class="container mt-4">
+        <!-- 页面标题 -->
+        <div class="page-header text-center">
+            <h1><i class="fas fa-users-cog me-3"></i>TCCC座席池管理</h1>
+            <p>管理呼叫中心座席资源，实现座席自动分配与释放</p>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="row mb-4">
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="stats-card">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon total me-3">
+                            <i class="fas fa-layer-group"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="stat-label">总座席数</div>
+                            <div class="stat-value" id="stat-total">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="stats-card">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon available me-3">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="stat-label">可用座席</div>
+                            <div class="stat-value" id="stat-available">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="stats-card">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon occupied me-3">
+                            <i class="fas fa-phone-alt"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="stat-label">占用中</div>
+                            <div class="stat-value" id="stat-occupied">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="stats-card">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon inactive me-3">
+                            <i class="fas fa-ban"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="stat-label">已停用</div>
+                            <div class="stat-value" id="stat-inactive">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 座席列表 -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-list me-2"></i>座席列表</span>
+                <div>
+                    <button class="btn btn-warning btn-sm me-2" onclick="cleanupSeats()">
+                        <i class="fas fa-broom me-1"></i>清理长时间占用
+                    </button>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addSeatModal">
+                        <i class="fas fa-plus me-1"></i>添加座席
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th width="60">#</th>
+                                <th>座席ID</th>
+                                <th>座席名称</th>
+                                <th>状态</th>
+                                <th>占用情况</th>
+                                <th>使用次数</th>
+                                <th>最后使用时间</th>
+                                <th>备注</th>
+                                <th width="200">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="seat-table-body">
+                            <!-- 座席数据将通过JavaScript动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-state" class="empty-state d-none">
+                    <i class="fas fa-inbox"></i>
+                    <p class="mb-0">暂无座席数据，请点击"添加座席"按钮添加</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加座席模态框 -->
+    <div class="modal fade" id="addSeatModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>添加座席</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-seat-form">
+                        <div class="mb-3">
+                            <label for="add-seat-id" class="form-label">座席ID <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="add-seat-id" placeholder="例如: agent001@qq.com" required>
+                            <small class="text-muted">请输入TCCC平台的座席邮箱</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="add-seat-name" class="form-label">座席名称</label>
+                            <input type="text" class="form-control" id="add-seat-name" placeholder="例如: 座席001">
+                            <small class="text-muted">便于识别的名称</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="add-seat-notes" class="form-label">备注</label>
+                            <textarea class="form-control" id="add-seat-notes" rows="3" placeholder="可选填写备注信息"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitAddSeat()">
+                        <i class="fas fa-save me-1"></i>保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑座席模态框 -->
+    <div class="modal fade" id="editSeatModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit me-2"></i>编辑座席</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-seat-form">
+                        <input type="hidden" id="edit-seat-id-hidden">
+                        <div class="mb-3">
+                            <label class="form-label">座席ID</label>
+                            <input type="text" class="form-control" id="edit-seat-id-display" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-seat-name" class="form-label">座席名称</label>
+                            <input type="text" class="form-control" id="edit-seat-name" placeholder="例如: 座席001">
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-seat-status" class="form-label">状态</label>
+                            <select class="form-select" id="edit-seat-status">
+                                <option value="true">启用</option>
+                                <option value="false">停用</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-seat-notes" class="form-label">备注</label>
+                            <textarea class="form-control" id="edit-seat-notes" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitEditSeat()">
+                        <i class="fas fa-save me-1"></i>保存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="/public/common/message.js"></script>
+    <script>
+        let seatsData = [];
+
+        // 页面加载时获取数据
+        $(document).ready(function() {
+            loadStatistics();
+            loadSeats();
+        });
+
+        // 加载统计数据
+        async function loadStatistics() {
+            try {
+                const response = await fetch('/api/tccc/seat-pool/statistics');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const stats = result.data;
+                    $('#stat-total').text(stats.total);
+                    $('#stat-available').text(stats.available);
+                    $('#stat-occupied').text(stats.occupied);
+                    $('#stat-inactive').text(stats.total - stats.active);
+                }
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+            }
+        }
+
+        // 加载座席列表
+        async function loadSeats() {
+            try {
+                const response = await fetch('/api/tccc/seat-pool');
+                const result = await response.json();
+                
+                if (result.success) {
+                    seatsData = result.data;
+                    renderSeats(seatsData);
+                }
+            } catch (error) {
+                console.error('加载座席列表失败:', error);
+                showMessage({ type: 'error', message: '加载座席列表失败' });
+            }
+        }
+
+        // 渲染座席列表
+        function renderSeats(seats) {
+            const tbody = $('#seat-table-body');
+            tbody.empty();
+
+            if (seats.length === 0) {
+                $('#empty-state').removeClass('d-none');
+                return;
+            }
+
+            $('#empty-state').addClass('d-none');
+
+            seats.forEach((seat, index) => {
+                const statusBadge = seat.isActive 
+                    ? '<span class="badge badge-success">启用</span>' 
+                    : '<span class="badge badge-secondary">停用</span>';
+                
+                const occupiedBadge = seat.isOccupied 
+                    ? `<span class="badge badge-danger">占用中 (${seat.occupiedByUserName || '用户' + seat.occupiedByUserId})</span>` 
+                    : '<span class="badge badge-success">空闲</span>';
+                
+                const lastUsedAt = seat.lastUsedAt 
+                    ? new Date(seat.lastUsedAt).toLocaleString('zh-CN') 
+                    : '-';
+
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td><code>${seat.seatId}</code></td>
+                        <td>${seat.seatName || '-'}</td>
+                        <td>${statusBadge}</td>
+                        <td>${occupiedBadge}</td>
+                        <td><span class="badge badge-primary">${seat.usageCount}</span></td>
+                        <td>${lastUsedAt}</td>
+                        <td><small>${seat.notes || '-'}</small></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn btn-success btn-sm" onclick="editSeat(${seat.id})" title="编辑">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                ${seat.isOccupied ? `
+                                    <button class="btn btn-warning btn-sm" onclick="releaseSeat(${seat.id})" title="释放">
+                                        <i class="fas fa-unlock"></i>
+                                    </button>
+                                ` : ''}
+                                <button class="btn btn-danger btn-sm" onclick="deleteSeat(${seat.id})" 
+                                        ${seat.isOccupied ? 'disabled title="占用中无法删除"' : 'title="删除"'}>
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                tbody.append(row);
+            });
+        }
+
+        // 提交添加座席
+        async function submitAddSeat() {
+            const seatId = $('#add-seat-id').val().trim();
+            const seatName = $('#add-seat-name').val().trim();
+            const notes = $('#add-seat-notes').val().trim();
+
+            if (!seatId) {
+                showMessage({ type: 'warning', message: '请输入座席ID' });
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/tccc/seat-pool', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ seatId, seatName, notes })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage({ type: 'success', message: '座席添加成功' });
+                    $('#addSeatModal').modal('hide');
+                    $('#add-seat-form')[0].reset();
+                    loadStatistics();
+                    loadSeats();
+                } else {
+                    showMessage({ type: 'error', message: result.message || '添加失败' });
+                }
+            } catch (error) {
+                console.error('添加座席失败:', error);
+                showMessage({ type: 'error', message: '添加座席失败' });
+            }
+        }
+
+        // 编辑座席
+        function editSeat(id) {
+            const seat = seatsData.find(s => s.id === id);
+            if (!seat) return;
+
+            $('#edit-seat-id-hidden').val(seat.id);
+            $('#edit-seat-id-display').val(seat.seatId);
+            $('#edit-seat-name').val(seat.seatName || '');
+            $('#edit-seat-status').val(seat.isActive.toString());
+            $('#edit-seat-notes').val(seat.notes || '');
+
+            $('#editSeatModal').modal('show');
+        }
+
+        // 提交编辑座席
+        async function submitEditSeat() {
+            const id = $('#edit-seat-id-hidden').val();
+            const seatName = $('#edit-seat-name').val().trim();
+            const isActive = $('#edit-seat-status').val() === 'true';
+            const notes = $('#edit-seat-notes').val().trim();
+
+            try {
+                const response = await fetch(`/api/tccc/seat-pool/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ seatName, isActive, notes })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage({ type: 'success', message: '座席更新成功' });
+                    $('#editSeatModal').modal('hide');
+                    loadStatistics();
+                    loadSeats();
+                } else {
+                    showMessage({ type: 'error', message: result.message || '更新失败' });
+                }
+            } catch (error) {
+                console.error('更新座席失败:', error);
+                showMessage({ type: 'error', message: '更新座席失败' });
+            }
+        }
+
+        // 释放座席
+        async function releaseSeat(id) {
+            if (!confirm('确定要释放该座席吗？')) return;
+
+            try {
+                const response = await fetch(`/api/tccc/seat-pool/release/${id}`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage({ type: 'success', message: '座席释放成功' });
+                    loadStatistics();
+                    loadSeats();
+                } else {
+                    showMessage({ type: 'warning', message: result.message || '释放失败' });
+                }
+            } catch (error) {
+                console.error('释放座席失败:', error);
+                showMessage({ type: 'error', message: '释放座席失败' });
+            }
+        }
+
+        // 删除座席
+        async function deleteSeat(id) {
+            if (!confirm('确定要删除该座席吗？此操作无法撤销！')) return;
+
+            try {
+                const response = await fetch(`/api/tccc/seat-pool/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage({ type: 'success', message: '座席删除成功' });
+                    loadStatistics();
+                    loadSeats();
+                } else {
+                    showMessage({ type: 'error', message: result.message || '删除失败' });
+                }
+            } catch (error) {
+                console.error('删除座席失败:', error);
+                showMessage({ type: 'error', message: '删除座席失败' });
+            }
+        }
+
+        // 清理长时间占用的座席
+        async function cleanupSeats() {
+            if (!confirm('确定要清理所有长时间占用的座席吗？')) return;
+
+            try {
+                const response = await fetch('/api/tccc/seat-pool/cleanup', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage({ type: 'success', message: '清理任务执行成功' });
+                    loadStatistics();
+                    loadSeats();
+                } else {
+                    showMessage({ type: 'error', message: result.message || '清理失败' });
+                }
+            } catch (error) {
+                console.error('清理座席失败:', error);
+                showMessage({ type: 'error', message: '清理座席失败' });
+            }
+        }
+    </script>
+</body>
+</html>
+

@@ -23,9 +23,24 @@
       const options = arguments[1] || {};
       
       // 记录请求信息
+      let bodyInfo;
+      if (options.body) {
+        if (options.body instanceof FormData) {
+          bodyInfo = '[FormData]';
+        } else if (typeof options.body === 'string') {
+          try {
+            bodyInfo = JSON.parse(options.body);
+          } catch (e) {
+            bodyInfo = options.body;
+          }
+        } else {
+          bodyInfo = options.body;
+        }
+      }
+      
       debugLog(`发送请求: ${options.method || 'GET'} ${url}`, {
         headers: options.headers,
-        body: options.body ? JSON.parse(options.body) : undefined
+        body: bodyInfo
       });
       
       const startTime = Date.now();

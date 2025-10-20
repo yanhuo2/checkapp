@@ -29,10 +29,11 @@ export class CreateFollowupRecordDto {
   @ApiProperty({
     description: '随访内容',
     example: '与客户进行了详细沟通，了解了客户近期的健康状况...',
+    required: false,
   })
   @IsString()
-  @IsNotEmpty()
-  content: string;
+  @IsOptional()
+  content?: string;
 
   @ApiProperty({
     description: '联系方式',
@@ -85,4 +86,22 @@ export class CreateFollowupRecordDto {
   @IsString()
   @IsOptional()
   recording_id?: string;
+
+  @ApiProperty({
+    description: '支付方式（三级联动选项，仅确定复查时需要）',
+    example: '线上支付',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  payment_method?: string;
+
+  @ApiProperty({
+    description: '金额（元）',
+    example: 299.00,
+    required: false,
+  })
+  @IsNumber()
+  @IsOptional()
+  amount?: number;
 }

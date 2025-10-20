@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统配置管理</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/libs/font-awesome/all.min.css">
+    <link rel="stylesheet" href="/static/vendor/bootstrap/css/bootstrap.min.css">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-header p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-bottom: 0;
+        }
+
+        .category-tabs {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .category-btn {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            margin: 0.25rem;
+            background: white;
+            color: #495057;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .category-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .category-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            color: white;
+        }
+
+        .config-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .config-card:hover {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .config-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .config-key {
+            font-size: 0.875rem;
+            color: #6c757d;
+            font-family: 'Courier New', monospace;
+            margin-left: 0.5rem;
+        }
+
+        .config-description {
+            font-size: 0.875rem;
+            color: #7f8c8d;
+            margin-bottom: 1rem;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 0.9375rem;
+            transition: all 0.3s ease;
+        }
+
+        .config-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        .config-input.sensitive {
+            background: #fff3cd;
+            border-color: #ffc107;
+        }
+
+        .badge-custom {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+        }
+
+        .badge-sensitive {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .badge-public {
+            background: #28a745;
+            color: white;
+        }
+
+        .badge-type {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-save-all {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn-save-all:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .search-input {
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 0.9375rem;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loading-spinner {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .fixed-save-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <!-- 引入导航栏 -->
+    <%- include('header') %>
+    
+    <div class="container-fluid py-4">
+        <!-- 页面头部 -->
+        <div class="page-header text-center">
+            <div class="container">
+                <h1><i class="fas fa-cog"></i> 系统配置管理</h1>
+                <p>集中管理系统各项配置参数</p>
+            </div>
+        </div>
+
+        <div class="container">
+        <!-- 搜索框和操作按钮 -->
+        <div class="search-box">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div style="position: relative;">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="searchInput" class="search-input" placeholder="搜索配置项（键名或标签）...">
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button class="btn btn-secondary me-2" onclick="showCategoryManagement()">
+                        <i class="fas fa-folder me-2"></i>分类管理
+                    </button>
+                    <button class="btn btn-primary" onclick="showCreateModal()">
+                        <i class="fas fa-plus me-2"></i>新增配置
+                    </button>
+                </div>
+            </div>
+        </div>
+
+            <!-- 分类选项卡 -->
+            <div class="category-tabs" id="categoryTabs">
+                <button class="category-btn active" data-category="all">
+                    <i class="fas fa-th-large"></i> 全部配置
+                </button>
+            </div>
+
+            <!-- 配置列表 -->
+            <div id="configList">
+                <div class="empty-state">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>加载配置中...</p>
+                </div>
+            </div>
+
+            <!-- 固定保存按钮 -->
+            <div class="fixed-save-btn" style="display: none;" id="fixedSaveBtn">
+                <button class="btn btn-save-all btn-lg" onclick="saveAllConfigs()">
+                    <i class="fas fa-save"></i> 保存所有更改
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                <span class="visually-hidden">加载中...</span>
+            </div>
+            <p class="mt-3 mb-0">处理中，请稍候...</p>
+        </div>
+    </div>
+
+    <!-- 创建配置模态框 -->
+    <div class="modal fade" id="createConfigModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>新增配置参数</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createConfigForm">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">配置键 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="create_configKey" required 
+                                       placeholder="例如: system.new_config">
+                                <small class="text-muted">建议格式: category.name</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">配置分类 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="create_category" required>
+                                    <option value="">请选择分类</option>
+                                    <option value="system">系统基础</option>
+                                    <option value="organization">机构信息</option>
+                                    <option value="ai">AI服务</option>
+                                    <option value="tccc">TCCC外呼</option>
+                                    <option value="followup">随访配置</option>
+                                    <option value="data_sync">数据同步</option>
+                                    <option value="security">安全配置</option>
+                                    <option value="upload">文件上传</option>
+                                    <option value="ui">界面显示</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">配置标签 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="create_label" required 
+                                       placeholder="例如: 新功能开关">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">配置类型 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="create_configType" required>
+                                    <option value="string">字符串 (string)</option>
+                                    <option value="number">数字 (number)</option>
+                                    <option value="boolean">布尔 (boolean)</option>
+                                    <option value="json">JSON</option>
+                                    <option value="text">长文本 (text)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">配置值</label>
+                            <input type="text" class="form-control" id="create_configValue" 
+                                   placeholder="配置的初始值">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">默认值</label>
+                            <input type="text" class="form-control" id="create_defaultValue" 
+                                   placeholder="配置的默认值">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">配置说明</label>
+                            <textarea class="form-control" id="create_description" rows="2" 
+                                      placeholder="配置项的详细说明"></textarea>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">排序顺序</label>
+                                <input type="number" class="form-control" id="create_sortOrder" value="0">
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="create_isSensitive">
+                                    <label class="form-check-label" for="create_isSensitive">
+                                        <i class="fas fa-lock me-1"></i>敏感信息
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="create_isPublic">
+                                    <label class="form-check-label" for="create_isPublic">
+                                        <i class="fas fa-globe me-1"></i>公开访问
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="createConfig()">
+                        <i class="fas fa-save me-2"></i>创建配置
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑配置模态框 -->
+    <div class="modal fade" id="editConfigModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit me-2"></i>编辑配置参数</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editConfigForm">
+                        <input type="hidden" id="edit_configId">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">配置键 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_configKey" required 
+                                       placeholder="例如: system.new_config">
+                                <small class="text-muted">建议格式: category.name</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">配置分类 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="edit_category" required>
+                                    <option value="">请选择分类</option>
+                                    <option value="system">系统基础</option>
+                                    <option value="organization">机构信息</option>
+                                    <option value="ai">AI服务</option>
+                                    <option value="tccc">TCCC外呼</option>
+                                    <option value="followup">随访配置</option>
+                                    <option value="data_sync">数据同步</option>
+                                    <option value="security">安全配置</option>
+                                    <option value="upload">文件上传</option>
+                                    <option value="ui">界面显示</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">配置标签 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_label" required 
+                                       placeholder="例如: 新功能开关">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">配置类型 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="edit_configType" required>
+                                    <option value="string">字符串 (string)</option>
+                                    <option value="number">数字 (number)</option>
+                                    <option value="boolean">布尔 (boolean)</option>
+                                    <option value="json">JSON</option>
+                                    <option value="text">长文本 (text)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">配置值</label>
+                            <input type="text" class="form-control" id="edit_configValue" 
+                                   placeholder="配置的当前值">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">默认值</label>
+                            <input type="text" class="form-control" id="edit_defaultValue" 
+                                   placeholder="配置的默认值">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">配置说明</label>
+                            <textarea class="form-control" id="edit_description" rows="2" 
+                                      placeholder="配置项的详细说明"></textarea>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">排序顺序</label>
+                                <input type="number" class="form-control" id="edit_sortOrder" value="0">
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="edit_isSensitive">
+                                    <label class="form-check-label" for="edit_isSensitive">
+                                        <i class="fas fa-lock me-1"></i>敏感信息
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="edit_isPublic">
+                                    <label class="form-check-label" for="edit_isPublic">
+                                        <i class="fas fa-globe me-1"></i>公开访问
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="updateConfig()">
+                        <i class="fas fa-save me-2"></i>保存修改
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分类管理模态框 -->
+    <div class="modal fade" id="categoryManagementModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-folder-open me-2"></i>配置分类管理</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>说明：</strong>配置分类通过category字段管理。当前系统支持以下预设分类：
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="20%">分类键</th>
+                                    <th width="20%">分类名称</th>
+                                    <th width="15%">图标</th>
+                                    <th width="15%">配置数量</th>
+                                    <th width="30%">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categoryTableBody">
+                                <tr>
+                                    <td colspan="5" class="text-center">加载中...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="alert alert-warning mt-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>注意事项：</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>添加新分类：直接在创建配置时输入新的category值即可自动创建</li>
+                            <li>修改分类名称：需要在代码中更新categoryLabels映射</li>
+                            <li>删除分类：删除该分类下的所有配置后，分类会自动消失</li>
+                            <li>不建议删除系统预设的分类</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除配置确认模态框 -->
+    <div class="modal fade" id="deleteConfigModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i>删除配置确认</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <strong>警告：</strong>删除配置参数可能会影响系统功能！
+                    </div>
+                    <p>您即将删除以下配置：</p>
+                    <div class="bg-light p-3 rounded mb-3">
+                        <p class="mb-1"><strong>配置键：</strong><span id="delete_configKey"></span></p>
+                        <p class="mb-1"><strong>配置标签：</strong><span id="delete_label"></span></p>
+                        <p class="mb-0"><strong>配置分类：</strong><span id="delete_category"></span></p>
+                    </div>
+                    <p class="text-danger mb-2"><strong>请输入以下文字以确认删除：</strong></p>
+                    <p class="bg-light p-2 rounded text-center mb-2">
+                        <code id="delete_confirmText" style="font-size: 1.1rem; font-weight: bold;"></code>
+                    </p>
+                    <input type="text" class="form-control" id="delete_userInput" 
+                           placeholder="请输入上方文字确认删除" autocomplete="off">
+                    <input type="hidden" id="delete_configId">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()" disabled>
+                        <i class="fas fa-trash me-2"></i>确认删除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/jquery-3.6.0.min.js"></script>
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let allConfigs = [];
+        let allCategories = [];
+        let currentCategory = 'all';
+        let modifiedConfigs = new Map();
+
+        // 分类标签映射
+        const categoryLabels = {
+            'system': '系统基础',
+            'organization': '机构信息',
+            'ai': 'AI服务',
+            'tccc': 'TCCC外呼',
+            'followup': '随访配置',
+            'data_sync': '数据同步',
+            'security': '安全配置',
+            'upload': '文件上传',
+            'ui': '界面显示'
+        };
+
+        // 分类图标映射
+        const categoryIcons = {
+            'system': 'fa-cog',
+            'organization': 'fa-hospital',
+            'ai': 'fa-robot',
+            'tccc': 'fa-phone',
+            'followup': 'fa-tasks',
+            'data_sync': 'fa-sync',
+            'security': 'fa-shield-alt',
+            'upload': 'fa-upload',
+            'ui': 'fa-palette'
+        };
+
+        // 页面加载时初始化
+        $(document).ready(function() {
+            loadCategories();
+            loadConfigs();
+
+            // 搜索功能
+            $('#searchInput').on('input', function() {
+                const searchTerm = $(this).val().toLowerCase();
+                filterConfigs(searchTerm);
+            });
+        });
+
+        // 加载分类
+        async function loadCategories() {
+            try {
+                const response = await fetch('/system-config/categories');
+                allCategories = await response.json();
+                renderCategoryTabs();
+            } catch (error) {
+                console.error('加载分类失败:', error);
+            }
+        }
+
+        // 渲染分类选项卡
+        function renderCategoryTabs() {
+            const tabsContainer = $('#categoryTabs');
+            tabsContainer.html(`
+                <button class="category-btn active" data-category="all" onclick="switchCategory('all')">
+                    <i class="fas fa-th-large"></i> 全部配置
+                </button>
+            `);
+
+            allCategories.forEach(cat => {
+                const label = categoryLabels[cat.category] || cat.category;
+                const icon = categoryIcons[cat.category] || 'fa-folder';
+                tabsContainer.append(`
+                    <button class="category-btn" data-category="${cat.category}" onclick="switchCategory('${cat.category}')">
+                        <i class="fas ${icon}"></i> ${label} (${cat.count})
+                    </button>
+                `);
+            });
+        }
+
+        // 切换分类
+        function switchCategory(category) {
+            currentCategory = category;
+            $('.category-btn').removeClass('active');
+            $(`.category-btn[data-category="${category}"]`).addClass('active');
+            $('#searchInput').val('');
+            renderConfigs();
+        }
+
+        // 加载配置
+        async function loadConfigs() {
+            try {
+                const response = await fetch('/system-config');
+                allConfigs = await response.json();
+                renderConfigs();
+            } catch (error) {
+                console.error('加载配置失败:', error);
+                $('#configList').html(`
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>加载配置失败，请刷新重试</p>
+                    </div>
+                `);
+            }
+        }
+
+        // 渲染配置列表
+        function renderConfigs() {
+            let configs = allConfigs;
+
+            // 按分类筛选
+            if (currentCategory !== 'all') {
+                configs = configs.filter(c => c.category === currentCategory);
+            }
+
+            // 按分类和排序顺序排序
+            configs.sort((a, b) => {
+                if (a.category !== b.category) {
+                    return a.category.localeCompare(b.category);
+                }
+                return a.sortOrder - b.sortOrder;
+            });
+
+            const listContainer = $('#configList');
+            
+            if (configs.length === 0) {
+                listContainer.html(`
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>没有找到配置项</p>
+                    </div>
+                `);
+                return;
+            }
+
+            let html = '';
+            let lastCategory = '';
+
+            configs.forEach(config => {
+                // 如果分类改变，添加分类标题
+                if (currentCategory === 'all' && config.category !== lastCategory) {
+                    const categoryLabel = categoryLabels[config.category] || config.category;
+                    const categoryIcon = categoryIcons[config.category] || 'fa-folder';
+                    html += `
+                        <div style="margin-top: 2rem; margin-bottom: 1rem;">
+                            <h4 style="color: #667eea; font-weight: 600;">
+                                <i class="fas ${categoryIcon}"></i> ${categoryLabel}
+                            </h4>
+                            <hr>
+                        </div>
+                    `;
+                    lastCategory = config.category;
+                }
+
+                html += renderConfigCard(config);
+            });
+
+            listContainer.html(html);
+        }
+
+        // 渲染单个配置卡片
+        function renderConfigCard(config) {
+            const isSensitive = config.isSensitive === 1;
+            const isPublic = config.isPublic === 1;
+            const inputType = isSensitive ? 'password' : 'text';
+            const sensitiveClass = isSensitive ? 'sensitive' : '';
+
+            let badges = '';
+            if (isSensitive) {
+                badges += '<span class="badge-custom badge-sensitive"><i class="fas fa-lock"></i> 敏感</span>';
+            }
+            if (isPublic) {
+                badges += '<span class="badge-custom badge-public"><i class="fas fa-globe"></i> 公开</span>';
+            }
+            badges += `<span class="badge-custom badge-type">${config.configType}</span>`;
+
+            let inputHtml = '';
+            if (config.configType === 'boolean') {
+                const checked = config.configValue === 'true' || config.configValue === '1' ? 'checked' : '';
+                inputHtml = `
+                    <div class="form-check form-switch" style="font-size: 1.25rem;">
+                        <input class="form-check-input" type="checkbox" id="config_${config.id}" 
+                               data-config-id="${config.id}" ${checked} 
+                               onchange="markAsModified(${config.id}, this.checked ? 'true' : 'false')" 
+                               style="cursor: pointer;">
+                    </div>
+                `;
+            } else if (config.configType === 'text' || config.configType === 'json') {
+                inputHtml = `
+                    <textarea class="config-input ${sensitiveClass}" id="config_${config.id}" 
+                              data-config-id="${config.id}" rows="3" 
+                              oninput="markAsModified(${config.id}, this.value)"
+                              placeholder="${config.defaultValue || ''}">${config.configValue || ''}</textarea>
+                `;
+            } else {
+                inputHtml = `
+                    <input type="${inputType}" class="config-input ${sensitiveClass}" 
+                           id="config_${config.id}" data-config-id="${config.id}" 
+                           value="${config.configValue || ''}" 
+                           oninput="markAsModified(${config.id}, this.value)"
+                           placeholder="${config.defaultValue || ''}">
+                `;
+            }
+
+            return `
+                <div class="config-card" id="card_${config.id}">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="config-label flex-grow-1">
+                            ${config.label}
+                            <span class="config-key">${config.configKey}</span>
+                            ${badges}
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary me-2" onclick="showEditModal(${config.id})" 
+                                    title="编辑配置" style="padding: 0.25rem 0.5rem;">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="showDeleteModal(${config.id})" 
+                                    title="删除配置" style="padding: 0.25rem 0.5rem;">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${config.description ? `<div class="config-description">${config.description}</div>` : ''}
+                    ${inputHtml}
+                    ${config.defaultValue ? `<small class="text-muted">默认值: ${config.defaultValue}</small>` : ''}
+                </div>
+            `;
+        }
+
+        // 标记为已修改
+        function markAsModified(configId, value) {
+            modifiedConfigs.set(configId, value);
+            
+            // 显示保存按钮
+            if (modifiedConfigs.size > 0) {
+                $('#fixedSaveBtn').fadeIn();
+            } else {
+                $('#fixedSaveBtn').fadeOut();
+            }
+
+            // 高亮修改的卡片
+            $(`#card_${configId}`).css('border-left', '4px solid #667eea');
+        }
+
+        // 过滤配置
+        function filterConfigs(searchTerm) {
+            if (!searchTerm) {
+                renderConfigs();
+                return;
+            }
+
+            const filtered = allConfigs.filter(config => 
+                config.configKey.toLowerCase().includes(searchTerm) ||
+                config.label.toLowerCase().includes(searchTerm) ||
+                (config.description && config.description.toLowerCase().includes(searchTerm))
+            );
+
+            // 渲染过滤后的结果
+            const listContainer = $('#configList');
+            if (filtered.length === 0) {
+                listContainer.html(`
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p>没有找到匹配的配置项</p>
+                    </div>
+                `);
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(config => {
+                html += renderConfigCard(config);
+            });
+            listContainer.html(html);
+        }
+
+        // 显示创建配置模态框
+        function showCreateModal() {
+            // 重置表单
+            document.getElementById('createConfigForm').reset();
+            document.getElementById('create_sortOrder').value = '0';
+            
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('createConfigModal'));
+            modal.show();
+        }
+
+        // 显示编辑配置模态框
+        function showEditModal(configId) {
+            const config = allConfigs.find(c => c.id === configId);
+            if (!config) {
+                alert('配置不存在');
+                return;
+            }
+
+            // 填充表单数据
+            document.getElementById('edit_configId').value = config.id;
+            document.getElementById('edit_configKey').value = config.configKey;
+            document.getElementById('edit_category').value = config.category;
+            document.getElementById('edit_label').value = config.label;
+            document.getElementById('edit_configType').value = config.configType;
+            document.getElementById('edit_configValue').value = config.configValue || '';
+            document.getElementById('edit_defaultValue').value = config.defaultValue || '';
+            document.getElementById('edit_description').value = config.description || '';
+            document.getElementById('edit_sortOrder').value = config.sortOrder;
+            document.getElementById('edit_isSensitive').checked = config.isSensitive === 1;
+            document.getElementById('edit_isPublic').checked = config.isPublic === 1;
+
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('editConfigModal'));
+            modal.show();
+        }
+
+        // 更新配置
+        async function updateConfig() {
+            const configId = document.getElementById('edit_configId').value;
+            const configKey = document.getElementById('edit_configKey').value.trim();
+            const category = document.getElementById('edit_category').value;
+            const label = document.getElementById('edit_label').value.trim();
+            const configType = document.getElementById('edit_configType').value;
+            const configValue = document.getElementById('edit_configValue').value;
+            const defaultValue = document.getElementById('edit_defaultValue').value;
+            const description = document.getElementById('edit_description').value.trim();
+            const sortOrder = parseInt(document.getElementById('edit_sortOrder').value) || 0;
+            const isSensitive = document.getElementById('edit_isSensitive').checked ? 1 : 0;
+            const isPublic = document.getElementById('edit_isPublic').checked ? 1 : 0;
+
+            // 验证必填字段
+            if (!configKey || !category || !label) {
+                alert('请填写所有必填字段！');
+                return;
+            }
+
+            // 验证配置键格式
+            if (!/^[a-z_]+\.[a-z_]+$/.test(configKey)) {
+                alert('配置键格式不正确！建议格式: category.name（小写字母和下划线）');
+                return;
+            }
+
+            $('#loadingOverlay').css('display', 'flex');
+
+            try {
+                const response = await fetch(`/system-config/${configId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        configKey,
+                        configValue,
+                        configType,
+                        category,
+                        label,
+                        description,
+                        isSensitive,
+                        isPublic,
+                        defaultValue,
+                        sortOrder
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    // 关闭模态框
+                    bootstrap.Modal.getInstance(document.getElementById('editConfigModal')).hide();
+                    
+                    // 重新加载配置
+                    await loadCategories();
+                    await loadConfigs();
+                    
+                    alert('配置更新成功！');
+                } else {
+                    alert('更新失败: ' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('更新配置失败:', error);
+                alert('更新配置失败，请重试');
+            } finally {
+                $('#loadingOverlay').hide();
+            }
+        }
+
+        // 创建配置
+        async function createConfig() {
+            // 获取表单数据
+            const configKey = document.getElementById('create_configKey').value.trim();
+            const category = document.getElementById('create_category').value;
+            const label = document.getElementById('create_label').value.trim();
+            const configType = document.getElementById('create_configType').value;
+            const configValue = document.getElementById('create_configValue').value;
+            const defaultValue = document.getElementById('create_defaultValue').value;
+            const description = document.getElementById('create_description').value.trim();
+            const sortOrder = parseInt(document.getElementById('create_sortOrder').value) || 0;
+            const isSensitive = document.getElementById('create_isSensitive').checked ? 1 : 0;
+            const isPublic = document.getElementById('create_isPublic').checked ? 1 : 0;
+
+            // 验证必填字段
+            if (!configKey || !category || !label) {
+                alert('请填写所有必填字段！');
+                return;
+            }
+
+            // 验证配置键格式
+            if (!/^[a-z_]+\.[a-z_]+$/.test(configKey)) {
+                alert('配置键格式不正确！建议格式: category.name（小写字母和下划线）');
+                return;
+            }
+
+            // 检查配置键是否已存在（重复检测）
+            const existingConfig = allConfigs.find(c => c.configKey === configKey);
+            if (existingConfig) {
+                alert(`配置键 "${configKey}" 已存在！\n配置标签: ${existingConfig.label}\n请使用不同的配置键。`);
+                return;
+            }
+
+            $('#loadingOverlay').css('display', 'flex');
+
+            try {
+                const response = await fetch('/system-config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        configKey,
+                        configValue,
+                        configType,
+                        category,
+                        label,
+                        description,
+                        isSensitive,
+                        isPublic,
+                        defaultValue,
+                        sortOrder
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    // 关闭模态框
+                    bootstrap.Modal.getInstance(document.getElementById('createConfigModal')).hide();
+                    
+                    // 重新加载配置
+                    await loadCategories();
+                    await loadConfigs();
+                    
+                    alert('配置创建成功！');
+                } else {
+                    alert('创建失败: ' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('创建配置失败:', error);
+                alert('创建配置失败，请重试');
+            } finally {
+                $('#loadingOverlay').hide();
+            }
+        }
+
+        // 显示删除确认模态框
+        function showDeleteModal(configId) {
+            const config = allConfigs.find(c => c.id === configId);
+            if (!config) {
+                alert('配置不存在');
+                return;
+            }
+
+            // 生成随机确认文本
+            const confirmTexts = [
+                '删除配置',
+                '确认删除',
+                'DELETE',
+                '我确定删除'
+            ];
+            const confirmText = confirmTexts[Math.floor(Math.random() * confirmTexts.length)];
+
+            // 填充模态框信息
+            document.getElementById('delete_configId').value = configId;
+            document.getElementById('delete_configKey').textContent = config.configKey;
+            document.getElementById('delete_label').textContent = config.label;
+            document.getElementById('delete_category').textContent = getCategoryLabel(config.category);
+            document.getElementById('delete_confirmText').textContent = confirmText;
+            document.getElementById('delete_userInput').value = '';
+            document.getElementById('confirmDeleteBtn').disabled = true;
+
+            // 监听输入变化
+            document.getElementById('delete_userInput').oninput = function() {
+                const userInput = this.value.trim();
+                const isMatch = userInput === confirmText;
+                document.getElementById('confirmDeleteBtn').disabled = !isMatch;
+            };
+
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('deleteConfigModal'));
+            modal.show();
+        }
+
+        // 确认删除
+        async function confirmDelete() {
+            const configId = document.getElementById('delete_configId').value;
+            
+            $('#loadingOverlay').css('display', 'flex');
+
+            try {
+                const response = await fetch(`/system-config/${configId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // 关闭模态框
+                    bootstrap.Modal.getInstance(document.getElementById('deleteConfigModal')).hide();
+                    
+                    // 重新加载配置
+                    await loadCategories();
+                    await loadConfigs();
+                    
+                    alert('配置删除成功！');
+                } else {
+                    alert('删除失败: ' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('删除配置失败:', error);
+                alert('删除配置失败，请重试');
+            } finally {
+                $('#loadingOverlay').hide();
+            }
+        }
+
+        // 获取分类标签
+        function getCategoryLabel(category) {
+            const categoryLabels = {
+                'system': '系统基础',
+                'organization': '机构信息',
+                'ai': 'AI服务',
+                'tccc': 'TCCC外呼',
+                'followup': '随访配置',
+                'data_sync': '数据同步',
+                'security': '安全配置',
+                'upload': '文件上传',
+                'ui': '界面显示'
+            };
+            return categoryLabels[category] || category;
+        }
+
+        // 显示分类管理
+        function showCategoryManagement() {
+            renderCategoryTable();
+            const modal = new bootstrap.Modal(document.getElementById('categoryManagementModal'));
+            modal.show();
+        }
+
+        // 渲染分类表格
+        function renderCategoryTable() {
+            const categoryData = allCategories.map(cat => ({
+                key: cat.category,
+                name: getCategoryLabel(cat.category),
+                icon: categoryIcons[cat.category] || 'fa-folder',
+                count: cat.count
+            }));
+
+            let html = '';
+            categoryData.forEach(cat => {
+                const isCustom = !categoryLabels[cat.key];
+                html += `
+                    <tr>
+                        <td><code>${cat.key}</code></td>
+                        <td>${cat.name}</td>
+                        <td><i class="fas ${cat.icon}"></i></td>
+                        <td><span class="badge bg-primary">${cat.count}</span></td>
+                        <td>
+                            ${isCustom ? '<span class="badge bg-info">自定义分类</span>' : '<span class="badge bg-secondary">系统预设</span>'}
+                            <button class="btn btn-sm btn-outline-primary ms-2" onclick="filterByCategory('${cat.key}')">
+                                <i class="fas fa-filter"></i> 查看配置
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('categoryTableBody').innerHTML = html || '<tr><td colspan="5" class="text-center">暂无分类</td></tr>';
+        }
+
+        // 按分类筛选
+        function filterByCategory(category) {
+            // 关闭分类管理模态框
+            bootstrap.Modal.getInstance(document.getElementById('categoryManagementModal')).hide();
+            
+            // 切换到对应分类
+            switchCategory(category);
+        }
+
+        // 保存所有更改
+        async function saveAllConfigs() {
+            if (modifiedConfigs.size === 0) {
+                alert('没有需要保存的更改');
+                return;
+            }
+
+            if (!confirm(`确定要保存 ${modifiedConfigs.size} 项配置更改吗？`)) {
+                return;
+            }
+
+            $('#loadingOverlay').css('display', 'flex');
+
+            try {
+                const updates = Array.from(modifiedConfigs.entries()).map(([id, value]) => ({
+                    id: parseInt(id),
+                    configValue: value
+                }));
+
+                const response = await fetch('/system-config/batch-update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ updates })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // 清空修改记录
+                    modifiedConfigs.clear();
+                    $('#fixedSaveBtn').fadeOut();
+
+                    // 移除高亮
+                    $('.config-card').css('border-left', 'none');
+
+                    // 重新加载配置
+                    await loadConfigs();
+
+                    alert('配置保存成功！');
+                } else {
+                    alert('保存失败: ' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('保存配置失败:', error);
+                alert('保存配置失败，请重试');
+            } finally {
+                $('#loadingOverlay').hide();
+            }
+        }
+    </script>
+</body>
+</html>
+

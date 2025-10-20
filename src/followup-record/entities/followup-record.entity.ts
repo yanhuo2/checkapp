@@ -4,6 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
 } from 'typeorm';
 
 /**
@@ -45,9 +46,19 @@ export class FollowupRecord {
   @Column({ name: 'recording_id', nullable: true, comment: '录音ID' })
   recordingId: string;
 
+  @Column({ name: 'payment_method', nullable: true, comment: '支付方式（三级联动选项）' })
+  paymentMethod: string;
+
+  @Column({ name: 'amount', type: 'decimal', precision: 10, scale: 2, nullable: true, comment: '金额（元）' })
+  amount: number;
+
   @CreateDateColumn({ name: 'create_time', comment: '创建时间' })
   createTime: Date;
 
   @UpdateDateColumn({ name: 'update_time', comment: '更新时间' })
   updateTime: Date;
+
+  // 关联的文件列表
+  @OneToMany('FollowupRecordFile', 'record')
+  files: any[];
 }

@@ -8,6 +8,8 @@ import {
   Param,
   Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFiles,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -15,11 +17,15 @@ import {
   ApiResponse,
   ApiParam,
   ApiQuery,
+  ApiConsumes,
 } from '@nestjs/swagger';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { FollowupRecordService } from './followup-record.service';
 import { CreateFollowupRecordDto } from './dto/create-followup-record.dto';
 import { UpdateFollowupRecordDto } from './dto/update-followup-record.dto';
+import { UploadFilesDto } from './dto/upload-files.dto';
 import { FollowupRecord } from './entities/followup-record.entity';
+import { FollowupRecordFile } from './entities/followup-record-file.entity';
 import { RecordingResponseDto } from './dto/recording-response.dto';
 import { AuthGuard } from '../auth/auth.guard';
 
@@ -135,6 +141,37 @@ export class FollowupRecordController {
       message: '获取任务随访记录成功',
       data: records,
     };
+  }
+
+  @Get('quick-content-options')
+  @ApiOperation({ summary: '获取随访记录快捷内容选项（二级联动）' })
+  @ApiResponse({
+    status: 200,
+    description: '获取快捷内容选项成功',
+  })
+  async getQuickContentOptions(): Promise<{
+    code: number;
+    message: string;
+    data: any;
+  }> {
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      
+      // 读取JSON文件
+      const jsonPath = path.join(process.cwd(), 'public', 'data', 'followup-quick-options.json');
+      const jsonData = fs.readFileSync(jsonPath, 'utf8');
+      const options = JSON.parse(jsonData);
+      
+      return {
+        code: 200,
+        message: '获取快捷内容选项成功',
+        data: options,
+      };
+    } catch (error) {
+      console.error('获取快捷内容选项失败:', error);
+      throw error;
+    }
   }
 
   @Get(':id')
@@ -373,6 +410,116 @@ export class FollowupRecordController {
       };
     } catch (error) {
       console.error('检查录音状态失败:', error);
+      throw error;
+    }
+  }
+
+  @Post(':id/upload-files')
+  @ApiOperation({ summary: '上传随访记录文件' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiConsumes('multipart/form-data')
+  @ApiResponse({
+    status: 200,
+    description: '文件上传成功',
+    type: [FollowupRecordFile],
+  })
+  @UseInterceptors(FilesInterceptor('files', 10, {
+    fileFilter: (req, file, callback) => {
+      // 修复中文文件名乱码：将latin1编码转换为utf8
+      file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+      
+      // 只允许图片文件
+      if (file.mimetype.match(/\/(jpg|jpeg|png|gif|webp)$/)) {
+        callback(null, true);
+      } else {
+        callback(new Error('只支持图片文件格式'), false);
+      }
+    },
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB限制
+    },
+  }))
+  async uploadFiles(
+    @Param('id') id: string,
+    @UploadedFiles() files: Express.Multer.File[],
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecordFile[];
+  }> {
+    try {
+      const recordId = parseInt(id);
+      
+      if (!files || files.length === 0) {
+        throw new Error('请选择要上传的文件');
+      }
+
+      const uploadedFiles = await this.followupRecordService.uploadFiles(recordId, files);
+      
+      return {
+        code: 200,
+        message: `成功上传 ${uploadedFiles.length} 个文件`,
+        data: uploadedFiles,
+      };
+    } catch (error) {
+      console.error('文件上传失败:', error);
+      throw error;
+    }
+  }
+
+  @Get(':id/files')
+  @ApiOperation({ summary: '获取随访记录的文件列表' })
+  @ApiParam({ name: 'id', description: '随访记录ID' })
+  @ApiResponse({
+    status: 200,
+    description: '获取文件列表成功',
+    type: [FollowupRecordFile],
+  })
+  async getRecordFiles(
+    @Param('id') id: string,
+  ): Promise<{
+    code: number;
+    message: string;
+    data: FollowupRecordFile[];
+  }> {
+    try {
+      const recordId = parseInt(id);
+      const files = await this.followupRecordService.getRecordFiles(recordId);
+      
+      return {
+        code: 200,
+        message: '获取文件列表成功',
+        data: files,
+      };
+    } catch (error) {
+      console.error('获取文件列表失败:', error);
+      throw error;
+    }
+  }
+
+  @Delete('file/:fileId')
+  @ApiOperation({ summary: '删除随访记录文件' })
+  @ApiParam({ name: 'fileId', description: '文件ID' })
+  @ApiResponse({
+    status: 200,
+    description: '文件删除成功',
+  })
+  async deleteFile(
+    @Param('fileId') fileId: string,
+  ): Promise<{
+    code: number;
+    message: string;
+  }> {
+    try {
+      const id = parseInt(fileId);
+      await this.followupRecordService.deleteFile(id);
+      
+      return {
+        code: 200,
+        message: '文件删除成功',
+      };
+    } catch (error) {
+      console.error('文件删除失败:', error);
       throw error;
     }
   }

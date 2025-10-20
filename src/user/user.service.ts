@@ -40,6 +40,8 @@ export class UserService {
     phone: true,
     enable: true,
     tcccUserId: true,
+    canCallOut: true,
+    canReceiveCall: true,
     group: {
       ID: true,
       name: true,
@@ -86,6 +88,8 @@ export class UserService {
         phone: true,
         enable: true,
         tcccUserId: true,
+        canCallOut: true,
+        canReceiveCall: true,
         group: {
           ID: true,
           name: true,
@@ -107,6 +111,7 @@ export class UserService {
   }
 
   async findOne(id: number): Promise<User> {
+    // 不使用 select，让 TypeORM 自动转换 tinyint 为 boolean
     return this.userRepository.findOne({
       where: { ID: id },
       relations: {
@@ -114,30 +119,6 @@ export class UserService {
         campus: true,
         department: true,
         position: true,
-      },
-      select: {
-        ID: true,
-        username: true,
-        name: true,
-        phone: true,
-        enable: true,
-        tcccUserId: true,
-        group: {
-          ID: true,
-          name: true,
-        },
-        campus: {
-          ID: true,
-          name: true,
-        },
-        department: {
-          ID: true,
-          name: true,
-        },
-        position: {
-          ID: true,
-          name: true,
-        },
       },
     });
   }

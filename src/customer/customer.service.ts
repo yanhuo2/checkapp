@@ -1880,19 +1880,8 @@ export class CustomerService {
           }
         }
 
-        // 2. 验证手机号唯一性（如果提供了新的手机号）
-        if (updateData.phone) {
-          const existingPhone = await queryRunner.query(
-            `SELECT cp.ID FROM Customer_Phone cp 
-             INNER JOIN Customer c ON cp.Customer_ID = c.ID 
-             WHERE cp.Phone = ? AND c.ID != ?`,
-            [updateData.phone, customerId]
-          );
-          
-          if (existingPhone.length > 0) {
-            throw new Error('手机号已存在，请使用其他手机号');
-          }
-        }
+        // 2. 手机号不再验证全局唯一性，允许不同客户使用相同手机号
+        // 只在 Customer_Phone 表中管理手机号
 
         // 3. 更新Customer表的基本信息
         const customerUpdateFields = [];

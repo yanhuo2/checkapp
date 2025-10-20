@@ -31,6 +31,206 @@
             font-weight: 500;
         }
         
+        /* ========== 模态框层级统一管理 ========== */
+        
+        /* 重要：禁用Bootstrap的自动z-index计算 */
+        .modal {
+            --bs-modal-zindex: auto !important;
+        }
+        
+        /* 第一层：基础模态框（任务详情、编辑等） - z-index: 1055 */
+        #taskDetailModal,
+        #taskDetailsModal,
+        #basicInfoModal,
+        #healthInfoModal,
+        #lifestyleModal,
+        #relationModal,
+        #healthItemModal,
+        #checkinGoalModal,
+        #aiScriptModal,
+        #presetScriptModal,
+        #customScriptModal,
+        #createFollowupTaskModal,
+        #assignmentModal,
+        #wechatStatusModal,
+        #referralModal,
+        #successModal {
+            z-index: 1055 !important;
+        }
+        
+        /* 第二层：确认对话框（在基础模态框之上） - z-index: 1080 */
+        #confirmModal,
+        #taskConfirmModal,
+        #inputPromptModal,
+        #ratingPromptModal,
+        #datePromptModal,
+        #delayTaskConfirmModal,
+        #cancelTaskConfirmModal {
+            z-index: 1080 !important;
+        }
+        
+        /* 第三层：操作日志等辅助模态框 - z-index: 1090 */
+        #operationLogModal,
+        #taskGuideModal {
+            z-index: 1090 !important;
+        }
+        
+        /* ========== Backdrop层级管理 ========== */
+        
+        /* 基础backdrop：在第一层模态框下 */
+        .modal-backdrop {
+            z-index: 1050 !important;
+        }
+        
+        /* 当有确认框打开时，其backdrop应该在基础模态框和确认框之间 */
+        .modal-backdrop + .modal-backdrop {
+            z-index: 1060 !important;
+        }
+        
+        /* 当有第三个模态框时（操作日志等） */
+        .modal-backdrop + .modal-backdrop + .modal-backdrop {
+            z-index: 1085 !important;
+        }
+        
+        /* ========== 确保模态框可交互 ========== */
+        
+        /* 模态框本身及内容必须可点击 */
+        .modal,
+        .modal.show,
+        .modal.fade.show {
+            pointer-events: auto !important;
+        }
+        
+        .modal-dialog {
+            pointer-events: auto !important;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .modal-content {
+            pointer-events: auto !important;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Backdrop应该在模态框下层，但仍然可点击以关闭 */
+        .modal-backdrop {
+            pointer-events: auto !important;
+        }
+        
+        /* 修复：当模态框打开时，确保body不会滚动 */
+        body.modal-open {
+            overflow: hidden;
+            padding-right: 0 !important; /* 防止滚动条消失导致的抖动 */
+        }
+
+        /* 快捷选择样式优化 - 简约美观，不占用过多垂直空间 */
+        .quick-select-container {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            border: 1px solid #e9ecef;
+        }
+
+        .quick-select-container .form-label {
+            margin-bottom: 0;
+            font-size: 0.85rem;
+            color: #6c757d;
+            white-space: nowrap;
+        }
+
+        .quick-select-container .form-select-sm {
+            font-size: 0.875rem;
+            padding: 0.25rem 0.5rem;
+            height: auto;
+            min-height: 28px;
+            border-color: #dee2e6;
+        }
+
+        .quick-select-container .form-select-sm:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+        }
+
+        .quick-select-container .row {
+            margin-left: -4px;
+            margin-right: -4px;
+        }
+
+        .quick-select-container .col-auto,
+        .quick-select-container .col {
+            padding-left: 4px;
+            padding-right: 4px;
+        }
+
+/* 响应式优化 */
+@media (max-width: 768px) {
+    .quick-select-container .row {
+        flex-direction: column;
+    }
+    
+    .quick-select-container .col-auto,
+    .quick-select-container .col {
+        width: 100%;
+        margin-bottom: 4px;
+    }
+    
+    .quick-select-container .col-auto:last-child,
+    .quick-select-container .col:last-child {
+        margin-bottom: 0;
+    }
+}
+
+/* 简单的文件链接列表样式 */
+.simple-file-list {
+    margin-top: 8px;
+    font-size: 0.875rem;
+}
+
+.simple-file-list .file-link {
+    color: #0d6efd;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.simple-file-list .file-link:hover {
+    text-decoration: underline;
+}
+
+/* 编辑表单中的已上传文件列表 */
+.existing-files-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.existing-file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    padding: 8px 12px;
+}
+
+.existing-file-item .file-name {
+    flex: 1;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: #0d6efd;
+}
+
+.existing-file-item .file-name:hover {
+    text-decoration: underline;
+}
+
+.existing-file-item .delete-file-btn {
+    margin-left: 8px;
+}
+        
         /* 任务状态字段样式 */
         .task-status-field {
             display: flex;
@@ -3142,7 +3342,6 @@
         }
         
         .phone-number {
-            font-family: 'Courier New', monospace;
             font-size: 16px;
             font-weight: 600;
             color: #007bff;
