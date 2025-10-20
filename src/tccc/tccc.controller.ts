@@ -1,10 +1,6 @@
-<<<<<<< HEAD
-import { Controller, Post, Get, Body, Req, HttpException, HttpStatus, Logger } from '@nestjs/common';
-import { TcccService, CreateSDKLoginTokenResponse } from './tccc.service';
-import { TcccSeatPoolService } from './tccc-seat-pool.service';
-=======
 import { Controller, Post, Get, Body, Req, Param, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { TcccService } from './tccc.service';
+import { TcccSeatPoolService } from './tccc-seat-pool.service';
 import { 
   CreateSDKLoginTokenResponse,
   CreateAutoCalloutTaskRequest,
@@ -16,7 +12,6 @@ import {
   CreateTokenDto,
   CreateAutoCalloutTaskDto,
 } from './dto/tccc.dto';
->>>>>>> origin/feature-hm-full-v1.0
 import { UserService } from '../user/user.service';
 
 /**
@@ -146,7 +141,6 @@ export class TcccController {
   }
 
   /**
-<<<<<<< HEAD
    * 用户挂断时释放座席
    */
   @Post('release-seat')
@@ -175,7 +169,22 @@ export class TcccController {
     } catch (error) {
       this.logger.error(`释放座席失败: ${error.message}`, error.stack);
       
-=======
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new HttpException(
+        {
+          success: false,
+          message: '释放座席失败',
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
    * 创建自动外呼任务
    */
   @Post('create-auto-callout-task')
@@ -222,29 +231,19 @@ export class TcccController {
     } catch (error) {
       this.logger.error(`创建自动外呼任务失败: ${error.message}`, error.stack);
 
->>>>>>> origin/feature-hm-full-v1.0
       if (error instanceof HttpException) {
         throw error;
       }
 
       throw new HttpException(
         {
-<<<<<<< HEAD
-          success: false,
-          message: '释放座席失败',
-          error: error.message,
-=======
           message: error.message,
           code: error.code || 'TCCC_ERROR',
->>>>>>> origin/feature-hm-full-v1.0
         },
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
-<<<<<<< HEAD
-}
-=======
 
   /**
    * 获取可用的主叫号码列表
@@ -311,4 +310,3 @@ export class TcccController {
     }
   }
 }
->>>>>>> origin/feature-hm-full-v1.0
