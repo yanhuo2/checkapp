@@ -277,7 +277,7 @@ export class FollowupTaskGeneratorService {
         order_id: order.ID,
         create_time: now,
         update_time: now,
-        startDateTime: now,
+        startDateTime: this.getStartDay(order.orderTime),
         endDateTime: this.getEndOfDay(now), // 默认当天23:59:59到期
         group_id: order.hospitalId || 0,
       });
@@ -437,6 +437,12 @@ export class FollowupTaskGeneratorService {
     const endOfDay = new Date(date);
     endOfDay.setHours(23, 59, 59, 999);
     return endOfDay;
+  }
+
+  private getStartDay(date: Date): Date {
+    const startOfDay = new Date(date);
+    startOfDay.setHours(0, 0, 0, 0);
+    return startOfDay;
   }
 }
 
