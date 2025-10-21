@@ -573,9 +573,29 @@ function addPhoneInModal() {
  * 在编辑中标记为主要号码
  */
 function markAsPrimaryInEdit(index) {
+    // 在重新渲染前，先保存用户当前输入的内容
+    const phoneInputs = document.querySelectorAll('#edit-phones-list .phone-input');
+    const labelInputs = document.querySelectorAll('#edit-phones-list .phone-label-input');
+    
+    // 更新编辑中的手机号码数据
+    phoneInputs.forEach((input, i) => {
+        if (window.editingPhones[i]) {
+            window.editingPhones[i].phone = input.value.trim();
+        }
+    });
+    
+    labelInputs.forEach((input, i) => {
+        if (window.editingPhones[i]) {
+            window.editingPhones[i].label = input.value.trim();
+        }
+    });
+    
+    // 设置主要号码
     window.editingPhones.forEach((phone, i) => {
         phone.isPrimary = i === index ? 1 : 0;
     });
+    
+    // 重新渲染列表
     renderEditPhonesList();
 }
 
@@ -587,6 +607,23 @@ function removePhoneInEdit(index) {
         showMessage('至少需要保留一个手机号码', 'warning');
         return;
     }
+    
+    // 在重新渲染前，先保存用户当前输入的内容
+    const phoneInputs = document.querySelectorAll('#edit-phones-list .phone-input');
+    const labelInputs = document.querySelectorAll('#edit-phones-list .phone-label-input');
+    
+    // 更新编辑中的手机号码数据
+    phoneInputs.forEach((input, i) => {
+        if (window.editingPhones[i]) {
+            window.editingPhones[i].phone = input.value.trim();
+        }
+    });
+    
+    labelInputs.forEach((input, i) => {
+        if (window.editingPhones[i]) {
+            window.editingPhones[i].label = input.value.trim();
+        }
+    });
     
     const phone = window.editingPhones[index];
     if (phone.ID) {
