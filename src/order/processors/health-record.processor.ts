@@ -15,7 +15,7 @@ import {
 import { QueueConfigService } from "../../queue-config/queue-config.service";
 import { WorkflowService } from "../../workflow/workflow.service";
 import { WorkflowCallSource } from "../../workflow/types/workflow.types";
-import concatenateAIScriptFields from "utils/AiDifyScript";
+import concatenateAIScriptFields from "../../../utils/AiDifyScript";
 
 /**
  * 健康记录处理任务的数据接口

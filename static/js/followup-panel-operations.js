@@ -2983,8 +2983,52 @@
      * 直接执行电话随访
      * @param {string|number} taskId - 任务ID
      */
-    window.executePhoneCall = function (taskId) {
+    window.executePhoneCall = async function (taskId) {
         console.log('直接拨打电话:', taskId);
+
+        // ========== SessionId 关联功能：拨打电话前检查待提交记录 ==========
+        const pendingCallStr = localStorage.getItem('pendingFollowupCall');
+        
+        if (pendingCallStr) {
+            try {
+                const pendingCall = JSON.parse(pendingCallStr);
+                const currentCustomerId = getCustomerIdFromUrl();
+                
+                console.log('📋 检测到待提交的通话记录:', pendingCall);
+                console.log('📋 当前客户ID:', currentCustomerId);
+                
+                if (pendingCall.customerId !== currentCustomerId) {
+                    console.warn('⚠️ 客户ID不匹配，需要用户确认后才能拨打新电话');
+                    
+                    const userChoice = await new Promise((resolve) => {
+                        showPendingCallConfirm(pendingCall, resolve);
+                    });
+                    
+                    console.log('👤 用户选择:', userChoice);
+                    
+                    if (userChoice === 'cancel') {
+                        console.log('❌ 用户取消拨打电话操作');
+                        return;
+                    } else if (userChoice === 'discard') {
+                        console.log('🗑️ 用户选择不保存上一个随访，继续拨打电话');
+                        localStorage.removeItem('pendingFollowupCall');
+                    } else if (userChoice === 'goToSubmit') {
+                        console.log('🔀 用户选择去提交上一个客户的随访');
+                        
+                        const baseUrl = window.location.origin + window.location.pathname;
+                        const targetUrl = `${baseUrl}?customerId=${pendingCall.customerId}`;
+                        
+                        window.open(targetUrl, '_blank');
+                        
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.error('❌ 解析待提交通话记录失败:', error);
+                localStorage.removeItem('pendingFollowupCall');
+            }
+        }
+        // ========== SessionId 关联功能结束 ==========
 
         // 查找任务数据
         const task = window.currentTaskData ?
@@ -4619,6 +4663,9 @@
      * @param {string} callInfo.closeBy - 通话结束方式
      */
     window.handleCallEnded = function (callInfo) {
+
+        debugger
+
         try {
             console.log('处理通话结束事件:', callInfo);
 
@@ -4639,6 +4686,30 @@
                 closeBy: callInfo.closeBy,
                 endTime: window.currentExecutingTask.endTime
             });
+
+            // ========== SessionId 关联功能：保存到 localStorage ==========
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerId = parseInt(urlParams.get('customerId'));
+            
+            if (customerId && callInfo.sessionId) {
+                let customerName = '未知客户';
+                
+                const customerNameElement = document.getElementById('customer-name');
+                if (customerNameElement && customerNameElement.textContent) {
+                    customerName = customerNameElement.textContent.trim();
+                }
+                
+                const pendingCall = {
+                    sessionId: callInfo.sessionId,
+                    customerId: customerId,
+                    customerName: customerName,
+                    timestamp: new Date().toISOString()
+                };
+                
+                localStorage.setItem('pendingFollowupCall', JSON.stringify(pendingCall));
+                console.log('✅ 已保存待提交的通话记录到本地:', pendingCall);
+            }
+            // ========== SessionId 关联功能结束 ==========
 
             // 延迟500ms后打开随访记录弹窗，确保TCCC状态完全更新 （展示不需要自动打开弹窗）
             // setTimeout(() => {
@@ -4731,6 +4802,55 @@
     window.submitInlineRecord = async function (taskId) {
         console.log('提交内联随访记录，任务ID:', taskId);
 
+        // ========== SessionId 关联功能：检查待提交的通话记录 ==========
+        const pendingCallStr = localStorage.getItem('pendingFollowupCall');
+        let sessionIdToSave = null;
+        
+        if (pendingCallStr) {
+            try {
+                const pendingCall = JSON.parse(pendingCallStr);
+                const currentCustomerId = getCustomerIdFromUrl();
+                
+                console.log('📋 检测到待提交的通话记录:', pendingCall);
+                console.log('📋 当前客户ID:', currentCustomerId);
+                
+                if (pendingCall.customerId !== currentCustomerId) {
+                    console.warn('⚠️ 客户ID不匹配，需要用户确认');
+                    
+                    const userChoice = await new Promise((resolve) => {
+                        showPendingCallConfirm(pendingCall, resolve);
+                    });
+                    
+                    console.log('👤 用户选择:', userChoice);
+                    
+                    if (userChoice === 'cancel') {
+                        console.log('❌ 用户取消提交操作');
+                        return;
+                    } else if (userChoice === 'discard') {
+                        console.log('🗑️ 用户选择不保存上一个随访');
+                        localStorage.removeItem('pendingFollowupCall');
+                        sessionIdToSave = null;
+                    } else if (userChoice === 'goToSubmit') {
+                        console.log('🔀 用户选择去提交上一个客户的随访');
+                        
+                        const baseUrl = window.location.origin + window.location.pathname;
+                        const targetUrl = `${baseUrl}?customerId=${pendingCall.customerId}`;
+                        
+                        window.open(targetUrl, '_blank');
+                        
+                        return;
+                    }
+                } else {
+                    sessionIdToSave = pendingCall.sessionId;
+                    console.log('✅ 客户ID匹配，将保存 sessionId:', sessionIdToSave);
+                }
+            } catch (error) {
+                console.error('❌ 解析待提交通话记录失败:', error);
+                localStorage.removeItem('pendingFollowupCall');
+            }
+        }
+        // ========== SessionId 关联功能结束 ==========
+
         const form = document.querySelector(`.inline-record-form[data-task-id="${taskId}"]`);
         if (!form) {
             showMessage('无法找到表单', 'error');
@@ -4800,6 +4920,13 @@
             recordData.payment_method = paymentMethod;
         }
 
+        // ========== SessionId 关联功能：添加 sessionId 到提交数据 ==========
+        if (sessionIdToSave) {
+            recordData.session_id = sessionIdToSave;
+            console.log('📝 添加 sessionId 到提交数据:', sessionIdToSave);
+        }
+        // ========== SessionId 关联功能结束 ==========
+
         console.log('准备提交的随访记录数据:', recordData);
 
         try {
@@ -4829,6 +4956,13 @@
                         await window.uploadFollowupFiles(recordId, taskId);
                     }
                 }
+                
+                // ========== SessionId 关联功能：提交成功后清空 localStorage ==========
+                if (sessionIdToSave) {
+                    localStorage.removeItem('pendingFollowupCall');
+                    console.log('✅ 已清空本地存储的通话记录');
+                }
+                // ========== SessionId 关联功能结束 ==========
                 
                 showMessage('随访记录创建成功', 'success');
 
@@ -5723,6 +5857,86 @@
     window.handleStatusOptionClick = function (taskId, value) {
         panelUpdateTaskStatus(taskId, value);
     }
+
+    // ========== SessionId 关联功能：确认对话框 ==========
+    /**
+     * 显示待提交通话记录的确认对话框
+     * @param {Object} pendingCall - 待提交的通话记录
+     * @param {Function} callback - 回调函数，返回用户选择
+     */
+    function showPendingCallConfirm(pendingCall, callback) {
+        const modalHtml = `
+            <div class="modal fade" id="pendingCallModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header border-0 pb-2">
+                            <h6 class="modal-title fw-bold text-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>未提交的随访记录
+                            </h6>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭" id="pending-call-close"></button>
+                        </div>
+                        <div class="modal-body pt-2">
+                            <p class="mb-2">检测到上一个客户的随访记录未提交：</p>
+                            <div class="alert alert-info mb-3">
+                                <strong>客户姓名：</strong>${pendingCall.customerName}<br>
+                                <strong>客户ID：</strong>${pendingCall.customerId}<br>
+                                <strong>通话时间：</strong>${new Date(pendingCall.timestamp).toLocaleString('zh-CN')}
+                            </div>
+                            <p class="text-muted small mb-0">请选择如何处理这条记录：</p>
+                        </div>
+                        <div class="modal-footer border-0 pt-2">
+                            <button type="button" class="btn btn-secondary" id="pending-call-cancel">
+                                <i class="fas fa-times me-1"></i>取消
+                            </button>
+                            <button type="button" class="btn btn-warning" id="pending-call-discard">
+                                <i class="fas fa-trash me-1"></i>不保存上一个随访
+                            </button>
+                            <button type="button" class="btn btn-primary" id="pending-call-submit">
+                                <i class="fas fa-external-link-alt me-1"></i>去提交
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        const existingModal = document.getElementById('pendingCallModal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+        
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        
+        const modalElement = document.getElementById('pendingCallModal');
+        const modal = new bootstrap.Modal(modalElement);
+        
+        document.getElementById('pending-call-cancel').addEventListener('click', () => {
+            callback('cancel');
+            modal.hide();
+        });
+        
+        document.getElementById('pending-call-discard').addEventListener('click', () => {
+            callback('discard');
+            modal.hide();
+        });
+        
+        document.getElementById('pending-call-submit').addEventListener('click', () => {
+            callback('goToSubmit');
+            modal.hide();
+        });
+        
+        document.getElementById('pending-call-close').addEventListener('click', () => {
+            callback('cancel');
+            modal.hide();
+        });
+        
+        modalElement.addEventListener('hidden.bs.modal', () => {
+            modalElement.remove();
+        });
+        
+        modal.show();
+    }
+    // ========== SessionId 关联功能结束 ==========
 
     console.log('✅ 随访操作面板功能模块加载完成 - 使用新的统一渲染方案');
 })();

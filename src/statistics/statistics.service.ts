@@ -2757,14 +2757,16 @@ export class StatisticsService {
       const whereClause = whereConditions.length > 0 ? 'AND ' + whereConditions.join(' AND ') : '';
       
       // 查询总数
+      // recording_id对应Tel_Record.record_id（录音ID）
+      // TODO: 等Followup_Record表添加session_id字段后，可以启用session_id关联
       const countQuery = `
         SELECT COUNT(DISTINCT tr.id) as total
         FROM Tel_Record tr
-        INNER JOIN Followup_Record fr ON tr.id = fr.recording_id
-        INNER JOIN Followup_Task ft ON fr.task_id = ft.id
-        INNER JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
-        INNER JOIN Customer c ON ft.customer_id = c.ID
-        INNER JOIN User u ON ft.staff_id = u.ID AND u.TCCC_USER_ID IS NOT NULL
+        LEFT JOIN Followup_Record fr ON tr.record_id = fr.recording_id
+        LEFT JOIN Followup_Task ft ON fr.task_id = ft.id
+        LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+        LEFT JOIN Customer c ON ft.customer_id = c.ID
+        LEFT JOIN User u ON ft.staff_id = u.ID
         WHERE 1=1 ${whereClause}
       `;
       
@@ -2791,23 +2793,33 @@ export class StatisticsService {
           tr.caller,
           tr.callee,
           tr.record_url,
-          u.Name as seat_user_name,
-          c.name as customer_name,
+          tr.seat_user,
+          -- 座席姓名：优先使用关联的User表，否则从seat_user JSON中提取
+          COALESCE(u.Name, JSON_UNQUOTE(JSON_EXTRACT(tr.seat_user, '$.Name'))) as seat_user_name,
+          -- 客户姓名：优先使用任务关联的客户，否则通过电话号码查找
+          COALESCE(
+            c.name,
+            (SELECT c2.name FROM Customer c2 
+             JOIN Customer_Phone cp ON c2.ID = cp.Customer_ID 
+             WHERE cp.Phone = REPLACE(REPLACE(tr.callee, '0086', ''), '+86', '')
+             LIMIT 1)
+          ) as customer_name,
           ft.status as task_status,
           ftd.name as task_type,
           ft.startDateTime as task_start_time,
-          -- 客户电话处理：优先使用被叫号码，去除0086前缀
-          CASE 
-            WHEN tr.callee IS NOT NULL THEN REPLACE(tr.callee, '0086', '')
-            WHEN tr.caller IS NOT NULL THEN REPLACE(tr.caller, '0086', '')
-            ELSE ''
-          END as customer_phone
+          -- 客户电话处理：优先使用被叫号码，去除0086和+86前缀
+          REPLACE(REPLACE(
+            CASE 
+              WHEN tr.callee IS NOT NULL THEN tr.callee
+              WHEN tr.caller IS NOT NULL THEN tr.caller
+              ELSE ''
+            END, '0086', ''), '+86', '') as customer_phone
         FROM Tel_Record tr
-        INNER JOIN Followup_Record fr ON tr.id = fr.recording_id
-        INNER JOIN Followup_Task ft ON fr.task_id = ft.id  
-        INNER JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
-        INNER JOIN Customer c ON ft.customer_id = c.ID
-        INNER JOIN User u ON ft.staff_id = u.ID AND u.TCCC_USER_ID IS NOT NULL
+        LEFT JOIN Followup_Record fr ON (tr.record_id = fr.recording_id OR tr.session_id = fr.session_id)
+        LEFT JOIN Followup_Task ft ON fr.task_id = ft.id  
+        LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+        LEFT JOIN Customer c ON ft.customer_id = c.ID
+        LEFT JOIN User u ON ft.staff_id = u.ID
         WHERE 1=1 ${whereClause}
         ORDER BY tr.ended_timestamp DESC
         LIMIT ? OFFSET ?

@@ -51,6 +51,7 @@ export class FollowupRecordService {
       customerCooperation: createFollowupRecordDto.customer_cooperation,
       hasRecording: createFollowupRecordDto.has_recording,
       recordingId: createFollowupRecordDto.recording_id,
+      sessionId: createFollowupRecordDto.session_id,
       paymentMethod: createFollowupRecordDto.payment_method,
       amount: createFollowupRecordDto.amount,
     });
@@ -193,6 +194,9 @@ export class FollowupRecordService {
     }
     if (updateFollowupRecordDto.recording_id !== undefined) {
       updateData.recordingId = updateFollowupRecordDto.recording_id;
+    }
+    if (updateFollowupRecordDto.session_id !== undefined) {
+      updateData.sessionId = updateFollowupRecordDto.session_id;
     }
     
     // 更新记录

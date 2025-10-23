@@ -88,6 +88,15 @@ export class CreateFollowupRecordDto {
   recording_id?: string;
 
   @ApiProperty({
+    description: '通话会话ID，用于关联录音记录表',
+    example: 'session-abc123-def456',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  session_id?: string;
+
+  @ApiProperty({
     description: '支付方式（三级联动选项，仅确定复查时需要）',
     example: '线上支付',
     required: false,

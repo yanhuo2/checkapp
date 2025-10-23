@@ -150,7 +150,8 @@ class FollowupDataGenerator {
       .andWhere('tr.direction = 1') // 只处理呼出电话记录
       .andWhere('tr.record_url IS NOT NULL')
       .andWhere('tr.record_url != ""')
-      .andWhere('NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.recording_id = CAST(tr.id AS CHAR))')
+      .andWhere('tr.record_id IS NOT NULL') // 必须有录音ID
+      .andWhere('NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.recording_id = tr.record_id)')
       .getMany();
     
     return records.length;
@@ -182,7 +183,8 @@ class FollowupDataGenerator {
       .andWhere('tr.direction = 1') // 只处理呼出电话记录
       .andWhere('tr.record_url IS NOT NULL')
       .andWhere('tr.record_url != ""')
-      .andWhere('NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.recording_id = CAST(tr.id AS CHAR))')
+      .andWhere('tr.record_id IS NOT NULL') // 必须有录音ID
+      .andWhere('NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.recording_id = tr.record_id)')
       .orderBy('tr.time', 'DESC')
       .getMany();
 
@@ -505,7 +507,8 @@ class FollowupDataGenerator {
     followupRecord.callDuration = data.telRecord.duration || 0;
     followupRecord.customerCooperation = 5; // 固定5星
     followupRecord.hasRecording = data.telRecord.record_url ? 1 : 0;
-    followupRecord.recordingId = data.telRecord.record_url ? data.telRecord.id.toString() : null;
+    // 修复：使用record_id而不是id，record_id是录音ID（UUID格式）
+    followupRecord.recordingId = data.telRecord.record_url ? data.telRecord.record_id : null;
     followupRecord.createTime = new Date();
     followupRecord.updateTime = new Date();
 
