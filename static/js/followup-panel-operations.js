@@ -5588,6 +5588,28 @@
             const result = await response.json();
             console.log('✅ 任务状态更新成功:', taskId, '->', newStatus);
 
+            // 触发随访任务更新事件，通知其他页面
+            const followupTaskUpdateEvent = {
+                type: 'followup_task_updated',
+                taskId: taskId,
+                newStatus: newStatus,
+                timestamp: new Date().toISOString(),
+                updatedFields: ['status']
+            };
+
+            // 存储到localStorage
+            localStorage.setItem('followup_task_update_event', JSON.stringify(followupTaskUpdateEvent));
+
+            // 触发storage事件（用于同域下的其他页面监听）
+            window.dispatchEvent(new StorageEvent('storage', {
+                key: 'followup_task_update_event',
+                newValue: JSON.stringify(followupTaskUpdateEvent),
+                oldValue: null,
+                storageArea: localStorage
+            }));
+
+            console.log('📢 随访任务更新事件已发送到localStorage:', followupTaskUpdateEvent);
+
             // 🎯 关键修复：更新缓存数据
             if (window.currentTaskData && Array.isArray(window.currentTaskData)) {
                 const taskIndex = window.currentTaskData.findIndex(task => task.id == taskId);

@@ -135,12 +135,8 @@ export class FollowupTaskGeneratorService {
         handled: false,
       };
 
-      // 责任链模式：依次执行Handler，直到某个Handler处理成功
+      // 责任链模式：依次执行Handler，直到某个Handler处理成功并创建任务
       for (const handler of this.handlers) {
-        if (context.handled) {
-          break;
-        }
-
         try {
           // 判断是否可以处理
           const canHandle = await handler.canHandle(context);
@@ -150,10 +146,36 @@ export class FollowupTaskGeneratorService {
             );
             await handler.process(context);
 
-            if (context.handled) {
+            // 如果Handler成功处理了任务，立即创建任务并返回
+            if (context.handled && context.taskTypeCode) {
               this.logger.log(
                 `Handler[${handler.name}]成功处理订单${orderId}，任务类型：${context.taskTypeCode}`,
               );
+              
+              const success = await this.createTask(
+                order,
+                customer,
+                context.taskTypeCode,
+                context.priority || 'normal',
+                context.notes || '',
+                username,
+              );
+
+              if (success) {
+                this.logger.log(
+                  `Handler[${handler.name}]成功为订单${orderId}创建随访任务，不再执行其他Handler`,
+                );
+                return true;
+              } else {
+                this.logger.warn(
+                  `Handler[${handler.name}]处理成功但任务创建失败，继续尝试其他Handler`,
+                );
+                // 重置handled状态，允许其他Handler继续处理
+                context.handled = false;
+                context.taskTypeCode = undefined;
+                context.priority = undefined;
+                context.notes = undefined;
+              }
             }
           }
         } catch (error) {
@@ -164,20 +186,6 @@ export class FollowupTaskGeneratorService {
           // 单个Handler失败不影响其他Handler
           continue;
         }
-      }
-
-      // 如果有Handler处理了任务，则创建任务
-      if (context.handled && context.taskTypeCode) {
-        const success = await this.createTask(
-          order,
-          customer,
-          context.taskTypeCode,
-          context.priority || 'normal',
-          context.notes || '',
-          username,
-        );
-
-        return success;
       }
       console.log('不满足随访任务生成条件，跳过')
 
@@ -277,8 +285,8 @@ export class FollowupTaskGeneratorService {
         order_id: order.ID,
         create_time: now,
         update_time: now,
-        startDateTime: now,
-        endDateTime: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000), // 默认7天后到期
+        startDateTime: this.getNextDayStart(order.orderTime),
+        endDateTime: this.getNextDayEnd(order.orderTime), // 订单时间下一天的开始和结束时间
         group_id: order.hospitalId || 0,
       });
 
@@ -426,6 +434,30 @@ export class FollowupTaskGeneratorService {
     }
 
     return false;
+  }
+
+  /**
+   * 获取下一天的开始时间（00:00:00.000）
+   * @param date 基准日期
+   * @returns 下一天开始时间
+   */
+  private getNextDayStart(date: Date): Date {
+    const nextDay = new Date(date);
+    nextDay.setDate(nextDay.getDate() + 1);
+    nextDay.setHours(0, 0, 0, 0);
+    return nextDay;
+  }
+
+  /**
+   * 获取下一天的结束时间（23:59:59.999）
+   * @param date 基准日期
+   * @returns 下一天结束时间
+   */
+  private getNextDayEnd(date: Date): Date {
+    const nextDay = new Date(date);
+    nextDay.setDate(nextDay.getDate() + 1);
+    nextDay.setHours(23, 59, 59, 999);
+    return nextDay;
   }
 }
 
