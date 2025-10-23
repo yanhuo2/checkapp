@@ -46,6 +46,9 @@ export class FollowupRecord {
   @Column({ name: 'recording_id', nullable: true, comment: '录音ID' })
   recordingId: string;
 
+  @Column({ name: 'session_id', type: 'varchar', length: 128, nullable: true, comment: '通话会话ID，用于关联录音记录表' })
+  sessionId: string;
+
   @Column({ name: 'payment_method', nullable: true, comment: '支付方式（三级联动选项）' })
   paymentMethod: string;
 

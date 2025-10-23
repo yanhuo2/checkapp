@@ -91,4 +91,13 @@ export class UpdateFollowupRecordDto {
   @IsString()
   @IsOptional()
   recording_id?: string;
+
+  @ApiProperty({
+    description: '通话会话ID，用于关联录音记录表',
+    example: 'session-abc123-def456',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  session_id?: string;
 }
