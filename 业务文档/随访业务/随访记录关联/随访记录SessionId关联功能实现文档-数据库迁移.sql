@@ -9,7 +9,7 @@
 -- 1. 添加 session_id 字段
 ALTER TABLE `Followup_Record` 
 ADD COLUMN `session_id` VARCHAR(128) NULL 
-COMMENT '通话会话ID，用于关联录音记录表 Tel_Record.session_id' 
+COMMENT '通话会话ID 用于关联录音记录表' 
 AFTER `recording_id`;
 
 -- 2. 添加索引以提升查询性能
