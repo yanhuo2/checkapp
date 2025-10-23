@@ -94,6 +94,7 @@ import { AutoCalloutTaskModule } from "./auto-callout-task/auto-callout-task.mod
 import { TelStatusDictModule } from "./tel-status-dict/tel-status-dict.module";
 import { TaskModule } from "./task/task.module";
 import { CustomerPhoneModule } from "./customer-phone/customer-phone.module";
+import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quick-option.module";
 
 @Module({
   imports: [
@@ -216,6 +217,7 @@ import { CustomerPhoneModule } from "./customer-phone/customer-phone.module";
     TelStatusDictModule,
     TaskModule,
     CustomerPhoneModule,
+    FollowupQuickOptionModule,
   ],
   controllers: [
     AppController,

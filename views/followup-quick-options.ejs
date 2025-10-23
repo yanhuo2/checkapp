@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <style>
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            padding: 1rem 1.5rem;
+        }
+        
+        .card-header h5 {
+            margin: 0;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            color: #495057;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.75rem;
+        }
+        
+        .table tbody td {
+            padding: 0.75rem;
+            vertical-align: middle;
+        }
+        
+        .badge-active {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .badge-inactive {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-group-sm .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .nav-tabs {
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .nav-tabs .nav-link {
+            color: #495057;
+            border: none;
+            border-bottom: 3px solid transparent;
+            padding: 0.75rem 1.5rem;
+        }
+        
+        .nav-tabs .nav-link:hover {
+            border-color: transparent;
+            border-bottom-color: #dee2e6;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: #0d6efd;
+            background-color: transparent;
+            border-color: transparent;
+            border-bottom-color: #0d6efd;
+            font-weight: 600;
+        }
+        
+        .option-item {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .option-content {
+            flex: 1;
+        }
+        
+        .option-actions {
+            display: flex;
+            gap: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+    <%- include('header', { path: '/followup-quick-options' }) %>
+
+    <div class="main-container">
+        <div class="container-fluid px-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">
+                    <i class="fas fa-list-ul me-2"></i>随访快捷选项管理
+                </h2>
+            </div>
+
+            <!-- 标签页 -->
+            <ul class="nav nav-tabs mb-3" id="managementTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="categories-tab" data-bs-toggle="tab" data-bs-target="#categories" type="button" role="tab">
+                        <i class="fas fa-folder me-1"></i>联系结果分类
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="options-tab" data-bs-toggle="tab" data-bs-target="#options" type="button" role="tab">
+                        <i class="fas fa-list me-1"></i>快速选择内容
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="payment-tab" data-bs-toggle="tab" data-bs-target="#payment" type="button" role="tab">
+                        <i class="fas fa-credit-card me-1"></i>支付方式
+                    </button>
+                </li>
+            </ul>
+
+            <!-- 标签页内容 -->
+            <div class="tab-content" id="managementTabsContent">
+                <!-- 分类管理 -->
+                <div class="tab-pane fade show active" id="categories" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5><i class="fas fa-folder me-2"></i>联系结果分类列表</h5>
+                            <button class="btn btn-primary btn-sm" onclick="showCategoryModal()">
+                                <i class="fas fa-plus me-1"></i>添加分类
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th width="80">排序</th>
+                                            <th width="150">标识符</th>
+                                            <th>分类名称</th>
+                                            <th width="120">支付方式</th>
+                                            <th width="100">状态</th>
+                                            <th width="150">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="categoriesTableBody">
+                                        <tr>
+                                            <td colspan="6" class="text-center">
+                                                <div class="spinner-border text-primary" role="status">
+                                                    <span class="visually-hidden">加载中...</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 选项管理 -->
+                <div class="tab-pane fade" id="options" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5><i class="fas fa-list me-2"></i>快速选择内容列表</h5>
+                            <button class="btn btn-primary btn-sm" onclick="showOptionModal()">
+                                <i class="fas fa-plus me-1"></i>添加内容
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div id="optionsByCategory">
+                                <div class="text-center py-4">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 支付方式管理 -->
+                <div class="tab-pane fade" id="payment" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5><i class="fas fa-credit-card me-2"></i>支付方式列表</h5>
+                            <button class="btn btn-primary btn-sm" onclick="showPaymentModal()">
+                                <i class="fas fa-plus me-1"></i>添加支付方式
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th width="80">排序</th>
+                                            <th>支付方式名称</th>
+                                            <th width="100">状态</th>
+                                            <th width="150">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="paymentTableBody">
+                                        <tr>
+                                            <td colspan="4" class="text-center">
+                                                <div class="spinner-border text-primary" role="status">
+                                                    <span class="visually-hidden">加载中...</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分类模态框 -->
+    <div class="modal fade" id="categoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="categoryModalTitle">添加分类</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="categoryForm">
+                        <input type="hidden" id="categoryId">
+                        <div class="mb-3">
+                            <label class="form-label">标识符 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="categoryCategoryId" required>
+                            <small class="text-muted">英文标识符，如：pending, confirmed</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">分类名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="categoryName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">排序顺序</label>
+                            <input type="number" class="form-control" id="categorySortOrder" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="categoryIsActive" checked>
+                                <label class="form-check-label" for="categoryIsActive">启用</label>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="categoryHasPayment">
+                                <label class="form-check-label" for="categoryHasPayment">显示支付方式</label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveCategory()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 选项模态框 -->
+    <div class="modal fade" id="optionModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="optionModalTitle">添加内容</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="optionForm">
+                        <input type="hidden" id="optionId">
+                        <div class="mb-3">
+                            <label class="form-label">所属分类 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="optionCategoryId" required>
+                                <option value="">请选择分类</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">内容 <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="optionContent" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">排序顺序</label>
+                            <input type="number" class="form-control" id="optionSortOrder" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="optionIsActive" checked>
+                                <label class="form-check-label" for="optionIsActive">启用</label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveOption()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 支付方式模态框 -->
+    <div class="modal fade" id="paymentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="paymentModalTitle">添加支付方式</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="paymentForm">
+                        <input type="hidden" id="paymentId">
+                        <div class="mb-3">
+                            <label class="form-label">支付方式名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="paymentName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">排序顺序</label>
+                            <input type="number" class="form-control" id="paymentSortOrder" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="paymentIsActive" checked>
+                                <label class="form-check-label" for="paymentIsActive">启用</label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="savePayment()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/public/common/message.js"></script>
+    <script src="/public/js/followup-quick-options.js"></script>
+</body>
+</html>
+

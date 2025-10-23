@@ -28,12 +28,16 @@ import { FollowupRecord } from './entities/followup-record.entity';
 import { FollowupRecordFile } from './entities/followup-record-file.entity';
 import { RecordingResponseDto } from './dto/recording-response.dto';
 import { AuthGuard } from '../auth/auth.guard';
+import { FollowupQuickOptionService } from '../followup-quick-option/followup-quick-option.service';
 
 @ApiTags('随访记录管理')
 @Controller('api/followup-record')
 @UseGuards(AuthGuard)
 export class FollowupRecordController {
-  constructor(private readonly followupRecordService: FollowupRecordService) {}
+  constructor(
+    private readonly followupRecordService: FollowupRecordService,
+    private readonly quickOptionService: FollowupQuickOptionService,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: '创建随访记录' })
@@ -154,24 +158,12 @@ export class FollowupRecordController {
     message: string;
     data: any;
   }> {
-    try {
-      const fs = require('fs');
-      const path = require('path');
-      
-      // 读取JSON文件
-      const jsonPath = path.join(process.cwd(), 'public', 'data', 'followup-quick-options.json');
-      const jsonData = fs.readFileSync(jsonPath, 'utf8');
-      const options = JSON.parse(jsonData);
-      
-      return {
-        code: 200,
-        message: '获取快捷内容选项成功',
-        data: options,
-      };
-    } catch (error) {
-      console.error('获取快捷内容选项失败:', error);
-      throw error;
-    }
+    const data = await this.quickOptionService.getQuickOptionsForFrontend();
+    return {
+      code: 200,
+      message: '获取快捷内容选项成功',
+      data,
+    };
   }
 
   @Get(':id')
