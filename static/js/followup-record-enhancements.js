@@ -189,6 +189,7 @@
                     option.dataset.categoryId = category.id;
                     option.dataset.options = JSON.stringify(category.options || []);
                     option.dataset.paymentOptions = JSON.stringify(category.paymentOptions || []);
+                    option.dataset.hasPaymentOptions = category.hasPaymentOptions || false;
                     contactResultSelect.appendChild(option);
                 });
 
@@ -214,6 +215,7 @@
         const categoryId = selectedOption.dataset.categoryId;
         const options = JSON.parse(selectedOption.dataset.options || '[]');
         const paymentOptions = JSON.parse(selectedOption.dataset.paymentOptions || '[]');
+        const hasPaymentOptions = selectedOption.dataset.hasPaymentOptions === 'true';
 
         // 获取或创建二级选择器（随访详情）
         let detailSelect = form.querySelector('.followup-detail-select');
@@ -251,7 +253,7 @@
 
                 // 绑定二级选择事件
                 detailSelect.addEventListener('change', function() {
-                    handleDetailChange(form, this, categoryId, paymentOptions);
+                    handleDetailChange(form, this, hasPaymentOptions, paymentOptions);
                 });
             } else {
                 detailContainer.style.display = 'none';
@@ -271,7 +273,7 @@
     /**
      * 处理随访详情变化（二级联动，可能触发三级）
      */
-    function handleDetailChange(form, detailSelect, categoryId, paymentOptions) {
+    function handleDetailChange(form, detailSelect, hasPaymentOptions, paymentOptions) {
         const selectedValue = detailSelect.value;
         
         // 将选中的内容填充到随访内容（不清空选择）
@@ -294,7 +296,7 @@
         let paymentSelect = form.querySelector('.payment-select');
         let paymentContainer = form.querySelector('.payment-container');
         
-        if (categoryId === 'confirmed' && paymentOptions.length > 0 && selectedValue) {
+        if (hasPaymentOptions && paymentOptions.length > 0 && selectedValue) {
             if (!paymentContainer) {
                 // 创建三级选择器容器
                 const detailContainer = form.querySelector('.followup-detail-container');
