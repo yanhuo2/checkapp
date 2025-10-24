@@ -449,8 +449,44 @@ class CustomerRelationsManager {
             // 刷新客户关系列表
             await this.refreshCustomerRelations();
             
-            // 关闭模态框
-            bootstrap.Modal.getInstance(document.getElementById('relationModal')).hide();
+            // 关闭模态框 - 多种方式尝试确保关闭
+            try {
+                const modalElement = document.getElementById('relationModal');
+                if (modalElement) {
+                    // 方式1：使用Bootstrap Modal API
+                    const modalInstance = bootstrap.Modal.getInstance(modalElement);
+                    if (modalInstance) {
+                        modalInstance.hide();
+                    } else {
+                        // 方式2：如果没有实例，先创建再关闭
+                        const modal = new bootstrap.Modal(modalElement);
+                        modal.hide();
+                    }
+                    
+                    // 方式3：强制移除模态框backdrop和样式（兜底方案）
+                    setTimeout(() => {
+                        modalElement.classList.remove('show');
+                        modalElement.style.display = 'none';
+                        document.body.classList.remove('modal-open');
+                        const backdrop = document.querySelector('.modal-backdrop');
+                        if (backdrop) {
+                            backdrop.remove();
+                        }
+                    }, 300);
+                }
+            } catch (modalError) {
+                console.error('关闭模态框失败:', modalError);
+                // 强制关闭
+                const modalElement = document.getElementById('relationModal');
+                if (modalElement) {
+                    modalElement.style.display = 'none';
+                }
+                document.body.classList.remove('modal-open');
+                const backdrop = document.querySelector('.modal-backdrop');
+                if (backdrop) {
+                    backdrop.remove();
+                }
+            }
             
         } catch (error) {
             console.error('保存客户关系失败:', error);
