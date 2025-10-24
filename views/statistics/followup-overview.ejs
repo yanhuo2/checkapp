@@ -315,6 +315,9 @@
         <button class="toggle-btn active" data-view="table">
           <i class="fas fa-table me-2"></i>数据表格
         </button>
+        <button class="toggle-btn" data-view="records">
+          <i class="fas fa-list-ul me-2"></i>随访记录明细
+        </button>
         <button class="toggle-btn" data-view="summary">
           <i class="fas fa-chart-pie me-2"></i>工作汇总
         </button>
@@ -418,6 +421,53 @@
         </div>
       </div>
     </div>
+
+    <!-- 随访记录明细视图 -->
+    <div id="recordsView" style="display: none;">
+      <div class="table-container">
+        <div class="table-header">
+          <h5 class="table-header-title">随访记录明细表</h5>
+          <div class="ms-auto">
+            <button id="exportRecordsBtn" class="btn btn-export" disabled>
+              <i class="fas fa-file-excel me-2"></i>导出Excel
+            </button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>记录ID</th>
+                <th>任务类型</th>
+                <th>客户姓名</th>
+                <th>随访人员</th>
+                <th>联系方式</th>
+                <th>联系结果</th>
+                <th>通话时长</th>
+                <th>客户配合度</th>
+                <th>是否有录音</th>
+                <th>随访内容</th>
+                <th>创建时间</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody">
+              <tr><td colspan="11" class="text-center text-muted">请查询数据</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- 分页组件 -->
+        <div id="recordsPagination" style="display: none; padding: 1rem; border-top: 1px solid #e5e7eb;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div id="recordsPaginationInfo" class="text-muted" style="font-size: 0.875rem;">
+              <!-- 分页信息 -->
+            </div>
+            <div id="recordsPaginationButtons">
+              <!-- 分页按钮 -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="/static/js/jquery.min.js"></script>
@@ -434,6 +484,13 @@
     let trendChart = null;
     let hiddenLines = new Set();
     
+    // 随访记录明细相关变量
+    let currentRecordsData = [];
+    let currentRecordsPage = 1;
+    let currentRecordsPageSize = 20;
+    let selectedDictId = null;
+    let selectedTaskName = '';
+    
     $(function() {
       initDatepickers();
       initSelectors();
@@ -448,7 +505,7 @@
         $(this).addClass('active');
         
         const view = $(this).data('view');
-        $('#overviewView, #trendView, #tableView, #summaryView').hide();
+        $('#overviewView, #trendView, #tableView, #summaryView, #recordsView').hide();
         
         if (view === 'overview') {
           $('#overviewView').show();
@@ -459,6 +516,9 @@
         } else if (view === 'summary') {
           $('#summaryView').show();
           if (currentData.length > 0) loadSummaryData();
+        } else if (view === 'records') {
+          $('#recordsView').show();
+          loadRecordsDetail();
         } else {
           $('#tableView').show();
         }
@@ -470,6 +530,20 @@
       // 导出按钮
       $('#exportBtn').on('click', exportToExcel);
       $('#exportSummaryBtn').on('click', exportSummaryToExcel);
+      
+      // 监听任务类型筛选器的变化，清除选中的任务类型
+      $('#taskTypes').on('change', function() {
+        const selectedValues = $(this).val();
+        // 如果用户清空了筛选器，或者选中的值与之前不同，清除selectedDictId
+        if (!selectedValues || selectedValues.length === 0) {
+          selectedDictId = null;
+          selectedTaskName = '';
+        } else if (selectedValues.length === 1 && selectedDictId && !selectedValues.includes(String(selectedDictId))) {
+          // 如果用户修改了选择，且新选择不包含之前的dictId，清除
+          selectedDictId = null;
+          selectedTaskName = '';
+        }
+      });
       
       // 页面加载完成后自动查询当月数据
       setTimeout(function() {
@@ -585,6 +659,10 @@
           renderOverviewChart();
         } else if (activeView === 'trend') {
           renderTrendChart();
+        } else if (activeView === 'records') {
+          // 重置页码并刷新随访记录明细
+          currentRecordsPage = 1;
+          loadRecordsDetail(selectedDictId, selectedTaskName);
         } else {
           renderTable();
         }
@@ -1059,8 +1137,8 @@
         const connectRateClass = getPercentageClass(row.connectRate);
         const ontimeRateClass = getPercentageClass(row.ontimeRate);
         
-        $tbody.append(`
-          <tr>
+        const $tr = $(`
+          <tr data-dict-id="${row.dictId}" data-task-name="${row.taskName}" style="cursor: pointer;">
             <td><strong>${row.taskName}</strong></td>
             <td>${row.shouldCount}</td>
             <td>${row.visitedCount}</td>
@@ -1070,6 +1148,34 @@
             <td><span class="percentage ${ontimeRateClass}">${row.ontimeRate}</span></td>
           </tr>
         `);
+        
+        // 添加点击事件 - 跳转到随访记录明细
+        $tr.on('click', function() {
+          const dictId = $(this).data('dict-id');
+          const taskName = $(this).data('task-name');
+          
+          // 更新顶部的任务类型筛选器
+          if (dictId && dictId !== 'total') {
+            // 设置Select2的选中值
+            $('#taskTypes').val([dictId]).trigger('change');
+          }
+          
+          // 切换到随访记录明细tab
+          $('.toggle-btn').removeClass('active');
+          $('.toggle-btn[data-view="records"]').addClass('active');
+          
+          // 隐藏其他视图，显示记录明细
+          $('#overviewView, #trendView, #tableView, #summaryView').hide();
+          $('#recordsView').show();
+          
+          // 重置页码
+          currentRecordsPage = 1;
+          
+          // 加载该任务类型的明细数据
+          loadRecordsDetail(dictId, taskName);
+        });
+        
+        $tbody.append($tr);
       });
     }
     
@@ -1381,6 +1487,220 @@
       // 导出Excel
       XLSX.writeFile(wb, fileName);
     }
+    
+    // ========== 随访记录明细功能 ==========
+    
+    /**
+     * 加载随访记录明细数据
+     */
+    function loadRecordsDetail(dictId = null, taskName = '') {
+      // 如果传入了dictId，保存它；否则使用当前筛选器的值
+      if (dictId !== null) {
+        selectedDictId = dictId;
+        selectedTaskName = taskName;
+      }
+      
+      const taskTypeValues = $('#taskTypes').val();
+      const staffValues = $('#staffList').val();
+      
+      // 优先使用筛选器的值，如果筛选器为空且有selectedDictId，则使用selectedDictId
+      let finalDictIds = '';
+      if (taskTypeValues && Array.isArray(taskTypeValues) && taskTypeValues.length > 0) {
+        // 筛选器有值，使用筛选器的值
+        finalDictIds = taskTypeValues.join(',');
+      } else if (selectedDictId) {
+        // 筛选器为空，但有点击选中的dictId，使用它
+        finalDictIds = selectedDictId;
+      }
+      
+      const params = {
+        startMonth: $('#startMonth').val(),
+        endMonth: $('#endMonth').val(),
+        dictIds: finalDictIds,
+        staffIds: (staffValues && Array.isArray(staffValues)) ? staffValues.join(',') : '',
+        page: currentRecordsPage,
+        pageSize: currentRecordsPageSize
+      };
+      
+      // 显示加载中
+      $('#recordsTableBody').html('<tr><td colspan="11" class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>加载中...</td></tr>');
+      $('#exportRecordsBtn').prop('disabled', true);
+      $('#recordsPagination').hide();
+      
+      $.get('/statistics/followup-records/data', params)
+        .done(function(response) {
+          currentRecordsData = response.data;
+          renderRecordsTable(response.data);
+          renderRecordsPagination(response);
+          $('#exportRecordsBtn').prop('disabled', false);
+        })
+        .fail(function(error) {
+          console.error('加载记录明细失败:', error);
+          $('#recordsTableBody').html('<tr><td colspan="11" class="text-center text-danger">加载失败，请稍后重试</td></tr>');
+          $('#recordsPagination').hide();
+        });
+    }
+    
+    /**
+     * 渲染随访记录明细表格
+     */
+    function renderRecordsTable(data) {
+      const $tbody = $('#recordsTableBody');
+      $tbody.empty();
+      
+      if (!data || data.length === 0) {
+        $tbody.append('<tr><td colspan="11" class="text-center text-muted">暂无数据</td></tr>');
+        return;
+      }
+      
+      data.forEach(function(record) {
+        const durationText = formatDuration(record.call_duration);
+        const cooperationText = record.customer_cooperation ? `${record.customer_cooperation}分` : '-';
+        const hasRecordingHtml = record.has_recording 
+          ? '<span class="badge bg-success">是</span>' 
+          : '<span class="badge bg-secondary">否</span>';
+        const contentPreview = stripHtml(record.content).substring(0, 50);
+        const fullContent = stripHtml(record.content);
+        const contentHtml = fullContent.length > 50 
+          ? `<span class="text-truncate d-inline-block" style="max-width: 200px;" title="${fullContent}">${contentPreview}...</span>`
+          : contentPreview;
+        
+        $tbody.append(`
+          <tr>
+            <td>${record.id}</td>
+            <td><span class="badge bg-primary">${record.task_type || '-'}</span></td>
+            <td>${record.customer_name || '-'}</td>
+            <td>${record.staff_name || '-'}</td>
+            <td>${record.contact_method || '-'}</td>
+            <td>${record.contact_result || '-'}</td>
+            <td>${durationText}</td>
+            <td>${cooperationText}</td>
+            <td>${hasRecordingHtml}</td>
+            <td>${contentHtml}</td>
+            <td>${formatDateTime(record.create_time)}</td>
+          </tr>
+        `);
+      });
+    }
+    
+    /**
+     * 渲染分页组件
+     */
+    function renderRecordsPagination(response) {
+      const { total, page, pageSize } = response;
+      const totalPages = Math.ceil(total / pageSize);
+      
+      // 始终显示分页信息，即使只有1页
+      $('#recordsPagination').show();
+      
+      // 分页信息
+      if (totalPages <= 1) {
+        $('#recordsPaginationInfo').html(`共 ${total} 条记录`);
+        $('#recordsPaginationButtons').html(''); // 只有1页时不显示翻页按钮
+      } else {
+        $('#recordsPaginationInfo').html(`共 ${total} 条记录，第 ${page}/${totalPages} 页`);
+        
+        // 分页按钮
+        const prevDisabled = page <= 1 ? 'disabled' : '';
+        const nextDisabled = page >= totalPages ? 'disabled' : '';
+        
+        $('#recordsPaginationButtons').html(`
+          <button class="btn btn-sm btn-outline-secondary" ${prevDisabled} onclick="gotoRecordsPage(${page - 1})">
+            <i class="fas fa-chevron-left"></i> 上一页
+          </button>
+          <span class="mx-3">第 ${page} 页</span>
+          <button class="btn btn-sm btn-outline-secondary" ${nextDisabled} onclick="gotoRecordsPage(${page + 1})">
+            下一页 <i class="fas fa-chevron-right"></i>
+          </button>
+        `);
+      }
+    }
+    
+    /**
+     * 跳转到指定页
+     */
+    function gotoRecordsPage(page) {
+      currentRecordsPage = page;
+      loadRecordsDetail(selectedDictId, selectedTaskName);
+    }
+    
+    /**
+     * 导出随访记录明细到Excel
+     */
+    function exportRecordsToExcel() {
+      if (!currentRecordsData || currentRecordsData.length === 0) {
+        alert('没有数据可导出');
+        return;
+      }
+      
+      const wb = XLSX.utils.book_new();
+      
+      // 准备数据
+      const data = currentRecordsData.map(record => ({
+        '记录ID': record.id,
+        '任务类型': record.task_type || '-',
+        '客户姓名': record.customer_name || '-',
+        '随访人员': record.staff_name || '-',
+        '联系方式': record.contact_method || '-',
+        '联系结果': record.contact_result || '-',
+        '通话时长': formatDuration(record.call_duration),
+        '客户配合度': record.customer_cooperation ? `${record.customer_cooperation}分` : '-',
+        '是否有录音': record.has_recording ? '是' : '否',
+        '随访内容': stripHtml(record.content),
+        '创建时间': formatDateTime(record.create_time)
+      }));
+      
+      const ws = XLSX.utils.json_to_sheet(data);
+      XLSX.utils.book_append_sheet(wb, ws, '随访记录明细');
+      
+      // 生成文件名
+      const fileName = `随访记录明细_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      
+      // 导出
+      XLSX.writeFile(wb, fileName);
+    }
+    
+    /**
+     * 格式化通话时长
+     */
+    function formatDuration(seconds) {
+      if (!seconds || seconds === 0) return '-';
+      const minutes = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      if (minutes > 0) {
+        return `${minutes}分${secs}秒`;
+      }
+      return `${secs}秒`;
+    }
+    
+    /**
+     * 去除HTML标签
+     */
+    function stripHtml(html) {
+      if (!html) return '';
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || '';
+    }
+    
+    /**
+     * 格式化日期时间
+     */
+    function formatDateTime(dateTime) {
+      if (!dateTime) return '-';
+      return new Date(dateTime).toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+    
+    // 绑定导出按钮
+    $('#exportRecordsBtn').on('click', exportRecordsToExcel);
+    
   </script>
 </body>
 </html>

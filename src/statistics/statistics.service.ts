@@ -25,6 +25,10 @@ import {
   FollowupStatisticsSummary,
   FollowupStatisticsResult
 } from './dto/followup-statistics-query.dto';
+import {
+  FollowupRecordsQueryDto,
+  FollowupRecordsListResponseDto
+} from './dto/followup-records-query.dto';
 
 @Injectable()
 export class StatisticsService {
@@ -3092,5 +3096,102 @@ export class StatisticsService {
       totalSuccessfulCalls,
       totalSuccessRate: totalCalls > 0 ? Math.round((totalSuccessfulCalls / totalCalls) * 100 * 100) / 100 : 0,
     };
+  }
+
+  /**
+   * 获取随访记录明细
+   */
+  async getFollowupRecordsDetail(queryDto: FollowupRecordsQueryDto): Promise<FollowupRecordsListResponseDto> {
+    this.logger.log(`查询随访记录明细: ${JSON.stringify(queryDto)}`);
+    
+    try {
+      // 构建查询条件
+      const whereConditions = [];
+      const params = [];
+      
+      // 时间范围筛选
+      if (queryDto.startMonth) {
+        whereConditions.push("DATE_FORMAT(fr.create_time, '%Y-%m') >= ?");
+        params.push(queryDto.startMonth);
+      }
+      
+      if (queryDto.endMonth) {
+        whereConditions.push("DATE_FORMAT(fr.create_time, '%Y-%m') <= ?");
+        params.push(queryDto.endMonth);
+      }
+      
+      // 任务类型筛选
+      if (queryDto.dictIds) {
+        const dictIdArray = queryDto.dictIds.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
+        if (dictIdArray.length > 0) {
+          whereConditions.push(`ft.dict_id IN (${dictIdArray.join(',')})`);
+        }
+      }
+      
+      // 执行人员筛选
+      if (queryDto.staffIds) {
+        const staffIdArray = queryDto.staffIds.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
+        if (staffIdArray.length > 0) {
+          whereConditions.push(`fr.staff_id IN (${staffIdArray.join(',')})`);
+        }
+      }
+      
+      const whereClause = whereConditions.length > 0 ? 'AND ' + whereConditions.join(' AND ') : '';
+      
+      // 查询总数
+      const countQuery = `
+        SELECT COUNT(*) as total
+        FROM Followup_Record fr
+        LEFT JOIN Followup_Task ft ON fr.task_id = ft.id
+        WHERE 1=1 ${whereClause}
+      `;
+      
+      const totalResult = await this.dataSource.query(countQuery, params);
+      const total = parseInt(totalResult[0]?.total || '0');
+      
+      // 查询分页数据
+      const page = queryDto.page || 1;
+      const pageSize = queryDto.pageSize || 20;
+      const offset = (page - 1) * pageSize;
+      
+      const dataQuery = `
+        SELECT 
+          fr.id,
+          ftd.name as task_type,
+          c.name as customer_name,
+          u.Name as staff_name,
+          fr.contact_method,
+          fr.contact_result,
+          fr.call_duration,
+          fr.customer_cooperation,
+          fr.has_recording,
+          fr.content,
+          fr.create_time
+        FROM Followup_Record fr
+        LEFT JOIN Followup_Task ft ON fr.task_id = ft.id
+        LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+        LEFT JOIN Customer c ON fr.customer_id = c.ID
+        LEFT JOIN User u ON fr.staff_id = u.ID
+        WHERE 1=1 ${whereClause}
+        ORDER BY fr.create_time DESC
+        LIMIT ? OFFSET ?
+      `;
+      
+      const dataParams = [...params, pageSize, offset];
+      const dataResult = await this.dataSource.query(dataQuery, dataParams);
+      
+      this.logger.log(`查询到 ${dataResult.length} 条记录，总数: ${total}`);
+      
+      return {
+        data: dataResult,
+        total,
+        page,
+        pageSize
+      };
+      
+    } catch (error) {
+      this.logger.error(`查询随访记录明细失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 }

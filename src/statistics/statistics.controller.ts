@@ -13,6 +13,7 @@ import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
 import { TelRecordQueryDto } from './dto/tel-record-query.dto';
 import { FollowupStatisticsQueryDto } from './dto/followup-statistics-query.dto';
+import { FollowupRecordsQueryDto } from './dto/followup-records-query.dto';
 
 @ApiTags('statistics')
 @Controller('statistics')
@@ -585,6 +586,21 @@ export class StatisticsController {
   async getFollowupStatisticsTaskTypes() {
     this.logger.log('获取随访统计报表任务类型选项');
     return this.statisticsService.getTaskTypes();
+  }
+
+  // 获取随访记录明细数据API
+  @Get('followup-records/data')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取随访记录明细' })
+  @ApiQuery({ name: 'startMonth', required: false, description: '开始月份' })
+  @ApiQuery({ name: 'endMonth', required: false, description: '结束月份' })
+  @ApiQuery({ name: 'dictIds', required: false, description: '任务类型ID' })
+  @ApiQuery({ name: 'staffIds', required: false, description: '员工ID' })
+  @ApiQuery({ name: 'page', required: false, description: '页码' })
+  @ApiQuery({ name: 'pageSize', required: false, description: '每页大小' })
+  async getFollowupRecordsData(@Query() queryDto: FollowupRecordsQueryDto) {
+    this.logger.log(`获取随访记录明细: ${JSON.stringify(queryDto)}`);
+    return this.statisticsService.getFollowupRecordsDetail(queryDto);
   }
 
   // ===== 移动端页面路由 =====
