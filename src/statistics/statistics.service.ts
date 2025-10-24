@@ -2729,15 +2729,15 @@ export class StatisticsService {
         params.push(queryDto.taskTypeId);
       }
       
-      // 日期范围筛选
+      // 日期范围筛选 - 优化：直接比较时间戳，避免对每行使用函数
       if (queryDto.startDate) {
-        whereConditions.push('DATE(FROM_UNIXTIME(tr.time)) >= ?');
-        params.push(queryDto.startDate);
+        whereConditions.push('tr.time >= UNIX_TIMESTAMP(?)');
+        params.push(queryDto.startDate + ' 00:00:00');
       }
       
       if (queryDto.endDate) {
-        whereConditions.push('DATE(FROM_UNIXTIME(tr.time)) <= ?');
-        params.push(queryDto.endDate);
+        whereConditions.push('tr.time <= UNIX_TIMESTAMP(?)');
+        params.push(queryDto.endDate + ' 23:59:59');
       }
       
       // 客户姓名模糊匹配
@@ -2760,19 +2760,32 @@ export class StatisticsService {
       
       const whereClause = whereConditions.length > 0 ? 'AND ' + whereConditions.join(' AND ') : '';
       
+      // 判断是否需要关联其他表
+      const needJoin = !!(queryDto.taskStatus || queryDto.taskTypeId || queryDto.customerName || queryDto.seatUserId);
+      
       // 查询总数
-      // recording_id对应Tel_Record.record_id（录音ID）
-      // TODO: 等Followup_Record表添加session_id字段后，可以启用session_id关联
-      const countQuery = `
-        SELECT COUNT(DISTINCT tr.id) as total
-        FROM Tel_Record tr
-        LEFT JOIN Followup_Record fr ON tr.record_id = fr.recording_id
-        LEFT JOIN Followup_Task ft ON fr.task_id = ft.id
-        LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
-        LEFT JOIN Customer c ON ft.customer_id = c.ID
-        LEFT JOIN User u ON ft.staff_id = u.ID
-        WHERE 1=1 ${whereClause}
-      `;
+      // 优化：如果不需要筛选关联表的字段，就不JOIN，直接查Tel_Record
+      let countQuery: string;
+      if (needJoin) {
+        // 需要关联查询
+        countQuery = `
+          SELECT COUNT(DISTINCT tr.id) as total
+          FROM Tel_Record tr
+          LEFT JOIN Followup_Record fr ON tr.record_id = fr.recording_id
+          LEFT JOIN Followup_Task ft ON fr.task_id = ft.id
+          LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+          LEFT JOIN Customer c ON ft.customer_id = c.ID
+          LEFT JOIN User u ON ft.staff_id = u.ID
+          WHERE 1=1 ${whereClause}
+        `;
+      } else {
+        // 不需要关联，直接查Tel_Record（快速）
+        countQuery = `
+          SELECT COUNT(*) as total
+          FROM Tel_Record tr
+          WHERE 1=1 ${whereClause}
+        `;
+      }
       
       const totalResult = await this.dataSource.query(countQuery, params);
       const total = parseInt(totalResult[0]?.total || '0');
@@ -2782,52 +2795,81 @@ export class StatisticsService {
       const pageSize = queryDto.pageSize || 20;
       const offset = (page - 1) * pageSize;
       
-      const dataQuery = `
-        SELECT DISTINCT
-          tr.id as tel_record_id,
-          tr.ended_timestamp as last_call_time,
-          tr.duration as call_duration,
-          tr.end_status,
-          CASE 
-            WHEN tr.end_status = 1 THEN '已接通'
-            WHEN tr.end_status = 2 THEN '未接听'
-            WHEN tr.end_status = 3 THEN '占线'
-            ELSE '呼叫失败'
-          END as last_call_result,
-          tr.caller,
-          tr.callee,
-          tr.record_url,
-          tr.seat_user,
-          -- 座席姓名：优先使用关联的User表，否则从seat_user JSON中提取
-          COALESCE(u.Name, JSON_UNQUOTE(JSON_EXTRACT(tr.seat_user, '$.Name'))) as seat_user_name,
-          -- 客户姓名：优先使用任务关联的客户，否则通过电话号码查找
-          COALESCE(
-            c.name,
-            (SELECT c2.name FROM Customer c2 
-             JOIN Customer_Phone cp ON c2.ID = cp.Customer_ID 
-             WHERE cp.Phone = REPLACE(REPLACE(tr.callee, '0086', ''), '+86', '')
-             LIMIT 1)
-          ) as customer_name,
-          ft.status as task_status,
-          ftd.name as task_type,
-          ft.startDateTime as task_start_time,
-          -- 客户电话处理：优先使用被叫号码，去除0086和+86前缀
-          REPLACE(REPLACE(
+      // 优化：根据是否需要筛选决定是否JOIN
+      let dataQuery: string;
+      if (needJoin) {
+        // 需要关联查询（有筛选条件）
+        dataQuery = `
+          SELECT 
+            tr.id as tel_record_id,
+            tr.ended_timestamp as last_call_time,
+            tr.duration as call_duration,
+            tr.end_status,
             CASE 
-              WHEN tr.callee IS NOT NULL THEN tr.callee
-              WHEN tr.caller IS NOT NULL THEN tr.caller
-              ELSE ''
-            END, '0086', ''), '+86', '') as customer_phone
-        FROM Tel_Record tr
-        LEFT JOIN Followup_Record fr ON (tr.record_id = fr.recording_id OR tr.session_id = fr.session_id)
-        LEFT JOIN Followup_Task ft ON fr.task_id = ft.id  
-        LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
-        LEFT JOIN Customer c ON ft.customer_id = c.ID
-        LEFT JOIN User u ON ft.staff_id = u.ID
-        WHERE 1=1 ${whereClause}
-        ORDER BY tr.ended_timestamp DESC
-        LIMIT ? OFFSET ?
-      `;
+              WHEN tr.end_status = 1 THEN '已接通'
+              WHEN tr.end_status = 2 THEN '未接听'
+              WHEN tr.end_status = 3 THEN '占线'
+              ELSE '呼叫失败'
+            END as last_call_result,
+            tr.caller,
+            tr.callee,
+            tr.record_url,
+            -- 座席姓名：优先从关联表，否则从JSON提取
+            COALESCE(u.Name, JSON_UNQUOTE(JSON_EXTRACT(tr.seat_user, '$.Name'))) as seat_user_name,
+            c.name as customer_name,
+            ft.status as task_status,
+            ftd.name as task_type,
+            ft.startDateTime as task_start_time,
+            REPLACE(REPLACE(
+              CASE 
+                WHEN tr.callee IS NOT NULL THEN tr.callee
+                WHEN tr.caller IS NOT NULL THEN tr.caller
+                ELSE ''
+              END, '0086', ''), '+86', '') as customer_phone
+          FROM Tel_Record tr
+          LEFT JOIN Followup_Record fr ON tr.record_id = fr.recording_id
+          LEFT JOIN Followup_Task ft ON fr.task_id = ft.id  
+          LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+          LEFT JOIN Customer c ON ft.customer_id = c.ID
+          LEFT JOIN User u ON ft.staff_id = u.ID
+          WHERE 1=1 ${whereClause}
+          ORDER BY tr.ended_timestamp DESC
+          LIMIT ? OFFSET ?
+        `;
+      } else {
+        // 不需要关联（无筛选条件，只查Tel_Record，快速）
+        dataQuery = `
+          SELECT 
+            tr.id as tel_record_id,
+            tr.ended_timestamp as last_call_time,
+            tr.duration as call_duration,
+            tr.end_status,
+            CASE 
+              WHEN tr.end_status = 1 THEN '已接通'
+              WHEN tr.end_status = 2 THEN '未接听'
+              WHEN tr.end_status = 3 THEN '占线'
+              ELSE '呼叫失败'
+            END as last_call_result,
+            tr.caller,
+            tr.callee,
+            tr.record_url,
+            JSON_UNQUOTE(JSON_EXTRACT(tr.seat_user, '$.Name')) as seat_user_name,
+            '' as customer_name,
+            '' as task_status,
+            '' as task_type,
+            NULL as task_start_time,
+            REPLACE(REPLACE(
+              CASE 
+                WHEN tr.callee IS NOT NULL THEN tr.callee
+                WHEN tr.caller IS NOT NULL THEN tr.caller
+                ELSE ''
+              END, '0086', ''), '+86', '') as customer_phone
+          FROM Tel_Record tr
+          WHERE 1=1 ${whereClause}
+          ORDER BY tr.ended_timestamp DESC
+          LIMIT ? OFFSET ?
+        `;
+      }
       
       const dataParams = [...params, pageSize, offset];
       const dataResult = await this.dataSource.query(dataQuery, dataParams);
