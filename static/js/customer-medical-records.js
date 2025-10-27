@@ -1552,7 +1552,8 @@ class CustomerMedicalRecords {
 
         sortedDetails.forEach((detail) => {
           const itemName = detail.Item_Name || "";
-          const textValue = detail.Text_Value || "";
+          // 优先使用 Text_Value，为空时使用 Diagnosis
+          const textValue = detail.Text_Value || detail.Diagnosis || "";
           const unit = detail.Unit || "";
           const refRange = detail.Ref_Range || "";
           const resultFlag = detail.Result_Flag || "";
