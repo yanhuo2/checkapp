@@ -144,12 +144,14 @@
                                             <small class="text-muted" id="task-count-info">加载中...</small>
                                         </div>
                                         <div class="task-actions d-flex gap-2">
-                                            <button class="btn btn-outline-primary btn-sm" onclick="showBatchAssignModal()" title="任务分配">
+                                            <button class="btn btn-outline-primary btn-sm"
+                                                onclick="showBatchAssignModal()" title="任务分配">
                                                 <i class="fas fa-tasks me-1"></i>任务分配
                                             </button>
-                            <button class="btn btn-outline-primary btn-sm" onclick="batchUnassignTasks()" title="批量取消分配">
-                                <i class="fas fa-user-times me-1"></i>取消分配
-                            </button>
+                                            <button class="btn btn-outline-primary btn-sm"
+                                                onclick="batchUnassignTasks()" title="批量取消分配">
+                                                <i class="fas fa-user-times me-1"></i>取消分配
+                                            </button>
                                             <button class="btn btn-outline-primary btn-sm" onclick="refreshTasks()">
                                                 <i class="fas fa-sync-alt me-1"></i>刷新
                                             </button>
@@ -186,273 +188,12 @@
                 </div>
             </div>
 
-            <!-- 客户管理页面 -->
-            <div id="customers-page" class="page-content" style="display: none;">
-                <div class="container-fluid px-4 py-4">
-                    <div class="card">
-                        <div class="card-header">
-                            <div class="row align-items-center">
-                                <div class="col-md-8">
-                                    <h6 class="mb-0">
-                                        <i class="fas fa-users me-2"></i>客户档案管理
-                                    </h6>
-                                    <small class="text-muted">客户信息查询与管理</small>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="search-box">
-                                        <div class="input-group">
-                                            <input type="text" class="form-control" id="customer-search"
-                                                placeholder="搜索客户..." onkeyup="searchCustomers()">
-                                            <button class="btn btn-outline-secondary" type="button"
-                                                onclick="searchCustomers()">
-                                                <i class="fas fa-search"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-hover customer-table">
-                                    <thead>
-                                        <tr>
-                                            <th width="50">序号</th>
-                                            <th>姓名</th>
-                                            <th>电话</th>
-                                            <th>性别/年龄</th>
-                                            <th>订单信息</th>
-                                            <th>组织机构</th>
-                                            <th>诊断结果</th>
-                                            <th>健康管理服务</th>
-                                            <th width="120">操作</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="customers-table">
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- 统计页面 -->
-            <div id="statistics-page" class="page-content" style="display: none;">
-                <div class="container-fluid px-4 py-4">
-                    <div class="row">
-                        <!-- 工作量统计区域 -->
-                        <div class="col-lg-4 col-md-6 mb-4">
-                            <div class="card workload-stats-card">
-                                <div class="card-header">
-                                    <h6 class="mb-0">
-                                        <i class="fas fa-chart-bar me-2"></i>工作量统计
-                                    </h6>
-                                    <small class="text-muted">客服工作量概览</small>
-                                </div>
-                                <div class="card-body">
-                                    <div class="workload-summary">
-                                        <div class="workload-item">
-                                            <div class="workload-number" id="stats-total-tasks-today">0</div>
-                                            <div class="workload-label">今日任务</div>
-                                        </div>
-                                        <div class="workload-item">
-                                            <div class="workload-number" id="stats-completed-tasks-today">0</div>
-                                            <div class="workload-label">已完成</div>
-                                        </div>
-                                        <div class="workload-item">
-                                            <div class="workload-number" id="stats-workload-score-today">0</div>
-                                            <div class="workload-label">工作量分</div>
-                                        </div>
-                                    </div>
-                                    <button class="btn btn-outline-info btn-sm w-100 mt-2"
-                                        onclick="showWorkloadDetails()">
-                                        <i class="fas fa-eye me-1"></i>查看详情
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 团队负载均衡 -->
-                        <div class="col-lg-4 col-md-6 mb-4">
-                            <div class="card team-balance-card">
-                                <div class="card-header">
-                                    <h6 class="mb-0">
-                                        <i class="fas fa-users me-2"></i>团队负载
-                                    </h6>
-                                    <small class="text-muted">负载均衡</small>
-                                </div>
-                                <div class="card-body">
-                                    <div id="stats-team-workload-list">
-                                        <!-- 动态生成团队成员负载 -->
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 打卡统计区域 -->
-                        <div class="col-lg-4 col-md-12 mb-4">
-                            <div class="card">
-                                <div class="card-header">
-                                    <h6 class="mb-0">
-                                        <i class="fas fa-calendar-check me-2"></i>打卡统计
-                                    </h6>
-                                    <small class="text-muted">今日工作统计</small>
-                                </div>
-                                <div class="card-body">
-                                    <div class="attendance-stats">
-                                        <div class="stat-item mb-3">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">上班打卡</span>
-                                                <span class="badge bg-success" id="checkInTime">08:30</span>
-                                            </div>
-                                        </div>
-                                        <div class="stat-item mb-3">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">下班打卡</span>
-                                                <span class="badge bg-secondary" id="checkOutTime">未打卡</span>
-                                            </div>
-                                        </div>
-                                        <div class="stat-item mb-3">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">工作时长</span>
-                                                <span class="fw-bold text-primary" id="workDuration">6小时30分</span>
-                                            </div>
-                                        </div>
-                                        <div class="text-center mt-3">
-                                            <button class="btn btn-outline-primary btn-sm" onclick="performCheckOut()">
-                                                <i class="fas fa-clock me-1"></i>下班打卡
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 业务数据统计区域 -->
-                        <div class="col-lg-6 col-md-6 mb-4">
-                            <div class="card">
-                                <div class="card-header">
-                                    <h6 class="mb-0">
-                                        <i class="fas fa-chart-line me-2"></i>业务数据统计
-                                    </h6>
-                                    <small class="text-muted">本月业务概览</small>
-                                </div>
-                                <div class="card-body">
-                                    <div class="business-stats">
-                                        <div class="row text-center">
-                                            <div class="col-6 mb-3">
-                                                <div class="stat-card">
-                                                    <div class="stat-number text-primary" id="totalCustomers">156</div>
-                                                    <div class="stat-label">总客户数</div>
-                                                </div>
-                                            </div>
-                                            <div class="col-6 mb-3">
-                                                <div class="stat-card">
-                                                    <div class="stat-number text-success" id="activeCustomers">89</div>
-                                                    <div class="stat-label">活跃客户</div>
-                                                </div>
-                                            </div>
-                                            <div class="col-6 mb-3">
-                                                <div class="stat-card">
-                                                    <div class="stat-number text-warning" id="completedTasks">42</div>
-                                                    <div class="stat-label">完成任务</div>
-                                                </div>
-                                            </div>
-                                            <div class="col-6 mb-3">
-                                                <div class="stat-card">
-                                                    <div class="stat-number text-info" id="pendingTasks">18</div>
-                                                    <div class="stat-label">待处理任务</div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="progress mt-3">
-                                            <div class="progress-bar bg-success" role="progressbar" style="width: 70%"
-                                                id="completionRate">
-                                            </div>
-                                        </div>
-                                        <div class="text-center mt-2">
-                                            <small class="text-muted">完成率: <span
-                                                    id="completionPercentage">70%</span></small>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 客户分析区域 -->
-                        <div class="col-lg-6 col-md-6 mb-4">
-                            <div class="card">
-                                <div class="card-header">
-                                    <h6 class="mb-0">
-                                        <i class="fas fa-chart-pie me-2"></i>客户分析
-                                    </h6>
-                                    <small class="text-muted">客户健康状况分布</small>
-                                </div>
-                                <div class="card-body">
-                                    <div class="customer-analysis">
-                                        <div class="analysis-item mb-3">
-                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <span class="text-muted">心脑血管疾病</span>
-                                                <span class="fw-bold">32%</span>
-                                            </div>
-                                            <div class="progress" style="height: 6px;">
-                                                <div class="progress-bar bg-danger" style="width: 32%"></div>
-                                            </div>
-                                        </div>
-                                        <div class="analysis-item mb-3">
-                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <span class="text-muted">代谢疾病</span>
-                                                <span class="fw-bold">28%</span>
-                                            </div>
-                                            <div class="progress" style="height: 6px;">
-                                                <div class="progress-bar bg-warning" style="width: 28%"></div>
-                                            </div>
-                                        </div>
-                                        <div class="analysis-item mb-3">
-                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <span class="text-muted">肿瘤筛查</span>
-                                                <span class="fw-bold">18%</span>
-                                            </div>
-                                            <div class="progress" style="height: 6px;">
-                                                <div class="progress-bar bg-info" style="width: 18%"></div>
-                                            </div>
-                                        </div>
-                                        <div class="analysis-item mb-3">
-                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <span class="text-muted">妇女健康</span>
-                                                <span class="fw-bold">12%</span>
-                                            </div>
-                                            <div class="progress" style="height: 6px;">
-                                                <div class="progress-bar bg-success" style="width: 12%"></div>
-                                            </div>
-                                        </div>
-                                        <div class="analysis-item mb-3">
-                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <span class="text-muted">老年健康</span>
-                                                <span class="fw-bold">10%</span>
-                                            </div>
-                                            <div class="progress" style="height: 6px;">
-                                                <div class="progress-bar bg-secondary" style="width: 10%"></div>
-                                            </div>
-                                        </div>
-                                        <div class="text-center mt-3">
-                                            <button class="btn btn-outline-primary btn-sm"
-                                                onclick="viewDetailedAnalysis()">
-                                                <i class="fas fa-chart-line me-1"></i>详细分析
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- 任务分配模态框 -->
-        <div class="modal fade" id="batchAssignModal" tabindex="-1" aria-labelledby="batchAssignModalLabel" aria-hidden="true">
+        <div class="modal fade" id="batchAssignModal" tabindex="-1" aria-labelledby="batchAssignModalLabel"
+            aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -482,12 +223,14 @@
                                 <i class="fas fa-cogs me-1"></i>分配方式
                             </label>
                             <div class="btn-group w-100" role="group">
-                                <input type="radio" class="btn-check" name="assignType" id="type-percentage" value="percentage" checked>
+                                <input type="radio" class="btn-check" name="assignType" id="type-percentage"
+                                    value="percentage" checked>
                                 <label class="btn btn-outline-primary" for="type-percentage">
                                     <i class="fas fa-percent me-1"></i>按百分比
                                 </label>
 
-                                <input type="radio" class="btn-check" name="assignType" id="type-quantity" value="quantity">
+                                <input type="radio" class="btn-check" name="assignType" id="type-quantity"
+                                    value="quantity">
                                 <label class="btn btn-outline-primary" for="type-quantity">
                                     <i class="fas fa-sort-numeric-up me-1"></i>按数量
                                 </label>
@@ -504,10 +247,12 @@
                                     <i class="fas fa-users me-1"></i>健管师分配设置
                                 </label>
                                 <div class="btn-group btn-group-sm">
-                                    <button type="button" class="btn btn-outline-primary" onclick="toggleAllStaff(true)">
+                                    <button type="button" class="btn btn-outline-primary"
+                                        onclick="toggleAllStaff(true)">
                                         <i class="fas fa-check-square me-1"></i>全选
                                     </button>
-                                    <button type="button" class="btn btn-outline-secondary" onclick="toggleAllStaff(false)">
+                                    <button type="button" class="btn btn-outline-secondary"
+                                        onclick="toggleAllStaff(false)">
                                         <i class="fas fa-square me-1"></i>取消全选
                                     </button>
                                     <button type="button" class="btn btn-outline-success" onclick="autoAverageAssign()">
@@ -515,7 +260,8 @@
                                     </button>
                                 </div>
                             </div>
-                            <div id="staff-assign-list" class="border rounded p-3" style="max-height: 400px; overflow-y: auto;">
+                            <div id="staff-assign-list" class="border rounded p-3"
+                                style="max-height: 400px; overflow-y: auto;">
                                 <!-- 动态加载健管师分配输入框 -->
                             </div>
                         </div>
@@ -527,7 +273,8 @@
                                 <span id="assign-preview-text" class="text-muted">请设置分配比例或数量</span>
                             </div>
                             <div class="progress mt-2" style="height: 25px;">
-                                <div id="assign-progress" class="progress-bar" role="progressbar" style="width: 0%">0%</div>
+                                <div id="assign-progress" class="progress-bar" role="progressbar" style="width: 0%">0%
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -671,18 +418,7 @@
                     // 初始化localStorage监听，监听客户详情界面的保存操作
                     initializeCustomerUpdateListener();
 
-                    // 数据源初始化完成后，显示页面
-                    const hash = window.location.hash.substring(1); // 去掉 # 号
-                    if (hash && ['customers', 'tasks', 'statistics'].includes(hash)) {
-                        if (typeof showPage === 'function') {
-                            showPage(hash);
-                        }
-                    } else {
-                        // 默认显示随访任务页面
-                        if (typeof showPage === 'function') {
-                            showPage('tasks');
-                        }
-                    }
+                    // 数据源初始化完成，页面已默认显示随访任务内容
                 } catch (error) {
                     console.error('应用初始化失败:', error);
 
@@ -695,12 +431,6 @@
                 }
             }
 
-            // 监听来自其他页面的消息
-            window.addEventListener('message', function (event) {
-                if (event.data && event.data.action === 'showPage' && typeof showPage === 'function') {
-                    showPage(event.data.page);
-                }
-            });
 
             // 加载状态管理函数
             function showLoadingState(message = '正在初始化数据源...') {
@@ -872,41 +602,11 @@
                     <div style="margin-bottom: 8px;">
                         <button onclick="switchDataSource(true)" style="margin: 2px; padding: 4px 8px;">本地API</button>
                     </div>
-                    <div style="margin-bottom: 8px;">
-                        <button onclick="showDataSourceInfo()" style="margin: 2px; padding: 4px 8px;">数据源状态</button>
-                        <button onclick="testLocalAPI()" style="margin: 2px; padding: 4px 8px;">测试本地API</button>
-                    </div>
                     <div style="font-size: 10px; color: #ccc;">
                         打开控制台查看详细日志
                     </div>
                 `;
 
-                    // 添加辅助函数
-                    window.showDataSourceInfo = function () {
-                        console.log({
-                            'useLocalAPI': window.useLocalAPI,
-                            'localTaskCategories': Object.keys(window.localTaskCategories || {}).length,
-                            'currentTaskId': window.localCurrentTaskId
-                        });
-                        alert(`当前数据源: ${window.useLocalAPI ? '本地API' : '样本数据'}`);
-                    };
-
-                    window.testLocalAPI = async function () {
-                        try {
-                            const response = await fetch('/followup-task-dict');
-                            if (response.ok) {
-                                const data = await response.json();
-                                console.log('本地API测试成功:', data);
-                                alert(`本地API测试成功: 获取到${data.length}个随访任务类别`);
-                            } else {
-                                console.error('本地API测试失败:', response.status);
-                                alert(`本地API测试失败: ${response.status}`);
-                            }
-                        } catch (error) {
-                            console.error('本地API测试异常:', error);
-                            alert(`本地API测试异常: ${error.message}`);
-                        }
-                    };
                     document.body.appendChild(debugPanel);
                 });
             }
@@ -1232,33 +932,33 @@
                 // 获取当前选中的任务类别信息
                 const currentCategory = window.currentTaskCategory || {};
                 const currentTasks = window.currentTasks || [];
-                
+
                 console.log('任务分配 - 当前类别:', currentCategory);
                 console.log('任务分配 - 当前任务:', currentTasks);
-                
+
                 // taskCategory对象有name属性，不是dict_name
                 const categoryName = currentCategory.name || currentCategory.dict_name;
-                
+
                 if (!categoryName) {
                     alert('请先选择一个任务类别');
                     return;
                 }
-                
+
                 if (currentTasks.length === 0) {
                     alert('当前任务类别下没有任务');
                     return;
                 }
-                
+
                 // 填充任务类别和数量信息
                 document.getElementById('batch-assign-category').textContent = categoryName;
                 document.getElementById('batch-assign-total-count').textContent = currentTasks.length;
-                
+
                 // 加载健管师列表
                 loadBatchAssignStaffOptions();
-                
+
                 // 初始化分配方式切换
                 initAssignTypeSwitch();
-                
+
                 // 显示模态框
                 const modal = new bootstrap.Modal(document.getElementById('batchAssignModal'));
                 modal.show();
@@ -1272,7 +972,7 @@
                 const hintText = document.getElementById('assign-type-hint');
 
                 typeRadios.forEach(radio => {
-                    radio.addEventListener('change', function() {
+                    radio.addEventListener('change', function () {
                         if (this.value === 'percentage') {
                             hintText.textContent = '按百分比：为每个健管师设置分配比例（总和需为100%）';
                             // 更新输入框提示
@@ -1311,7 +1011,7 @@
                     // 获取当前任务数据以计算工作量
                     const currentTasks = window.currentTasks || [];
                     const staffWorkload = {};
-                    
+
                     // 统计每个健管师的当前任务数
                     currentTasks.forEach(task => {
                         if (task.staff_id) {
@@ -1326,7 +1026,7 @@
                             const userId = user.ID || user.id;
                             const userName = user.Name || user.name || user.username;
                             const currentLoad = staffWorkload[userId] || 0;
-                            
+
                             return `
                                 <div class="row align-items-center mb-3 pb-2 border-bottom staff-assign-row">
                                     <div class="col-md-5">
@@ -1383,7 +1083,7 @@
             function toggleStaffRow(staffId) {
                 const checkbox = document.getElementById(`staff-check-${staffId}`);
                 const input = document.getElementById(`assign-input-${staffId}`);
-                
+
                 if (checkbox.checked) {
                     input.disabled = false;
                     input.focus();
@@ -1399,13 +1099,13 @@
              */
             function toggleAllStaff(selectAll) {
                 const checkboxes = document.querySelectorAll('.staff-checkbox');
-                
+
                 checkboxes.forEach(checkbox => {
                     const staffId = checkbox.dataset.staffId;
                     const input = document.getElementById(`assign-input-${staffId}`);
-                    
+
                     checkbox.checked = selectAll;
-                    
+
                     if (selectAll) {
                         input.disabled = false;
                     } else {
@@ -1413,9 +1113,9 @@
                         input.value = 0;
                     }
                 });
-                
+
                 updateAssignPreview();
-                
+
                 console.log(`${selectAll ? '全选' : '取消全选'}所有健管师，共 ${checkboxes.length} 个`);
             }
 
@@ -1425,20 +1125,20 @@
             function autoAverageAssign() {
                 const assignType = document.querySelector('input[name="assignType"]:checked').value;
                 const totalTasks = parseInt(document.getElementById('batch-assign-total-count').textContent);
-                
+
                 // 获取所有勾选的健管师
                 const selectedStaff = Array.from(document.querySelectorAll('.staff-checkbox:checked'));
-                
+
                 if (selectedStaff.length === 0) {
                     alert('请至少勾选一个健管师');
                     return;
                 }
-                
+
                 if (assignType === 'percentage') {
                     // 按百分比：每人平均分配
                     const averagePercent = Math.floor(100 / selectedStaff.length);
                     const remainder = 100 - (averagePercent * selectedStaff.length);
-                    
+
                     selectedStaff.forEach((checkbox, index) => {
                         const staffId = checkbox.dataset.staffId;
                         const input = document.getElementById(`assign-input-${staffId}`);
@@ -1449,7 +1149,7 @@
                     // 按数量：每人平均分配
                     const averageCount = Math.floor(totalTasks / selectedStaff.length);
                     const remainder = totalTasks - (averageCount * selectedStaff.length);
-                    
+
                     selectedStaff.forEach((checkbox, index) => {
                         const staffId = checkbox.dataset.staffId;
                         const input = document.getElementById(`assign-input-${staffId}`);
@@ -1457,17 +1157,17 @@
                         input.value = index === 0 ? averageCount + remainder : averageCount;
                     });
                 }
-                
+
                 // 更新预览
                 updateAssignPreview();
-                
+
                 // 提示
                 const totalValue = selectedStaff.reduce((sum, cb) => {
                     const staffId = cb.dataset.staffId;
                     const input = document.getElementById(`assign-input-${staffId}`);
                     return sum + parseFloat(input.value || 0);
                 }, 0);
-                
+
                 console.log(`自动平均分配完成: ${selectedStaff.length}个健管师，${assignType === 'percentage' ? totalValue + '%' : totalValue + '个任务'}`);
             }
 
@@ -1478,19 +1178,19 @@
                 const assignType = document.querySelector('input[name="assignType"]:checked').value;
                 const totalTasks = parseInt(document.getElementById('batch-assign-total-count').textContent);
                 const inputs = document.querySelectorAll('.assign-input');
-                
+
                 let totalValue = 0;
                 let totalAssigned = 0;
                 const assignments = [];
-                
+
                 inputs.forEach(input => {
                     const value = parseFloat(input.value) || 0;
                     totalValue += value;
-                    
+
                     const staffId = input.dataset.staffId;
                     const staffName = input.dataset.staffName;
                     let assignCount = 0;
-                    
+
                     if (assignType === 'percentage') {
                         // 按百分比计算
                         assignCount = Math.floor(totalTasks * value / 100);
@@ -1502,27 +1202,27 @@
                         // 更新单位显示
                         document.getElementById(`unit-${staffId}`).textContent = '个';
                     }
-                    
+
                     totalAssigned += assignCount;
-                    
+
                     // 更新每个健管师的预览
                     document.getElementById(`preview-${staffId}`).textContent = `分配: ${assignCount} 个`;
-                    
+
                     if (assignCount > 0) {
                         assignments.push({ staffId, staffName, count: assignCount });
                     }
                 });
-                
+
                 // 更新总预览
                 const previewText = document.getElementById('assign-preview-text');
                 const progressBar = document.getElementById('assign-progress');
-                
+
                 if (assignType === 'percentage') {
                     const percentage = Math.min(totalValue, 100);
                     previewText.textContent = `已分配: ${totalAssigned} 个任务 / ${totalTasks} 个（${totalValue.toFixed(0)}%）`;
                     progressBar.style.width = `${percentage}%`;
                     progressBar.textContent = `${percentage.toFixed(0)}%`;
-                    
+
                     // 根据总和判断颜色
                     if (totalValue < 100) {
                         progressBar.className = 'progress-bar bg-warning';
@@ -1536,7 +1236,7 @@
                     previewText.textContent = `已分配: ${totalAssigned} 个任务 / ${totalTasks} 个`;
                     progressBar.style.width = `${percentage}%`;
                     progressBar.textContent = `${totalAssigned} / ${totalTasks}`;
-                    
+
                     // 根据数量判断颜色
                     if (totalAssigned < totalTasks) {
                         progressBar.className = 'progress-bar bg-warning';
@@ -1554,7 +1254,7 @@
             async function executeBatchAssign(event) {
                 const currentTasks = window.currentTasks || [];
                 const currentCategory = window.currentTaskCategory || {};
-                
+
                 if (currentTasks.length === 0) {
                     alert('当前没有可分配的任务');
                     return;
@@ -1563,7 +1263,7 @@
                 // 获取分配方式
                 const assignType = document.querySelector('input[name="assignType"]:checked').value;
                 const inputs = document.querySelectorAll('.assign-input');
-                
+
                 // 收集分配方案
                 const assignments = [];
                 inputs.forEach(input => {
@@ -1572,27 +1272,27 @@
                         const staffId = parseInt(input.dataset.staffId);
                         const staffName = input.dataset.staffName;
                         let count = 0;
-                        
+
                         if (assignType === 'percentage') {
                             count = Math.floor(currentTasks.length * value / 100);
                         } else {
                             count = Math.floor(value);
                         }
-                        
+
                         if (count > 0) {
                             assignments.push({ staffId, staffName, count });
                         }
                     }
                 });
-                
+
                 if (assignments.length === 0) {
                     alert('请至少为一个健管师设置分配比例或数量');
                     return;
                 }
-                
+
                 // 验证分配总数
                 const totalAssigned = assignments.reduce((sum, a) => sum + a.count, 0);
-                
+
                 if (assignType === 'percentage') {
                     const totalPercentage = Array.from(inputs).reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
                     if (totalPercentage > 100) {
@@ -1605,14 +1305,14 @@
                         return;
                     }
                 }
-                
+
                 // 生成分配计划
                 const assignmentPlan = [];
                 let taskIndex = 0;
-                
+
                 console.log('开始生成分配计划，assignments:', assignments);
                 console.log('当前任务列表:', currentTasks);
-                
+
                 assignments.forEach(assign => {
                     for (let i = 0; i < assign.count && taskIndex < currentTasks.length; i++) {
                         const task = currentTasks[taskIndex];
@@ -1625,9 +1325,9 @@
                         taskIndex++;
                     }
                 });
-                
+
                 console.log('分配计划生成完成:', assignmentPlan);
-                
+
                 // 确认操作
                 const confirmMessage = `将分配 ${assignmentPlan.length} 个任务给 ${assignments.length} 个健管师，确认执行吗？`;
                 if (!confirm(confirmMessage)) {
@@ -1636,7 +1336,7 @@
 
                 // 获取确认按钮
                 const confirmBtn = event ? event.target : document.querySelector('#batchAssignModal .btn-primary');
-                
+
                 try {
                     // 显示加载状态
                     if (confirmBtn) {
@@ -1645,7 +1345,7 @@
                     }
 
                     console.log(`开始执行批量分配，计划分配 ${assignmentPlan.length} 个任务`);
-                    
+
                     // 调用批量分配API（一次性完成）
                     const response = await fetch('/followup-task/batch-assign-v2', {
                         method: 'POST',
@@ -1656,18 +1356,18 @@
                             assignments: assignmentPlan
                         })
                     });
-                    
+
                     console.log(`批量分配API响应状态: ${response.status}`);
-                    
+
                     if (!response.ok) {
                         const error = await response.text();
                         console.error(`批量分配失败 (${response.status}):`, error);
                         throw new Error(`批量分配失败: ${error}`);
                     }
-                    
+
                     const result = await response.json();
                     console.log('批量分配成功:', result);
-                    
+
                     // 关闭模态框
                     bootstrap.Modal.getInstance(document.getElementById('batchAssignModal')).hide();
 
@@ -1705,33 +1405,33 @@
                 // 获取当前选中的任务类别信息
                 const currentCategory = window.currentTaskCategory || {};
                 const currentTasks = window.currentTasks || [];
-                
+
                 const categoryName = currentCategory.name || currentCategory.dict_name;
-                
+
                 if (!categoryName) {
                     alert('请先选择一个任务类别');
                     return;
                 }
-                
+
                 if (currentTasks.length === 0) {
                     alert('当前任务类别下没有任务');
                     return;
                 }
-                
+
                 // 筛选符合条件的任务：
                 // 1. 已分配（有staff_id）
                 // 2. 状态为"待处理"(pending) - 只有待处理的任务才能取消分配
                 const canUnassignTasks = currentTasks.filter(task => {
                     const hasStaff = task.staff_id;
                     const isPending = !task.status || task.status === 'pending' || task.status === '待处理';
-                    
+
                     return hasStaff && isPending;
                 });
-                
+
                 // 统计不符合条件的任务
                 const assignedTasks = currentTasks.filter(task => task.staff_id);
                 const cannotUnassignCount = assignedTasks.length - canUnassignTasks.length;
-                
+
                 if (canUnassignTasks.length === 0) {
                     if (assignedTasks.length === 0) {
                         alert('当前没有已分配的任务');
@@ -1740,27 +1440,27 @@
                     }
                     return;
                 }
-                
+
                 // 构建确认消息
                 let confirmMessage = `确定要取消 "${categoryName}" 下符合条件任务的分配吗？\n\n`;
                 confirmMessage += `✅ 将取消分配: ${canUnassignTasks.length} 个任务\n`;
                 confirmMessage += `   （状态为"待处理"）\n`;
-                
+
                 if (cannotUnassignCount > 0) {
                     confirmMessage += `\n⚠️  保留分配: ${cannotUnassignCount} 个任务\n`;
                     confirmMessage += `   （已完成或处理中，不可取消分配）`;
                 }
-                
+
                 if (!confirm(confirmMessage)) {
                     return;
                 }
-                
+
                 try {
                     console.log(`开始批量取消分配，任务数量: ${canUnassignTasks.length}`);
-                    
+
                     // 提取任务ID
                     const taskIds = canUnassignTasks.map(task => task.id);
-                    
+
                     // 调用批量取消分配API
                     const response = await fetch('/followup-task/batch-unassign', {
                         method: 'POST',
@@ -1771,21 +1471,21 @@
                             task_ids: taskIds
                         })
                     });
-                    
+
                     console.log(`批量取消分配API响应状态: ${response.status}`);
-                    
+
                     if (!response.ok) {
                         const error = await response.text();
                         console.error(`批量取消分配失败 (${response.status}):`, error);
                         throw new Error(`批量取消分配失败: ${error}`);
                     }
-                    
+
                     const result = await response.json();
                     console.log('批量取消分配成功:', result);
-                    
+
                     // 显示成功消息
                     alert(result.message || `成功取消 ${result.updated} 个任务的分配`);
-                    
+
                     // 刷新任务列表
                     console.log('开始刷新任务列表数据...');
                     if (typeof refreshTasks === 'function') {
@@ -1798,7 +1498,7 @@
                         }
                     }
                     console.log('任务列表数据刷新完成');
-                    
+
                 } catch (error) {
                     console.error('批量取消分配失败:', error);
                     alert('批量取消分配失败: ' + error.message);
