@@ -1,0 +1,9 @@
+# PM2 日志文件
+logs/*.log
+
+# 但保留 .gitkeep
+!logs/.gitkeep
+
+# 缓存文件
+.cache/
+

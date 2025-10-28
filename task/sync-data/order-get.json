@@ -1,0 +1,264 @@
+{
+    "exams": [
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "糖类抗原（CA242）",
+            "reportDateTime": "2025-01-27T09:33:32+08:00",
+            "reviewDateTime": "2025-01-27T09:33:32+08:00",
+            "id": "888001"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "CA72-4",
+            "reportDateTime": "2025-01-27T09:33:32+08:00",
+            "reviewDateTime": "2025-01-27T09:33:32+08:00",
+            "id": "888002"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "CA-199",
+            "reportDateTime": "2025-01-26T10:45:49+08:00",
+            "reviewDateTime": "2025-01-26T10:45:49+08:00",
+            "id": "888003"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "甲状腺及颈部淋巴结彩色多普勒超声检查",
+            "reportDateTime": "2025-01-26T09:04:55+08:00",
+            "reviewDateTime": "2025-01-26T09:04:55+08:00",
+            "id": "888004"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "肝胆胰脾双肾彩色多普勒超声检查(需空腹)",
+            "reportDateTime": "2025-01-26T09:04:39+08:00",
+            "reviewDateTime": "2025-01-26T09:04:39+08:00",
+            "id": "888005"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "心电图（12导）",
+            "reportDateTime": "2025-01-26T08:47:59+08:00",
+            "reviewDateTime": "2025-01-26T08:47:59+08:00",
+            "id": "888006"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "胸部CT平扫（肺部筛查）",
+            "reportDateTime": "2025-01-26T08:53:24+08:00",
+            "reviewDateTime": "2025-01-26T08:53:24+08:00",
+            "id": "888007"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "骨密度检测",
+            "reportDateTime": "2025-01-26T08:32:24+08:00",
+            "reviewDateTime": "2025-01-26T08:32:24+08:00",
+            "id": "888008"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "甲状腺功能Ⅰ号",
+            "reportDateTime": "2025-01-26T10:45:49+08:00",
+            "reviewDateTime": "2025-01-26T10:45:49+08:00",
+            "id": "888009"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "癌胚抗原测定(CEA)",
+            "reportDateTime": "2025-01-26T10:45:49+08:00",
+            "reviewDateTime": "2025-01-26T10:45:49+08:00",
+            "id": "888010"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "甲胎蛋白测定(AFP)",
+            "reportDateTime": "2025-01-26T10:45:49+08:00",
+            "reviewDateTime": "2025-01-26T10:45:49+08:00",
+            "id": "888011"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "尿液分析+尿沉渣镜检",
+            "reportDateTime": "2025-01-26T09:48:01+08:00",
+            "reviewDateTime": "2025-01-26T09:48:01+08:00",
+            "id": "888012"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "血液分析全自动五分类",
+            "reportDateTime": "2025-01-26T10:16:07+08:00",
+            "reviewDateTime": "2025-01-26T10:16:07+08:00",
+            "id": "888013"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "血脂6项",
+            "reportDateTime": "2025-01-26T10:50:53+08:00",
+            "reviewDateTime": "2025-01-26T10:50:53+08:00",
+            "id": "888014"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "糖化血红蛋白",
+            "reportDateTime": "2025-01-26T10:24:57+08:00",
+            "reviewDateTime": "2025-01-26T10:24:57+08:00",
+            "id": "888015"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "血糖（空腹）",
+            "reportDateTime": "2025-01-26T10:50:53+08:00",
+            "reviewDateTime": "2025-01-26T10:50:53+08:00",
+            "id": "888016"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "肾功能4项",
+            "reportDateTime": "2025-01-26T10:50:53+08:00",
+            "reviewDateTime": "2025-01-26T10:50:53+08:00",
+            "id": "888017"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "肝功能11项",
+            "reportDateTime": "2025-01-26T10:50:53+08:00",
+            "reviewDateTime": "2025-01-26T10:50:53+08:00",
+            "id": "888018"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "外科检查",
+            "reportDateTime": "2025-01-26T08:22:01+08:00",
+            "reviewDateTime": "2025-01-26T08:22:01+08:00",
+            "id": "888019"
+        },
+        {
+            "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+            "orderId": "66671",
+            "name": "内科检查",
+            "reportDateTime": "2025-01-26T08:27:09+08:00",
+            "reviewDateTime": "2025-01-26T08:27:09+08:00",
+            "id": "888021"
+        }
+    ],
+    "summaries": [
+        {
+            "id": "293174",
+            "diagnosisName": "肥胖",
+            "summaryAdvise": "肥胖常常与高血压、糖尿病、高血脂、痛风、动脉硬化等心脑血管病有关。建议您从改变生活方式入手，包括改变膳食结构、适当运动、矫正过度进食习惯、逐步控制体重。",
+            "consultAdvise": null,
+            "isCritical": false,
+            "sort": 0,
+            "rechecks": []
+        },
+        {
+            "id": "293175",
+            "diagnosisName": "左侧第3-4肋陈旧性骨折。",
+            "summaryAdvise": "不需任何处理，定期复查，骨外科随诊。",
+            "consultAdvise": null,
+            "isCritical": false,
+            "sort": 0,
+            "rechecks": []
+        },
+        {
+            "id": "293176",
+            "diagnosisName": "双肺少许炎症",
+            "summaryAdvise": "定期复查，呼吸内科随诊。",
+            "consultAdvise": null,
+            "isCritical": false,
+            "sort": 0,
+            "rechecks": []
+        },
+        {
+            "id": "293177",
+            "diagnosisName": "肝囊肿",
+            "summaryAdvise": "肝囊肿有先天性的（多囊肿），也有后天形成的，有单个的，也有多个的，有的合并肾囊肿，一般对人体健康没有多大影响，不会癌变。无症状不需要治疗，建议定期复查肝胆彩超。",
+            "consultAdvise": null,
+            "isCritical": false,
+            "sort": 0,
+            "rechecks": []
+        },
+        {
+            "id": "293178",
+            "diagnosisName": "脂肪肝",
+            "summaryAdvise": "(1)低脂饮食,少吃动物内脏,多进食蔬菜、水果；\n(2)限酒,避免酗酒,超重及肥胖者控制体重；\n(3)定期复查B超及血脂；\n(4)血脂明显增高者,在医生指导下降脂治疗；\n(5)一般积极防治可治愈。",
+            "consultAdvise": null,
+            "isCritical": false,
+            "sort": 0,
+            "rechecks": []
+        },
+        {
+            "id": "293179",
+            "diagnosisName": "左肾结石",
+            "summaryAdvise": "肾结石可单发和多发，小的结石不出现症状时可不处理,较大或出现绞痛时,请及时就医。",
+            "consultAdvise": null,
+            "isCritical": false,
+            "sort": 0,
+            "rechecks": []
+        },
+        {
+            "id": "293180",
+            "diagnosisName": "甲状腺双侧叶囊性病灶",
+            "summaryAdvise": "多为甲状腺腺瘤、甲状腺结节等变性坏死、出血及囊性变而形成甲状腺囊肿。囊肿边界清，光滑，随吞咽上下活动。甲状腺囊肿多为良性，也有极少数可发生恶变，较大的囊中可造成一些压迫症状，如疼痛、吞咽困难声音嘶哑等，建议到甲状腺专科进一步咨询诊治。",
+            "consultAdvise": null,
+            "isCritical": false,
+            "sort": 0,
+            "rechecks": []
+        },
+        {
+            "id": "293181",
+            "diagnosisName": "尿隐血",
+            "summaryAdvise": "请到泌尿外科复查，排除泌尿系结石、炎症、肿瘤、损伤等，针对病因治疗。",
+            "consultAdvise": null,
+            "isCritical": false,
+            "sort": 0,
+            "rechecks": []
+        }
+    ],
+    "tenantId": "3d5e0a4d-62cd-684b-352d-3a0ccb454bf3",
+    "code": "250106000102",
+    "patientId": "800038288",
+    "customerName": "邱阳",
+    "customerGender": "女",
+    "customerDob": "1968-05-15",
+    "customerIdentity": {
+        "idType": "身份证",
+        "idNumber": "422103196805150447"
+    },
+    "contactName": null,
+    "contactPhone": "18676764897",
+    "contactAddress": null,
+    "isVIP": false,
+    "orderType": "团检",
+    "checkGroupId": "3505",
+    "checkGroupName": "黄冈市环境卫生管理中心2024年",
+    "companyId": "246",
+    "companyName": "黄冈市环境卫生管理中心",
+    "cost": 1310.40,
+    "charge": 981.1800,
+    "createDateTime": "2025-01-26T08:08:07+08:00",
+    "regDateTime": "2025-01-26T08:08:07+08:00",
+    "checkDateTime": "2025-01-26T08:08:07+08:00",
+    "completedDateTime": "2025-02-05T10:07:24+08:00",
+    "id": "66671"
+}
