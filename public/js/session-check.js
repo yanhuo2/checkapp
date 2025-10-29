@@ -116,7 +116,7 @@ function createLoginModal() {
           </div>
           <form id="session-login-form">
             <div class="mb-3">
-              <div class="input-group">
+              <div class="input-group flex-nowrap">
                 <span class="input-group-text">
                   <i class="fas fa-user"></i>
                 </span>
@@ -124,7 +124,7 @@ function createLoginModal() {
               </div>
             </div>
             <div class="mb-3">
-              <div class="input-group">
+              <div class="input-group flex-nowrap">
                 <span class="input-group-text">
                   <i class="fas fa-lock"></i>
                 </span>
@@ -154,6 +154,10 @@ function createLoginModal() {
   // 添加样式
   const styleElement = document.createElement('style');
   styleElement.textContent = `
+    /* 登录模态框 - 最高优先级 */
+    #session-login-modal {
+      z-index: 10000 !important;
+    }
     #session-login-modal .modal-content {
       border: none;
       box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
@@ -184,19 +188,48 @@ function createLoginModal() {
       border-top: none;
       padding: 0 2rem 2rem 2rem;
     }
+    #session-login-modal .input-group {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      width: 100%;
+    }
     #session-login-modal .input-group-text {
-      background-color: transparent;
+      background-color: #f8f9fa;
+      border: 1px solid #ced4da;
       border-right: none;
+      padding: 0.5rem 0.75rem;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      min-width: 45px;
+      height: 40px;
+      flex-shrink: 0;
     }
     #session-login-modal .input-group-text i {
       color: #007bff;
+      font-size: 1rem;
     }
-    #session-login-modal .form-control:not(:first-child) {
+    #session-login-modal .form-control {
+      border: 1px solid #ced4da;
       border-left: none;
+      padding: 0.5rem 0.75rem;
+      flex: 1 1 auto;
+      width: 1%;
+      min-width: 0;
+      height: 40px;
     }
     #session-login-modal .form-control:focus {
-      box-shadow: none;
       border-color: #80bdff;
+      box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+      outline: 0;
+      position: relative;
+      z-index: 3;
+    }
+    #session-login-modal .input-group:focus-within .input-group-text {
+      border-color: #80bdff;
+      z-index: 3;
     }
     #session-login-modal .btn-primary {
       padding: 0.5rem 1.5rem;
@@ -240,6 +273,22 @@ function createLoginModal() {
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
+    }
+    /* 防止backdrop闪烁 */
+    .modal-backdrop {
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      will-change: opacity;
+    }
+    /* 登录模态框的backdrop样式（去掉过渡，防止两次闪烁） */
+    .modal-backdrop.session-login-backdrop {
+      z-index: 9999 !important;
+      opacity: 0.5 !important;
+      transition: none !important;
+    }
+    /* 覆盖Bootstrap的fade初始透明度，避免首帧为0 */
+    .modal-backdrop.fade.session-login-backdrop {
+      opacity: 0.5 !important;
     }
   `;
   document.head.appendChild(styleElement);
@@ -354,23 +403,54 @@ function createLoginModal() {
             // 登录成功，恢复会话状态
             isSessionValid = true;
 
-            // 执行所有被挂起的请求
-            executePendingRequests();
-
             // 隐藏登录模态框
             loginModalInstance.hide();
+            
+            // 清理backdrop自定义类并恢复其他模态框
+            setTimeout(() => {
+              const backdrops = document.querySelectorAll('.modal-backdrop.session-login-backdrop');
+              backdrops.forEach(backdrop => backdrop.classList.remove('session-login-backdrop'));
+              
+              // 恢复被隐藏的模态框
+              const loginModal = document.getElementById('session-login-modal');
+              if (loginModal && loginModal.dataset.hiddenModals) {
+                try {
+                  const hiddenModalIds = JSON.parse(loginModal.dataset.hiddenModals);
+                  hiddenModalIds.forEach(modalId => {
+                    const modal = document.getElementById(modalId);
+                    if (modal) {
+                      modal.style.removeProperty('visibility');
+                      debugLog(`恢复模态框: ${modalId}`);
+                    }
+                  });
+                  delete loginModal.dataset.hiddenModals;
+                } catch (e) {
+                  debugLog('恢复模态框失败', e);
+                }
+              }
+              
+              // 恢复其他backdrop
+              const otherBackdrops = document.querySelectorAll('.modal-backdrop:not(.session-login-backdrop)');
+              otherBackdrops.forEach(backdrop => {
+                backdrop.style.removeProperty('visibility');
+              });
+
+              // 恢复浮动话术窗口的z-index
+              const floatingScript = document.getElementById('floating-script');
+              if (floatingScript && floatingScript.dataset.originalZIndex !== undefined) {
+                floatingScript.style.setProperty('z-index', floatingScript.dataset.originalZIndex, 'important');
+                delete floatingScript.dataset.originalZIndex;
+                debugLog('已恢复浮动话术窗口z-index');
+              }
+            }, 300);
 
             // 恢复按钮状态
             submitButton.disabled = false;
             submitButton.classList.remove('btn-loading');
             submitButton.textContent = originalText;
 
-            // 触发会话恢复事件
-            const sessionRestoredEvent = new Event('sessionRestored');
-            document.dispatchEvent(sessionRestoredEvent);
-
-            // 刷新当前页面，确保获取最新数据
-            window.location.reload();
+            // 不做任何业务操作（不恢复请求、不派发事件），仅关闭登录框
+            debugLog('登录成功，仅关闭登录模态框，不执行其他操作');
           } else {
             throw new Error('登录成功但未返回重定向信息');
           }
@@ -525,7 +605,7 @@ async function showLoginModal() {
     }
 
     // 3. 处理UI层级
-    // 隐藏所有加载遮罩层
+    // 隐藏所有加载遮罩层（避免遮挡登录框）
     const loadingOverlays = document.querySelectorAll('[id$="-loading-overlay"], [id^="global-loading"]');
     loadingOverlays.forEach(overlay => {
       if (overlay && overlay.style) {
@@ -533,34 +613,85 @@ async function showLoginModal() {
       }
     });
 
-    // 设置模态框z-index
-    const loginModal = document.getElementById('session-login-modal');
-    if (loginModal) {
-      loginModal.style.zIndex = '9999';
+    // 隐藏其他可能打开的模态框，防止backdrop冲突
+    const otherModals = document.querySelectorAll('.modal.show:not(#session-login-modal)');
+    const hiddenModals = [];
+    otherModals.forEach(modal => {
+      if (modal.id !== 'session-login-modal') {
+        modal.style.setProperty('visibility', 'hidden', 'important');
+        hiddenModals.push(modal.id);
+        debugLog(`临时隐藏模态框: ${modal.id}`);
+      }
+    });
+
+    // 隐藏其他模态框的backdrop，防止闪烁
+    const otherBackdrops = document.querySelectorAll('.modal-backdrop:not(.session-login-backdrop)');
+    otherBackdrops.forEach(backdrop => {
+      backdrop.style.setProperty('visibility', 'hidden', 'important');
+    });
+
+    // 处理浮动话术窗口，防止z-index冲突导致闪烁（仅降低层级，不改变可见性）
+    const floatingScript = document.getElementById('floating-script');
+    if (floatingScript) {
+      const cs = window.getComputedStyle(floatingScript);
+      floatingScript.dataset.originalZIndex = floatingScript.style.zIndex || cs.zIndex || '';
+      floatingScript.style.setProperty('z-index', '9998', 'important');
+      debugLog('已临时降低浮动话术窗口z-index到 9998');
     }
 
-    // 确保模态框背景也有较高的z-index
-    setTimeout(() => {
-      const modalBackdrops = document.querySelectorAll('.modal-backdrop');
-      modalBackdrops.forEach(backdrop => {
-        backdrop.style.zIndex = '9998';
-      });
-    }, 10);
+    // 设置模态框z-index - 使用最高优先级
+    const loginModal = document.getElementById('session-login-modal');
+    if (loginModal) {
+      loginModal.style.setProperty('z-index', '10000', 'important');
+      
+      // 保存被隐藏的模态框列表，登录后恢复
+      loginModal.dataset.hiddenModals = JSON.stringify(hiddenModals);
+    }
 
     // 4. 更新系统名称
     debugLog('更新登录模态框中的系统名称');
     updateModalSystemName();
 
-    // 5. 显示模态框
+    // 5. 在显示前预先标记backdrop，避免初次渲染层级变化导致闪烁
+    const handleModalShow = () => {
+      const bodyEl = document.body;
+      const observer = new MutationObserver((mutations, obs) => {
+        const backs = document.querySelectorAll('.modal-backdrop');
+        if (backs.length > 0) {
+          const loginBackdrop = backs[backs.length - 1];
+          loginBackdrop.classList.add('session-login-backdrop', 'show');
+          loginBackdrop.style.setProperty('z-index', '9999', 'important');
+          loginBackdrop.style.setProperty('opacity', '0.5', 'important');
+          obs.disconnect();
+        }
+      });
+      observer.observe(bodyEl, { childList: true });
+    };
+
+    // 6. 显示完成后再次兜底设置
+    const handleModalShown = () => {
+      // 为登录模态框的backdrop添加自定义类
+      const modalBackdrops = document.querySelectorAll('.modal-backdrop');
+      if (modalBackdrops.length > 0) {
+        const loginBackdrop = modalBackdrops[modalBackdrops.length - 1];
+        loginBackdrop.classList.add('session-login-backdrop');
+        loginBackdrop.style.setProperty('z-index', '9999', 'important');
+        debugLog('已设置登录模态框backdrop样式');
+      }
+      
+      // 聚焦用户名输入框
+      if (usernameInput) {
+        usernameInput.focus();
+      }
+    };
+
+    // 监听模态框显示前与显示完成事件
+    loginModal.addEventListener('show.bs.modal', handleModalShow, { once: true });
+    loginModal.addEventListener('shown.bs.modal', handleModalShown, { once: true });
+
+    // 7. 显示模态框
     debugLog('显示登录模态框');
     loginModalInstance.show();
-
-    // 6. 聚焦用户名输入框
-    if (usernameInput) {
-      setTimeout(() => {
-        usernameInput.focus();
-      }, 500);
-    }
 
     // 6. 添加超时处理
     const timeoutId = setTimeout(() => {

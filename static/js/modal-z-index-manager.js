@@ -6,6 +6,9 @@
 (function() {
     'use strict';
 
+    // 登录模态框可见标记，避免在登录期间反复改动backdrop导致闪烁
+    let isLoginModalActive = false;
+
     // 模态框层级配置
     const MODAL_LAYERS = {
         // 第一层：基础模态框
@@ -28,7 +31,9 @@
                 'assignmentModal',
                 'wechatStatusModal',
                 'referralModal',
-                'successModal'
+                'successModal',
+                'customer-transfer-modal',
+                'ai-generate-modal'
             ]
         },
         // 第二层：确认对话框
@@ -52,6 +57,14 @@
             modals: [
                 'operationLogModal',
                 'taskGuideModal'
+            ]
+        },
+        // 第四层：系统级模态框（最高优先级）
+        system: {
+            zIndex: 10000,
+            backdropZIndex: 9999,
+            modals: [
+                'session-login-modal'  // 登录模态框必须在最顶层
             ]
         }
     };
@@ -84,6 +97,13 @@
             
             // 根据backdrop数量设置不同的z-index
             backdrops.forEach((backdrop, index) => {
+                // 登录模态框期间，仅保证最后一个backdrop为9999，其余保持现状，避免抖动
+                if (isLoginModalActive) {
+                    if (index === backdrops.length - 1) {
+                        backdrop.style.setProperty('z-index', '9999', 'important');
+                    }
+                    return;
+                }
                 if (index === 0) {
                     // 第一个backdrop
                     backdrop.style.zIndex = 1050;
@@ -100,13 +120,19 @@
             });
         };
 
-        // 立即执行一次
+        // 仅执行一次，避免多次强制写入引发布局抖动
         setBackdropZIndex();
         
-        // 延迟再执行一次，确保backdrop已完全创建
-        setTimeout(setBackdropZIndex, 50);
-        setTimeout(setBackdropZIndex, 100);
-        setTimeout(setBackdropZIndex, 200);
+        // 特殊处理：如果是登录模态框，确保其z-index最高
+        if (modal.id === 'session-login-modal') {
+            modal.style.setProperty('z-index', '10000', 'important');
+            setTimeout(() => {
+                const loginBackdrop = Array.from(document.querySelectorAll('.modal-backdrop')).pop();
+                if (loginBackdrop) {
+                    loginBackdrop.style.setProperty('z-index', '9999', 'important');
+                }
+            }, 50);
+        }
     }
 
     /**
@@ -124,10 +150,17 @@
                 
                 console.log(`模态框 ${modalId} 已设置z-index为 ${layer.zIndex}`);
             }
+
+            if (modalId === 'session-login-modal') {
+                isLoginModalActive = true;
+            }
         });
 
         // 监听模态框隐藏事件，清理backdrop
         document.addEventListener('hidden.bs.modal', function(event) {
+            if (event.target && event.target.id === 'session-login-modal') {
+                isLoginModalActive = false;
+            }
             // 检查是否还有其他模态框打开
             setTimeout(() => {
                 const openModals = document.querySelectorAll('.modal.show');
@@ -171,10 +204,26 @@
      */
     function startBackdropMonitoring() {
         const fixBackdrops = () => {
+            if (isLoginModalActive) {
+                // 登录期间避免循环反复写入，最多只保证最后一层正确
+                const backs = document.querySelectorAll('.modal-backdrop');
+                if (backs.length > 0) {
+                    const loginBackdrop = backs[backs.length - 1];
+                    loginBackdrop.style.setProperty('z-index', '9999', 'important');
+                }
+                return;
+            }
             const backdrops = document.querySelectorAll('.modal-backdrop');
+            const loginModal = document.getElementById('session-login-modal');
+            const isLoginModalVisible = loginModal && loginModal.classList.contains('show');
+            
             backdrops.forEach((backdrop, index) => {
                 let targetZIndex;
-                if (index === 0) {
+                
+                // 如果登录模态框可见，最后一个backdrop应该是登录模态框的
+                if (isLoginModalVisible && index === backdrops.length - 1) {
+                    targetZIndex = 9999;
+                } else if (index === 0) {
                     targetZIndex = 1050;
                 } else if (index === 1) {
                     targetZIndex = 1060;
@@ -192,8 +241,16 @@
             });
         };
 
-        // 每200ms检查一次
-        setInterval(fixBackdrops, 200);
+        // 降低频率并在页面空闲时再执行，减少重绘抖动
+        setInterval(() => {
+            if (!isLoginModalActive) {
+                fixBackdrops();
+            } else {
+                // 登录期间每800ms兜底一次，确保最上层正确
+                const backs = document.querySelectorAll('.modal-backdrop');
+                if (backs.length > 0) backs[backs.length - 1].style.setProperty('z-index', '9999', 'important');
+            }
+        }, 800);
     }
 
     // 每秒检查一次是否有遗漏的模态框（前10秒）
