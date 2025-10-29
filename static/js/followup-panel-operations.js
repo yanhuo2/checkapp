@@ -3803,10 +3803,22 @@
         if (!recordingInfo) return;
 
         const formatDuration = (seconds) => {
-            if (!seconds || seconds <= 0) return '0:00';
+            if (!seconds || seconds <= 0) return '0秒';
+            
             const mins = Math.floor(seconds / 60);
-            const secs = seconds % 60;
-            return `${mins}:${secs.toString().padStart(2, '0')} 分钟`;
+            const secs = Math.floor(seconds % 60);
+            
+            if (mins >= 1) {
+                // 大于等于1分钟，显示 "xx分钟xx秒"
+                if (secs > 0) {
+                    return `${mins}分钟${secs}秒`;
+                } else {
+                    return `${mins}分钟`;
+                }
+            } else {
+                // 小于1分钟，只显示 "xx秒"
+                return `${secs}秒`;
+            }
         };
 
         const formatDateTime = (dateTime) => {
@@ -3893,6 +3905,9 @@
         audioPlayer.addEventListener('loadedmetadata', function () {
             console.log('🎵 音频元数据已加载，时长:', audioPlayer.duration);
             updateTimeDisplay();
+            
+            // 更新录音信息中的时长显示，使用实际音频文件的时长
+            updateRecordingDurationDisplay(audioPlayer.duration);
         });
 
         audioPlayer.addEventListener('timeupdate', function () {
@@ -3933,6 +3948,41 @@
         if (audioPlayer && currentTimeSpan && totalTimeSpan) {
             currentTimeSpan.textContent = formatTime(audioPlayer.currentTime || 0);
             totalTimeSpan.textContent = formatTime(audioPlayer.duration || 0);
+        }
+    }
+
+    /**
+     * 更新录音信息中的时长显示
+     * @param {number} actualDuration - 实际音频文件的时长（秒）
+     */
+    function updateRecordingDurationDisplay(actualDuration) {
+        const formatDuration = (seconds) => {
+            if (!seconds || seconds <= 0) return '0秒';
+            
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            
+            if (mins >= 1) {
+                // 大于等于1分钟，显示 "xx分钟xx秒"
+                if (secs > 0) {
+                    return `${mins}分钟${secs}秒`;
+                } else {
+                    return `${mins}分钟`;
+                }
+            } else {
+                // 小于1分钟，只显示 "xx秒"
+                return `${secs}秒`;
+            }
+        };
+
+        // 查找录音时长显示元素并更新
+        const recordingInfo = document.getElementById('recording-info');
+        if (recordingInfo) {
+            const durationElement = recordingInfo.querySelector('.meta-item:first-child .meta-value');
+            if (durationElement) {
+                durationElement.textContent = formatDuration(actualDuration);
+                console.log('✅ 已更新录音时长显示为实际时长:', formatDuration(actualDuration));
+            }
         }
     }
 

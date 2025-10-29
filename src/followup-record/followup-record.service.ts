@@ -329,20 +329,26 @@ export class FollowupRecordService {
       throw new NotFoundException('随访记录不存在');
     }
 
-    // 检查是否有录音
-    if (!followupRecord.hasRecording || !followupRecord.recordingId) {
-      console.log('该随访记录没有录音');
+    // 检查是否有session_id
+    if (!followupRecord.sessionId) {
+      console.log('该随访记录没有session_id，无法查询录音');
       return null;
     }
 
-    // 根据录音ID查找通话记录
-    // 注意：followupRecord.recordingId 对应 Tel_Record 表的 record_id 字段（UUID字符串）
+    // 根据session_id查找通话记录
     const telRecord = await this.telRecordRepository.findOne({
-      where: { recordId: followupRecord.recordingId },
+      where: { sessionId: followupRecord.sessionId },
     });
 
     if (!telRecord) {
-      console.log('未找到对应的通话记录');
+      console.log('未找到对应的通话记录，session_id:', followupRecord.sessionId);
+      return null;
+    }
+
+    // 检查是否有录音文件
+    const audioUrl = telRecord.localRecordUrl || telRecord.recordUrl || '';
+    if (!audioUrl) {
+      console.log('通话记录中没有录音文件URL');
       return null;
     }
 
@@ -351,11 +357,8 @@ export class FollowupRecordService {
       where: { ID: followupRecord.customerId },
     });
 
-    // 优先使用本地录音URL，其次使用远程录音URL
-    const audioUrl = telRecord.localRecordUrl || telRecord.recordUrl || '';
-    
     const response: RecordingResponseDto = {
-      recordingId: followupRecord.recordingId,
+      recordingId: telRecord.recordId || followupRecord.sessionId,
       audioUrl: audioUrl,
       duration: telRecord.duration || followupRecord.callDuration || 0,
       customerName: customer?.name || '未知客户',
@@ -377,10 +380,21 @@ export class FollowupRecordService {
   async hasRecording(recordId: number): Promise<boolean> {
     const followupRecord = await this.followupRecordRepository.findOne({
       where: { id: recordId },
-      select: ['hasRecording', 'recordingId'],
+      select: ['sessionId'],
     });
 
-    return !!(followupRecord?.hasRecording && followupRecord?.recordingId);
+    if (!followupRecord?.sessionId) {
+      return false;
+    }
+
+    // 根据session_id查找通话记录
+    const telRecord = await this.telRecordRepository.findOne({
+      where: { sessionId: followupRecord.sessionId },
+      select: ['localRecordUrl', 'recordUrl'],
+    });
+
+    // 检查是否有录音文件URL
+    return !!(telRecord && (telRecord.localRecordUrl || telRecord.recordUrl));
   }
 
   /**

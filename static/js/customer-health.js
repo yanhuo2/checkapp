@@ -3475,6 +3475,26 @@ function showCallDetailsModal(record) {
 }
 
 function showTranscriptionModal(record) {
+    // 时间格式化函数
+    const formatDuration = (seconds) => {
+        if (!seconds || seconds <= 0) return '0秒';
+        
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        
+        if (mins >= 1) {
+            // 大于等于1分钟，显示 "xx分钟xx秒"
+            if (secs > 0) {
+                return `${mins}分钟${secs}秒`;
+            } else {
+                return `${mins}分钟`;
+            }
+        } else {
+            // 小于1分钟，只显示 "xx秒"
+            return `${secs}秒`;
+        }
+    };
+
     const modalHtml = `
                 <div class="modal fade" id="transcriptionModal" tabindex="-1">
                     <div class="modal-dialog modal-lg">
@@ -3493,7 +3513,7 @@ function showTranscriptionModal(record) {
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                         <strong>随访时长：</strong>
-                                        <span>${record.duration}分钟</span>
+                                        <span>${formatDuration(record.duration * 60)}</span>
                                     </div>
                                 </div>
                                 <div class="transcription-content">
@@ -11446,9 +11466,22 @@ function renderRecordingInfo(recording, record) {
     if (!recordingInfo) return;
 
     const formatDuration = (seconds) => {
+        if (!seconds || seconds <= 0) return '0秒';
+        
         const mins = Math.floor(seconds / 60);
-        const secs = seconds % 60;
-        return `${mins}:${secs.toString().padStart(2, '0')}`;
+        const secs = Math.floor(seconds % 60);
+        
+        if (mins >= 1) {
+            // 大于等于1分钟，显示 "xx分钟xx秒"
+            if (secs > 0) {
+                return `${mins}分钟${secs}秒`;
+            } else {
+                return `${mins}分钟`;
+            }
+        } else {
+            // 小于1分钟，只显示 "xx秒"
+            return `${secs}秒`;
+        }
     };
 
     const formatDateTime = (dateTime) => {
@@ -11507,6 +11540,14 @@ function setupAudioPlayer(recording) {
     // 在实际应用中，这里应该是真实的录音文件URL
     audioPlayer.src = recording.recordingUrl;
 
+    // 添加音频元数据加载事件监听器
+    audioPlayer.addEventListener('loadedmetadata', function () {
+        console.log('🎵 音频元数据已加载，时长:', audioPlayer.duration);
+        
+        // 更新录音信息中的时长显示，使用实际音频文件的时长
+        updateRecordingDurationDisplay(audioPlayer.duration);
+    });
+
     // 添加播放速度控制事件监听
     const speedControls = document.querySelectorAll('input[name="playback-speed"]');
     speedControls.forEach(control => {
@@ -11520,6 +11561,41 @@ function setupAudioPlayer(recording) {
     // 重置播放速度为1x
     document.getElementById('speed-1').checked = true;
     audioPlayer.playbackRate = 1.0;
+}
+
+/**
+ * 更新录音信息中的时长显示
+ * @param {number} actualDuration - 实际音频文件的时长（秒）
+ */
+function updateRecordingDurationDisplay(actualDuration) {
+    const formatDuration = (seconds) => {
+        if (!seconds || seconds <= 0) return '0秒';
+        
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        
+        if (mins >= 1) {
+            // 大于等于1分钟，显示 "xx分钟xx秒"
+            if (secs > 0) {
+                return `${mins}分钟${secs}秒`;
+            } else {
+                return `${mins}分钟`;
+            }
+        } else {
+            // 小于1分钟，只显示 "xx秒"
+            return `${secs}秒`;
+        }
+    };
+
+    // 查找录音时长显示元素并更新
+    const recordingInfo = document.getElementById('recording-info');
+    if (recordingInfo) {
+        const durationElement = recordingInfo.querySelector('.meta-item:first-child .meta-value');
+        if (durationElement) {
+            durationElement.textContent = formatDuration(actualDuration);
+            console.log('✅ 已更新录音时长显示为实际时长:', formatDuration(actualDuration));
+        }
+    }
 }
 
 // 获取转文字状态文本
