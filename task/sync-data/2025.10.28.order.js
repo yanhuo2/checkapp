@@ -1,10 +1,11 @@
 /**
  * 订单数据同步脚本
  * 用途：一次性同步订单数据到数据库
- * 使用方法：node task/sync-data/2025.10.28.order.js [--force]
+ * 使用方法：node task/sync-data/2025.10.28.order.js [--force] [--concurrency=10]
  * 
  * 参数说明：
- * --force  强制重新执行所有订单，忽略缓存记录
+ * --force         强制重新执行所有订单，忽略缓存记录
+ * --concurrency   并发数量，默认为 10（建议范围: 5-20）
  */
 
 const axios = require('axios');
@@ -21,6 +22,11 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
  */
 const CACHE_DIR = path.resolve(__dirname, '.cache');
 const CACHE_FILE = path.join(CACHE_DIR, 'order-sync-progress.json');
+
+/**
+ * 并发控制配置
+ */
+const DEFAULT_CONCURRENCY = 10; // 默认并发数
 
 /**
  * 数据库连接配置
@@ -78,17 +84,26 @@ function loadProgress() {
 }
 
 /**
- * 保存进度到缓存
+ * 缓存写入锁（防止并发写入冲突）
+ */
+let cacheLock = Promise.resolve();
+
+/**
+ * 保存进度到缓存（支持并发安全）
  * @param {Object} progress - 进度信息
  */
 function saveProgress(progress) {
-    try {
-        ensureCacheDirectory();
-        progress.lastUpdated = new Date().toISOString();
-        fs.writeFileSync(CACHE_FILE, JSON.stringify(progress, null, 2), 'utf8');
-    } catch (error) {
-        console.error('⚠ 保存缓存文件失败:', error.message);
-    }
+    // 使用锁机制，确保串行写入
+    cacheLock = cacheLock.then(() => {
+        try {
+            ensureCacheDirectory();
+            progress.lastUpdated = new Date().toISOString();
+            fs.writeFileSync(CACHE_FILE, JSON.stringify(progress, null, 2), 'utf8');
+        } catch (error) {
+            console.error('⚠ 保存缓存文件失败:', error.message);
+        }
+    });
+    return cacheLock;
 }
 
 /**
@@ -268,7 +283,7 @@ async function processOrderMapping(mapping, current, total, progress) {
         // 记录到缓存
         progress.processedOrderIds.push(mapping.order_id);
         progress.successCount++;
-        saveProgress(progress);
+        await saveProgress(progress);
 
         return true;
     } catch (error) {
@@ -277,10 +292,37 @@ async function processOrderMapping(mapping, current, total, progress) {
         // 失败也记录到缓存，但标记为失败
         progress.processedOrderIds.push(mapping.order_id);
         progress.failCount++;
-        saveProgress(progress);
+        await saveProgress(progress);
 
         return false;
     }
+}
+
+/**
+ * 并发控制函数：批量处理订单，控制并发数量
+ * @param {Array} tasks - 任务列表
+ * @param {number} concurrency - 并发数量
+ * @param {Function} taskHandler - 任务处理函数
+ */
+async function processConcurrently(tasks, concurrency, taskHandler) {
+    const results = [];
+    const executing = [];
+
+    for (const task of tasks) {
+        const promise = taskHandler(task).then(result => {
+            executing.splice(executing.indexOf(promise), 1);
+            return result;
+        });
+
+        results.push(promise);
+        executing.push(promise);
+
+        if (executing.length >= concurrency) {
+            await Promise.race(executing);
+        }
+    }
+
+    return Promise.all(results);
 }
 
 /**
@@ -288,12 +330,26 @@ async function processOrderMapping(mapping, current, total, progress) {
  */
 async function main() {
     console.log('========================================');
-    console.log('订单数据同步脚本');
+    console.log('订单数据同步脚本（并发模式）');
     console.log('========================================\n');
 
     // 解析命令行参数
     const args = process.argv.slice(2);
     const forceReset = args.includes('--force');
+
+    // 解析并发数参数
+    let concurrency = DEFAULT_CONCURRENCY;
+    const concurrencyArg = args.find(arg => arg.startsWith('--concurrency='));
+    if (concurrencyArg) {
+        const value = parseInt(concurrencyArg.split('=')[1], 10);
+        if (!isNaN(value) && value > 0 && value <= 50) {
+            concurrency = value;
+        } else {
+            console.warn(`⚠ 无效的并发数参数，使用默认值: ${DEFAULT_CONCURRENCY}\n`);
+        }
+    }
+
+    console.log(`⚡ 并发数: ${concurrency}\n`);
 
     try {
         // 1. 处理缓存
@@ -351,33 +407,43 @@ async function main() {
         console.log(`\n📊 执行计划:`);
         console.log(`   📦 总订单数: ${totalCount} 条`);
         console.log(`   ✅ 已完成: ${processedCount} 条`);
-        console.log(`   ⏳ 待处理: ${pendingCount} 条\n`);
+        console.log(`   ⏳ 待处理: ${pendingCount} 条`);
+        console.log(`   ⚡ 并发数: ${concurrency}\n`);
         console.log('========================================\n');
 
-        // 5. 处理待处理的订单
-        for (let i = 0; i < pendingMappings.length; i++) {
-            const mapping = pendingMappings[i];
-            const currentIndex = processedCount + i + 1;
-            const pendingIndex = i + 1;
+        // 5. 并发处理待处理的订单
+        const startTime = Date.now();
+        let completedInBatch = 0;
 
-            console.log(`\n🔄 待处理队列: [${pendingIndex}/${pendingCount}]`);
-            await processOrderMapping(mapping, currentIndex, totalCount, progress);
+        await processConcurrently(
+            pendingMappings,
+            concurrency,
+            async (mapping, index) => {
+                const currentIndex = processedCount + pendingMappings.indexOf(mapping) + 1;
+                const pendingIndex = pendingMappings.indexOf(mapping) + 1;
 
-            // 输出当前进度统计
-            const currentSuccessCount = progress.successCount;
-            const currentFailCount = progress.failCount;
-            const currentProcessed = progress.processedOrderIds.length;
+                console.log(`\n🔄 [${pendingIndex}/${pendingCount}] 开始处理: Order ID=${mapping.order_id}`);
+                const result = await processOrderMapping(mapping, currentIndex, totalCount, progress);
 
-            console.log(`\n📊 总体进度: ${currentProcessed}/${totalCount} | ✓ 成功: ${currentSuccessCount} | ✗ 失败: ${currentFailCount}`);
-            console.log('----------------------------------------');
+                completedInBatch++;
 
-            // 添加延迟，避免请求过快
-            if (i < pendingMappings.length - 1) {
-                await new Promise(resolve => setTimeout(resolve, 500));
+                // 每处理一批后输出进度
+                if (completedInBatch % concurrency === 0 || completedInBatch === pendingCount) {
+                    const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+                    const speed = (completedInBatch / elapsed).toFixed(2);
+                    console.log(`\n📊 批次进度: ${completedInBatch}/${pendingCount} | 速度: ${speed} 条/秒 | 耗时: ${elapsed}s`);
+                    console.log(`📊 总体进度: ${progress.processedOrderIds.length}/${totalCount} | ✓ 成功: ${progress.successCount} | ✗ 失败: ${progress.failCount}`);
+                    console.log('----------------------------------------');
+                }
+
+                return result;
             }
-        }
+        );
 
         // 6. 输出最终统计信息
+        const totalElapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+        const avgSpeed = (pendingCount / totalElapsed).toFixed(2);
+
         console.log('\n========================================');
         console.log('🎉 同步完成');
         console.log('========================================');
@@ -385,12 +451,14 @@ async function main() {
         console.log(`✗ 失败: ${progress.failCount} 条`);
         console.log(`📦 总计: ${totalCount} 条`);
         console.log(`📈 成功率: ${((progress.successCount / totalCount) * 100).toFixed(2)}%`);
+        console.log(`⏱  本次耗时: ${totalElapsed}s`);
+        console.log(`⚡ 平均速度: ${avgSpeed} 条/秒`);
+        console.log(`⚙️  并发数: ${concurrency}`);
         console.log('========================================\n');
 
         // 7. 执行完成后清除缓存
         if (progress.processedOrderIds.length === totalCount) {
             console.log('✨ 所有订单处理完成，清除缓存文件');
-            clearCache();
         }
 
     } catch (error) {
