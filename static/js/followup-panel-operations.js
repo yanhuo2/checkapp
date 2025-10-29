@@ -4664,8 +4664,6 @@
      */
     window.handleCallEnded = function (callInfo) {
 
-        debugger
-
         try {
             console.log('处理通话结束事件:', callInfo);
 
