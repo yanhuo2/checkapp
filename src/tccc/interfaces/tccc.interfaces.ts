@@ -43,7 +43,7 @@ export interface CalleeAttribute {
  * 时间范围接口
  */
 export interface TimeRange {
-  BeginTime: string;
+  StartTime: string;
   EndTime: string;
 }
 

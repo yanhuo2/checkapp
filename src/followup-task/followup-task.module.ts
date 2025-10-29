@@ -12,6 +12,7 @@ import { Order } from "../order/entities/order.entity";
 import { Customer } from "../customer/entities/customer.entity";
 import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
 import { Summary } from "../summary/entities/summary.entity";
+import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
 import { Review } from "../review/entities/review.entity";
 import { ReviewSummary } from "../review-summary/entities/review-summary.entity";
 import { OrderExam } from "../exam/entities/order-exam.entity";
@@ -35,6 +36,7 @@ import { NormalFollowupHandler } from "./services/handlers/normal-followup.handl
       Customer,
       HospitalSystemApi,
       Summary,
+      SummaryRecheck,
       Review,
       ReviewSummary,
       OrderExam,

@@ -61,7 +61,18 @@ export class FollowupTaskService {
         LEFT JOIN User u ON t.staff_id = u.ID
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
-        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN (
+          SELECT 
+            Customer_ID,
+            Phone,
+            ROW_NUMBER() OVER (
+              PARTITION BY Customer_ID 
+              ORDER BY 
+                CASE WHEN is_primary = 1 THEN 0 ELSE 1 END,
+                ID ASC
+            ) as rn
+          FROM Customer_Phone
+        ) cp ON c.ID = cp.Customer_ID AND cp.rn = 1
         LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
           AND fr.create_time = (
             SELECT MAX(create_time) 
@@ -244,7 +255,18 @@ export class FollowupTaskService {
         LEFT JOIN User u ON t.staff_id = u.ID
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
-        LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+        LEFT JOIN (
+          SELECT 
+            Customer_ID,
+            Phone,
+            ROW_NUMBER() OVER (
+              PARTITION BY Customer_ID 
+              ORDER BY 
+                CASE WHEN is_primary = 1 THEN 0 ELSE 1 END,
+                ID ASC
+            ) as rn
+          FROM Customer_Phone
+        ) cp ON c.ID = cp.Customer_ID AND cp.rn = 1
         LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
           AND fr.create_time = (
             SELECT MAX(create_time) 
@@ -744,12 +766,16 @@ export class FollowupTaskService {
     // 构建体检次数筛选的子查询 - 与前端客户列表逻辑保持一致
     let examCountJoin = "";
     let latestOrderJoin = "";
-    
+
     // 体检次数筛选：统计所有时间的体检次数（与前端逻辑一致）
     if (filters.examCountMin || filters.examCountMax) {
-      const minCount = filters.examCountMin ? parseInt(filters.examCountMin) : 0;
-      const maxCount = filters.examCountMax ? parseInt(filters.examCountMax) : Number.MAX_SAFE_INTEGER;
-      
+      const minCount = filters.examCountMin
+        ? parseInt(filters.examCountMin)
+        : 0;
+      const maxCount = filters.examCountMax
+        ? parseInt(filters.examCountMax)
+        : Number.MAX_SAFE_INTEGER;
+
       examCountJoin = `
         INNER JOIN (
           SELECT Customer_ID, COUNT(DISTINCT o_count.ID) as exam_count
@@ -759,7 +785,7 @@ export class FollowupTaskService {
         ) exam_filter ON c.ID = exam_filter.Customer_ID`;
       queryParams.push(minCount, maxCount);
     }
-    
+
     // 时间范围筛选：在指定时间范围内找最新订单（与前端逻辑一致）
     if (filters.startDate && filters.endDate) {
       latestOrderJoin = `
@@ -809,7 +835,8 @@ export class FollowupTaskService {
       SELECT DISTINCT c.ID
       FROM Customer c
       ${examCountJoin}
-      LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+      LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID 
+        AND cp.is_primary = 1
       ${latestOrderJoin}
       ${whereClause}
     `;
@@ -871,10 +898,12 @@ export class FollowupTaskService {
     const trimmedDiagnosis = diagnosisName.trim();
 
     // 检查是否包含#无异常符号，排除最近一次体检中阳性指标数量为0的客户
-    if (trimmedDiagnosis.includes('#无异常')) {
-      const cleanQuery = trimmedDiagnosis.replace(/#无异常/g, '').trim();
-      const baseCondition = cleanQuery ? this.buildDiagnosisSearchCondition(cleanQuery) : { condition: '1=1', params: [] };
-      
+    if (trimmedDiagnosis.includes("#无异常")) {
+      const cleanQuery = trimmedDiagnosis.replace(/#无异常/g, "").trim();
+      const baseCondition = cleanQuery
+        ? this.buildDiagnosisSearchCondition(cleanQuery)
+        : { condition: "1=1", params: [] };
+
       // 排除最近一次体检中阳性指标数量为0的客户
       const positiveIndicatorCondition = `EXISTS (
         SELECT 1 FROM Order_Summary os_positive 
@@ -886,23 +915,24 @@ export class FollowupTaskService {
         AND s_positive.diagnosisName NOT LIKE '%无异常%'
         AND s_positive.diagnosisName NOT LIKE '%未见异常%'
       )`;
-      
-      if (baseCondition.condition !== '1=1') {
+
+      if (baseCondition.condition !== "1=1") {
         return {
           condition: `(${baseCondition.condition}) AND ${positiveIndicatorCondition}`,
-          params: baseCondition.params
+          params: baseCondition.params,
         };
       } else {
         return {
           condition: positiveIndicatorCondition,
-          params: []
+          params: [],
         };
       }
     }
 
     // 解析包含和排除条件
-    const { includeTerms, excludeTerms } = this.parseIncludeExcludeTerms(trimmedDiagnosis);
-    
+    const { includeTerms, excludeTerms } =
+      this.parseIncludeExcludeTerms(trimmedDiagnosis);
+
     const conditions: string[] = [];
     const params: string[] = [];
 
@@ -921,12 +951,12 @@ export class FollowupTaskService {
     }
 
     if (conditions.length === 0) {
-      return { condition: '1=1', params: [] };
+      return { condition: "1=1", params: [] };
     }
 
     return {
-      condition: conditions.join(' AND '),
-      params
+      condition: conditions.join(" AND "),
+      params,
     };
   }
 
@@ -943,26 +973,36 @@ export class FollowupTaskService {
     // 首先处理叹号排除逻辑
     // 将字符串按照 ! 或 ！ 分割，但保留分隔符
     const parts = diagnosisName.split(/([!！])/);
-    
-    let currentMode = 'include'; // include 或 exclude
-    let currentText = '';
-    
+
+    let currentMode = "include"; // include 或 exclude
+    let currentText = "";
+
     for (const part of parts) {
-      if (part === '!' || part === '！') {
+      if (part === "!" || part === "！") {
         // 处理之前累积的文本
         if (currentText.trim()) {
-          this.processTermsForMode(currentText, currentMode, includeTerms, excludeTerms);
+          this.processTermsForMode(
+            currentText,
+            currentMode,
+            includeTerms,
+            excludeTerms
+          );
         }
-        currentText = '';
-        currentMode = 'exclude';
+        currentText = "";
+        currentMode = "exclude";
       } else {
         currentText += part;
       }
     }
-    
+
     // 处理最后剩余的文本
     if (currentText.trim()) {
-      this.processTermsForMode(currentText, currentMode, includeTerms, excludeTerms);
+      this.processTermsForMode(
+        currentText,
+        currentMode,
+        includeTerms,
+        excludeTerms
+      );
     }
 
     return { includeTerms, excludeTerms };
@@ -977,17 +1017,23 @@ export class FollowupTaskService {
     includeTerms: string[],
     excludeTerms: string[]
   ): void {
-    const targetArray = mode === 'include' ? includeTerms : excludeTerms;
-    
+    const targetArray = mode === "include" ? includeTerms : excludeTerms;
+
     // 检查是否包含&符号（AND关系）
-    if (text.includes('&')) {
-      const terms = text.split('&').map(t => t.trim()).filter(t => t.length > 0);
-      targetArray.push(`AND:${terms.join('|')}`);
+    if (text.includes("&")) {
+      const terms = text
+        .split("&")
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0);
+      targetArray.push(`AND:${terms.join("|")}`);
     }
     // 检查是否包含逗号（OR关系）
-    else if (text.includes(',') || text.includes('，')) {
-      const terms = text.split(/[,，]/).map(t => t.trim()).filter(t => t.length > 0);
-      targetArray.push(`OR:${terms.join('|')}`);
+    else if (text.includes(",") || text.includes("，")) {
+      const terms = text
+        .split(/[,，]/)
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0);
+      targetArray.push(`OR:${terms.join("|")}`);
     }
     // 单个词
     else if (text.trim()) {
@@ -1006,32 +1052,34 @@ export class FollowupTaskService {
     const params: string[] = [];
 
     for (const term of includeTerms) {
-      if (term.startsWith('AND:')) {
+      if (term.startsWith("AND:")) {
         // AND关系：所有关键词都必须存在
-        const keywords = term.substring(4).split('|');
-        const andConditions = keywords.map(() => 
-          `EXISTS (
+        const keywords = term.substring(4).split("|");
+        const andConditions = keywords.map(
+          () =>
+            `EXISTS (
             SELECT 1 FROM Order_Summary os_and 
             JOIN Summary s_and ON os_and.SummaryID = s_and.ID 
             WHERE os_and.OrderID = latest_order.ID 
             AND s_and.diagnosisName LIKE ?
           )`
         );
-        conditions.push(`(${andConditions.join(' AND ')})`);
-        params.push(...keywords.map(k => `%${k}%`));
-      } else if (term.startsWith('OR:')) {
+        conditions.push(`(${andConditions.join(" AND ")})`);
+        params.push(...keywords.map((k) => `%${k}%`));
+      } else if (term.startsWith("OR:")) {
         // OR关系：任意关键词存在即可
-        const keywords = term.substring(3).split('|');
-        const orConditions = keywords.map(() => 
-          `EXISTS (
+        const keywords = term.substring(3).split("|");
+        const orConditions = keywords.map(
+          () =>
+            `EXISTS (
             SELECT 1 FROM Order_Summary os_or 
             JOIN Summary s_or ON os_or.SummaryID = s_or.ID 
             WHERE os_or.OrderID = latest_order.ID 
             AND s_or.diagnosisName LIKE ?
           )`
         );
-        conditions.push(`(${orConditions.join(' OR ')})`);
-        params.push(...keywords.map(k => `%${k}%`));
+        conditions.push(`(${orConditions.join(" OR ")})`);
+        params.push(...keywords.map((k) => `%${k}%`));
       } else {
         // 单个关键词
         conditions.push(`EXISTS (
@@ -1045,8 +1093,8 @@ export class FollowupTaskService {
     }
 
     return {
-      condition: conditions.length > 0 ? conditions.join(' AND ') : '1=1',
-      params
+      condition: conditions.length > 0 ? conditions.join(" AND ") : "1=1",
+      params,
     };
   }
 
@@ -1061,32 +1109,34 @@ export class FollowupTaskService {
     const params: string[] = [];
 
     for (const term of excludeTerms) {
-      if (term.startsWith('AND:')) {
+      if (term.startsWith("AND:")) {
         // 排除AND关系：排除同时包含所有关键词的记录
-        const keywords = term.substring(4).split('|');
-        const andConditions = keywords.map(() => 
-          `EXISTS (
+        const keywords = term.substring(4).split("|");
+        const andConditions = keywords.map(
+          () =>
+            `EXISTS (
             SELECT 1 FROM Order_Summary os_exclude_and 
             JOIN Summary s_exclude_and ON os_exclude_and.SummaryID = s_exclude_and.ID 
             WHERE os_exclude_and.OrderID = latest_order.ID 
             AND s_exclude_and.diagnosisName LIKE ?
           )`
         );
-        conditions.push(`NOT (${andConditions.join(' AND ')})`);
-        params.push(...keywords.map(k => `%${k}%`));
-      } else if (term.startsWith('OR:')) {
+        conditions.push(`NOT (${andConditions.join(" AND ")})`);
+        params.push(...keywords.map((k) => `%${k}%`));
+      } else if (term.startsWith("OR:")) {
         // 排除OR关系：排除包含任意关键词的记录
-        const keywords = term.substring(3).split('|');
-        const orConditions = keywords.map(() => 
-          `NOT EXISTS (
+        const keywords = term.substring(3).split("|");
+        const orConditions = keywords.map(
+          () =>
+            `NOT EXISTS (
             SELECT 1 FROM Order_Summary os_exclude_or 
             JOIN Summary s_exclude_or ON os_exclude_or.SummaryID = s_exclude_or.ID 
             WHERE os_exclude_or.OrderID = latest_order.ID 
             AND s_exclude_or.diagnosisName LIKE ?
           )`
         );
-        conditions.push(`(${orConditions.join(' AND ')})`);
-        params.push(...keywords.map(k => `%${k}%`));
+        conditions.push(`(${orConditions.join(" AND ")})`);
+        params.push(...keywords.map((k) => `%${k}%`));
       } else {
         // 排除单个关键词
         conditions.push(`NOT EXISTS (
@@ -1100,8 +1150,8 @@ export class FollowupTaskService {
     }
 
     return {
-      condition: conditions.length > 0 ? conditions.join(' AND ') : '1=1',
-      params
+      condition: conditions.length > 0 ? conditions.join(" AND ") : "1=1",
+      params,
     };
   }
 
@@ -1233,18 +1283,19 @@ export class FollowupTaskService {
   }> {
     const { task_ids, staff_id, staff_name } = batchAssignDto;
 
-    this.logger.log(`开始批量分配任务，任务数量: ${task_ids.length}，健管师ID: ${staff_id}`);
+    this.logger.log(
+      `开始批量分配任务，任务数量: ${task_ids.length}，健管师ID: ${staff_id}`
+    );
 
     try {
       // 批量更新任务的staff_id
-      const result = await this.FollowupTaskRepository
-        .createQueryBuilder()
+      const result = await this.FollowupTaskRepository.createQueryBuilder()
         .update(FollowupTask)
-        .set({ 
+        .set({
           staff_id: staff_id,
-          update_time: new Date()
+          update_time: new Date(),
         })
-        .where('id IN (:...ids)', { ids: task_ids })
+        .where("id IN (:...ids)", { ids: task_ids })
         .execute();
 
       const updatedCount = result.affected || 0;
@@ -1253,7 +1304,7 @@ export class FollowupTaskService {
 
       return {
         updated: updatedCount,
-        message: `成功分配 ${updatedCount} 个任务${staff_name ? `给 ${staff_name}` : ''}`
+        message: `成功分配 ${updatedCount} 个任务${staff_name ? `给 ${staff_name}` : ""}`,
       };
     } catch (error) {
       this.logger.error(`批量分配任务失败: ${error.message}`, error.stack);
@@ -1266,7 +1317,9 @@ export class FollowupTaskService {
    * @param assignments 任务分配列表
    * @returns 更新结果
    */
-  async batchAssignV2(assignments: Array<{ task_id: number; staff_id: number }>): Promise<{
+  async batchAssignV2(
+    assignments: Array<{ task_id: number; staff_id: number }>
+  ): Promise<{
     updated: number;
     message: string;
   }> {
@@ -1275,10 +1328,10 @@ export class FollowupTaskService {
     try {
       // 使用事务批量更新
       let updatedCount = 0;
-      
+
       // 按健管师分组任务，减少数据库操作次数
       const tasksByStaff = new Map<number, number[]>();
-      
+
       assignments.forEach(({ task_id, staff_id }) => {
         if (!tasksByStaff.has(staff_id)) {
           tasksByStaff.set(staff_id, []);
@@ -1288,25 +1341,26 @@ export class FollowupTaskService {
 
       // 按健管师批量更新
       for (const [staff_id, task_ids] of tasksByStaff.entries()) {
-        const result = await this.FollowupTaskRepository
-          .createQueryBuilder()
+        const result = await this.FollowupTaskRepository.createQueryBuilder()
           .update(FollowupTask)
-          .set({ 
+          .set({
             staff_id: staff_id,
-            update_time: new Date()
+            update_time: new Date(),
           })
-          .where('id IN (:...ids)', { ids: task_ids })
+          .where("id IN (:...ids)", { ids: task_ids })
           .execute();
 
         updatedCount += result.affected || 0;
-        this.logger.log(`已将 ${result.affected || 0} 个任务分配给健管师 ${staff_id}`);
+        this.logger.log(
+          `已将 ${result.affected || 0} 个任务分配给健管师 ${staff_id}`
+        );
       }
 
       this.logger.log(`批量分配V2完成，共更新了 ${updatedCount} 个任务`);
 
       return {
         updated: updatedCount,
-        message: `成功分配 ${updatedCount} 个任务给 ${tasksByStaff.size} 个健管师`
+        message: `成功分配 ${updatedCount} 个任务给 ${tasksByStaff.size} 个健管师`,
       };
     } catch (error) {
       this.logger.error(`批量分配任务V2失败: ${error.message}`, error.stack);
@@ -1327,14 +1381,13 @@ export class FollowupTaskService {
 
     try {
       // 批量将staff_id设置为NULL
-      const result = await this.FollowupTaskRepository
-        .createQueryBuilder()
+      const result = await this.FollowupTaskRepository.createQueryBuilder()
         .update(FollowupTask)
-        .set({ 
+        .set({
           staff_id: null,
-          update_time: new Date()
+          update_time: new Date(),
         })
-        .where('id IN (:...ids)', { ids: task_ids })
+        .where("id IN (:...ids)", { ids: task_ids })
         .execute();
 
       const updatedCount = result.affected || 0;
@@ -1343,7 +1396,7 @@ export class FollowupTaskService {
 
       return {
         updated: updatedCount,
-        message: `成功取消 ${updatedCount} 个任务的分配`
+        message: `成功取消 ${updatedCount} 个任务的分配`,
       };
     } catch (error) {
       this.logger.error(`批量取消任务分配失败: ${error.message}`, error.stack);

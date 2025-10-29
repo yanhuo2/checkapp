@@ -7,6 +7,7 @@ import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-tas
 import { Order } from "../../order/entities/order.entity";
 import { Customer } from "../../customer/entities/customer.entity";
 import { Summary } from "../../summary/entities/summary.entity";
+import { SummaryRecheck } from "../../summary/entities/summary_recheck.entity";
 import { ReviewSummary } from "../../review-summary/entities/review-summary.entity";
 import { Review } from "../../review/entities/review.entity";
 import { TaskGenerateLogParams } from "../types/followup-task-generator.types";
@@ -16,10 +17,10 @@ import { TaskGenerateLogParams } from "../types/followup-task-generator.types";
  *
  * 生成规则:
  * - 时间范围：查前一天（北京时间）基于 Orders.Order_Time
- * - 条件：存在重大阳性 Summary (isCritical = 1) 且存在 Summary_AiDify.interval 不为空
- * - 若一个 Summary 存在多个 AiDify 记录，则对 interval 去重；相同 interval 不重复创建，不同 interval 需可区分
- * - 同一客户同一天只生成一次“重大阳性复查随访任务”；若存在非 pending 状态，跳过
- * - 任务开始时间：startDateTime = order.Order_Time + interval(月)
+ * - 条件：存在重大阳性 Summary (isCritical = 1) 且存在 Summary_Recheck.months 不为空
+ * - 若一个 Summary 存在多个 Recheck 记录，则对 months 去重；相同 months 不重复创建，不同 months 需可区分
+ * - 同一客户同一天只生成一次"重大阳性复查随访任务"；若存在非 pending 状态，跳过
+ * - 任务开始时间：startDateTime = order.Order_Time + months(月)
  */
 @Injectable()
 export class SeriousReminderService {
@@ -38,6 +39,8 @@ export class SeriousReminderService {
     private readonly customerRepository: Repository<Customer>,
     @InjectRepository(Summary)
     private readonly summaryRepository: Repository<Summary>,
+    @InjectRepository(SummaryRecheck)
+    private readonly summaryRecheckRepository: Repository<SummaryRecheck>,
     @InjectRepository(ReviewSummary)
     private readonly reviewSummaryRepository: Repository<ReviewSummary>,
     @InjectRepository(Review)
@@ -90,13 +93,13 @@ export class SeriousReminderService {
         `查找时间范围（北京时间昨日）: ${startDate.toISOString()} 至 ${endDate.toISOString()}`
       );
 
-      // 查找在时间范围内，存在重大阳性且有 AiDify.interval 的订单记录（含interval）
+      // 查找在时间范围内，存在重大阳性且有 Summary_Recheck.months 的订单记录（含复查间隔）
       const orderIntervalRows = await this.findCriticalOrdersWithIntervals(
         startDate,
         endDate
       );
 
-      this.logger.log(`匹配到${orderIntervalRows.length}条订单-间隔记录`);
+      this.logger.log(`匹配到${orderIntervalRows.length}条订单-复查间隔记录`);
 
       // 一天内同一客户仅生成一个任务：预查询当天已存在任务
       const taskDict = await this.taskDictRepository.findOne({
@@ -126,7 +129,7 @@ export class SeriousReminderService {
       let successCount = 0;
       let skipCount = 0;
 
-      // 将同一订单的多条 interval 进行去重与汇总
+      // 将同一订单的多条复查间隔进行去重与汇总
       const orderIdToInfo = new Map<
         number,
         {
@@ -136,12 +139,13 @@ export class SeriousReminderService {
           hospitalId?: number;
           intervals: number[];
           diagnosisNames: string[];
+          recheckItems: string[];
         }
       >();
       for (const row of orderIntervalRows) {
         const key = row.orderId;
         const existing = orderIdToInfo.get(key);
-        const intervalVal = row.interval || 0;
+        const intervalVal = row.months || 0;
         if (!existing) {
           orderIdToInfo.set(key, {
             orderId: row.orderId,
@@ -150,6 +154,7 @@ export class SeriousReminderService {
             hospitalId: row.hospitalId,
             intervals: intervalVal != null ? [intervalVal] : [],
             diagnosisNames: row.diagnosisName ? [row.diagnosisName] : [],
+            recheckItems: row.unionNames ? [row.unionNames] : [],
           });
         } else {
           if (
@@ -163,6 +168,12 @@ export class SeriousReminderService {
             !existing.diagnosisNames.includes(row.diagnosisName)
           ) {
             existing.diagnosisNames.push(row.diagnosisName);
+          }
+          if (
+            row.unionNames &&
+            !existing.recheckItems.includes(row.unionNames)
+          ) {
+            existing.recheckItems.push(row.unionNames);
           }
         }
       }
@@ -202,7 +213,7 @@ export class SeriousReminderService {
 
           const chosenInterval = intervals[0];
 
-          // 生成复查提醒任务（包含 interval 信息与诊断备注）
+          // 生成复查提醒任务（包含复查间隔、诊断和复查项目信息）
           const created = await this.createReminderTaskWithInterval(
             info.orderId,
             info.customerId,
@@ -210,6 +221,7 @@ export class SeriousReminderService {
             info.orderTime,
             chosenInterval,
             info.diagnosisNames.join("、"),
+            info.recheckItems.join("、"),
             username
           );
 
@@ -258,7 +270,7 @@ export class SeriousReminderService {
   }
 
   /**
-   * 查找重大阳性订单
+   * 查找重大阳性订单及其复查信息
    * @param startDate 开始日期
    * @param endDate 结束日期
    * @returns 订单列表
@@ -272,27 +284,29 @@ export class SeriousReminderService {
       customerId: number;
       orderTime: Date;
       hospitalId?: number;
-      interval: number | null;
+      months: number | null;
       diagnosisName: string;
+      unionNames: string;
     }>
   > {
-    // 通过 Order_Summary -> Summary (isCritical=1) -> Summary_AiDify (interval not null)
+    // 通过 Order_Summary -> Summary (isCritical=1) -> Summary_Recheck (months not null)
     const query = `
       SELECT 
         o.\`ID\` AS orderId,
         o.\`Customer_ID\` AS customerId,
         o.\`Order_Time\` AS orderTime,
         o.\`hospital_id\` AS hospitalId,
-        sa.\`Interval\` AS \`interval\`,
+        sr.\`months\` AS months,
+        sr.\`union_name\` AS unionNames,
         s.\`diagnosisName\` AS diagnosisName
       FROM \`Orders\` o
       INNER JOIN \`Order_Summary\` os ON o.\`ID\` = os.\`OrderID\`
       INNER JOIN \`Summary\` s ON os.\`SummaryID\` = s.\`ID\`
-      INNER JOIN \`Summary_AiDify\` sa ON sa.\`SummaryID\` = s.\`ID\`
+      INNER JOIN \`Summary_Recheck\` sr ON sr.\`summary_id\` = s.\`ID\`
       WHERE o.\`Order_Time\` >= ?
         AND o.\`Order_Time\` <= ?
         AND s.\`isCritical\` = 1
-        AND sa.\`Interval\` IS NOT NULL
+        AND sr.\`months\` IS NOT NULL
       ORDER BY o.\`Order_Time\` ASC
     `;
     const rows = await this.orderRepository.query(query, [startDate, endDate]);
@@ -301,8 +315,9 @@ export class SeriousReminderService {
       customerId: number;
       orderTime: Date;
       hospitalId?: number;
-      interval: number | null;
+      months: number | null;
       diagnosisName: string;
+      unionNames: string;
     }>;
   }
 
@@ -327,7 +342,13 @@ export class SeriousReminderService {
 
   /**
    * 创建复查提醒任务
-   * @param order 订单
+   * @param orderId 订单ID
+   * @param customerId 客户ID
+   * @param hospitalId 医院ID
+   * @param orderTime 订单时间
+   * @param intervalMonths 复查间隔（月）
+   * @param diagnosisNames 诊断名称
+   * @param recheckItems 复查项目
    * @param username 操作人
    * @returns 是否成功创建
    */
@@ -338,6 +359,7 @@ export class SeriousReminderService {
     orderTime: Date,
     intervalMonths: number,
     diagnosisNames: string,
+    recheckItems: string,
     username: string
   ): Promise<boolean> {
     try {
@@ -389,6 +411,13 @@ export class SeriousReminderService {
       // 创建新任务
       const now = new Date();
       const startDateTime = this.addMonths(orderTime, intervalMonths);
+
+      // 构建任务备注，包含诊断名称和复查项目
+      let notes = `重大阳性发现: ${diagnosisNames}；间隔${intervalMonths}月复查`;
+      if (recheckItems) {
+        notes += `；复查项目: ${recheckItems}`;
+      }
+
       const task = this.followupTaskRepository.create({
         dict_id: taskDict.id,
         customer_id: customer.ID,
@@ -396,7 +425,7 @@ export class SeriousReminderService {
         status: "pending",
         priority: "high",
         contact_method: "phone",
-        notes: `重大阳性发现: ${diagnosisNames}；间隔${intervalMonths}月复查`,
+        notes,
         weight_score: taskDict.weight_score || 0,
         order_id: orderId,
         create_time: now,
@@ -419,7 +448,7 @@ export class SeriousReminderService {
         count: 1,
         status: "completed",
         username,
-        mark: `创建新任务[ID:${task.id}]，客户:${customer.name}(ID:${customer.ID})，间隔:${intervalMonths}月`,
+        mark: `创建新任务[ID:${task.id}]，客户:${customer.name}(ID:${customer.ID})，间隔:${intervalMonths}月，复查项目:${recheckItems || "无"}`,
       });
 
       return true;

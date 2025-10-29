@@ -34,7 +34,7 @@ export class CalleeAttributeDto {
  */
 export class TimeRangeDto {
   @IsString()
-  BeginTime: string;
+  StartTime: string;
 
   @IsString()
   EndTime: string;

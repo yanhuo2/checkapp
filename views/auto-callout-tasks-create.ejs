@@ -1488,6 +1488,72 @@
             }
         }
 
+        /* 时间段设置样式 */
+        .time-ranges-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border: 1px solid #e9ecef;
+        }
+
+        .time-range-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .time-range-item:hover {
+            border-color: #007bff;
+            box-shadow: 0 2px 4px rgba(0, 123, 255, 0.1);
+        }
+
+        .time-range-item input[type="time"] {
+            flex: 1;
+            min-width: 120px;
+            padding: 6px 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .time-range-item input[type="time"]:focus {
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
+        .time-range-item input[type="time"].is-invalid {
+            border-color: #dc3545;
+        }
+
+        .time-range-separator {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .time-range-remove {
+            flex-shrink: 0;
+        }
+
+        .time-ranges-list:empty::after {
+            content: '暂无时间段，点击下方按钮添加';
+            display: block;
+            text-align: center;
+            color: #6c757d;
+            padding: 20px;
+            font-size: 14px;
+        }
+
         /* SweetAlert2 自定义样式 - 数据缺失提示 */
         .swal2-popup-large {
             border-radius: 16px !important;
@@ -1784,6 +1850,22 @@
                                 </div>
                             </div>
 
+                            <!-- 拨打时间段设置 -->
+                            <div class="form-group mb-3">
+                                <label class="form-label">
+                                    <i class="fas fa-clock me-2"></i>每日拨打时间段
+                                </label>
+                                <div id="timeRangesList" class="time-ranges-list">
+                                    <!-- 动态生成的时间段项 -->
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="addTimeRangeBtn">
+                                    <i class="fas fa-plus me-1"></i>添加时间段
+                                </button>
+                                <small class="form-text text-muted d-block mt-2">
+                                    设置每日可拨打的时间段，默认限制在 08:00:00-21:00:59 之间
+                                </small>
+                            </div>
+
                             <div class="row mb-3">
                                 <div class="col-md-6">
                                     <div class="form-group">
@@ -1985,6 +2067,11 @@
                 this.selectedCallers = []; // 选中的号码列表
                 this.selectedAiAgentConfig = null; // 选中的智能体配置
                 this.selectedRows = new Set(); // 选中的行索引集合
+                this.timeRanges = []; // 拨打时间段列表
+                
+                // 时间段配置（精确到秒）
+                this.TIME_RANGE_MIN = '08:00:00';
+                this.TIME_RANGE_MAX = '21:00:59';
                 
                 // Excel导入相关（临时存储）
                 this.pendingExcelData = null;
@@ -2199,6 +2286,11 @@
                     this.validateTimeFields();
                 });
 
+                // 添加时间段按钮
+                document.getElementById('addTimeRangeBtn')?.addEventListener('click', () => {
+                    this.addTimeRange();
+                });
+
             }
 
             /**
@@ -2245,6 +2337,15 @@
 
                 // 设置默认时间
                 this.setDefaultTimes();
+
+                // 初始化时间段（如果为空，添加默认时间段）
+                if (this.timeRanges.length === 0) {
+                    this.timeRanges = [
+                        { beginTime: '09:00:00', endTime: '12:00:00' },
+                        { beginTime: '14:00:00', endTime: '18:00:00' }
+                    ];
+                }
+                this.renderTimeRanges();
 
                 const modal = new bootstrap.Modal(document.getElementById('taskConfigModal'));
                 modal.show();
@@ -3423,6 +3524,271 @@
             }
 
             /**
+             * 添加时间段
+             */
+            addTimeRange() {
+                const newTimeRange = {
+                    beginTime: this.TIME_RANGE_MIN,
+                    endTime: this.TIME_RANGE_MAX
+                };
+                this.timeRanges.push(newTimeRange);
+                this.renderTimeRanges();
+            }
+
+            /**
+             * 删除时间段
+             */
+            removeTimeRange(index) {
+                this.timeRanges.splice(index, 1);
+                this.renderTimeRanges();
+            }
+
+            /**
+             * 更新时间段
+             */
+            updateTimeRange(index, field, value) {
+                if (this.timeRanges[index]) {
+                    this.timeRanges[index][field] = value;
+                }
+            }
+
+            /**
+             * 渲染时间段列表
+             */
+            renderTimeRanges() {
+                const container = document.getElementById('timeRangesList');
+                if (!container) return;
+
+                if (this.timeRanges.length === 0) {
+                    container.innerHTML = '';
+                    return;
+                }
+
+                const html = this.timeRanges.map((range, index) => `
+                    <div class="time-range-item">
+                        <input type="time" 
+                               class="form-control" 
+                               value="${range.beginTime}" 
+                               min="${this.TIME_RANGE_MIN}"
+                               max="${this.TIME_RANGE_MAX}"
+                               step="1"
+                               onchange="taskManager.updateTimeRange(${index}, 'beginTime', this.value); taskManager.validateTimeRangeInput(this, ${index})">
+                        <span class="time-range-separator">至</span>
+                        <input type="time" 
+                               class="form-control" 
+                               value="${range.endTime}"
+                               min="${this.TIME_RANGE_MIN}"
+                               max="${this.TIME_RANGE_MAX}"
+                               step="1"
+                               onchange="taskManager.updateTimeRange(${index}, 'endTime', this.value); taskManager.validateTimeRangeInput(this, ${index})">
+                        <button type="button" 
+                                class="btn btn-sm btn-outline-danger time-range-remove" 
+                                onclick="taskManager.removeTimeRange(${index})"
+                                title="删除此时间段">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('');
+
+                container.innerHTML = html;
+            }
+
+            /**
+             * 验证时间段输入（实时校验）
+             */
+            validateTimeRangeInput(input, index) {
+                const range = this.timeRanges[index];
+                if (!range) return;
+
+                // 清除所有时间输入框的错误状态
+                document.querySelectorAll('.time-range-item input[type="time"]').forEach(el => {
+                    el.classList.remove('is-invalid');
+                });
+
+                // 验证开始时间不能大于等于结束时间
+                if (range.beginTime >= range.endTime) {
+                    input.classList.add('is-invalid');
+                    this.showWarning('开始时间必须小于结束时间');
+                    return false;
+                }
+
+                // 验证时间是否在允许范围内
+                if (range.beginTime < this.TIME_RANGE_MIN || range.endTime > this.TIME_RANGE_MAX) {
+                    input.classList.add('is-invalid');
+                    this.showWarning(`时间必须在 ${this.TIME_RANGE_MIN} 到 ${this.TIME_RANGE_MAX} 之间`);
+                    return false;
+                }
+
+                // 检查重复
+                const duplicateCheck = this.checkDuplicateTimeRanges();
+                if (!duplicateCheck.isValid) {
+                    // 标记所有重复的时间段
+                    this.highlightDuplicateTimeRanges();
+                    this.showWarning(duplicateCheck.message);
+                    return false;
+                }
+
+                // 检查交叉
+                const overlapCheck = this.checkTimeRangeOverlap();
+                if (!overlapCheck.isValid) {
+                    // 标记所有交叉的时间段
+                    this.highlightOverlappingTimeRanges();
+                    this.showWarning(overlapCheck.message);
+                    return false;
+                }
+
+                return true;
+            }
+
+            /**
+             * 高亮显示重复的时间段
+             */
+            highlightDuplicateTimeRanges() {
+                const seen = new Map();
+                const duplicateIndexes = new Set();
+                
+                this.timeRanges.forEach((range, i) => {
+                    const key = `${range.beginTime}-${range.endTime}`;
+                    if (seen.has(key)) {
+                        duplicateIndexes.add(i);
+                        duplicateIndexes.add(seen.get(key));
+                    } else {
+                        seen.set(key, i);
+                    }
+                });
+
+                // 标记重复的时间段输入框
+                const timeInputs = document.querySelectorAll('.time-range-item');
+                duplicateIndexes.forEach(index => {
+                    const item = timeInputs[index];
+                    if (item) {
+                        item.querySelectorAll('input[type="time"]').forEach(input => {
+                            input.classList.add('is-invalid');
+                        });
+                    }
+                });
+            }
+
+            /**
+             * 高亮显示交叉的时间段
+             */
+            highlightOverlappingTimeRanges() {
+                const overlappingIndexes = new Set();
+                
+                for (let i = 0; i < this.timeRanges.length; i++) {
+                    for (let j = i + 1; j < this.timeRanges.length; j++) {
+                        const range1 = this.timeRanges[i];
+                        const range2 = this.timeRanges[j];
+                        
+                        if (range1.beginTime < range2.endTime && range2.beginTime < range1.endTime) {
+                            overlappingIndexes.add(i);
+                            overlappingIndexes.add(j);
+                        }
+                    }
+                }
+
+                // 标记交叉的时间段输入框
+                const timeInputs = document.querySelectorAll('.time-range-item');
+                overlappingIndexes.forEach(index => {
+                    const item = timeInputs[index];
+                    if (item) {
+                        item.querySelectorAll('input[type="time"]').forEach(input => {
+                            input.classList.add('is-invalid');
+                        });
+                    }
+                });
+            }
+
+            /**
+             * 验证所有时间段
+             */
+            validateAllTimeRanges() {
+                if (this.timeRanges.length === 0) {
+                    return true; // 时间段可选
+                }
+
+                for (let i = 0; i < this.timeRanges.length; i++) {
+                    const range = this.timeRanges[i];
+                    
+                    // 验证开始时间小于结束时间
+                    if (range.beginTime >= range.endTime) {
+                        this.showError(`时间段 ${i + 1}: 开始时间必须小于结束时间`);
+                        return false;
+                    }
+
+                    // 验证时间在允许范围内
+                    if (range.beginTime < this.TIME_RANGE_MIN || range.endTime > this.TIME_RANGE_MAX) {
+                        this.showError(`时间段 ${i + 1}: 时间必须在 ${this.TIME_RANGE_MIN} 到 ${this.TIME_RANGE_MAX} 之间`);
+                        return false;
+                    }
+                }
+
+                // 验证时间段不重复
+                const duplicateCheck = this.checkDuplicateTimeRanges();
+                if (!duplicateCheck.isValid) {
+                    this.showError(duplicateCheck.message);
+                    return false;
+                }
+
+                // 验证时间段不交叉
+                const overlapCheck = this.checkTimeRangeOverlap();
+                if (!overlapCheck.isValid) {
+                    this.showError(overlapCheck.message);
+                    return false;
+                }
+
+                return true;
+            }
+
+            /**
+             * 检查时间段是否有重复
+             */
+            checkDuplicateTimeRanges() {
+                const seen = new Map();
+                
+                for (let i = 0; i < this.timeRanges.length; i++) {
+                    const range = this.timeRanges[i];
+                    const key = `${range.beginTime}-${range.endTime}`;
+                    
+                    if (seen.has(key)) {
+                        return {
+                            isValid: false,
+                            message: `时间段 ${i + 1} 与时间段 ${seen.get(key) + 1} 重复：${range.beginTime} - ${range.endTime}`
+                        };
+                    }
+                    
+                    seen.set(key, i);
+                }
+                
+                return { isValid: true };
+            }
+
+            /**
+             * 检查时间段是否有交叉（重叠）
+             */
+            checkTimeRangeOverlap() {
+                for (let i = 0; i < this.timeRanges.length; i++) {
+                    for (let j = i + 1; j < this.timeRanges.length; j++) {
+                        const range1 = this.timeRanges[i];
+                        const range2 = this.timeRanges[j];
+                        
+                        // 检查两个时间段是否有交叉
+                        // 时间段1: [start1, end1]
+                        // 时间段2: [start2, end2]
+                        // 有交叉的条件：start1 < end2 && start2 < end1
+                        if (range1.beginTime < range2.endTime && range2.beginTime < range1.endTime) {
+                            return {
+                                isValid: false,
+                                message: `时间段 ${i + 1}（${range1.beginTime} - ${range1.endTime}）与时间段 ${j + 1}（${range2.beginTime} - ${range2.endTime}）存在交叉`
+                            };
+                        }
+                    }
+                }
+                
+                return { isValid: true };
+            }
+
+            /**
              * 收集任务配置
              */
             collectTaskConfig() {
@@ -3444,6 +3810,14 @@
                     notBefore: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notBefore').value),
                     notAfter: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notAfter').value),
                 };
+
+                // 添加时间段配置（如果有）
+                if (this.timeRanges.length > 0) {
+                    config.availableTime = this.timeRanges.map(range => ({
+                        StartTime: range.beginTime,  // 腾讯云 API 使用 StartTime 字段
+                        EndTime: range.endTime        // 腾讯云 API 使用 EndTime 字段
+                    }));
+                }
                 
                 console.log('收集到的配置:', config);
                 return config;
@@ -3468,6 +3842,11 @@
                 const callersSelection = document.querySelector('.callers-selection');
                 if (callersSelection) {
                     callersSelection.classList.remove('is-invalid');
+                }
+
+                // 验证时间段
+                if (!this.validateAllTimeRanges()) {
+                    isValid = false;
                 }
 
                 // 校验主叫号码列表
