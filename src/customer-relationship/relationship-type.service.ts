@@ -52,7 +52,7 @@ export class RelationshipTypeService {
     try {
       return await this.relationshipTypeRepository.findOne({
         where: { code, isActive: 1 },
-        relations: ['reverseType'],
+        // 移除不存在的reverseType关系，避免重复列名错误
       });
     } catch (error) {
       this.logger.error(`获取关系类型失败，编码: ${code}`, error);

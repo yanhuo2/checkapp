@@ -255,9 +255,10 @@ export class CustomerRelationshipService {
    */
   async findById(id: number): Promise<CustomerRelationship> {
     try {
+      // 优化：不加载关联关系，避免重复列名错误
+      // 如果需要客户或关系类型信息，由调用方单独查询
       return await this.customerRelationshipRepository.findOne({
         where: { id },
-        relations: ['customer', 'relatedCustomer', 'relationshipType'],
       });
     } catch (error) {
       this.logger.error(`查找客户关系失败: ID ${id}`, error);
