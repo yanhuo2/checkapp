@@ -329,7 +329,7 @@ export class HealthRecordService {
 
       // 查询订单关联的阳性小结
       const orderSummarys = await this.connection.query(
-        `SELECT b.ID, b.diagnosisName, b.sort FROM Order_Summary a LEFT JOIN Summary b ON a.SummaryID = b.ID 
+        `SELECT b.ID, b.diagnosisName, b.summaryAdvise, b.sort FROM Order_Summary a LEFT JOIN Summary b ON a.SummaryID = b.ID 
          WHERE a.OrderID IN (?)
          ORDER BY b.sort ASC, b.ID ASC`,
         [orderIds]
@@ -354,6 +354,7 @@ export class HealthRecordService {
         return {
           id: oe.ID,
           diagnosisName: oe.diagnosisName,
+          summaryAdvise: oe.summaryAdvise,
           sort: oe.sort || 0,
           rechecks: summaryRecheckList.filter((sr) => sr.summary_id == oe.ID),
         };
