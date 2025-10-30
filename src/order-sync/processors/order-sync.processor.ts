@@ -12,7 +12,6 @@ import {
   QUEUE_CONFIG,
 } from "../../common/queue/queue.constants";
 import { OrderSyncJobData, OrderSyncAction } from "../order-sync.types";
-import { HealthRecordProcessJob } from "../../order/processors/health-record.processor";
 import { FollowupTaskGenerationJob } from "../../followup-task/processors/followup-task-generation.processor";
 import { QueueConfigService } from "../../queue-config/queue-config.service";
 
@@ -27,8 +26,6 @@ export class OrderSyncProcessor extends WorkerHost {
   private readonly logger = new Logger(OrderSyncProcessor.name);
 
   constructor(
-    @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
-    private readonly healthRecordQueue: Queue<HealthRecordProcessJob>,
     @InjectQueue(getQueueNames().FOLLOWUP_TASK_GENERATION)
     private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>,
     private readonly queueConfigService: QueueConfigService
@@ -121,10 +118,8 @@ export class OrderSyncProcessor extends WorkerHost {
           result: result,
         });
 
-        // 订单同步成功后，添加健康记录处理队列任务
-        await this.addHealthRecordProcessingTask(order.id, order.action);
-
-        // 根据action类型决定是否创建随访任务生成队列
+        // 订单同步成功后，添加随访任务生成队列
+        // 随访任务生成完成后会自动触发健康记录处理队列
         await this.addFollowupTaskGenerationIfNeeded(
           order.id,
           order.action,
@@ -380,42 +375,4 @@ export class OrderSyncProcessor extends WorkerHost {
     this.logger.warn(`⏸️  [订单同步] 队列任务停滞: [任务ID: ${jobId}]`);
   }
 
-  /**
-   * 添加健康记录处理队列任务
-   * @param orderId 订单ID
-   */
-  private async addHealthRecordProcessingTask(
-    orderId: number,
-    action: string
-  ): Promise<void> {
-    try {
-      //未修改则不处理
-      if (action == "unchanged") {
-        return;
-      }
-      const job = await this.healthRecordQueue.add(
-        JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD,
-        { orderId },
-        {
-          removeOnComplete: 10,
-          removeOnFail: 50,
-          attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS,
-          backoff: {
-            type: "exponential",
-            delay: QUEUE_CONFIG.RETRY_DELAY,
-          },
-          delay: QUEUE_CONFIG.DEFAULT_DELAY,
-        }
-      );
-
-      this.logger.log(
-        `📥 [订单同步] 已为订单${orderId}添加健康记录处理任务到队列 [任务ID: ${job.id}]`
-      );
-    } catch (error) {
-      this.logger.error(
-        `❌ [订单同步] 为订单${orderId}添加健康记录处理任务失败: ${error.message}`,
-        error.stack
-      );
-    }
-  }
 }

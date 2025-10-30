@@ -44,9 +44,6 @@ import { WorkflowModule } from '../workflow/workflow.module';
     BullModule.registerQueue({
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
-    BullModule.registerQueue({
-      name: getQueueNames().RECHECK_FOLLOWUP_TASK,
-    }),
 
     forwardRef(() => HealthRecordModule),
     forwardRef(() => AiScriptModule),

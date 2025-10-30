@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { QueueConfig } from './entities/queue-config.entity';
 import { CreateQueueConfigDto, UpdateQueueConfigDto, BatchUpdateQueueConfigDto } from './dto/queue-config.dto';
-import { JOB_TYPES, getQueueNames } from '../common/queue/queue.constants';
 
 /**
  * 队列配置服务
@@ -23,7 +22,6 @@ export class QueueConfigService implements OnApplicationBootstrap {
    * 应用启动时初始化配置
    */
   async onApplicationBootstrap(): Promise<void> {
-    await this.initializeDefaultConfigs();
     await this.refreshConfigCache();
   }
 
@@ -166,62 +164,5 @@ export class QueueConfigService implements OnApplicationBootstrap {
     }
     
     this.logger.log(`🔧 [队列配置] 缓存已刷新，共加载 ${configs.length} 个配置项`);
-  }
-
-  /**
-   * 初始化默认配置
-   */
-  private async initializeDefaultConfigs(): Promise<void> {
-    const queueNames = getQueueNames();
-    
-    const defaultConfigs = [
-      // 订单同步相关
-      {
-        queueName: queueNames.ORDER_SYNC,
-        jobType: JOB_TYPES.SYNC_ORDER_DATA,
-        isEnabled: 1,
-        description: '订单数据同步任务',
-        category: 'order_sync'
-      },
-      // 健康记录处理相关
-      {
-        queueName: queueNames.HEALTH_RECORD_PROCESSING,
-        jobType: JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD,
-        isEnabled: 1,
-        description: '订单健康记录处理任务',
-        category: 'health_record'
-      },
-      // 随访任务生成相关
-      {
-        queueName: queueNames.FOLLOWUP_TASK_GENERATION,
-        jobType: JOB_TYPES.GENERATE_FOLLOWUP_TASK,
-        isEnabled: 1,
-        description: '随访任务生成任务',
-        category: 'followup_task'
-      },
-      // 随访复查任务相关
-      {
-        queueName: queueNames.RECHECK_FOLLOWUP_TASK,
-        jobType: JOB_TYPES.PROCESS_RECHECK_FOLLOWUP_TASK,
-        isEnabled: 1,
-        description: '随访复查任务处理',
-        category: 'followup_task'
-      }
-    ];
-
-    for (const configData of defaultConfigs) {
-      const existing = await this.queueConfigRepository.findOne({
-        where: { 
-          queueName: configData.queueName, 
-          jobType: configData.jobType 
-        }
-      });
-
-      if (!existing) {
-        const config = this.queueConfigRepository.create(configData);
-        await this.queueConfigRepository.save(config);
-        this.logger.log(`🔧 [队列配置] 初始化默认配置: ${configData.queueName}:${configData.jobType}`);
-      }
-    }
   }
 }
