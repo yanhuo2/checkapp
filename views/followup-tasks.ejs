@@ -182,6 +182,35 @@
                                         </div>
                                     </div>
                                 </div>
+                                <!-- 分页组件 -->
+                                <div class="card-footer">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-4">
+                                            <div class="dataTables_info" id="task-info">
+                                                显示第 1 到 10 条记录，共 0 条记录
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 text-center">
+                                            <div class="d-flex align-items-center justify-content-center">
+                                                <span class="me-2 small text-muted">每页显示</span>
+                                                <select class="form-select" id="task-page-size-selector" style="width: 70px; height: 32px; font-size: 0.875rem; padding: 0.25rem 0.5rem;" onchange="changeTaskPageSize()">
+                                                    <option value="10">10</option>
+                                                    <option value="50">50</option>
+                                                    <option value="100">100</option>
+                                                </select>
+                                                <span class="ms-2 small text-muted">条</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <nav aria-label="随访任务列表分页">
+                                                <ul class="pagination pagination-sm justify-content-end mb-0 d-flex flex-row"
+                                                    id="task-pagination">
+                                                    <!-- 分页按钮将由JavaScript动态生成 -->
+                                                </ul>
+                                            </nav>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

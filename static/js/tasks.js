@@ -118,6 +118,12 @@ let localTaskCategories = {}; // 本地API任务分类
 let localCurrentTaskId = null; // 本地API当前选中任务ID
 window.useLocalAPI = false; // 本地API数据源标志
 
+// 分页相关全局变量
+let taskCurrentPage = 1; // 当前页码
+let taskPageSize = 10; // 每页显示条数
+let taskTotalRecords = 0; // 总记录数
+let taskTotalPages = 0; // 总页数
+
 function getCustomerId(customerId, idNumber, jobId, customerName) {
     fetch(`/by-customer-number/${idNumber}`)
         .then(response => {
@@ -739,6 +745,9 @@ function getDateDisplayText(dateKey) {
 async function loadLocalTaskList(dictId, dateKey = null) {
     console.log('开始加载任务列表，任务字典ID:', dictId, '日期:', dateKey);
 
+    // 重置分页到第一页
+    taskCurrentPage = 1;
+
     try {
         const container = document.getElementById('task-list');
         if (!container) {
@@ -828,6 +837,10 @@ function calculateCustomerTaskCounts(tasks) {
 async function renderLocalTaskList(tasks, taskCategory) {
     console.log('开始渲染本地任务列表，数据量:', tasks.length);
 
+    // 计算分页信息
+    taskTotalRecords = tasks.length;
+    taskTotalPages = Math.ceil(taskTotalRecords / taskPageSize);
+
     // 保存当前任务列表和类别信息到window对象，供批量分配功能使用
     window.currentTasks = tasks;
     window.currentTaskCategory = taskCategory;
@@ -854,6 +867,8 @@ async function renderLocalTaskList(tasks, taskCategory) {
             noTasksMessage.style.display = 'block';
         }
         container.innerHTML = '';
+        // 重置分页信息
+        updateTaskPagination();
         return;
     }
 
@@ -879,8 +894,13 @@ async function renderLocalTaskList(tasks, taskCategory) {
             console.warn('处理客户信息失败:', error);
         }
 
+        // 计算当前页的数据范围
+        const startIndex = (taskCurrentPage - 1) * taskPageSize;
+        const endIndex = Math.min(startIndex + taskPageSize, tasks.length);
+        const currentPageTasks = tasks.slice(startIndex, endIndex);
+
         // 创建任务列表表格 - 与CallCenter API表格保持一致的格式
-        const tableRows = tasks.map((task, index) => {
+        const tableRows = currentPageTasks.map((task, index) => {
             try {
                 // 处理任务状态
                 const status = TASK_STATUS_MAP[task.status] || { text: '未知', class: 'status-unknown', bgClass: 'bg-secondary' };
@@ -900,9 +920,12 @@ async function renderLocalTaskList(tasks, taskCategory) {
                 const taskCount = customerTaskCounts[task.customer_id] || 1;
                 const customerNameDisplay = taskCount > 1 ? `${customer.name} (${taskCount})` : customer.name;
 
+                // 计算正确的序号（考虑分页）
+                const rowNumber = startIndex + index + 1;
+
                 return `
                     <tr class="task-row">
-                        <td class="text-center"><strong>${index + 1}</strong></td>
+                        <td class="text-center"><strong>${rowNumber}</strong></td>
                         <td><strong style="color: ${taskCount > 1 ? 'red' : ''}">${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
@@ -976,6 +999,9 @@ async function renderLocalTaskList(tasks, taskCategory) {
         console.log('设置表格HTML到容器');
         smoothUpdateContent(container, tableHtml);
         console.log('任务列表渲染完成');
+
+        // 更新分页信息
+        updateTaskPagination();
 
     } catch (error) {
         console.error('渲染任务列表时出错:', error);
@@ -1243,6 +1269,9 @@ async function loadTaskTypeFilterOptions() {
  */
 async function applyFilters() {
     console.log('应用筛选条件...');
+
+    // 重置分页到第一页
+    taskCurrentPage = 1;
 
     // 获取筛选条件
     const startTimeInput = document.getElementById('filter-start-time');
@@ -2063,6 +2092,9 @@ async function selectFilteredTaskCategory(taskId) {
 async function loadFilteredTasksByCategory(dictId) {
     console.log('加载特定分类下的筛选后任务，任务字典ID:', dictId);
 
+    // 重置分页到第一页
+    taskCurrentPage = 1;
+
     try {
         const container = document.getElementById('task-list');
         if (!container) {
@@ -2110,4 +2142,146 @@ async function loadFilteredTasksByCategory(dictId) {
             </div>`;
         }
     }
+}
+
+// ================================
+// 分页功能函数
+// ================================
+
+/**
+ * 更新任务列表分页信息和按钮
+ */
+function updateTaskPagination() {
+    // 更新信息显示
+    const start = (taskCurrentPage - 1) * taskPageSize + 1;
+    const end = Math.min(taskCurrentPage * taskPageSize, taskTotalRecords);
+    const infoElement = document.getElementById('task-info');
+    if (infoElement) {
+        infoElement.textContent = `显示第 ${start} 到 ${end} 条记录，共 ${taskTotalRecords} 条记录`;
+    }
+
+    // 更新分页按钮
+    const paginationElement = document.getElementById('task-pagination');
+    if (!paginationElement) return;
+
+    // 确保分页显示
+    paginationElement.style.display = 'block';
+
+    let paginationHTML = '';
+
+    // 上一页按钮
+    const prevDisabled = taskCurrentPage <= 1;
+    paginationHTML += `
+        <li class="page-item ${prevDisabled ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="changeTaskPage(${prevDisabled ? '' : (taskCurrentPage - 1)}); return false;">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+        </li>
+    `;
+
+    // 页码按钮
+    const maxVisiblePages = 5;
+    let startPage = Math.max(1, taskCurrentPage - Math.floor(maxVisiblePages / 2));
+    let endPage = Math.min(taskTotalPages, startPage + maxVisiblePages - 1);
+
+    // 调整开始页
+    if (endPage - startPage + 1 < maxVisiblePages) {
+        startPage = Math.max(1, endPage - maxVisiblePages + 1);
+    }
+
+    // 如果不是从第1页开始，显示第1页和省略号
+    if (startPage > 1) {
+        paginationHTML += `
+            <li class="page-item">
+                <a class="page-link" href="#" onclick="changeTaskPage(1); return false;">1</a>
+            </li>
+        `;
+        if (startPage > 2) {
+            paginationHTML += `
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+            `;
+        }
+    }
+
+    // 显示页码
+    for (let i = startPage; i <= endPage; i++) {
+        const isActive = i === taskCurrentPage;
+        paginationHTML += `
+            <li class="page-item ${isActive ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="${isActive ? 'return false;' : 'changeTaskPage(' + i + '); return false;'}">${i}</a>
+            </li>
+        `;
+    }
+
+    // 如果不是到最后一页，显示省略号和最后一页
+    if (endPage < taskTotalPages) {
+        if (endPage < taskTotalPages - 1) {
+            paginationHTML += `
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+            `;
+        }
+        paginationHTML += `
+            <li class="page-item">
+                <a class="page-link" href="#" onclick="changeTaskPage(${taskTotalPages}); return false;">${taskTotalPages}</a>
+            </li>
+        `;
+    }
+
+    // 下一页按钮
+    const nextDisabled = taskCurrentPage >= taskTotalPages;
+    paginationHTML += `
+        <li class="page-item ${nextDisabled ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="changeTaskPage(${nextDisabled ? '' : (taskCurrentPage + 1)}); return false;">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+        </li>
+    `;
+
+    paginationElement.innerHTML = paginationHTML;
+}
+
+/**
+ * 改变任务列表页面大小
+ */
+function changeTaskPageSize() {
+    const pageSizeSelector = document.getElementById('task-page-size-selector');
+    const newPageSize = parseInt(pageSizeSelector.value);
+    
+    if (newPageSize !== taskPageSize) {
+        taskPageSize = newPageSize;
+        taskCurrentPage = 1; // 重置到第一页
+        
+        // 重新渲染当前任务列表
+        const currentTasks = window.currentTasks || [];
+        const currentCategory = window.currentTaskCategory || {};
+        
+        if (currentTasks.length > 0) {
+            renderLocalTaskList(currentTasks, currentCategory);
+        }
+    }
+}
+
+/**
+ * 切换任务列表页码
+ */
+function changeTaskPage(page) {
+    if (page < 1 || page > taskTotalPages || page === taskCurrentPage) {
+        return false;
+    }
+    
+    taskCurrentPage = page;
+    
+    // 重新渲染当前任务列表
+    const currentTasks = window.currentTasks || [];
+    const currentCategory = window.currentTaskCategory || {};
+    
+    if (currentTasks.length > 0) {
+        renderLocalTaskList(currentTasks, currentCategory);
+    }
+    
+    return false;
 }
