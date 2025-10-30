@@ -4,6 +4,8 @@ import { Repository, In } from 'typeorm';
 import { Exam } from './entities/exam.entity';
 import { ExamDetails } from './entities/exam-details.entity';
 import { OrderExam } from './entities/order-exam.entity';
+import { OrderService } from '../order/order.service';
+import { PhysicalExamService } from '../physical-exam/physical-exam.service';
 
 @Injectable()
 export class ExamService {
@@ -16,6 +18,9 @@ export class ExamService {
     
     @InjectRepository(OrderExam)
     private orderExamRepository: Repository<OrderExam>,
+    
+    private orderService: OrderService,
+    private physicalExamService: PhysicalExamService,
   ) {}
 
   async create(exam: Partial<Exam>): Promise<Exam> {
@@ -88,5 +93,82 @@ export class ExamService {
       where: { orderId: parseInt(orderId) },
       order: { ID: 'ASC' },
     });
+  }
+
+  /**
+   * 获取客户完整的体检对比数据
+   * 整合订单、体检记录、检查项目和详情数据
+   */
+  async getCustomerExamComparisonData(customerId: number): Promise<any> {
+    try {
+      // 1. 获取客户订单信息
+      const orders = await this.orderService.findByCustomerId(customerId.toString());
+      
+      if (!orders || orders.length === 0) {
+        return {
+          customerId,
+          customerInfo: null,
+          orders: [],
+          physicalExamRecords: []
+        };
+      }
+
+      // 2. 获取客户体检记录（身体测量数据：身高、体重、血压等）
+      const physicalExamRecords = await this.physicalExamService.findByCustomerId(customerId.toString());
+
+      // 3. 为每个订单添加检查项目和详情数据
+      const ordersWithExamData = [];
+      for (const order of orders) {
+        const orderId = order.ID;
+        
+        // 并行获取检查项目、详情和体检记录
+        const [examItems, examDetails, physicalRecord] = await Promise.all([
+          this.findByOrderId(orderId.toString()),
+          this.findDetailsByOrderId(orderId.toString()),
+          this.physicalExamService.findByOrderId(orderId.toString())
+        ]);
+
+        // 将examDetails按Exam_Main_ID分组，归属到对应的examItem下
+        const examDetailsMap = new Map();
+        examDetails.forEach(detail => {
+          const examId = detail.Exam_Main_ID;
+          if (!examDetailsMap.has(examId)) {
+            examDetailsMap.set(examId, []);
+          }
+          examDetailsMap.get(examId).push(detail);
+        });
+
+        // 为每个检查项目添加其对应的详情数据
+        const examItemsWithDetails = examItems.map(examItem => ({
+          ...examItem,
+          details: examDetailsMap.get(examItem.ID) || [] // 该检查项目的详情数据
+        }));
+
+        // 将检查数据融合到订单中
+        ordersWithExamData.push({
+          ...order, // 订单基本信息
+          examItems: examItemsWithDetails, // 检查项目（已包含详情）
+          physicalRecord: physicalRecord.length > 0 ? physicalRecord[0] : null // 该订单对应的体检记录
+        });
+      }
+
+      // 4. 提取客户基本信息（从第一个订单中获取）
+      const customerInfo = orders.length > 0 ? {
+        name: orders[0].customer_name,
+        gender: orders[0].customer_gender,
+        birthday: orders[0].customer_birthday,
+        customerNumber: orders[0].customer_number,
+        phone: orders[0].customer_phone
+      } : null;
+
+      return {
+        customerId,
+        customerInfo,
+        orders: ordersWithExamData, // 融合后的订单数据
+        physicalExamRecords // 所有体检记录（身体测量数据）
+      };
+    } catch (error) {
+      throw new Error(`获取客户体检对比数据失败: ${error.message}`);
+    }
   }
 }

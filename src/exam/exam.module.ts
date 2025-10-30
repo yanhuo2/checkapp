@@ -5,9 +5,15 @@ import { ExamDetails } from './entities/exam-details.entity';
 import { OrderExam } from './entities/order-exam.entity';
 import { ExamService } from './exam.service';
 import { ExamController, ExamDetailsController, OrderExamController } from './exam.controller';
+import { OrderModule } from '../order/order.module';
+import { PhysicalExamModule } from '../physical-exam/physical-exam.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Exam, ExamDetails, OrderExam])],
+  imports: [
+    TypeOrmModule.forFeature([Exam, ExamDetails, OrderExam]),
+    OrderModule,
+    PhysicalExamModule,
+  ],
   providers: [ExamService],
   controllers: [ExamController, ExamDetailsController, OrderExamController],
   exports: [ExamService],
