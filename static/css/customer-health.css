@@ -1764,11 +1764,6 @@
             color: #007bff;
         }
         
-        .ai-icon {
-            color: #17a2b8;
-            font-size: 14px;
-        }
-        
         .advice-details {
             display: flex;
             flex-direction: column;
