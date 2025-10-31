@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsOptional, IsString, IsDateString, IsNumber } from "class-validator";
-import { Transform } from "class-transformer";
+import { IsOptional, IsString, IsDateString, IsNumber, IsInt, Min } from "class-validator";
+import { Transform, Type } from "class-transformer";
 
 /**
  * 随访任务筛选参数DTO
@@ -98,4 +98,30 @@ export class FollowupTaskFilterDto {
   @IsOptional()
   @IsString()
   contactMethod?: string;
+
+  @ApiProperty({
+    description: "页码",
+    required: false,
+    default: 1,
+    minimum: 1,
+    example: 1,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiProperty({
+    description: "每页大小",
+    required: false,
+    default: 10,
+    minimum: 1,
+    example: 10,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  pageSize?: number = 10;
 }
