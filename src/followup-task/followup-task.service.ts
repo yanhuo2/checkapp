@@ -147,7 +147,13 @@ export class FollowupTaskService {
    */
   async findAllWithCustomerFiltered(
     filterDto: FollowupTaskFilterDto
-  ): Promise<any[]> {
+  ): Promise<{
+    data: any[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+  }> {
     // 构建WHERE条件
     const whereConditions = [];
     const queryParams = [];
@@ -226,7 +232,44 @@ export class FollowupTaskService {
         ? "WHERE " + whereConditions.join(" AND ")
         : "";
 
-    // 构建完整查询
+    // 获取分页参数
+    const page = filterDto.page || 1;
+    const pageSize = filterDto.pageSize || 10;
+    const offset = (page - 1) * pageSize;
+
+    // 查询总数
+    const countQuery = `
+      SELECT COUNT(*) as total
+      FROM Followup_Task t
+      LEFT JOIN User u ON t.staff_id = u.ID
+      LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
+      LEFT JOIN Customer c ON t.customer_id = c.ID
+      LEFT JOIN (
+        SELECT 
+          Customer_ID,
+          Phone,
+          ROW_NUMBER() OVER (
+            PARTITION BY Customer_ID 
+            ORDER BY 
+              CASE WHEN is_primary = 1 THEN 0 ELSE 1 END,
+              ID ASC
+          ) as rn
+        FROM Customer_Phone
+      ) cp ON c.ID = cp.Customer_ID AND cp.rn = 1
+      LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
+        AND fr.create_time = (
+          SELECT MAX(create_time) 
+          FROM Followup_Record fr2 
+          WHERE fr2.task_id = t.id
+        )
+      ${whereClause}
+    `;
+
+    const countResult = await this.FollowupTaskRepository.query(countQuery, queryParams);
+    const total = countResult[0]?.total || 0;
+    const totalPages = Math.ceil(total / pageSize);
+
+    // 构建完整查询（带分页）
     const query = `
       SELECT 
         t.*,
@@ -275,12 +318,14 @@ export class FollowupTaskService {
           )
         ${whereClause}
         ORDER BY t.startDateTime DESC, t.priority DESC
+        LIMIT ? OFFSET ?
     `;
 
-    const results = await this.FollowupTaskRepository.query(query, queryParams);
+    const paginatedParams = [...queryParams, pageSize, offset];
+    const results = await this.FollowupTaskRepository.query(query, paginatedParams);
 
     // 转换结果格式
-    return results.map((row) => {
+    const data = results.map((row) => {
       const task = {
         id: row.id,
         dict_id: row.dict_id,
@@ -335,6 +380,14 @@ export class FollowupTaskService {
 
       return task;
     });
+
+    return {
+      data,
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
   }
 
   async findByDateRange(

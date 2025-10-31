@@ -75,7 +75,13 @@ export class FollowupTaskController {
   })
   async findAllWithCustomerFiltered(
     @Query() filterDto: FollowupTaskFilterDto
-  ): Promise<any[]> {
+  ): Promise<{
+    data: any[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+  }> {
     return this.FollowupTaskService.findAllWithCustomerFiltered(filterDto);
   }
 

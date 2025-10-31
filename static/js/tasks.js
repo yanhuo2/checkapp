@@ -318,9 +318,17 @@ async function processLocalTaskCategories(taskDicts) {
         );
 
         if (hasFilters) {
-            // 使用筛选API
-            allTasks = await fetchFilteredTasks();
-            console.log('使用筛选API获取任务数据:', allTasks.length, '条');
+            // 使用筛选API - 需要获取所有数据，所以设置一个很大的pageSize
+            const originalPageSize = taskPageSize;
+            taskPageSize = 10000; // 获取所有数据
+            
+            try {
+                const result = await fetchFilteredTasks();
+                allTasks = result.data || result; // 兼容旧格式
+                console.log('使用筛选API获取任务数据:', allTasks.length, '条');
+            } finally {
+                taskPageSize = originalPageSize;
+            }
         } else {
             // 使用筛选API，但设置默认的30天时间范围筛选
             const today = new Date();
@@ -334,16 +342,20 @@ async function processLocalTaskCategories(taskDicts) {
                 endDateTime: null
             };
 
-            // 临时设置筛选条件
+            // 临时设置筛选条件和分页大小
             const originalFilters = { ...currentFilters };
+            const originalPageSize = taskPageSize;
             currentFilters = defaultFilters;
+            taskPageSize = 10000; // 获取所有数据
 
             try {
-                allTasks = await fetchFilteredTasks();
+                const result = await fetchFilteredTasks();
+                allTasks = result.data || result; // 兼容旧格式
                 console.log('使用筛选API获取30天默认任务数据:', allTasks.length, '条');
             } finally {
-                // 恢复原始筛选条件
+                // 恢复原始筛选条件和分页大小
                 currentFilters = originalFilters;
+                taskPageSize = originalPageSize;
             }
         }
     } catch (error) {
@@ -1400,13 +1412,14 @@ async function loadAndProcessFilteredTasks() {
         const taskDicts = await taskDictsResponse.json();
         console.log('任务字典数据获取成功');
 
-        // 使用新的筛选API获取数据
-        const filteredTasks = await fetchFilteredTasks();
+        // 使用新的筛选API获取数据（带分页）
+        const result = await fetchFilteredTasks();
+        const filteredTasks = result.data || result; // 兼容旧格式
         console.log(`从API获取筛选后的任务数据: ${filteredTasks.length} 个任务`);
 
         // 同时处理任务列表和任务分类显示，传递任务字典数据
         await Promise.all([
-            loadFilteredTasksWithData(filteredTasks),
+            loadFilteredTasksWithData(result),
             updateTaskCategoriesWithFilteredData(filteredTasks, taskDicts)
         ]);
 
@@ -1425,8 +1438,10 @@ async function loadAndProcessFilteredTasks() {
 /**
  * 使用已获取的数据渲染筛选后的任务列表
  */
-async function loadFilteredTasksWithData(filteredTasks) {
+async function loadFilteredTasksWithData(result) {
     console.log('使用已获取的数据渲染筛选后的任务列表...');
+    
+    const filteredTasks = result.data || result; // 兼容旧格式
 
     try {
         const container = document.getElementById('task-list');
@@ -1438,8 +1453,8 @@ async function loadFilteredTasksWithData(filteredTasks) {
         // 显示加载状态，使用平滑过渡
         showLoadingOverlay(container, '正在渲染筛选数据...');
 
-        // 计算统计信息
-        const totalCount = filteredTasks.length;
+        // 计算统计信息（使用总数，而不是当前页数据）
+        const totalCount = result.total !== undefined ? result.total : filteredTasks.length;
         const completedCount = filteredTasks.filter(task => task.status === 'completed').length;
 
         // 更新统计信息显示
@@ -1455,8 +1470,8 @@ async function loadFilteredTasksWithData(filteredTasks) {
             currentDateDisplay.textContent = '筛选结果';
         }
 
-        // 渲染筛选后的任务列表
-        await renderFilteredTaskList(filteredTasks);
+        // 渲染筛选后的任务列表（传递完整结果对象）
+        await renderFilteredTaskList(result);
 
     } catch (error) {
         console.error('加载筛选任务失败:', error);
@@ -1587,6 +1602,10 @@ function buildFilterQueryParams() {
         params.append('staffId', currentFilters.staffId);
     }
 
+    // 添加分页参数
+    params.append('page', taskCurrentPage.toString());
+    params.append('pageSize', taskPageSize.toString());
+
     return params.toString();
 }
 
@@ -1610,10 +1629,18 @@ async function fetchFilteredTasks() {
             throw new Error(`API请求失败: ${response.status}`);
         }
 
-        const filteredTasks = await response.json();
-        console.log(`从API获取筛选后的任务数据: ${filteredTasks.length} 个任务`);
+        const result = await response.json();
+        console.log(`从API获取筛选后的任务数据:`, result);
 
-        return filteredTasks;
+        // 更新分页信息
+        if (result.total !== undefined) {
+            taskTotalRecords = result.total;
+            taskTotalPages = result.totalPages || Math.ceil(result.total / result.pageSize);
+            taskCurrentPage = result.page || taskCurrentPage;
+            taskPageSize = result.pageSize || taskPageSize;
+        }
+
+        return result;
     } catch (error) {
         console.error('获取筛选任务数据失败:', error);
         throw error;
@@ -1623,7 +1650,8 @@ async function fetchFilteredTasks() {
 /**
  * 渲染筛选后的任务列表
  */
-async function renderFilteredTaskList(tasks) {
+async function renderFilteredTaskList(result) {
+    const tasks = result.data || result; // 兼容旧格式
     console.log('开始渲染筛选后的任务列表，数据量:', tasks.length);
 
     // 保存当前任务列表到window对象
@@ -1654,7 +1682,9 @@ async function renderFilteredTaskList(tasks) {
         const customerTaskCounts = calculateCustomerTaskCounts(tasks);
 
         // 创建任务列表表格
-        const tableRows = tasks.map((task, index) => {
+                // 计算序号起始值（考虑分页）
+                const startIndex = (taskCurrentPage - 1) * taskPageSize;
+                const tableRows = tasks.map((task, index) => {
             try {
                 const customer = getCustomerInfo(task);
                 const customerName = customer.name;
@@ -1675,9 +1705,12 @@ async function renderFilteredTaskList(tasks) {
                 const statusClass = getStatusClass(task.status);
                 const statusText = getStatusText(task.status);
 
+                // 计算正确的序号（考虑分页）
+                const rowNumber = startIndex + index + 1;
+
                 return `
                     <tr class="task-row">
-                        <td class="text-center"><strong>${index + 1}</strong></td>
+                        <td class="text-center"><strong>${rowNumber}</strong></td>
                         <td><strong style="color: ${taskCount > 1 ? '' : 'red'}">${customerNameDisplay}</strong></td>
                         <td>
                             <span class="task-phone-display">
@@ -1737,6 +1770,9 @@ async function renderFilteredTaskList(tasks) {
         console.log('设置表格HTML到容器');
         smoothUpdateContent(container, tableHtml);
         console.log('筛选任务列表渲染完成');
+
+        // 更新分页信息
+        updateTaskPagination();
 
     } catch (error) {
         console.error('渲染筛选任务列表时出错:', error);
@@ -2247,7 +2283,7 @@ function updateTaskPagination() {
 /**
  * 改变任务列表页面大小
  */
-function changeTaskPageSize() {
+async function changeTaskPageSize() {
     const pageSizeSelector = document.getElementById('task-page-size-selector');
     const newPageSize = parseInt(pageSizeSelector.value);
     
@@ -2255,12 +2291,28 @@ function changeTaskPageSize() {
         taskPageSize = newPageSize;
         taskCurrentPage = 1; // 重置到第一页
         
-        // 重新渲染当前任务列表
-        const currentTasks = window.currentTasks || [];
-        const currentCategory = window.currentTaskCategory || {};
-        
-        if (currentTasks.length > 0) {
-            renderLocalTaskList(currentTasks, currentCategory);
+        // 如果是筛选模式，重新从后端获取数据
+        if (window.currentTaskCategory && window.currentTaskCategory.name === '筛选结果') {
+            try {
+                const container = document.getElementById('task-list');
+                if (container) {
+                    container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载任务列表...</div>';
+                }
+                
+                const result = await fetchFilteredTasks();
+                await renderFilteredTaskList(result);
+            } catch (error) {
+                console.error('改变页面大小失败:', error);
+                showMessage('改变页面大小失败，请重试', 'error');
+            }
+        } else {
+            // 本地分页模式（用于非筛选的情况）
+            const currentTasks = window.currentTasks || [];
+            const currentCategory = window.currentTaskCategory || {};
+            
+            if (currentTasks.length > 0) {
+                renderLocalTaskList(currentTasks, currentCategory);
+            }
         }
     }
 }
@@ -2268,19 +2320,35 @@ function changeTaskPageSize() {
 /**
  * 切换任务列表页码
  */
-function changeTaskPage(page) {
+async function changeTaskPage(page) {
     if (page < 1 || page > taskTotalPages || page === taskCurrentPage) {
         return false;
     }
     
     taskCurrentPage = page;
     
-    // 重新渲染当前任务列表
-    const currentTasks = window.currentTasks || [];
-    const currentCategory = window.currentTaskCategory || {};
-    
-    if (currentTasks.length > 0) {
-        renderLocalTaskList(currentTasks, currentCategory);
+    // 如果是筛选模式，从后端获取新页数据
+    if (window.currentTaskCategory && window.currentTaskCategory.name === '筛选结果') {
+        try {
+            const container = document.getElementById('task-list');
+            if (container) {
+                container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载任务列表...</div>';
+            }
+            
+            const result = await fetchFilteredTasks();
+            await renderFilteredTaskList(result);
+        } catch (error) {
+            console.error('切换页码失败:', error);
+            showMessage('切换页码失败，请重试', 'error');
+        }
+    } else {
+        // 本地分页模式（用于非筛选的情况）
+        const currentTasks = window.currentTasks || [];
+        const currentCategory = window.currentTaskCategory || {};
+        
+        if (currentTasks.length > 0) {
+            renderLocalTaskList(currentTasks, currentCategory);
+        }
     }
     
     return false;
