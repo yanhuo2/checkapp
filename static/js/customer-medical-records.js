@@ -2986,9 +2986,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
 
     container.innerHTML = `
       <div class="interpretation-section">
-        <div class="interpretation-title">
-          ${indicatorName}
-        </div>
+        <div class="interpretation-title">详细解读</div>
         <div class="interpretation-text">${message.content || '暂无详细解释'}</div>
       </div>
       <div class="interpretation-section">

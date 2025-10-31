@@ -1677,6 +1677,8 @@
         .indicator-name {
             font-weight: 600;
             color: #856404;
+            white-space: pre-wrap;
+            word-wrap: break-word;
         }
         
         .indicator-value {
@@ -1732,6 +1734,65 @@
             font-size: 13px;
             color: #666;
             line-height: 1.5;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        /* 复查建议样式 */
+        .recheck-advice-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .recheck-advice-item {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 12px;
+            border-left: 3px solid #007bff;
+        }
+        
+        .advice-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        
+        .advice-label {
+            font-weight: 600;
+            color: #007bff;
+        }
+        
+        .ai-icon {
+            color: #17a2b8;
+            font-size: 14px;
+        }
+        
+        .advice-details {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .advice-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        
+        .advice-field {
+            font-weight: 500;
+            color: #666;
+            min-width: 80px;
+            flex-shrink: 0;
+        }
+        
+        .advice-value {
+            color: #333;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            flex: 1;
         }
         
         /* 体格测量样式 */

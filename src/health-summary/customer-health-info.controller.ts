@@ -24,6 +24,8 @@ import { Repository } from "typeorm";
 import { Order } from "../order/entities/order.entity";
 import { SummaryAiDify } from "../order/entities/summary_aidify.entity";
 import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
+import { Summary } from "../summary/entities/summary.entity";
+import { SystemConfigService } from "../system-config/system-config.service";
 
 @ApiTags("customer-health-info")
 @Controller("api/customer-health-info")
@@ -31,12 +33,15 @@ export class CustomerHealthInfoController {
   constructor(
     private readonly healthInfoService: CustomerHealthInfoService,
     private readonly httpService: HttpService,
+    private readonly systemConfigService: SystemConfigService,
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
     @InjectRepository(SummaryAiDify)
     private readonly summaryAiDifyRepository: Repository<SummaryAiDify>,
     @InjectRepository(SummaryRecheck)
-    private readonly summaryRecheckRepository: Repository<SummaryRecheck>
+    private readonly summaryRecheckRepository: Repository<SummaryRecheck>,
+    @InjectRepository(Summary)
+    private readonly summaryRepository: Repository<Summary>
   ) {}
 
   /**
@@ -188,6 +193,49 @@ export class CustomerHealthInfoController {
     @Query("summaryId") summaryId?: number
   ) {
     try {
+      // 0. 检查医院ID配置，如果为24则直接返回Summary表的summaryAdvise
+      const hospitalId = await this.systemConfigService.getConfigValue('org.hospital_id');
+      console.log(`医院ID配置: ${hospitalId}`);
+      
+      if (hospitalId === 24 && summaryId) {
+        console.log(`医院ID为24，直接查询Summary表的summaryAdvise，summaryId: ${summaryId}`);
+        
+        const summaryData = await this.summaryRepository.findOne({
+          where: { ID: summaryId },
+        });
+
+        if (summaryData && summaryData.summaryAdvise) {
+          console.log(`找到Summary数据，返回summaryAdvise内容`);
+          
+          // 直接返回summaryAdvise的内容作为解读
+          return {
+            success: true,
+            data: {
+              message: {
+                content: summaryData.summaryAdvise,
+              },
+              medicalAdvice: [
+                {
+                  interval: "6个月",
+                  checkItem: "相关检查",
+                  department: "专科门诊",
+                  isAiGenerated: false,
+                },
+              ],
+              lifeAdvice: {
+                food: "请保持均衡饮食",
+                exercise: "建议进行适量运动",
+              },
+              hasLocalData: true,
+              aiGenerated: false,
+            },
+            source: "summary_table",
+          };
+        } else {
+          console.log(`未找到Summary数据或summaryAdvise为空`);
+        }
+      }
+
       // 1. 如果传入了summaryId，优先查找summary_aidify和summary_recheck表数据
       if (summaryId) {
         console.log(`优先查找本地数据，summaryId: ${summaryId}, key: ${key}`);
