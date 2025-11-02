@@ -321,7 +321,7 @@ async function processLocalTaskCategories(taskDicts) {
             // 使用筛选API - 需要获取所有数据，所以设置一个很大的pageSize
             const originalPageSize = taskPageSize;
             taskPageSize = 10000; // 获取所有数据
-            
+
             try {
                 const result = await fetchFilteredTasks();
                 allTasks = result.data || result; // 兼容旧格式
@@ -1089,35 +1089,59 @@ async function refreshTasks(evt) {
     }
 
     try {
+        // 检查是否有活动的筛选条件
+        const hasActiveFilters = currentFilters && (
+            currentFilters.startDateTime ||
+            currentFilters.endDateTime ||
+            currentFilters.status ||
+            currentFilters.taskType ||
+            currentFilters.customerName ||
+            currentFilters.customerPhone ||
+            currentFilters.staffId
+        );
+
         // 根据当前数据源刷新任务
         if (window.useLocalAPI) {
-            // 保存当前选中的本地任务ID
-            const savedTaskId = localCurrentTaskId;
+            // 如果有筛选条件，重新应用筛选
+            if (hasActiveFilters) {
+                console.log('检测到活动筛选条件，刷新时保留筛选状态和选中项');
 
-            // 设置标志，避免自动触发任务列表加载
-            window.skipAutoSelectInRender = true;
+                // 重置分页到第一页
+                taskCurrentPage = 1;
 
-            // 重新加载任务分类
-            await loadLocalTaskCategories();
+                // 重新应用筛选条件，并保持当前选中的任务分类
+                await loadAndProcessFilteredTasks(true);
 
-            // 渲染任务分类列表，但不自动加载任务
-            renderLocalTaskCategories();
+            } else {
+                // 没有筛选条件，正常刷新
+                // 保存当前选中的本地任务ID
+                const savedTaskId = localCurrentTaskId;
 
-            // 清除标志
-            window.skipAutoSelectInRender = false;
+                // 设置标志，避免自动触发任务列表加载
+                window.skipAutoSelectInRender = true;
 
-            // 只调用一次selectLocalTaskCategory加载任务列表
-            if (savedTaskId) {
-                // 从savedTaskId中提取字典ID和日期信息
-                const parts = savedTaskId.split('_');
-                const dictId = parts[1] || parts[0]; // 如果没有下划线，说明只有字典ID
-                const dateKey = parts.length > 1 ? parts[0] : null;
+                // 重新加载任务分类
+                await loadLocalTaskCategories();
 
-                if (localTaskCategories[dictId]) {
-                    await selectLocalTaskCategory(dictId, dateKey);
+                // 渲染任务分类列表，但不自动加载任务
+                renderLocalTaskCategories();
+
+                // 清除标志
+                window.skipAutoSelectInRender = false;
+
+                // 只调用一次selectLocalTaskCategory加载任务列表
+                if (savedTaskId) {
+                    // 从savedTaskId中提取字典ID和日期信息
+                    const parts = savedTaskId.split('_');
+                    const dictId = parts[1] || parts[0]; // 如果没有下划线，说明只有字典ID
+                    const dateKey = parts.length > 1 ? parts[0] : null;
+
+                    if (localTaskCategories[dictId]) {
+                        await selectLocalTaskCategory(dictId, dateKey);
+                    }
+                } else if (Object.keys(localTaskCategories).length > 0) {
+                    await selectLocalTaskCategory(Object.keys(localTaskCategories)[0], null);
                 }
-            } else if (Object.keys(localTaskCategories).length > 0) {
-                await selectLocalTaskCategory(Object.keys(localTaskCategories)[0], null);
             }
         } else {
             // 如果未设置数据源，重新加载任务分类
@@ -1317,8 +1341,12 @@ async function applyFilters() {
     }
 
     try {
+        // 检查是否已经有选中的任务分类（处于筛选模式）
+        const hasSelectedCategory = localCurrentTaskId && localCurrentTaskId.startsWith('filtered_');
+
         // 只调用一次API获取数据，然后传递给两个处理函数
-        await loadAndProcessFilteredTasks();
+        // 如果已经有选中的分类，尝试保持选中状态
+        await loadAndProcessFilteredTasks(hasSelectedCategory);
 
         showMessage('筛选条件已应用', 'success');
     } catch (error) {
@@ -1395,8 +1423,11 @@ function clearFilters() {
 /**
  * 加载并处理筛选后的任务数据（避免重复API调用）
  */
-async function loadAndProcessFilteredTasks() {
-    console.log('加载并处理筛选后的任务数据...');
+async function loadAndProcessFilteredTasks(preserveSelection = false) {
+    console.log('加载并处理筛选后的任务数据...', preserveSelection ? '(保持选中状态)' : '');
+
+    // 保存当前选中的任务ID（用于刷新时保持选中状态）
+    const savedTaskId = preserveSelection ? localCurrentTaskId : null;
 
     try {
         // 先获取任务字典数据（只获取一次）
@@ -1420,7 +1451,7 @@ async function loadAndProcessFilteredTasks() {
         // 同时处理任务列表和任务分类显示，传递任务字典数据
         await Promise.all([
             loadFilteredTasksWithData(result),
-            updateTaskCategoriesWithFilteredData(filteredTasks, taskDicts)
+            updateTaskCategoriesWithFilteredData(filteredTasks, taskDicts, savedTaskId)
         ]);
 
     } catch (error) {
@@ -1440,7 +1471,7 @@ async function loadAndProcessFilteredTasks() {
  */
 async function loadFilteredTasksWithData(result) {
     console.log('使用已获取的数据渲染筛选后的任务列表...');
-    
+
     const filteredTasks = result.data || result; // 兼容旧格式
 
     try {
@@ -1682,9 +1713,9 @@ async function renderFilteredTaskList(result) {
         const customerTaskCounts = calculateCustomerTaskCounts(tasks);
 
         // 创建任务列表表格
-                // 计算序号起始值（考虑分页）
-                const startIndex = (taskCurrentPage - 1) * taskPageSize;
-                const tableRows = tasks.map((task, index) => {
+        // 计算序号起始值（考虑分页）
+        const startIndex = (taskCurrentPage - 1) * taskPageSize;
+        const tableRows = tasks.map((task, index) => {
             try {
                 const customer = getCustomerInfo(task);
                 const customerName = customer.name;
@@ -1892,8 +1923,8 @@ function formatDateTime(date) {
 /**
  * 使用已获取的数据更新任务分类显示
  */
-async function updateTaskCategoriesWithFilteredData(filteredTasks, taskDicts = null) {
-    console.log('使用已获取的数据更新任务分类显示...');
+async function updateTaskCategoriesWithFilteredData(filteredTasks, taskDicts = null, savedTaskId = null) {
+    console.log('使用已获取的数据更新任务分类显示...', savedTaskId ? `保持选中: ${savedTaskId}` : '');
 
     try {
         console.log(`处理筛选后的任务数据: ${filteredTasks.length} 个任务`);
@@ -1901,8 +1932,8 @@ async function updateTaskCategoriesWithFilteredData(filteredTasks, taskDicts = n
         // 重新处理任务分类，只显示有筛选结果的分类
         await processFilteredTaskCategories(filteredTasks, taskDicts);
 
-        // 重新渲染任务分类
-        renderFilteredTaskCategories();
+        // 重新渲染任务分类，传递保存的任务ID
+        renderFilteredTaskCategories(savedTaskId);
 
     } catch (error) {
         console.error('更新任务分类失败:', error);
@@ -1988,7 +2019,7 @@ async function processFilteredTaskCategories(filteredTasks, taskDicts = null) {
 /**
  * 渲染筛选后的任务分类（按日期分组）
  */
-function renderFilteredTaskCategories() {
+function renderFilteredTaskCategories(savedTaskId = null) {
     const container = document.getElementById('task-categories');
     if (!container) return;
 
@@ -2030,6 +2061,19 @@ function renderFilteredTaskCategories() {
     let hasSelectedDefault = false;
     let firstTaskId = null;
 
+    // 如果有保存的任务ID，检查它是否仍然存在于新的分类中
+    let shouldRestoreSelection = false;
+    if (savedTaskId && savedTaskId.startsWith('filtered_')) {
+        // 移除 'filtered_' 前缀以获取实际的任务ID
+        const actualTaskId = savedTaskId.replace('filtered_', '');
+        shouldRestoreSelection = localTaskCategories.hasOwnProperty(actualTaskId);
+        if (shouldRestoreSelection) {
+            console.log('将恢复选中状态:', actualTaskId);
+        } else {
+            console.log('保存的任务ID不存在于新分类中，将选择第一个分类');
+        }
+    }
+
     // 按日期分组显示
     sortedDates.forEach(dateKey => {
         const categories = categoriesByDate[dateKey];
@@ -2047,10 +2091,17 @@ function renderFilteredTaskCategories() {
                 const completionPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
                 const uniqueId = `filtered_${dict.id}`;
-                let isActive = localCurrentTaskId === uniqueId ? 'active' : '';
+                let isActive = '';
 
-                // 如果还没有选中默认项，记录第一个任务字典
-                if (!hasSelectedDefault) {
+                // 决定是否应该激活这个项
+                if (shouldRestoreSelection && savedTaskId === uniqueId) {
+                    // 恢复之前选中的项
+                    isActive = 'active';
+                    hasSelectedDefault = true;
+                    localCurrentTaskId = uniqueId;
+                    console.log('恢复选中状态到:', uniqueId);
+                } else if (!hasSelectedDefault && !shouldRestoreSelection) {
+                    // 如果没有要恢复的选中项，选择第一个
                     firstTaskId = uniqueId;
                     localCurrentTaskId = uniqueId;
                     hasSelectedDefault = true;
@@ -2080,8 +2131,15 @@ function renderFilteredTaskCategories() {
 
     container.innerHTML = html;
 
-    // 如果有默认选中的任务，自动加载任务列表
-    if (hasSelectedDefault && firstTaskId) {
+    // 如果需要恢复选中状态，加载对应的任务列表
+    if (shouldRestoreSelection && savedTaskId) {
+        setTimeout(() => {
+            const dictId = savedTaskId.replace('filtered_', '');
+            selectFilteredTaskCategory(dictId);
+            console.log('已恢复并加载任务列表:', dictId);
+        }, 200);
+    } else if (hasSelectedDefault && firstTaskId && !shouldRestoreSelection) {
+        // 只有在没有恢复选中状态时，才自动选择第一个
         setTimeout(() => {
             const dictId = firstTaskId.replace('filtered_', '');
             selectFilteredTaskCategory(dictId);
@@ -2286,11 +2344,11 @@ function updateTaskPagination() {
 async function changeTaskPageSize() {
     const pageSizeSelector = document.getElementById('task-page-size-selector');
     const newPageSize = parseInt(pageSizeSelector.value);
-    
+
     if (newPageSize !== taskPageSize) {
         taskPageSize = newPageSize;
         taskCurrentPage = 1; // 重置到第一页
-        
+
         // 如果是筛选模式，重新从后端获取数据
         if (window.currentTaskCategory && window.currentTaskCategory.name === '筛选结果') {
             try {
@@ -2298,7 +2356,7 @@ async function changeTaskPageSize() {
                 if (container) {
                     container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载任务列表...</div>';
                 }
-                
+
                 const result = await fetchFilteredTasks();
                 await renderFilteredTaskList(result);
             } catch (error) {
@@ -2309,7 +2367,7 @@ async function changeTaskPageSize() {
             // 本地分页模式（用于非筛选的情况）
             const currentTasks = window.currentTasks || [];
             const currentCategory = window.currentTaskCategory || {};
-            
+
             if (currentTasks.length > 0) {
                 renderLocalTaskList(currentTasks, currentCategory);
             }
@@ -2324,9 +2382,9 @@ async function changeTaskPage(page) {
     if (page < 1 || page > taskTotalPages || page === taskCurrentPage) {
         return false;
     }
-    
+
     taskCurrentPage = page;
-    
+
     // 如果是筛选模式，从后端获取新页数据
     if (window.currentTaskCategory && window.currentTaskCategory.name === '筛选结果') {
         try {
@@ -2334,7 +2392,7 @@ async function changeTaskPage(page) {
             if (container) {
                 container.innerHTML = '<div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> 正在加载任务列表...</div>';
             }
-            
+
             const result = await fetchFilteredTasks();
             await renderFilteredTaskList(result);
         } catch (error) {
@@ -2345,11 +2403,11 @@ async function changeTaskPage(page) {
         // 本地分页模式（用于非筛选的情况）
         const currentTasks = window.currentTasks || [];
         const currentCategory = window.currentTaskCategory || {};
-        
+
         if (currentTasks.length > 0) {
             renderLocalTaskList(currentTasks, currentCategory);
         }
     }
-    
+
     return false;
 }
