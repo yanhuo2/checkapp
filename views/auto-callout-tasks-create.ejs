@@ -1819,10 +1819,14 @@
                                 <label for="tries" class="form-label">
                                     重试次数 <span class="text-danger">*</span>
                                 </label>
-                                <input type="number" class="form-control" id="tries" min="1" max="10" value="1" required>
+                                <input type="number" class="form-control" id="tries" min="0" max="10" value="0" required>
                                 <div class="invalid-feedback">
                                     请输入重试次数
                                 </div>
+                                <small class="form-text text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    未接电话时的重试次数。0=不重试，1=重试1次（共拨打2次），2=重试2次（共拨打3次），以此类推
+                                </small>
                             </div>
 
                             <div class="row mb-3">
@@ -3812,10 +3816,17 @@
                     taskName = `${this.selectedAiAgentConfig.name}_${Date.now()}`;
                 }
                 
+                // 获取用户填写的重试次数
+                const retryCount = parseInt(document.getElementById('tries').value) || 0;
+                // 转换为总拨打次数：1 + 重试次数（用户填写0表示不重试，后端需要1次拨打）
+                const totalTries = retryCount + 1;
+                
+                console.log('重试次数配置: 用户填写=', retryCount, ', 转换为总拨打次数=', totalTries);
+                
                 const config = {
                     callers: this.selectedCallers,
                     aiAgentId: this.selectedAiAgentConfig ? parseInt(this.selectedAiAgentConfig.aiAgentId) : 0,
-                    tries: parseInt(document.getElementById('tries').value) || 1,
+                    tries: totalTries,
                     name: taskName,
                     description: document.getElementById('taskConfigDescription').value.trim() || undefined,
                     notBefore: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notBefore').value),
@@ -3891,7 +3902,7 @@
                 }
 
                 // 校验其他必填字段（移除了timeZone和taskConfigName）
-                const requiredFields = ['notBefore', 'notAfter', 'tries'];
+                const requiredFields = ['notBefore', 'notAfter'];
                 requiredFields.forEach(fieldId => {
                     const field = document.getElementById(fieldId);
                     if (field && !field.value.trim()) {
@@ -3902,6 +3913,20 @@
                         field.classList.remove('is-invalid');
                     }
                 });
+                
+                // 单独校验重试次数（允许0，但必须是有效数字）
+                const triesField = document.getElementById('tries');
+                if (triesField) {
+                    const triesValue = triesField.value.trim();
+                    const triesNum = parseInt(triesValue);
+                    if (triesValue === '' || isNaN(triesNum) || triesNum < 0) {
+                        triesField.classList.add('is-invalid');
+                        isValid = false;
+                        console.log('tries 校验失败');
+                    } else {
+                        triesField.classList.remove('is-invalid');
+                    }
+                }
 
                 // 校验结束时间必须大于开始时间
                 const notBeforeField = document.getElementById('notBefore');
