@@ -2535,7 +2535,7 @@
                 
                 // 遍历所有行，检查必填字段是否有数据
                 this.rows.forEach((row, index) => {
-                    // 只检查有电话号码的行
+                    // 只检查有电话号码的行（数据已是字符串类型）
                     if (!row.phone || !row.phone.trim()) {
                         return;
                     }
@@ -2543,7 +2543,8 @@
                     const emptyFields = [];
                     requiredColumns.forEach(col => {
                         const value = row[col.key];
-                        if (!value || !value.toString().trim()) {
+                        // 数据已是字符串类型，直接trim
+                        if (!value || !value.trim()) {
                             emptyFields.push(col.name);
                         }
                     });
@@ -3215,7 +3216,8 @@
              */
             updateCellValue(rowIndex, columnKey, value) {
                 if (this.rows[rowIndex]) {
-                    this.rows[rowIndex][columnKey] = value;
+                    // 确保存储为字符串类型
+                    this.rows[rowIndex][columnKey] = value ? String(value) : '';
                 }
             }
 
@@ -3282,8 +3284,16 @@
                         return;
                     }
 
-                    const excelHeaders = jsonData[0] || [];
-                    const excelRows = jsonData.slice(1);
+                    // 将所有单元格数据转换为字符串类型（避免数字类型导致trim()报错）
+                    const convertToString = (value) => {
+                        if (value === null || value === undefined) return '';
+                        return String(value);
+                    };
+
+                    const excelHeaders = (jsonData[0] || []).map(convertToString);
+                    const excelRows = jsonData.slice(1).map(row => 
+                        (row || []).map(convertToString)
+                    );
                     
                     console.log('Excel表头:', excelHeaders);
                     console.log('Excel数据行数:', excelRows.length);
@@ -3344,6 +3354,7 @@
                             
                             this.columns.forEach(col => {
                                 if (columnMapping[col.key] !== undefined) {
+                                    // 数据已在导入时转换为字符串，直接使用
                                     rowData[col.key] = row[columnMapping[col.key]] || '';
                                 } else {
                                     rowData[col.key] = '';
@@ -3353,7 +3364,7 @@
                             console.log(`行 ${rowIndex + 1}:`, row, '处理后:', rowData);
 
                             // 放宽条件：只要row不全为空就添加，允许后续手动编辑
-                            const hasAnyData = Object.values(rowData).some(val => val && val.toString().trim());
+                            const hasAnyData = Object.values(rowData).some(val => val && val.trim());
                             if (hasAnyData) {
                                 this.rows.push(rowData);
                             }
@@ -3930,6 +3941,7 @@
                 
                 // 遍历所有行数据
                 this.rows.forEach(row => {
+                    // 数据已是字符串类型，直接trim
                     if (row.phone && row.phone.trim()) {
                         const variables = [];
                         
@@ -3938,7 +3950,7 @@
                             if (col.key !== 'phone' && row[col.key]) {
                                 variables.push({
                                     Key: col.name,
-                                    Value: row[col.key].toString()
+                                    Value: row[col.key] // 数据已是字符串类型
                                 });
                             }
                         });
@@ -4109,7 +4121,8 @@
                     this.rows.forEach((row, index) => {
                         const sourceValue = row[sourceColumnKey];
                         
-                        if (!sourceValue || !sourceValue.toString().trim()) {
+                        // 数据已是字符串类型，直接trim
+                        if (!sourceValue || !sourceValue.trim()) {
                             skipCount++;
                             return;
                         }
@@ -4188,12 +4201,13 @@
                 
                 // 生成列选择列表
                 const html = headers.map((header, index) => {
-                    if (!header || !header.toString().trim()) {
+                    // 数据已是字符串类型，直接trim
+                    if (!header || !header.trim()) {
                         return '';
                     }
                     
                     const isPhoneColumn = index === phoneColumnIndex;
-                    const columnName = header.toString().trim();
+                    const columnName = header.trim();
                     
                     return `
                         <div class="column-select-item ${isPhoneColumn ? 'required' : ''}">
@@ -4249,9 +4263,10 @@
                 
                 selectedIndexes.forEach((index, newIndex) => {
                     const header = headers[index];
-                    if (!header || !header.toString().trim()) return;
+                    // 数据已是字符串类型，直接trim
+                    if (!header || !header.trim()) return;
                     
-                    const columnName = header.toString().trim();
+                    const columnName = header.trim();
                     
                     // 检查是否是电话列
                     const isPhoneCol = this.isPhoneColumn(columnName);
@@ -4294,10 +4309,11 @@
                     
                     selectedIndexes.forEach(index => {
                         const key = columnIndexMap[index];
+                        // 数据已在导入时转换为字符串，直接使用
                         const value = row[index] || '';
                         rowData[key] = value;
                         
-                        if (value && value.toString().trim()) {
+                        if (value && value.trim()) {
                             hasAnyData = true;
                         }
                     });
