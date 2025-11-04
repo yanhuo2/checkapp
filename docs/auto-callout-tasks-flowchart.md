@@ -245,7 +245,7 @@ graph TB
 - **GET /ai-agent-config/api/active**：获取启用的智能体配置
 
 ### 数据库
-- **auto_callout_tasks**：自动外呼任务记录表
+- **Auto_Callout_Tasks**：自动外呼任务记录表
   - 任务基本信息
   - TCCC任务ID
   - 关联的智能体配置ID

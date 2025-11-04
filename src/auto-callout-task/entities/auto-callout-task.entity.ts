@@ -4,7 +4,7 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
  * 自动外呼任务实体
  * 用于保存创建的外呼任务信息
  */
-@Entity('auto_callout_tasks')
+@Entity('Auto_Callout_Tasks')
 export class AutoCalloutTask {
   @PrimaryGeneratedColumn()
   id: number;

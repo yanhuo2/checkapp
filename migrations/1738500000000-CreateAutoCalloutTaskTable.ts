@@ -6,7 +6,7 @@ export class CreateAutoCalloutTaskTable1738500000000 implements MigrationInterfa
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.createTable(
       new Table({
-        name: 'auto_callout_tasks',
+        name: 'Auto_Callout_Tasks',
         columns: [
           {
             name: 'id',
@@ -146,14 +146,14 @@ export class CreateAutoCalloutTaskTable1738500000000 implements MigrationInterfa
     );
 
     // 创建索引
-    await queryRunner.query(`CREATE INDEX idx_task_id ON auto_callout_tasks (task_id)`);
-    await queryRunner.query(`CREATE INDEX idx_ai_agent_id ON auto_callout_tasks (ai_agent_id)`);
-    await queryRunner.query(`CREATE INDEX idx_name ON auto_callout_tasks (name)`);
-    await queryRunner.query(`CREATE INDEX idx_created_at ON auto_callout_tasks (created_at)`);
+    await queryRunner.query(`CREATE INDEX idx_task_id ON Auto_Callout_Tasks (task_id)`);
+    await queryRunner.query(`CREATE INDEX idx_ai_agent_id ON Auto_Callout_Tasks (ai_agent_id)`);
+    await queryRunner.query(`CREATE INDEX idx_name ON Auto_Callout_Tasks (name)`);
+    await queryRunner.query(`CREATE INDEX idx_created_at ON Auto_Callout_Tasks (created_at)`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.dropTable('auto_callout_tasks');
+    await queryRunner.dropTable('Auto_Callout_Tasks');
   }
 }
 

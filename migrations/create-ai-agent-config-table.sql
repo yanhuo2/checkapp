@@ -1,5 +1,5 @@
 -- AI智能体配置表
-CREATE TABLE IF NOT EXISTS `ai_agent_configs` (
+CREATE TABLE IF NOT EXISTS `Ai_Agent_Configs` (
   `id` int NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `aiAgentId` int NOT NULL COMMENT 'AI智能体ID',
   `name` varchar(200) NOT NULL COMMENT '配置名称',

@@ -58,7 +58,7 @@ source migrations/setup-ai-agent-config.sql;
 
 **表结构**：
 ```sql
-CREATE TABLE `ai_agent_configs` (
+CREATE TABLE `Ai_Agent_Configs` (
   `id` int NOT NULL AUTO_INCREMENT,
   `aiAgentId` varchar(100) NOT NULL COMMENT 'AI智能体ID',
   `name` varchar(200) NOT NULL COMMENT '配置名称',
@@ -76,7 +76,7 @@ CREATE TABLE `ai_agent_configs` (
 ## 使用流程
 
 ### 第一步：创建数据库表
-执行SQL脚本创建 `ai_agent_configs` 表。
+执行SQL脚本创建 `Ai_Agent_Configs` 表。
 
 ### 第二步：配置智能体
 1. 登录系统
@@ -158,7 +158,7 @@ CREATE TABLE `ai_agent_configs` (
 
 1. **数据库表必须先创建**
    - 在使用功能前，必须先执行SQL脚本创建表
-   - 表名：`ai_agent_configs`
+   - 表名：`Ai_Agent_Configs`
 
 2. **必填字段严格校验**
    - 所有标记为必填的字段都必须填写

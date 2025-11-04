@@ -4,7 +4,7 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
  * AI智能体配置实体
  * 用于管理外呼任务的AI智能体配置信息
  */
-@Entity('ai_agent_configs')
+@Entity('Ai_Agent_Configs')
 export class AiAgentConfig {
   @PrimaryGeneratedColumn()
   id: number;

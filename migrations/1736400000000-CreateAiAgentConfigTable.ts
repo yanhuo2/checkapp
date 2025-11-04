@@ -7,7 +7,7 @@ export class CreateAiAgentConfigTable1736400000000 implements MigrationInterface
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.createTable(
       new Table({
-        name: 'ai_agent_configs',
+        name: 'Ai_Agent_Configs',
         columns: [
           {
             name: 'id',
@@ -75,7 +75,7 @@ export class CreateAiAgentConfigTable1736400000000 implements MigrationInterface
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.dropTable('ai_agent_configs');
+    await queryRunner.dropTable('Ai_Agent_Configs');
   }
 }
 
