@@ -1412,15 +1412,24 @@ async function loadAndProcessFilteredTasks() {
         const taskDicts = await taskDictsResponse.json();
         console.log('任务字典数据获取成功');
 
-        // 使用新的筛选API获取数据（带分页）
-        const result = await fetchFilteredTasks();
-        const filteredTasks = result.data || result; // 兼容旧格式
-        console.log(`从API获取筛选后的任务数据: ${filteredTasks.length} 个任务`);
+        // 分别获取两次数据：
+        // 1. 获取全部数据用于计算分类统计（不分页）
+        console.log('获取全部数据用于计算分类统计...');
+        const allDataResult = await fetchFilteredTasks(1, 10000, true); // 跳过更新分页信息
+        const allFilteredTasks = allDataResult.data || allDataResult;
+        console.log(`从API获取全部筛选后的任务数据: ${allFilteredTasks.length} 个任务`);
 
-        // 同时处理任务列表和任务分类显示，传递任务字典数据
+        // 2. 获取分页数据用于显示任务列表（分页显示）
+        console.log('获取分页数据用于显示任务列表...');
+        const paginatedResult = await fetchFilteredTasks(); // 使用默认分页参数
+        const paginatedTasks = paginatedResult.data || paginatedResult;
+        console.log(`从API获取分页筛选后的任务数据: ${paginatedTasks.length} 个任务`);
+
+        // 同时处理任务列表和任务分类显示
+        // 任务列表使用分页数据，分类统计使用全部数据
         await Promise.all([
-            loadFilteredTasksWithData(result),
-            updateTaskCategoriesWithFilteredData(filteredTasks, taskDicts)
+            loadFilteredTasksWithData(paginatedResult),
+            updateTaskCategoriesWithFilteredData(allFilteredTasks, taskDicts)
         ]);
 
     } catch (error) {
@@ -1562,8 +1571,10 @@ function filterTasks(tasks) {
 
 /**
  * 构建筛选查询参数
+ * @param {number} customPage - 自定义页码（可选）
+ * @param {number} customPageSize - 自定义每页大小（可选）
  */
-function buildFilterQueryParams() {
+function buildFilterQueryParams(customPage = null, customPageSize = null) {
     const params = new URLSearchParams();
     console.log(currentFilters, 'currentFilters')
     if (currentFilters.startDateTime) {
@@ -1602,19 +1613,24 @@ function buildFilterQueryParams() {
         params.append('staffId', currentFilters.staffId);
     }
 
-    // 添加分页参数
-    params.append('page', taskCurrentPage.toString());
-    params.append('pageSize', taskPageSize.toString());
+    // 添加分页参数（如果提供了自定义值则使用，否则使用全局值）
+    const page = customPage !== null ? customPage : taskCurrentPage;
+    const pageSize = customPageSize !== null ? customPageSize : taskPageSize;
+    params.append('page', page.toString());
+    params.append('pageSize', pageSize.toString());
 
     return params.toString();
 }
 
 /**
  * 从后端API获取筛选后的任务数据
+ * @param {number} customPage - 自定义页码（可选，用于获取全部数据时）
+ * @param {number} customPageSize - 自定义每页大小（可选，用于获取全部数据时）
+ * @param {boolean} skipPaginationUpdate - 是否跳过更新全局分页信息（默认false）
  */
-async function fetchFilteredTasks() {
+async function fetchFilteredTasks(customPage = null, customPageSize = null, skipPaginationUpdate = false) {
     try {
-        const queryParams = buildFilterQueryParams();
+        const queryParams = buildFilterQueryParams(customPage, customPageSize);
         console.log(queryParams, 'queryParams')
         const url = `/followup-task/with-customer/filtered${queryParams ? '?' + queryParams : ''}`;
 
@@ -1632,8 +1648,8 @@ async function fetchFilteredTasks() {
         const result = await response.json();
         console.log(`从API获取筛选后的任务数据:`, result);
 
-        // 更新分页信息
-        if (result.total !== undefined) {
+        // 只有在不跳过更新时才更新全局分页信息（用于显示任务列表时）
+        if (!skipPaginationUpdate && result.total !== undefined) {
             taskTotalRecords = result.total;
             taskTotalPages = result.totalPages || Math.ceil(result.total / result.pageSize);
             taskCurrentPage = result.page || taskCurrentPage;
