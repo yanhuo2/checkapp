@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
 import { Exam } from './entities/exam.entity';
 import { ExamDetails } from './entities/exam-details.entity';
 import { OrderExam } from './entities/order-exam.entity';
 import { OrderService } from '../order/order.service';
 import { PhysicalExamService } from '../physical-exam/physical-exam.service';
+import { DifyApiService } from '../dify/dify-api.service';
 
 @Injectable()
 export class ExamService {
@@ -21,6 +23,8 @@ export class ExamService {
     
     private orderService: OrderService,
     private physicalExamService: PhysicalExamService,
+    private configService: ConfigService,
+    private difyApiService: DifyApiService,
   ) {}
 
   async create(exam: Partial<Exam>): Promise<Exam> {
@@ -170,5 +174,79 @@ export class ExamService {
     } catch (error) {
       throw new Error(`获取客户体检对比数据失败: ${error.message}`);
     }
+  }
+
+  /**
+   * 体检数据AI分析
+   * @param customerId 客户ID
+   * @returns AI分析结果
+   */
+  async analyzeCustomerExamData(customerId: string) {
+    const startTime = new Date();
+    
+    try {
+      // 1. 获取客户体检对比数据
+      const customerIdNum = parseInt(customerId);
+      if (isNaN(customerIdNum)) {
+        throw new Error('客户ID格式错误');
+      }
+
+      const examData = await this.getCustomerExamComparisonData(customerIdNum);
+
+      
+      
+      // 2. 上传数据到Dify
+      const apiKey = this.getAiAnalysisApiKey();
+      const fileId = await this.difyApiService.uploadFile(
+        examData,
+        `exam-analysis-${customerId}-${Date.now()}.json`,
+        apiKey
+      );
+
+      
+      // 3. 构建工作流输入参数
+      const inputs = {
+        customerFileJson: {
+          transfer_method: "local_file",
+          upload_file_id: fileId,
+          type: "custom",
+        },
+        customerId: customerId,
+        analysisType: "comprehensive_exam_analysis"
+      };
+      
+      // 4. 调用AI分析工作流
+      const workflowResult = await this.difyApiService.runWorkflow(inputs, apiKey);
+      
+      // 5. 处理返回结果
+      const analysisResult = workflowResult?.text || '分析结果为空';
+      const processTime = new Date().toISOString();
+      
+      return {
+        success: true,
+        message: '体检数据AI分析完成',
+        data: {
+          customerId,
+          analysisResult,
+          processTime
+        }
+      };
+      
+    } catch (error) {
+      return {
+        success: false,
+        message: '体检数据AI分析失败',
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * 获取AI分析工作流API Key
+   * @returns API Key
+   */
+  private getAiAnalysisApiKey(): string {
+    // 使用新的AI分析工作流API Key
+    return this.configService.get('DIFY_AI_EXAM_ANALYSIS_API_KEY', 'app-VTMA1dDYxsavGRvV3RXTOi5M');
   }
 }

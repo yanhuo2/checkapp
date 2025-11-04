@@ -62,10 +62,6 @@ import {
   ExamDetailsController,
   OrderExamController,
 } from "./exam/exam.controller";
-import { ExamService } from "./exam/exam.service";
-import { Exam } from "./exam/entities/exam.entity";
-import { ExamDetails } from "./exam/entities/exam-details.entity";
-import { OrderExam } from "./exam/entities/order-exam.entity";
 import { ConsultationController } from "./consultation/consultation.controller";
 import { ConsultationService } from "./consultation/consultation.service";
 import {
@@ -127,7 +123,6 @@ import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quic
         connectorPackage: "mysql2",
       }),
     }),
-    TypeOrmModule.forFeature([Exam, ExamDetails, OrderExam]),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, "..", "static"),
       serveRoot: "/static/",
@@ -229,7 +224,7 @@ import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quic
     HospitalController,
     HospitalApiController,
   ],
-  providers: [AppService, DbTriggersService, ExamService, ConsultationService],
+  providers: [AppService, DbTriggersService, ConsultationService],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {

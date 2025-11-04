@@ -155,6 +155,39 @@ export class ExamController {
       );
     }
   }
+
+  @Post('ai-analysis/:customerId')
+  @ApiOperation({
+    summary: '体检数据AI分析',
+    description: '获取客户体检数据并调用AI工作流进行分析'
+  })
+  @ApiParam({
+    name: 'customerId',
+    description: '客户ID',
+    type: 'string'
+  })
+  @ApiResponse({
+    status: 200,
+    description: '分析成功',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean' },
+        message: { type: 'string' },
+        data: {
+          type: 'object',
+          properties: {
+            customerId: { type: 'string' },
+            analysisResult: { type: 'string' },
+            processTime: { type: 'string' }
+          }
+        }
+      }
+    }
+  })
+  async analyzeCustomerExamData(@Param('customerId') customerId: string) {
+    return await this.examService.analyzeCustomerExamData(customerId);
+  }
 }
 
 @Controller('api/exam-details')

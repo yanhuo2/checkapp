@@ -7,12 +7,14 @@ import { ExamService } from './exam.service';
 import { ExamController, ExamDetailsController, OrderExamController } from './exam.controller';
 import { OrderModule } from '../order/order.module';
 import { PhysicalExamModule } from '../physical-exam/physical-exam.module';
+import { DifyModule } from '../dify/dify.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Exam, ExamDetails, OrderExam]),
     OrderModule,
     PhysicalExamModule,
+    DifyModule,
   ],
   providers: [ExamService],
   controllers: [ExamController, ExamDetailsController, OrderExamController],
