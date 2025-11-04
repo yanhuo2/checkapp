@@ -905,6 +905,8 @@
 
             // 防止重复处理的标志
             let isProcessingTaskUpdate = false;
+            // 标记是否有待处理的刷新操作（页面不可见时）
+            let pendingTaskRefresh = false;
 
             // 处理随访任务更新事件
             function handleFollowupTaskUpdate(taskEvent) {
@@ -913,6 +915,16 @@
                 // 防止重复处理
                 if (isProcessingTaskUpdate) {
                     console.log('⚠️ 正在处理任务更新，跳过重复请求');
+                    return;
+                }
+
+                // 检查页面可见性
+                const isPageVisible = document.visibilityState === 'visible';
+                console.log(`📊 页面可见性状态: ${document.visibilityState}`);
+
+                if (!isPageVisible) {
+                    console.log('⏸️ 页面处于后台，标记待刷新，等页面可见时再执行');
+                    pendingTaskRefresh = true;
                     return;
                 }
 
@@ -927,6 +939,14 @@
                     try {
                         console.log('🔄 开始刷新随访任务数据...');
 
+                        // 再次检查页面可见性（延迟期间可能页面状态改变）
+                        if (document.visibilityState !== 'visible') {
+                            console.log('⏸️ 刷新前页面变为后台，标记待刷新');
+                            pendingTaskRefresh = true;
+                            isProcessingTaskUpdate = false;
+                            return;
+                        }
+
                         // 调用刷新函数
                         refreshFollowupData();
                         console.log('✅ 随访任务数据刷新完成');
@@ -940,6 +960,31 @@
                     }
                 }, 1000);
             }
+
+            // 页面可见性变化监听器，处理待刷新的任务
+            function setupVisibilityChangeListener() {
+                document.addEventListener('visibilitychange', function() {
+                    if (document.visibilityState === 'visible' && pendingTaskRefresh) {
+                        console.log('👁️ 页面变为可见，执行待处理的刷新操作');
+                        pendingTaskRefresh = false;
+                        
+                        // 延迟一小段时间，确保页面完全可见后再刷新
+                        setTimeout(() => {
+                            if (!isProcessingTaskUpdate) {
+                                isProcessingTaskUpdate = true;
+                                refreshFollowupData();
+                                setTimeout(() => {
+                                    isProcessingTaskUpdate = false;
+                                }, 2000);
+                            }
+                        }, 300);
+                    }
+                });
+                console.log('✅ 页面可见性监听器已设置');
+            }
+
+            // 初始化页面可见性监听器
+            setupVisibilityChangeListener();
 
             // 处理客户更新事件
             function handleCustomerUpdate(updateEvent) {
