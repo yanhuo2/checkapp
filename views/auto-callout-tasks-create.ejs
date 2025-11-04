@@ -1900,6 +1900,35 @@
         </div>
     </div>
 
+    <!-- Excel Sheet 选择模态框 -->
+    <div class="modal fade" id="excelSheetSelectModal" tabindex="-1" aria-labelledby="excelSheetSelectModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="excelSheetSelectModalLabel">
+                        <i class="fas fa-file-excel me-2"></i>选择要导入的工作表
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        检测到多个工作表，请选择要导入的工作表（可多选），数据将合并导入
+                    </div>
+                    <div id="excelSheetList" class="column-select-list">
+                        <!-- 动态生成工作表复选框 -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success" id="confirmSheetSelectBtn">
+                        <i class="fas fa-check me-2"></i>确认选择
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Excel列选择模态框 -->
     <div class="modal fade" id="excelColumnSelectModal" tabindex="-1" aria-labelledby="excelColumnSelectModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg">
@@ -1959,13 +1988,24 @@
                                 <label for="transformType" class="form-label">
                                     转换类型 <span class="text-danger">*</span>
                                 </label>
-                                <select class="form-select" id="transformType" required>
+                                <select class="form-select" id="transformType" required onchange="taskManager.handleTransformTypeChange(this.value)">
                                     <option value="">请选择转换类型</option>
                                     <option value="idCardToGender">身份证 → 性别</option>
                                     <option value="idCardToTitle">身份证 → 性别称呼（先生/女士）</option>
+                                    <option value="setFixedValue">设置固定值</option>
                                 </select>
                                 <div class="invalid-feedback">
                                     请选择转换类型
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6" id="fixedValueGroup" style="display: none;">
+                                <label for="fixedValue" class="form-label">
+                                    固定值 <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="fixedValue" placeholder="请输入要设置的固定值">
+                                <div class="invalid-feedback">
+                                    请输入固定值
                                 </div>
                             </div>
                             
@@ -2016,6 +2056,7 @@
                             <ul class="mb-0 mt-2">
                                 <li><strong>身份证 → 性别：</strong>根据身份证号码（第17位）判断性别，奇数为男，偶数为女</li>
                                 <li><strong>身份证 → 性别称呼：</strong>男性转换为"先生"，女性转换为"女士"</li>
+                                <li><strong>设置固定值：</strong>将所有行的目标列设置为相同的固定值（可用于批量设置标签、分类等字段）</li>
                             </ul>
                         </div>
                     </form>
@@ -2079,6 +2120,8 @@
                 
                 // Excel导入相关（临时存储）
                 this.pendingExcelData = null;
+                this.pendingWorkbook = null; // 临时存储工作簿对象
+                this.pendingImportMode = null; // 临时存储导入模式
                 
                 this.init();
             }
@@ -2270,6 +2313,11 @@
                 // 确认Excel列选择按钮
                 document.getElementById('confirmColumnSelectBtn')?.addEventListener('click', () => {
                     this.confirmExcelColumnSelection();
+                });
+
+                // 确认Excel Sheet选择按钮
+                document.getElementById('confirmSheetSelectBtn')?.addEventListener('click', () => {
+                    this.confirmSheetSelection();
                 });
 
                 // 列宽度调整相关事件
@@ -3275,51 +3323,180 @@
                     
                     // 使用XLSX库解析Excel文件
                     const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-                    const sheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[sheetName];
                     
-                    // 将工作表转换为JSON格式
-                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    console.log('Excel工作簿解析完成，包含工作表:', workbook.SheetNames);
                     
-                    console.log('Excel解析结果:', jsonData);
-                    
-                    if (jsonData.length === 0) {
-                        this.showError('Excel文件为空');
+                    // 检查工作表数量
+                    if (workbook.SheetNames.length === 0) {
+                        this.showError('Excel文件中没有工作表');
                         return;
                     }
-
-                    // 将所有单元格数据转换为字符串类型（避免数字类型导致trim()报错）
-                    const convertToString = (value) => {
-                        if (value === null || value === undefined) return '';
-                        return String(value);
-                    };
-
-                    const excelHeaders = (jsonData[0] || []).map(convertToString);
-                    const excelRows = jsonData.slice(1).map(row => 
-                        (row || []).map(convertToString)
-                    );
                     
-                    console.log('Excel表头:', excelHeaders);
-                    console.log('Excel数据行数:', excelRows.length);
+                    // 如果有多个工作表，显示选择对话框
+                    if (workbook.SheetNames.length > 1) {
+                        console.log('检测到多个工作表，显示选择对话框');
+                        this.pendingWorkbook = workbook;
+                        this.pendingImportMode = useExcelHeaders;
+                        this.showSheetSelectModal(workbook.SheetNames);
+                        return; // 等待用户选择
+                    }
+                    
+                    // 只有一个工作表，直接处理
+                    console.log('只有一个工作表，直接导入');
+                    const selectedSheets = [workbook.SheetNames[0]];
+                    this.processSelectedSheets(workbook, selectedSheets, useExcelHeaders);
+                    
+                } catch (error) {
+                    console.error('Excel导入失败:', error);
+                    this.showError('Excel导入失败: ' + error.message);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
 
+            /**
+             * 显示Sheet选择模态框
+             */
+            showSheetSelectModal(sheetNames) {
+                console.log('显示Sheet选择对话框, 工作表列表:', sheetNames);
+                
+                const sheetList = document.getElementById('excelSheetList');
+                
+                // 生成工作表选择列表
+                const html = sheetNames.map((sheetName, index) => {
+                    return `
+                        <div class="column-select-item">
+                            <div class="form-check">
+                                <input class="form-check-input" 
+                                       type="checkbox" 
+                                       value="${index}" 
+                                       id="excelSheet_${index}"
+                                       checked>
+                                <label class="form-check-label" for="excelSheet_${index}">
+                                    ${this.escapeHtml(sheetName)}
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                sheetList.innerHTML = html;
+                
+                // 显示模态框
+                const modal = new bootstrap.Modal(document.getElementById('excelSheetSelectModal'));
+                modal.show();
+            }
+
+            /**
+             * 确认Sheet选择
+             */
+            confirmSheetSelection() {
+                console.log('=== 确认Sheet选择 ===');
+                
+                if (!this.pendingWorkbook) {
+                    this.showError('没有待导入的Excel工作簿');
+                    return;
+                }
+                
+                // 获取选中的Sheet
+                const checkboxes = document.querySelectorAll('#excelSheetList input[type="checkbox"]:checked');
+                const selectedIndexes = Array.from(checkboxes).map(cb => parseInt(cb.value));
+                
+                console.log('选中的Sheet索引:', selectedIndexes);
+                
+                if (selectedIndexes.length === 0) {
+                    this.showError('请至少选择一个工作表');
+                    return;
+                }
+                
+                // 获取选中的Sheet名称
+                const selectedSheets = selectedIndexes.map(index => this.pendingWorkbook.SheetNames[index]);
+                
+                console.log('选中的Sheet名称:', selectedSheets);
+                
+                // 关闭模态框
+                const modal = bootstrap.Modal.getInstance(document.getElementById('excelSheetSelectModal'));
+                modal.hide();
+                
+                // 处理选中的Sheet
+                this.processSelectedSheets(this.pendingWorkbook, selectedSheets, this.pendingImportMode);
+            }
+
+            /**
+             * 处理选中的Sheet并合并数据
+             */
+            processSelectedSheets(workbook, selectedSheets, useExcelHeaders) {
+                console.log('=== 处理选中的Sheet ===', selectedSheets);
+                
+                try {
+                    // 合并所有选中Sheet的数据
+                    let allHeaders = null;
+                    let allRows = [];
+                    
+                    selectedSheets.forEach((sheetName, sheetIndex) => {
+                        console.log(`处理Sheet: ${sheetName}`);
+                        
+                        const worksheet = workbook.Sheets[sheetName];
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                        
+                        if (jsonData.length === 0) {
+                            console.warn(`工作表 "${sheetName}" 为空，跳过`);
+                            return;
+                        }
+                        
+                        // 将所有单元格数据转换为字符串类型
+                        const convertToString = (value) => {
+                            if (value === null || value === undefined) return '';
+                            return String(value);
+                        };
+                        
+                        const headers = (jsonData[0] || []).map(convertToString);
+                        const rows = jsonData.slice(1).map(row => 
+                            (row || []).map(convertToString)
+                        );
+                        
+                        console.log(`Sheet "${sheetName}" 表头:`, headers);
+                        console.log(`Sheet "${sheetName}" 数据行数:`, rows.length);
+                        
+                        // 第一个Sheet的表头作为基准
+                        if (allHeaders === null) {
+                            allHeaders = headers;
+                        } else {
+                            // 检查表头是否一致
+                            if (JSON.stringify(headers) !== JSON.stringify(allHeaders)) {
+                                console.warn(`工作表 "${sheetName}" 的表头与第一个工作表不一致，将尝试按列位置合并`);
+                            }
+                        }
+                        
+                        // 合并数据行
+                        allRows = allRows.concat(rows);
+                    });
+                    
+                    console.log('合并后的表头:', allHeaders);
+                    console.log('合并后的数据行数:', allRows.length);
+                    
+                    if (!allHeaders || allRows.length === 0) {
+                        this.showError('选中的工作表中没有有效数据');
+                        return;
+                    }
+                    
+                    // 后续处理逻辑与单Sheet相同
                     if (useExcelHeaders) {
                         // 使用 Excel 列名模式 - 显示列选择对话框
                         console.log('使用Excel列名模式 - 显示列选择对话框');
                         
                         // 保存Excel数据供后续使用
                         this.pendingExcelData = {
-                            headers: excelHeaders,
-                            rows: excelRows
+                            headers: allHeaders,
+                            rows: allRows
                         };
                         
                         // 显示列选择对话框
-                        this.showExcelColumnSelectModal(excelHeaders);
-                        
-                        return; // 不执行后续逻辑，等待用户选择列
+                        this.showExcelColumnSelectModal(allHeaders);
                         
                     } else {
                         // 使用列表列名进行数据填充
-                        const phoneColumnIndex = excelHeaders.findIndex(header => this.isPhoneColumn(header));
+                        const phoneColumnIndex = allHeaders.findIndex(header => this.isPhoneColumn(header));
 
                         if (phoneColumnIndex === -1) {
                             this.showError('Excel中未找到被叫号码列，请确保包含"手机号"、"联系电话"、"电话"、"手机"或"phone"等相关列名');
@@ -3333,10 +3510,10 @@
                             
                             // 如果是电话号码列，使用智能匹配
                             if (this.isPhoneColumn(col.name)) {
-                                matchIndex = excelHeaders.findIndex(header => this.isPhoneColumn(header));
+                                matchIndex = allHeaders.findIndex(header => this.isPhoneColumn(header));
                             } else {
                                 // 其他列使用精确匹配
-                                matchIndex = excelHeaders.findIndex(header => 
+                                matchIndex = allHeaders.findIndex(header => 
                                     header === col.name || 
                                     (header && header.toLowerCase() === col.name.toLowerCase())
                                 );
@@ -3353,7 +3530,7 @@
                         console.log('列映射关系:', columnMapping);
                         
                         // 处理数据行
-                        excelRows.forEach((row, rowIndex) => {
+                        allRows.forEach((row, rowIndex) => {
                             const rowData = {};
                             
                             this.columns.forEach(col => {
@@ -3375,19 +3552,23 @@
                         });
 
                         console.log(`Excel 导入 (使用列表列名): 新增 ${this.rows.length} 行数据`);
+                        
+                        // 清空选中状态
+                        this.selectedRows.clear();
+
+                        // 重新渲染表格
+                        this.renderDataTable();
+                        
+                        this.showSuccess(`成功导入 ${this.rows.length} 行数据`);
                     }
-
-                    // 清空选中状态
-                    this.selectedRows.clear();
-
-                    // 重新渲染表格
-                    this.renderDataTable();
                     
-                    this.showSuccess(`成功导入 ${this.rows.length} 行数据`);
+                    // 清理临时数据
+                    this.pendingWorkbook = null;
+                    this.pendingImportMode = null;
                     
                 } catch (error) {
-                    console.error('Excel导入失败:', error);
-                    this.showError('Excel导入失败: ' + error.message);
+                    console.error('处理Sheet失败:', error);
+                    this.showError('处理工作表失败: ' + error.message);
                 } finally {
                     this.setLoading(false);
                 }
@@ -3996,12 +4177,7 @@
             showDataTransformModal() {
                 console.log('=== 显示数据转换模态框 ===');
                 
-                // 检查是否有列数据
-                if (this.columns.length <= 1) {
-                    this.showError('请先添加数据列');
-                    return;
-                }
-                
+                // 检查是否有列数据（对于"设置固定值"功能，可以没有列）
                 // 检查是否有行数据
                 if (this.rows.length === 0) {
                     this.showError('请先添加数据');
@@ -4016,11 +4192,48 @@
                 form.reset();
                 form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
                 
+                // 隐藏固定值输入框
+                document.getElementById('fixedValueGroup').style.display = 'none';
+                
                 // 显示模态框
                 const modal = new bootstrap.Modal(document.getElementById('dataTransformModal'));
                 modal.show();
                 
                 console.log('数据转换模态框已显示');
+            }
+
+            /**
+             * 处理转换类型变化
+             */
+            handleTransformTypeChange(transformType) {
+                const sourceColumnGroup = document.getElementById('sourceColumn').closest('.col-md-6');
+                const fixedValueGroup = document.getElementById('fixedValueGroup');
+                const sourceColumn = document.getElementById('sourceColumn');
+                const fixedValue = document.getElementById('fixedValue');
+                
+                if (transformType === 'setFixedValue') {
+                    // 设置固定值模式：源列变为可选，显示固定值输入框
+                    sourceColumn.required = false;
+                    fixedValue.required = true;
+                    fixedValueGroup.style.display = 'block';
+                    
+                    // 更新源列标签，去掉必填标记
+                    const sourceLabel = sourceColumn.previousElementSibling;
+                    if (sourceLabel && sourceLabel.tagName === 'LABEL') {
+                        sourceLabel.innerHTML = '源数据列（可选）';
+                    }
+                } else {
+                    // 其他转换类型：源列必填，隐藏固定值输入框
+                    sourceColumn.required = true;
+                    fixedValue.required = false;
+                    fixedValueGroup.style.display = 'none';
+                    
+                    // 恢复源列标签
+                    const sourceLabel = sourceColumn.previousElementSibling;
+                    if (sourceLabel && sourceLabel.tagName === 'LABEL') {
+                        sourceLabel.innerHTML = '源数据列 <span class="text-danger">*</span>';
+                    }
+                }
             }
 
             /**
@@ -4083,19 +4296,27 @@
                 const outputMode = document.querySelector('input[name="outputMode"]:checked').value;
                 const newColumnName = document.getElementById('newColumnName').value.trim();
                 const targetColumnKey = document.getElementById('targetColumn').value;
+                const fixedValue = document.getElementById('fixedValue').value.trim();
                 
-                console.log('转换参数:', { sourceColumnKey, transformType, outputMode, newColumnName, targetColumnKey });
+                console.log('转换参数:', { sourceColumnKey, transformType, outputMode, newColumnName, targetColumnKey, fixedValue });
                 
                 // 表单验证
                 let isValid = true;
                 
-                if (!sourceColumnKey) {
+                // 对于设置固定值，源列是可选的
+                if (transformType !== 'setFixedValue' && !sourceColumnKey) {
                     document.getElementById('sourceColumn').classList.add('is-invalid');
                     isValid = false;
                 }
                 
                 if (!transformType) {
                     document.getElementById('transformType').classList.add('is-invalid');
+                    isValid = false;
+                }
+                
+                // 设置固定值时，必须输入固定值
+                if (transformType === 'setFixedValue' && !fixedValue) {
+                    document.getElementById('fixedValue').classList.add('is-invalid');
                     isValid = false;
                 }
                 
@@ -4143,35 +4364,45 @@
                     let successCount = 0;
                     let skipCount = 0;
                     
-                    this.rows.forEach((row, index) => {
-                        const sourceValue = row[sourceColumnKey];
-                        
-                        // 数据已是字符串类型，直接trim
-                        if (!sourceValue || !sourceValue.trim()) {
-                            skipCount++;
-                            return;
-                        }
-                        
-                        let transformedValue;
-                        
-                        // 使用 DataTransformer 执行转换
-                        transformedValue = this.dataTransformer.transform(transformType, sourceValue);
-                        
-                        if (transformedValue === undefined) {
-                            console.warn('未知的转换类型:', transformType);
-                            skipCount++;
-                            return;
-                        }
-                        
-                        if (transformedValue !== null && transformedValue !== undefined) {
-                            row[targetKey] = transformedValue;
+                    if (transformType === 'setFixedValue') {
+                        // 设置固定值：所有行都设置为相同的值
+                        this.rows.forEach((row, index) => {
+                            row[targetKey] = fixedValue;
                             successCount++;
-                            console.log(`行 ${index + 1} 转换成功:`, sourceValue, '->', transformedValue);
-                        } else {
-                            skipCount++;
-                            console.warn(`行 ${index + 1} 转换失败:`, sourceValue);
-                        }
-                    });
+                            console.log(`行 ${index + 1} 设置固定值:`, fixedValue);
+                        });
+                    } else {
+                        // 其他转换类型：基于源列数据转换
+                        this.rows.forEach((row, index) => {
+                            const sourceValue = row[sourceColumnKey];
+                            
+                            // 数据已是字符串类型，直接trim
+                            if (!sourceValue || !sourceValue.trim()) {
+                                skipCount++;
+                                return;
+                            }
+                            
+                            let transformedValue;
+                            
+                            // 使用 DataTransformer 执行转换
+                            transformedValue = this.dataTransformer.transform(transformType, sourceValue);
+                            
+                            if (transformedValue === undefined) {
+                                console.warn('未知的转换类型:', transformType);
+                                skipCount++;
+                                return;
+                            }
+                            
+                            if (transformedValue !== null && transformedValue !== undefined) {
+                                row[targetKey] = transformedValue;
+                                successCount++;
+                                console.log(`行 ${index + 1} 转换成功:`, sourceValue, '->', transformedValue);
+                            } else {
+                                skipCount++;
+                                console.warn(`行 ${index + 1} 转换失败:`, sourceValue);
+                            }
+                        });
+                    }
                     
                     console.log(`转换完成: 成功 ${successCount} 条, 跳过 ${skipCount} 条`);
                     
@@ -4186,7 +4417,13 @@
                     modal.hide();
                     
                     // 显示成功消息
-                    this.showSuccess(`数据转换完成！成功转换 ${successCount} 条数据${skipCount > 0 ? `，跳过 ${skipCount} 条` : ''}`);
+                    let successMessage;
+                    if (transformType === 'setFixedValue') {
+                        successMessage = `设置固定值完成！成功设置 ${successCount} 条数据`;
+                    } else {
+                        successMessage = `数据转换完成！成功转换 ${successCount} 条数据${skipCount > 0 ? `，跳过 ${skipCount} 条` : ''}`;
+                    }
+                    this.showSuccess(successMessage);
                     
                 } catch (error) {
                     console.error('数据转换失败:', error);
