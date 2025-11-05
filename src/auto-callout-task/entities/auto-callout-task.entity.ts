@@ -1,4 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm';
+import { AutoCalloutTaskDetail } from './auto-callout-task-detail.entity';
 
 /**
  * 自动外呼任务实体
@@ -68,5 +69,8 @@ export class AutoCalloutTask {
 
   @UpdateDateColumn({ name: 'updated_at', comment: '更新时间' })
   updatedAt: Date;
+
+  @OneToMany(() => AutoCalloutTaskDetail, (detail) => detail.task)
+  details: AutoCalloutTaskDetail[];
 }
 

@@ -118,6 +118,29 @@ export class AutoCalloutTaskController {
   }
 
   /**
+   * 为没有子表数据的主表记录生成子表数据（API）
+   */
+  @Post('api/generate-missing-details')
+  async generateMissingDetails(): Promise<any> {
+    try {
+      const result = await this.autoCalloutTaskService.generateMissingTaskDetails();
+      return {
+        success: true,
+        message: '子表数据生成完成',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '生成子表数据失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
    * 渲染自动外呼任务详情页面
    * 注意：此路由必须放在最后，因为 :id 会匹配任何路径
    */

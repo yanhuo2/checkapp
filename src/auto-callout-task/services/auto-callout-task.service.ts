@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException, Logger } from '@nes
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AutoCalloutTask } from '../entities/auto-callout-task.entity';
+import { AutoCalloutTaskDetail } from '../entities/auto-callout-task-detail.entity';
 import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
 import { TcccService } from '../../tccc/tccc.service';
 import { AiAgentConfigService } from '../../ai-agent-config/ai-agent-config.service';
@@ -17,6 +18,8 @@ export class AutoCalloutTaskService {
   constructor(
     @InjectRepository(AutoCalloutTask)
     private readonly autoCalloutTaskRepository: Repository<AutoCalloutTask>,
+    @InjectRepository(AutoCalloutTaskDetail)
+    private readonly autoCalloutTaskDetailRepository: Repository<AutoCalloutTaskDetail>,
     private readonly tcccService: TcccService,
     private readonly aiAgentConfigService: AiAgentConfigService,
   ) {}
@@ -126,6 +129,9 @@ export class AutoCalloutTaskService {
 
       this.logger.log(`自动外呼任务保存成功，ID: ${savedTask.id}`);
 
+      // 保存详情子表数据
+      await this.saveTaskDetails(savedTask.id, createDto.calleeAttributes);
+
       return savedTask;
     } catch (error) {
       this.logger.error(`创建自动外呼任务失败: ${error.message}`, error.stack);
@@ -184,6 +190,317 @@ export class AutoCalloutTaskService {
    */
   async findByTaskId(taskId: number): Promise<AutoCalloutTask | null> {
     return await this.autoCalloutTaskRepository.findOne({ where: { taskId } });
+  }
+
+  /**
+   * 保存任务详情到子表
+   */
+  private async saveTaskDetails(taskId: number, calleeAttributes: any[]): Promise<void> {
+    if (!calleeAttributes || calleeAttributes.length === 0) {
+      this.logger.log('没有calleeAttributes数据，跳过详情保存');
+      return;
+    }
+
+    try {
+      const details: AutoCalloutTaskDetail[] = [];
+
+      for (const attr of calleeAttributes) {
+        const phone = attr.Callee;
+        if (!phone) {
+          this.logger.warn('跳过没有Callee的数据项');
+          continue;
+        }
+
+        // 提取姓名和其他属性
+        const { name, otherAttributes } = this.extractAttributes(attr.Variables || []);
+
+        const detail = this.autoCalloutTaskDetailRepository.create({
+          taskId: taskId,
+          phone: phone,
+          name: name,
+          attributes: otherAttributes.length > 0 ? JSON.stringify(otherAttributes) : null,
+        });
+
+        details.push(detail);
+      }
+
+      if (details.length > 0) {
+        await this.autoCalloutTaskDetailRepository.save(details);
+        this.logger.log(`成功保存 ${details.length} 条任务详情记录`);
+      }
+    } catch (error) {
+      this.logger.error(`保存任务详情失败: ${error.message}`, error.stack);
+      // 不抛出异常，避免影响主任务创建
+    }
+  }
+
+  /**
+   * 从Variables中提取姓名和其他属性
+   * @param variables - 变量数组 [{ Key: string, Value: string }]
+   * @returns { name: string, otherAttributes: any[] }
+   */
+  private extractAttributes(variables: any[]): { name: string; otherAttributes: any[] } {
+    let name: string = null;
+    const otherAttributes: any[] = [];
+
+    for (const variable of variables) {
+      const key = variable.Key;
+      const value = variable.Value;
+
+      if (!key) {
+        continue;
+      }
+
+      // 判断是否是姓名字段
+      if (this.isNameField(key)) {
+        name = value;
+      } else if (!this.isPhoneField(key)) {
+        // 不是电话字段，保存到其他属性中
+        otherAttributes.push(variable);
+      }
+      // 电话字段已经在Callee中，不重复保存
+    }
+
+    return { name, otherAttributes };
+  }
+
+  /**
+   * 判断字段名是否是姓名字段
+   * @param fieldName - 字段名
+   * @returns boolean
+   */
+  private isNameField(fieldName: string): boolean {
+    if (!fieldName || typeof fieldName !== 'string') {
+      return false;
+    }
+
+    const name = fieldName.trim();
+    const lowerName = name.toLowerCase();
+
+    // 精确匹配
+    const exactMatches = ['姓名', '名字', '客户姓名', '联系人', 'name', 'username', 'fullname', 'contact_name'];
+
+    if (exactMatches.some((match) => lowerName === match.toLowerCase())) {
+      return true;
+    }
+
+    // 包含匹配（中文）
+    const chineseIncludes = ['姓名', '名字'];
+    if (chineseIncludes.some((keyword) => name.includes(keyword))) {
+      return true;
+    }
+
+    // 包含匹配（英文，忽略大小写）
+    const englishIncludes = ['name'];
+    if (englishIncludes.some((keyword) => lowerName.includes(keyword) && !lowerName.includes('filename'))) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * 判断字段名是否是电话号码字段
+   * 参考前端 isPhoneColumn 方法的逻辑
+   * @param fieldName - 字段名
+   * @returns boolean
+   */
+  private isPhoneField(fieldName: string): boolean {
+    if (!fieldName || typeof fieldName !== 'string') {
+      return false;
+    }
+
+    const name = fieldName.trim();
+    const lowerName = name.toLowerCase();
+
+    // 精确匹配
+    const exactMatches = [
+      '被叫号码',
+      '联系电话',
+      '电话',
+      '号码',
+      '手机号',
+      '手机',
+      '移动电话',
+      '联系方式',
+      'phone',
+      'mobile',
+      'tel',
+      'telephone',
+      'contact',
+      'cellphone',
+      'cell',
+    ];
+
+    if (exactMatches.some((match) => lowerName === match.toLowerCase())) {
+      return true;
+    }
+
+    // 包含匹配（中文）
+    const chineseIncludes = ['电话', '号码', '手机'];
+    if (chineseIncludes.some((keyword) => name.includes(keyword))) {
+      return true;
+    }
+
+    // 包含匹配（英文，忽略大小写）
+    const englishIncludes = ['phone', 'mobile', 'tel', 'contact', 'cell'];
+    if (englishIncludes.some((keyword) => lowerName.includes(keyword))) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * 为没有子表数据的主表记录生成子表数据
+   * @returns 生成结果统计信息
+   */
+  async generateMissingTaskDetails(): Promise<{
+    total: number;
+    success: number;
+    failed: number;
+    details: Array<{ taskId: number; taskName: string; detailsCount: number; error?: string }>;
+  }> {
+    this.logger.log('开始为缺失子表数据的任务生成详情');
+
+    const result = {
+      total: 0,
+      success: 0,
+      failed: 0,
+      details: [],
+    };
+
+    try {
+      // 查询所有没有子表数据的主表记录
+      const tasksWithoutDetails = await this.autoCalloutTaskRepository
+        .createQueryBuilder('task')
+        .leftJoinAndSelect('task.details', 'detail')
+        .where('detail.id IS NULL')
+        .orderBy('task.id', 'ASC')
+        .getMany();
+
+      result.total = tasksWithoutDetails.length;
+      this.logger.log(`找到 ${result.total} 条缺失子表数据的任务`);
+
+      if (result.total === 0) {
+        return result;
+      }
+
+      // 为每条主表记录生成子表数据
+      for (const task of tasksWithoutDetails) {
+        try {
+          this.logger.log(`处理任务 ID: ${task.id}, 名称: ${task.name}`);
+
+          // 解析 calleeAttributes
+          let calleeAttributes: any[] = [];
+          if (task.calleeAttributes) {
+            try {
+              calleeAttributes = JSON.parse(task.calleeAttributes);
+            } catch (parseError) {
+              this.logger.error(`任务 ${task.id} 的 calleeAttributes 解析失败: ${parseError.message}`);
+              result.failed++;
+              result.details.push({
+                taskId: task.id,
+                taskName: task.name,
+                detailsCount: 0,
+                error: `calleeAttributes 解析失败: ${parseError.message}`,
+              });
+              continue;
+            }
+          }
+
+          // 如果没有 calleeAttributes，尝试从 callees 生成基础数据
+          if (!calleeAttributes || calleeAttributes.length === 0) {
+            this.logger.warn(`任务 ${task.id} 没有 calleeAttributes，尝试从 callees 生成`);
+            if (task.callees) {
+              try {
+                const callees = JSON.parse(task.callees);
+                if (Array.isArray(callees) && callees.length > 0) {
+                  calleeAttributes = callees.map((phone) => ({
+                    Callee: phone,
+                    Variables: [],
+                  }));
+                }
+              } catch (parseError) {
+                this.logger.error(`任务 ${task.id} 的 callees 解析失败: ${parseError.message}`);
+              }
+            }
+          }
+
+          // 生成子表数据
+          if (calleeAttributes.length > 0) {
+            const details: AutoCalloutTaskDetail[] = [];
+
+            for (const attr of calleeAttributes) {
+              const phone = attr.Callee;
+              if (!phone) {
+                this.logger.warn(`任务 ${task.id} 跳过没有 Callee 的数据项`);
+                continue;
+              }
+
+              // 提取姓名和其他属性
+              const { name, otherAttributes } = this.extractAttributes(attr.Variables || []);
+
+              const detail = this.autoCalloutTaskDetailRepository.create({
+                taskId: task.id,
+                phone: phone,
+                name: name,
+                attributes: otherAttributes.length > 0 ? JSON.stringify(otherAttributes) : null,
+              });
+
+              details.push(detail);
+            }
+
+            if (details.length > 0) {
+              await this.autoCalloutTaskDetailRepository.save(details);
+              this.logger.log(`任务 ${task.id} 成功生成 ${details.length} 条详情记录`);
+              result.success++;
+              result.details.push({
+                taskId: task.id,
+                taskName: task.name,
+                detailsCount: details.length,
+              });
+            } else {
+              this.logger.warn(`任务 ${task.id} 没有有效的详情数据可生成`);
+              result.failed++;
+              result.details.push({
+                taskId: task.id,
+                taskName: task.name,
+                detailsCount: 0,
+                error: '没有有效的详情数据可生成',
+              });
+            }
+          } else {
+            this.logger.warn(`任务 ${task.id} 没有可用的被叫号码数据`);
+            result.failed++;
+            result.details.push({
+              taskId: task.id,
+              taskName: task.name,
+              detailsCount: 0,
+              error: '没有可用的被叫号码数据',
+            });
+          }
+        } catch (error) {
+          this.logger.error(`处理任务 ${task.id} 时发生错误: ${error.message}`, error.stack);
+          result.failed++;
+          result.details.push({
+            taskId: task.id,
+            taskName: task.name,
+            detailsCount: 0,
+            error: error.message,
+          });
+        }
+      }
+
+      this.logger.log(
+        `子表数据生成完成，总计: ${result.total}, 成功: ${result.success}, 失败: ${result.failed}`,
+      );
+
+      return result;
+    } catch (error) {
+      this.logger.error(`生成子表数据时发生错误: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 }
 
