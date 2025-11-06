@@ -193,7 +193,9 @@
                                         <div class="col-md-4 text-center">
                                             <div class="d-flex align-items-center justify-content-center">
                                                 <span class="me-2 small text-muted">每页显示</span>
-                                                <select class="form-select" id="task-page-size-selector" style="width: 70px; height: 32px; font-size: 0.875rem; padding: 0.25rem 0.5rem;" onchange="changeTaskPageSize()">
+                                                <select class="form-select" id="task-page-size-selector"
+                                                    style="width: 70px; height: 32px; font-size: 0.875rem; padding: 0.25rem 0.5rem;"
+                                                    onchange="changeTaskPageSize()">
                                                     <option value="10">10</option>
                                                     <option value="50">50</option>
                                                     <option value="100">100</option>
@@ -349,7 +351,6 @@
             </div>
         </div>
 
-        <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
         <script src="/static/js/config.js"></script>
         <script src="/static/js/utils.js"></script>
 
@@ -608,37 +609,6 @@
                 document.body.appendChild(errorOverlay);
             }
 
-            // 添加数据源切换按钮（用于调试和测试）
-            if (window.location.search.includes('debug=true')) {
-                document.addEventListener('DOMContentLoaded', function () {
-                    const debugPanel = document.createElement('div');
-                    debugPanel.style.cssText = `
-                    position: fixed;
-                    top: 10px;
-                    left: 10px;
-                    z-index: 10000;
-                    background: rgba(0,0,0,0.9);
-                    color: white;
-                    padding: 15px;
-                    border-radius: 8px;
-                    font-size: 12px;
-                    font-family: monospace;
-                    max-width: 300px;
-                    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-                `;
-                    debugPanel.innerHTML = `
-                    <div style="font-weight: bold; margin-bottom: 10px;">🔧 数据源调试面板</div>
-                    <div style="margin-bottom: 8px;">
-                        <button onclick="switchDataSource(true)" style="margin: 2px; padding: 4px 8px;">本地API</button>
-                    </div>
-                    <div style="font-size: 10px; color: #ccc;">
-                        打开控制台查看详细日志
-                    </div>
-                `;
-
-                    document.body.appendChild(debugPanel);
-                });
-            }
         </script>
         <script>
             // 筛选条件折叠功能
@@ -762,80 +732,6 @@
                 }
             }
 
-            // 快速日期范围设置函数
-            function setDateRangeAndUpdateButton(button, range) {
-                // 移除其他按钮的active类
-                document.querySelectorAll('.btn-outline-primary').forEach(btn => {
-                    btn.classList.remove('active');
-                });
-
-                // 给当前按钮添加active类
-                button.classList.add('active');
-
-                const startTimeInput = document.getElementById('filter-start-time');
-                const endTimeInput = document.getElementById('filter-end-time');
-
-                const now = new Date();
-                let startTime = new Date();
-                let endTime = new Date();
-
-                switch (range) {
-                    case 'today':
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'yesterday':
-                        startTime.setDate(now.getDate() - 1);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setDate(now.getDate() - 1);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'recent3':
-                        startTime.setDate(now.getDate() - 2);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'recent30':
-                        startTime.setDate(now.getDate() - 29);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'week':
-                        const dayOfWeek = now.getDay();
-                        const startOfWeek = now.getDate() - dayOfWeek;
-                        startTime.setDate(startOfWeek);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'month':
-                        startTime.setDate(1);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                }
-
-                // 格式化为datetime-local格式
-                if (startTimeInput) {
-                    startTimeInput.value = formatDateTimeLocal(startTime);
-                }
-                if (endTimeInput) {
-                    endTimeInput.value = formatDateTimeLocal(endTime);
-                }
-
-                console.log(`设置日期范围: ${range}, 开始时间: ${startTime}, 结束时间: ${endTime}`);
-            }
-
-            // 格式化日期为datetime-local格式
-            function formatDateTimeLocal(date) {
-                const year = date.getFullYear();
-                const month = String(date.getMonth() + 1).padStart(2, '0');
-                const day = String(date.getDate()).padStart(2, '0');
-                const hours = String(date.getHours()).padStart(2, '0');
-                const minutes = String(date.getMinutes()).padStart(2, '0');
-                return `${year}-${month}-${day}T${hours}:${minutes}`;
-            }
-
             // 初始化客户更新监听器
             function initializeCustomerUpdateListener() {
                 console.log('🔔 初始化客户更新监听器...');
@@ -866,36 +762,6 @@
                             }
                         } catch (error) {
                             console.error('解析随访任务事件失败:', error);
-                        }
-                    }
-                });
-
-                // 监听同页面内的storage事件（用于同一标签页内的通信）
-                window.addEventListener('storage', function (event) {
-                    if (event.key === 'customer_update_event' && event.newValue) {
-                        try {
-                            const updateEvent = JSON.parse(event.newValue);
-                            console.log('📢 收到同页面客户更新事件:', updateEvent);
-
-                            if (updateEvent.type === 'customer_updated') {
-                                handleCustomerUpdate(updateEvent);
-                            }
-                        } catch (error) {
-                            console.error('解析同页面客户更新事件失败:', error);
-                        }
-                    }
-
-                    // 监听同页面内的随访任务事件
-                    if (event.key === 'followup_task_update_event' && event.newValue) {
-                        try {
-                            const taskEvent = JSON.parse(event.newValue);
-                            console.log('📢 收到同页面随访任务事件:', taskEvent);
-
-                            if (taskEvent.type === 'followup_task_updated' || taskEvent.type === 'followup_task_deleted') {
-                                handleFollowupTaskUpdate(taskEvent);
-                            }
-                        } catch (error) {
-                            console.error('解析同页面随访任务事件失败:', error);
                         }
                     }
                 });

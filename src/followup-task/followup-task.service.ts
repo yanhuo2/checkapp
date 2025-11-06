@@ -4,7 +4,11 @@ import { Between, Repository } from "typeorm";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
 import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
 import { FollowupTaskFilterDto } from "./dto/followup-task-filter.dto";
-import { FollowupTaskStatisticsDto, FollowupTaskStatisticsResultDto, CategoryStatisticsDto } from "./dto/followup-task-statistics.dto";
+import {
+  FollowupTaskStatisticsDto,
+  FollowupTaskStatisticsResultDto,
+  CategoryStatisticsDto,
+} from "./dto/followup-task-statistics.dto";
 import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 
@@ -146,9 +150,7 @@ export class FollowupTaskService {
   /**
    * 根据筛选条件获取随访任务（包含客户信息）
    */
-  async findAllWithCustomerFiltered(
-    filterDto: FollowupTaskFilterDto
-  ): Promise<{
+  async findAllWithCustomerFiltered(filterDto: FollowupTaskFilterDto): Promise<{
     data: any[];
     total: number;
     page: number;
@@ -162,7 +164,7 @@ export class FollowupTaskService {
     // 时间范围筛选（支持精确日期范围查询）
     if (filterDto.startDateTime) {
       const startDate = new Date(filterDto.startDateTime);
-      
+
       // 如果同时提供了endDateTime，使用精确的日期范围查询
       if (filterDto.endDateTime) {
         const endDate = new Date(filterDto.endDateTime);
@@ -172,7 +174,7 @@ export class FollowupTaskService {
       } else {
         // 如果没有提供endDateTime，保持原有逻辑（向后兼容）
         const todayBeijing = this.getTodayBeijingEvening();
-        
+
         // 如果传入的startDateTime小于北京时间的今天，则使用between查询
         if (startDate < todayBeijing) {
           whereConditions.push("t.startDateTime BETWEEN ? AND ?");
@@ -275,7 +277,10 @@ export class FollowupTaskService {
       ${whereClause}
     `;
 
-    const countResult = await this.FollowupTaskRepository.query(countQuery, queryParams);
+    const countResult = await this.FollowupTaskRepository.query(
+      countQuery,
+      queryParams
+    );
     const total = countResult[0]?.total || 0;
     const totalPages = Math.ceil(total / pageSize);
 
@@ -327,12 +332,70 @@ export class FollowupTaskService {
             WHERE fr2.task_id = t.id
           )
         ${whereClause}
-        ORDER BY t.startDateTime DESC, t.priority DESC
+        ORDER BY t.startDateTime DESC, t.priority DESC, t.id DESC
         LIMIT ? OFFSET ?
     `;
 
     const paginatedParams = [...queryParams, pageSize, offset];
-    const results = await this.FollowupTaskRepository.query(query, paginatedParams);
+    const results = await this.FollowupTaskRepository.query(
+      query,
+      paginatedParams
+    );
+
+    // 查询每个客户在当天的任务数量（用于前端显示红色名字）
+    // 注意：只使用时间范围条件，忽略其他筛选条件（状态、任务类型等）
+    // 这样可以统计"当天同一客户的所有任务数"
+    const timeOnlyConditions = [];
+    const timeOnlyParams = [];
+
+    // 只添加时间范围条件
+    if (filterDto.startDateTime) {
+      const startDate = new Date(filterDto.startDateTime);
+      if (filterDto.endDateTime) {
+        const endDate = new Date(filterDto.endDateTime);
+        timeOnlyConditions.push(
+          "t.startDateTime >= ? AND t.startDateTime <= ?"
+        );
+        timeOnlyParams.push(startDate);
+        timeOnlyParams.push(endDate);
+      } else {
+        const todayBeijing = this.getTodayBeijingEvening();
+        if (startDate < todayBeijing) {
+          timeOnlyConditions.push("t.startDateTime BETWEEN ? AND ?");
+          timeOnlyParams.push(startDate);
+          timeOnlyParams.push(todayBeijing);
+        } else {
+          timeOnlyConditions.push("t.startDateTime >= ?");
+          timeOnlyParams.push(startDate);
+        }
+      }
+    } else if (filterDto.endDateTime) {
+      timeOnlyConditions.push("t.startDateTime <= ?");
+      timeOnlyParams.push(new Date(filterDto.endDateTime));
+    }
+
+    const timeOnlyWhereClause =
+      timeOnlyConditions.length > 0
+        ? "WHERE " + timeOnlyConditions.join(" AND ")
+        : "";
+
+    const customerTaskCountQuery = `
+      SELECT 
+        t.customer_id,
+        COUNT(*) as task_count
+      FROM Followup_Task t
+      ${timeOnlyWhereClause}
+      GROUP BY t.customer_id
+    `;
+
+    const customerTaskCounts = await this.FollowupTaskRepository.query(
+      customerTaskCountQuery,
+      timeOnlyParams
+    );
+    const customerTaskCountMap = {};
+    customerTaskCounts.forEach((row) => {
+      customerTaskCountMap[row.customer_id] = row.task_count;
+    });
 
     // 转换结果格式
     const data = results.map((row) => {
@@ -362,6 +425,8 @@ export class FollowupTaskService {
         endDateTime: row.endDateTime,
         group_id: row.group_id,
         followup_type_name: row.followup_type_name,
+        // 该客户在整个结果集中的任务总数
+        customer_task_count: customerTaskCountMap[row.customer_id] || 1,
         // 随访记录相关字段
         last_call_time: row.last_call_time,
         latest_call_duration: row.call_duration,
@@ -1474,7 +1539,7 @@ export class FollowupTaskService {
   async getCategoriesStatistics(
     filterDto: FollowupTaskStatisticsDto
   ): Promise<FollowupTaskStatisticsResultDto> {
-    this.logger.log('开始获取分类统计数据');
+    this.logger.log("开始获取分类统计数据");
 
     try {
       // 构建WHERE条件
@@ -1551,46 +1616,52 @@ export class FollowupTaskService {
       );
 
       // 转换结果格式并生成日期显示文本
-      const categories: CategoryStatisticsDto[] = statisticsResult.map((row) => {
-        const date = new Date(row.date);
-        const dateDisplay = this.formatDateDisplay(date);
-        
-        // 计算该日期的开始和结束时间
-        const startDateTime = new Date(date);
-        startDateTime.setHours(0, 0, 0, 0);
-        
-        const endDateTime = new Date(date);
-        endDateTime.setHours(23, 59, 59, 999);
+      const categories: CategoryStatisticsDto[] = statisticsResult.map(
+        (row) => {
+          const date = new Date(row.date);
+          const dateDisplay = this.formatDateDisplay(date);
 
-        const totalCount = parseInt(row.totalCount) || 0;
-        const completedCount = parseInt(row.completedCount) || 0;
-        const completionPercentage = totalCount > 0 
-          ? Math.round((completedCount / totalCount) * 100) 
-          : 0;
+          // 计算该日期的开始和结束时间
+          const startDateTime = new Date(date);
+          startDateTime.setHours(0, 0, 0, 0);
 
-        return {
-          date: this.formatDateKey(date),
-          dateDisplay,
-          dictId: row.dictId,
-          dictName: row.dictName || `类型${row.dictId}`,
-          dictCode: row.dictCode || '',
-          dictCategory: row.dictCategory || '其他',
-          dictIcon: row.dictIcon || 'fas fa-tasks',
-          dictColor: row.dictColor || '#007bff',
-          dictSortOrder: row.dictSortOrder || 0,
-          totalCount,
-          completedCount,
-          completionPercentage,
-          startDateTime: startDateTime.toISOString(),
-          endDateTime: endDateTime.toISOString(),
-        };
-      });
+          const endDateTime = new Date(date);
+          endDateTime.setHours(23, 59, 59, 999);
+
+          const totalCount = parseInt(row.totalCount) || 0;
+          const completedCount = parseInt(row.completedCount) || 0;
+          const completionPercentage =
+            totalCount > 0
+              ? Math.round((completedCount / totalCount) * 100)
+              : 0;
+
+          return {
+            date: this.formatDateKey(date),
+            dateDisplay,
+            dictId: row.dictId,
+            dictName: row.dictName || `类型${row.dictId}`,
+            dictCode: row.dictCode || "",
+            dictCategory: row.dictCategory || "其他",
+            dictIcon: row.dictIcon || "fas fa-tasks",
+            dictColor: row.dictColor || "#007bff",
+            dictSortOrder: row.dictSortOrder || 0,
+            totalCount,
+            completedCount,
+            completionPercentage,
+            startDateTime: startDateTime.toISOString(),
+            endDateTime: endDateTime.toISOString(),
+          };
+        }
+      );
 
       // 计算汇总信息
       const summary = {
         totalCategories: categories.length,
         totalTasks: categories.reduce((sum, cat) => sum + cat.totalCount, 0),
-        totalCompleted: categories.reduce((sum, cat) => sum + cat.completedCount, 0),
+        totalCompleted: categories.reduce(
+          (sum, cat) => sum + cat.completedCount,
+          0
+        ),
       };
 
       this.logger.log(`分类统计完成，共 ${categories.length} 个分类`);
@@ -1610,8 +1681,8 @@ export class FollowupTaskService {
    */
   private formatDateKey(date: Date): string {
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   }
 
@@ -1621,23 +1692,27 @@ export class FollowupTaskService {
   private formatDateDisplay(date: Date): string {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     const taskDate = new Date(date);
     taskDate.setHours(0, 0, 0, 0);
 
-    const daysDiff = Math.round((taskDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    const daysDiff = Math.round(
+      (taskDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+    );
 
     if (daysDiff === 0) {
-      return '今天';
+      return "今天";
     } else if (daysDiff === 1) {
-      return '明天';
+      return "明天";
     } else if (daysDiff === -1) {
-      return '昨天';
+      return "昨天";
     } else {
       const year = taskDate.getFullYear();
       const month = taskDate.getMonth() + 1;
       const day = taskDate.getDate();
-      const weekDay = ['日', '一', '二', '三', '四', '五', '六'][taskDate.getDay()];
+      const weekDay = ["日", "一", "二", "三", "四", "五", "六"][
+        taskDate.getDay()
+      ];
       return `${year}年${month}月${day}日 周${weekDay}`;
     }
   }
