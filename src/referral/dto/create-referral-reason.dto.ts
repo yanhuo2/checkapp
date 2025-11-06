@@ -1,0 +1,125 @@
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsEnum,
+  IsNumber,
+} from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
+
+/**
+ * 创建/更新转诊原因DTO
+ */
+export class CreateReferralReasonDto {
+  @ApiProperty({
+    description: "原因描述",
+    example: "血压偏高，需要进一步检查",
+  })
+  @IsString()
+  @IsNotEmpty({ message: "原因描述不能为空" })
+  reasonDescription: string;
+
+  @ApiProperty({
+    description: "严重程度",
+    enum: ["low", "medium", "high"],
+    example: "medium",
+    required: false,
+  })
+  @IsEnum(["low", "medium", "high"], {
+    message: "严重程度只能是low、medium或high",
+  })
+  @IsOptional()
+  severity?: string;
+
+  @ApiProperty({
+    description: "来源",
+    enum: ["manual", "ai", "system"],
+    example: "manual",
+    required: false,
+  })
+  @IsEnum(["manual", "ai", "system"], {
+    message: "来源只能是manual、ai或system",
+  })
+  @IsOptional()
+  source?: string;
+
+  @ApiProperty({
+    description: "排序顺序",
+    example: 0,
+    required: false,
+  })
+  @IsNumber()
+  @IsOptional()
+  sortOrder?: number;
+
+  @ApiProperty({
+    description: "健康指标类型",
+    example: "血压",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  healthIndicatorType?: string;
+
+  @ApiProperty({
+    description: "健康指标值",
+    example: "140/90mmHg",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  healthIndicatorValue?: string;
+}
+
+/**
+ * 更新转诊原因DTO
+ */
+export class UpdateReferralReasonDto {
+  @ApiProperty({
+    description: "原因描述",
+    example: "血压偏高，需要进一步检查",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  reasonDescription?: string;
+
+  @ApiProperty({
+    description: "严重程度",
+    enum: ["low", "medium", "high"],
+    example: "medium",
+    required: false,
+  })
+  @IsEnum(["low", "medium", "high"], {
+    message: "严重程度只能是low、medium或high",
+  })
+  @IsOptional()
+  severity?: string;
+
+  @ApiProperty({
+    description: "排序顺序",
+    example: 0,
+    required: false,
+  })
+  @IsNumber()
+  @IsOptional()
+  sortOrder?: number;
+
+  @ApiProperty({
+    description: "健康指标类型",
+    example: "血压",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  healthIndicatorType?: string;
+
+  @ApiProperty({
+    description: "健康指标值",
+    example: "140/90mmHg",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  healthIndicatorValue?: string;
+}

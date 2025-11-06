@@ -1,0 +1,1328 @@
+/**
+ * 转诊UI交互模块
+ * 负责转诊功能的UI交互和用户体验
+ */
+
+class ReferralUI {
+    constructor(manager) {
+        this.manager = manager;
+        this.currentReferralId = null;
+        this.pendingReasons = []; // 暂存的转诊原因（新建转诊时使用）
+    }
+
+    /**
+     * 提交转诊
+     */
+    async submitReferral() {
+        console.log('📤 提交转诊');
+        const submitBtn = document.querySelector('button[onclick="submitReferral()"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
+        }
+        try {
+            const selectedDeptInput = document.getElementById('selected-department');
+            const descriptionInput = document.getElementById('referral-description');
+            const referralDateInput = document.getElementById('referral-date');
+            const notesInput = document.getElementById('referral-notes');
+
+            if (!selectedDeptInput || !selectedDeptInput.value) {
+                throw new Error('请选择转入科室');
+            }
+            if (!descriptionInput || !descriptionInput.value.trim()) {
+                throw new Error('请填写转诊描述');
+            }
+
+            const deptId = selectedDeptInput.dataset.deptId;
+            if (!deptId) {
+                throw new Error('请从推荐科室中选择，或手动输入科室名称');
+            }
+
+            if (!this.manager.currentOrderId) {
+                throw new Error('缺少订单信息，请刷新页面重试');
+            }
+            if (!this.manager.currentCustomerId) {
+                throw new Error('缺少客户信息，请刷新页面重试');
+            }
+
+            const userId = window.currentUserId || window.user?.userId || 1;
+
+            const reasons = [];
+
+            // 优先使用暂存的转诊原因
+            if (this.pendingReasons && this.pendingReasons.length > 0) {
+                this.pendingReasons.forEach((reason, index) => {
+                    reasons.push({
+                        description: reason.description,
+                        severity: reason.severity,
+                        orderIndex: index + 1
+                    });
+                });
+            } else {
+                // 如果没有暂存的原因，从DOM中提取（兼容旧逻辑）
+                const aiAnalysisContainer = document.getElementById('referral-analysis');
+                if (aiAnalysisContainer) {
+                    const reasonItems = aiAnalysisContainer.querySelectorAll('.list-group-item p');
+                    reasonItems.forEach((item, index) => {
+                        if (item.textContent.trim()) {
+                            reasons.push({
+                                description: item.textContent.trim(),
+                                severity: 'normal',
+                                orderIndex: index + 1
+                            });
+                        }
+                    });
+                }
+            }
+
+            // 如果还是没有原因，使用转诊描述
+            if (reasons.length === 0) {
+                reasons.push({
+                    description: descriptionInput.value.trim(),
+                    severity: 'normal',
+                    orderIndex: 1
+                });
+            }
+
+            const referralData = {
+                orderId: this.manager.currentOrderId,
+                customerId: this.manager.currentCustomerId,
+                departmentId: parseInt(deptId),
+                doctorId: userId,
+                referralDate: referralDateInput ? referralDateInput.value : null,
+                notes: notesInput ? notesInput.value : null,
+                reasons: reasons,
+            };
+
+            console.log('📤 提交转诊数据:', referralData);
+
+            const result = await this.manager.createReferral(referralData);
+            console.log('✅ 转诊创建成功:', result);
+
+            this.currentReferralId = result.id;
+
+            // 关闭转诊模态框
+            const referralModalEl = document.getElementById('referralModal');
+            if (referralModalEl) {
+                const referralModal = bootstrap.Modal.getInstance(referralModalEl);
+                if (referralModal) {
+                    referralModal.hide();
+                }
+            }
+
+            // 更新成功模态框内容
+            const successReferralIdEl = document.getElementById('success-referral-id');
+            const successReferralDeptEl = document.getElementById('success-referral-dept');
+
+            if (successReferralIdEl) {
+                successReferralIdEl.textContent = result.referralNo;
+            }
+            if (successReferralDeptEl) {
+                successReferralDeptEl.textContent = result.department?.deptName || '未知科室';
+            }
+
+            // 显示成功模态框
+            const successModalEl = document.getElementById('referralSuccessModal');
+            if (successModalEl) {
+                const successModal = new bootstrap.Modal(successModalEl);
+                successModal.show();
+            }
+
+            if (typeof showMessage === 'function') {
+                showMessage('转诊单已成功创建', 'success');
+            }
+
+            // 清空暂存的转诊原因
+            this.pendingReasons = [];
+
+            // 刷新转诊历史
+            await this.loadReferralHistory();
+        } catch (error) {
+            console.error('❌ 提交转诊失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage(`提交失败: ${error.message}`, 'error');
+            } else {
+                alert(`提交失败: ${error.message}`);
+            }
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> 提交转诊';
+            }
+        }
+    }
+
+    /**
+     * 收集转诊原因
+     */
+    collectReasons() {
+        const reasons = [];
+        const reasonElements = document.querySelectorAll('.referral-reason-item');
+        console.log(`🔍 找到 ${reasonElements.length} 条转诊原因`);
+
+        reasonElements.forEach((item, index) => {
+            const descSpan = item.querySelector('.reason-description');
+            if (descSpan) {
+                const description = descSpan.textContent?.trim();
+                if (description) {
+                    console.log(`  - 原因 ${index + 1}: ${description}`);
+                    reasons.push({
+                        reasonDescription: description,
+                        severity: 'medium',
+                        source: 'manual',
+                        sortOrder: index,
+                    });
+                }
+            }
+        });
+
+        console.log(`✅ 共收集到 ${reasons.length} 条转诊原因`);
+        return reasons;
+    }
+
+    /**
+     * 预览转诊单
+     * 支持两种模式：
+     * 1. 如果有 currentReferralId，则预览已保存的转诊记录
+     * 2. 如果没有，则从模态框表单数据生成预览
+     */
+    async previewReferral() {
+        console.log('🔍 预览转诊单');
+
+        // 模式1: 预览已保存的转诊记录
+        if (this.currentReferralId) {
+            console.log('📋 预览已保存的转诊记录，ID:', this.currentReferralId);
+            const referralUrl = `/referral-print?id=${this.currentReferralId}`;
+            const printWindow = window.open(
+                referralUrl,
+                'referral-preview',
+                'width=1200,height=800,scrollbars=yes,resizable=yes',
+            );
+            if (printWindow) {
+                printWindow.focus();
+            } else {
+                if (typeof showMessage === 'function') {
+                    showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
+                } else {
+                    alert('无法打开预览窗口，请检查浏览器弹窗设置');
+                }
+            }
+            return;
+        }
+
+        // 模式2: 从模态框表单数据生成预览
+        console.log('📋 从模态框表单数据生成预览');
+        try {
+            const formData = await this.collectFormData();
+            console.log('📋 收集到的表单数据:', formData);
+
+            // 生成预览HTML
+            const previewHTML = this.generatePreviewHTML(formData);
+
+            // 打开新窗口并显示预览
+            const printWindow = window.open('', 'referral-preview', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            if (printWindow) {
+                printWindow.document.write(previewHTML);
+                printWindow.document.close();
+                printWindow.focus();
+            } else {
+                if (typeof showMessage === 'function') {
+                    showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
+                } else {
+                    alert('无法打开预览窗口，请检查浏览器弹窗设置');
+                }
+            }
+        } catch (error) {
+            console.error('❌ 生成预览失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('生成预览失败: ' + error.message, 'error');
+            } else {
+                alert('生成预览失败: ' + error.message);
+            }
+        }
+    }
+
+    /**
+     * 从模态框收集表单数据
+     */
+    async collectFormData() {
+        const customerId = new URLSearchParams(window.location.search).get('customerId');
+        const selectedDeptInput = document.getElementById('selected-department');
+        const referralDateInput = document.getElementById('referral-date');
+        const referralNotesInput = document.getElementById('referral-notes');
+
+        if (!selectedDeptInput?.value) {
+            throw new Error('请选择转诊科室');
+        }
+
+        // 获取转诊原因（直接从DOM收集，因为collectReasons()是为提交准备的）
+        const reasons = [];
+        const reasonElements = document.querySelectorAll('.referral-reason-item');
+        console.log(`🔍 预览：找到 ${reasonElements.length} 条转诊原因`);
+
+        reasonElements.forEach((item, index) => {
+            const descSpan = item.querySelector('.reason-description');
+            if (descSpan) {
+                const description = descSpan.textContent?.trim();
+                if (description) {
+                    console.log(`  - 预览原因 ${index + 1}: ${description}`);
+                    reasons.push({
+                        description: description,
+                        category: '其他', // 当前简化版本没有分类
+                        symptom: '', // 当前简化版本没有症状
+                        severity: 'medium'
+                    });
+                }
+            }
+        });
+
+        if (reasons.length === 0) {
+            throw new Error('请添加至少一条转诊原因');
+        }
+
+        return {
+            customerId,
+            customerName: document.getElementById('customer-name')?.textContent?.trim() || '未知',
+            department: selectedDeptInput.value,
+            departmentId: selectedDeptInput.dataset.deptId,
+            referralDate: referralDateInput?.value || new Date().toISOString().split('T')[0],
+            notes: referralNotesInput?.value || '',
+            reasons: reasons,
+            referralNo: 'PREVIEW-' + Date.now() // 临时预览单号
+        };
+    }
+
+    /**
+     * 生成预览HTML
+     */
+    generatePreviewHTML(formData) {
+        const reasonsHTML = formData.reasons.map((reason, index) => `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${reason.category || '其他'}</td>
+                <td>${reason.description || ''}</td>
+                <td>${reason.symptom || ''}</td>
+                <td>${reason.severity === 'high' ? '高' : reason.severity === 'medium' ? '中' : '低'}</td>
+            </tr>
+        `).join('');
+
+        return `
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>转诊单预览 - ${formData.referralNo}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @media print {
+            .no-print { display: none; }
+        }
+        body {
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .referral-card {
+            background: white;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .preview-badge {
+            background: #ff9800;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="referral-card">
+        <div class="header">
+            <h2><i class="fas fa-hospital-user me-2"></i>转诊单（预览）</h2>
+            <div class="preview-badge">
+                <i class="fas fa-eye me-1"></i>预览模式
+            </div>
+            <p class="text-muted mt-2">转诊单号：${formData.referralNo}</p>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <p><strong>客户姓名：</strong>${formData.customerName}</p>
+                <p><strong>转诊科室：</strong>${formData.department}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>转诊日期：</strong>${formData.referralDate}</p>
+                <p><strong>客户ID：</strong>${formData.customerId || '未知'}</p>
+            </div>
+        </div>
+        
+        <div class="mb-4">
+            <h5 class="border-bottom pb-2"><i class="fas fa-list me-2"></i>转诊原因</h5>
+            <table class="table table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th width="50">序号</th>
+                        <th>类别</th>
+                        <th>描述</th>
+                        <th>症状</th>
+                        <th width="80">严重程度</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${reasonsHTML}
+                </tbody>
+            </table>
+        </div>
+        
+        ${formData.notes ? `
+        <div class="mb-4">
+            <h5 class="border-bottom pb-2"><i class="fas fa-notes-medical me-2"></i>备注说明</h5>
+            <p>${formData.notes}</p>
+        </div>
+        ` : ''}
+        
+        <div class="text-center mt-5 no-print">
+            <button class="btn btn-primary me-2" onclick="window.print()">
+                <i class="fas fa-print me-1"></i>打印
+            </button>
+            <button class="btn btn-secondary" onclick="window.close()">
+                <i class="fas fa-times me-1"></i>关闭
+            </button>
+        </div>
+    </div>
+</body>
+</html>
+        `;
+    }
+
+    /**
+     * 打印转诊单
+     */
+    async printReferral() {
+        console.log('🖨️ 打印转诊单');
+        const referralIdElement = document.getElementById('success-referral-id');
+        let referralId = this.currentReferralId;
+        if (referralIdElement) {
+            const referralNo = referralIdElement.textContent.trim();
+            try {
+                const list = await this.manager.getReferralList({
+                    referralNo: referralNo,
+                    pageSize: 1,
+                });
+                if (list.data && list.data.length > 0) {
+                    referralId = list.data[0].id;
+                }
+            } catch (error) {
+                console.error('查询转诊记录失败:', error);
+            }
+        }
+        if (!referralId) {
+            if (typeof showMessage === 'function') {
+                showMessage('请先创建转诊记录', 'warning');
+            } else {
+                alert('请先创建转诊记录');
+            }
+            return;
+        }
+        const referralUrl = `/referral-print?id=${referralId}`;
+        const printWindow = window.open(
+            referralUrl,
+            'referral-print',
+            'width=1200,height=800,scrollbars=yes,resizable=yes',
+        );
+        if (printWindow) {
+            printWindow.onload = function () {
+                printWindow.print();
+            };
+        } else {
+            if (typeof showMessage === 'function') {
+                showMessage('无法打开打印窗口，请检查浏览器弹窗设置', 'warning');
+            } else {
+                alert('无法打开打印窗口，请检查浏览器弹窗设置');
+            }
+        }
+    }
+
+    /**
+     * 初始化转诊表单
+     */
+    async initializeReferralForm() {
+        console.log('🔧 初始化转诊表单');
+        try {
+            await Promise.all([
+                this.loadReferralAnalysis(),
+                this.loadDepartmentSelection(),
+                this.loadReferralFormFields()
+            ]);
+        } catch (error) {
+            console.error('❌ 初始化转诊表单失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('初始化转诊表单失败', 'error');
+            }
+        }
+    }
+
+    /**
+     * 获取严重程度的优先级（数值越小优先级越高）
+     */
+    getSeverityPriority(severity) {
+        const priorities = {
+            'critical': 0,
+            'severe': 1,
+            'moderate': 2,
+            'mild': 3,
+            'normal': 4
+        };
+        return priorities[severity] ?? 99;
+    }
+
+    /**
+     * 按严重程度排序转诊原因
+     */
+    sortReasonsBySeverity(reasons) {
+        return [...reasons].sort((a, b) => {
+            return this.getSeverityPriority(a.severity) - this.getSeverityPriority(b.severity);
+        });
+    }
+
+    /**
+     * 加载转诊原因分析（使用模拟数据）
+     */
+    async loadReferralAnalysis() {
+        const container = document.getElementById('referral-analysis');
+        if (!container) {
+            console.warn('找不到转诊原因分析容器');
+            return;
+        }
+
+        container.innerHTML = '<div class="text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>分析中...</div>';
+
+        // 模拟异步加载延迟
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        // 使用模拟数据，与原型保持一致的结构
+        const mockReasons = [
+            {
+                item: '血压',
+                value: '180/110mmHg',
+                reference: '<140/90mmHg',
+                severity: 'severe'
+            },
+            {
+                item: '总胆固醇',
+                value: '6.8mmol/L',
+                reference: '<5.2mmol/L',
+                severity: 'moderate'
+            },
+            {
+                item: '血糖',
+                value: '8.2mmol/L',
+                reference: '3.9-6.1mmol/L',
+                severity: 'moderate'
+            }
+        ];
+
+        // 按严重程度排序（重度异常在上面）
+        const sortedReasons = this.sortReasonsBySeverity(mockReasons);
+
+        // 添加顶部操作栏（新增按钮）
+        let html = `
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <span class="text-muted small">
+                    <i class="fas fa-clipboard-list me-1"></i>已识别 ${sortedReasons.length} 项异常指标
+                </span>
+                <button type="button" class="btn btn-sm btn-success" onclick="window.referralUI?.addReason()" style="font-size: 12px;">
+                    <i class="fas fa-plus me-1"></i>添加原因
+                </button>
+            </div>
+        `;
+
+        sortedReasons.forEach((reason, index) => {
+            const severityClass = reason.severity === 'severe' ? 'severe' : 'moderate';
+            const severityText = reason.severity === 'severe' ? '重度异常' : '中度异常';
+            const iconClass = reason.severity === 'severe' ? 'fa-exclamation-triangle text-danger' : 'fa-info-circle text-warning';
+
+            html += `
+                <div class="clinical-finding-item ${severityClass}" data-reason-id="${reason.id || index}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <strong>${reason.item}异常</strong>
+                            <div class="small text-muted">检查结果：${reason.value}</div>
+                            <div class="small text-muted">参考范围：${reason.reference}</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="severity-badge severity-${reason.severity}">${severityText}</span>
+                            <div class="dropdown">
+                                <button class="btn btn-link btn-sm text-secondary p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 16px; line-height: 1;">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="min-width: 100px;">
+                                    <li>
+                                        <a class="dropdown-item py-1 px-2" href="javascript:void(0)" onclick="window.referralUI?.editReason(${reason.id || index})" style="font-size: 13px;">
+                                            <i class="fas fa-edit text-primary me-2"></i>编辑
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li>
+                                        <a class="dropdown-item text-danger py-1 px-2" href="javascript:void(0)" onclick="window.referralUI?.deleteReason(${reason.id || index})" style="font-size: 13px;">
+                                            <i class="fas fa-trash me-2"></i>删除
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-2 small">
+                        <i class="fas ${iconClass} me-1"></i>
+                        ${this.getRecommendationText(reason.item, reason.severity)}
+                    </div>
+                </div>
+            `;
+        });
+
+        // 添加AI建议部分
+        html += `
+            <div class="alert alert-info small mb-0 mt-3">
+                <i class="fas fa-robot me-2"></i>
+                <strong>AI建议：</strong>根据检查结果分析，建议优先转诊心内科进行专业评估和治疗
+            </div>
+        `;
+
+        container.innerHTML = html;
+
+        // 自动填充转诊描述
+        const descTextarea = document.getElementById('referral-description');
+        if (descTextarea) {
+            descTextarea.value = '根据客户血压显著升高、血脂异常等检查结果，结合高血压、糖尿病等危险因素，建议转诊至心内科进行进一步检查和治疗。';
+        }
+    }
+
+    /**
+     * 获取建议文本 - 与原型保持一致
+     */
+    getRecommendationText(item, severity) {
+        const recommendations = {
+            '血压': {
+                'severe': '血压显著升高，存在心血管事件风险，建议立即专科评估',
+                'moderate': '血压升高，需要专科指导用药和生活方式干预'
+            },
+            '总胆固醇': {
+                'moderate': '血脂水平偏高，需要专科指导用药和生活方式干预'
+            },
+            '血糖': {
+                'moderate': '血糖控制不佳，需要专科指导调整治疗方案'
+            }
+        };
+        return recommendations[item]?.[severity] || '需要专科进一步评估';
+    }
+
+    /**
+     * 加载科室选择区域（从数据库获取所有科室，同时标记推荐科室）
+     */
+    async loadDepartmentSelection() {
+        const container = document.getElementById('department-selection');
+        if (!container) {
+            console.warn('找不到科室选择容器');
+            return;
+        }
+
+        container.innerHTML = '<div class="col-12 text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>加载科室...</div>';
+
+        try {
+            // 从数据库获取所有科室
+            const response = await fetch('/api/referral/departments/all');
+            if (!response.ok) {
+                throw new Error('获取科室列表失败');
+            }
+
+            const allDepartments = await response.json();
+            console.log('📋 从数据库加载到的科室:', allDepartments);
+
+            // 定义推荐科室（根据当前病情智能推荐）
+            const recommendedDepts = ['心内科', '急诊科'];
+            const urgentDepts = ['心内科', '急诊科'];
+
+            // 为每个科室添加UI相关属性
+            const departments = allDepartments.map((dept, index) => {
+                const isRecommended = recommendedDepts.includes(dept.deptName);
+                const isUrgent = urgentDepts.includes(dept.deptName);
+                const recommendIndex = recommendedDepts.indexOf(dept.deptName);
+
+                return {
+                    id: dept.id,
+                    name: dept.deptName,
+                    icon: this.getDepartmentIcon(dept.deptName),
+                    color: this.getDepartmentColor(dept.deptName),
+                    description: dept.description || '专业医疗服务',
+                    isRecommended: isRecommended,
+                    badge: isRecommended ? (recommendIndex === 0 ? '首选' : '备选') : '可选',
+                    supportUrgent: isUrgent,
+                    sortOrder: isRecommended ? recommendIndex : 999 + index
+                };
+            });
+
+            // 排序：推荐的在前面
+            departments.sort((a, b) => a.sortOrder - b.sortOrder);
+
+            let html = '';
+            departments.forEach((dept, index) => {
+                const badgeClass = dept.isRecommended && dept.sortOrder === 0 ? 'bg-danger' :
+                    dept.isRecommended && dept.sortOrder === 1 ? 'bg-info' : 'bg-secondary';
+                const isFirstRecommended = dept.isRecommended && dept.sortOrder === 0;
+
+                html += `
+                    <div class="col-md-6 mb-2">
+                        <div class="dept-card card ${isFirstRecommended ? 'selected' : ''}" 
+                             onclick="window.selectDepartment(${dept.id}, '${dept.name}')" 
+                             data-department="${dept.name}">
+                            <div class="card-body text-center py-3">
+                                <i class="${dept.icon} text-${dept.color} fa-2x mb-2"></i>
+                                <h6 class="mb-1">${dept.name}</h6>
+                                <small class="text-muted">${dept.description}</small>
+                                <div class="mt-2">
+                                    <span class="badge ${badgeClass}">${dept.badge}</span>
+                                    ${dept.supportUrgent ? '<span class="badge bg-warning">紧急</span>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            // 设置默认选中第一个推荐科室
+            const selectedDeptInput = document.getElementById('selected-department');
+            if (selectedDeptInput && departments.length > 0) {
+                selectedDeptInput.value = departments[0].name;
+                selectedDeptInput.dataset.deptId = departments[0].id; // 同时设置科室ID
+            }
+        } catch (error) {
+            console.error('❌ 加载科室列表失败:', error);
+            container.innerHTML = `
+                <div class="col-12 text-center text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    加载科室列表失败，请刷新重试
+                </div>
+            `;
+        }
+    }
+
+    /**
+     * 获取科室图标
+     */
+    getDepartmentIcon(deptName) {
+        const iconMap = {
+            '心内科': 'fas fa-heartbeat',
+            '急诊科': 'fas fa-ambulance',
+            '内科': 'fas fa-stethoscope',
+            '内分泌科': 'fas fa-syringe',
+            '神经内科': 'fas fa-brain',
+            '消化内科': 'fas fa-stomach',
+            '外科': 'fas fa-scalpel',
+            '骨科': 'fas fa-bone',
+            '妇产科': 'fas fa-baby',
+            '儿科': 'fas fa-child',
+            '眼科': 'fas fa-eye',
+            '耳鼻喉科': 'fas fa-ear-listen',
+            '皮肤科': 'fas fa-hand-sparkles',
+            '泌尿科': 'fas fa-kidneys',
+            '肿瘤科': 'fas fa-ribbon',
+            '呼吸科': 'fas fa-lungs',
+            '肾内科': 'fas fa-kidney'
+        };
+        return iconMap[deptName] || 'fas fa-hospital';
+    }
+
+    /**
+     * 获取科室颜色
+     */
+    getDepartmentColor(deptName) {
+        const colorMap = {
+            '心内科': 'danger',
+            '急诊科': 'warning',
+            '内科': 'primary',
+            '内分泌科': 'info',
+            '神经内科': 'secondary',
+            '消化内科': 'success',
+            '外科': 'dark',
+            '骨科': 'primary',
+            '妇产科': 'pink',
+            '儿科': 'info',
+            '眼科': 'primary',
+            '耳鼻喉科': 'warning',
+            '皮肤科': 'success',
+            '泌尿科': 'info',
+            '肿瘤科': 'danger',
+            '呼吸科': 'primary',
+            '肾内科': 'info'
+        };
+        return colorMap[deptName] || 'primary';
+    }
+
+    /**
+     * 加载右侧表单字段
+     */
+    async loadReferralFormFields() {
+        const today = new Date().toISOString().split('T')[0];
+        const dateInput = document.getElementById('referral-date');
+        if (dateInput && !dateInput.value) {
+            dateInput.value = today;
+        }
+
+        const doctorInput = document.getElementById('referral-doctor');
+        if (doctorInput && window.user && window.user.name) {
+            doctorInput.value = window.user.name;
+        }
+    }
+
+    /**
+     * 填充转诊描述
+     */
+    fillReferralDescription(aiSuggestion) {
+        const descInput = document.getElementById('referral-description');
+        if (!descInput || descInput.value) {
+            return;
+        }
+
+        let description = '';
+        if (aiSuggestion.reasons && aiSuggestion.reasons.length > 0) {
+            description = aiSuggestion.reasons.map((r, i) => `${i + 1}. ${r.description}`).join('\n');
+        }
+        if (aiSuggestion.summary) {
+            description += '\n\n' + aiSuggestion.summary;
+        }
+
+        if (description) {
+            descInput.value = description;
+        }
+    }
+
+    /**
+     * HTML转义
+     */
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    /**
+     * 显示推荐科室信息
+     */
+    showRecommendedDepartmentInfo(deptName) {
+        const infoDiv = document.getElementById('recommended-dept-info');
+        if (infoDiv) {
+            infoDiv.innerHTML = `
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    该订单已设置推荐科室：<strong>${deptName}</strong>
+                </div>
+            `;
+        }
+    }
+
+    /**
+     * 加载转诊历史
+     */
+    async loadReferralHistory() {
+        console.log('📜 加载转诊历史');
+        try {
+            if (!this.manager.currentCustomerId) {
+                console.warn('未设置客户ID，无法加载转诊历史');
+                return;
+            }
+            const result = await this.manager.getReferralList({
+                customerId: this.manager.currentCustomerId,
+                page: 1,
+                pageSize: 10,
+            });
+            this.renderReferralHistory(result.data || []);
+        } catch (error) {
+            console.error('❌ 加载转诊历史失败:', error);
+        }
+    }
+
+    /**
+     * 渲染转诊历史
+     */
+    renderReferralHistory(referrals) {
+        // 尝试两个可能的容器ID
+        let container = document.getElementById('referral-history-list');
+        if (!container) {
+            container = document.getElementById('referral-history-brief');
+        }
+
+        if (!container) {
+            console.warn('找不到转诊历史容器');
+            return;
+        }
+
+        if (referrals.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state-mini">
+                    <i class="fas fa-clock text-muted"></i>
+                    <span>暂无转诊记录</span>
+                </div>
+            `;
+            return;
+        }
+
+        // 只显示最近3条
+        const recentReferrals = referrals.slice(0, 3);
+
+        const html = recentReferrals
+            .map((referral) => {
+                const statusColor = this.manager.getStatusColor(referral.status);
+                const statusText = this.manager.getStatusText(referral.status);
+                const createdDate = this.manager.formatDate(referral.createdAt);
+                return `
+                <div class="referral-history-item">
+                    <div class="history-item-header">
+                        <span class="history-item-no">${referral.referralNo}</span>
+                        <span class="badge bg-${statusColor}">${statusText}</span>
+                    </div>
+                    <div class="history-item-info">
+                        <div class="info-row">
+                            <i class="fas fa-hospital text-primary"></i>
+                            <span>${referral.department?.deptName || '未知'}</span>
+                        </div>
+                        <div class="info-row text-muted">
+                            <i class="fas fa-clock"></i>
+                            <small>${createdDate}</small>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary w-100 mt-2" onclick="referralUI.viewReferralDetail(${referral.id})">
+                        <i class="fas fa-eye"></i> 查看详情
+                    </button>
+                </div>
+            `;
+            })
+            .join('');
+        container.innerHTML = html;
+    }
+
+    /**
+     * 查看转诊详情
+     */
+    viewReferralDetail(id) {
+        console.log('👁️ 查看转诊详情:', id);
+        console.log('📍 设置 currentReferralId 为:', id);
+        // 设置当前转诊ID，以便预览和打印使用
+        this.currentReferralId = id;
+        console.log('📍 当前 currentReferralId 值:', this.currentReferralId);
+        // 直接调用预览功能
+        this.previewReferral();
+    }
+
+
+    /**
+     * 新增转诊原因
+     */
+    async addReason() {
+        // 使用 Bootstrap 模态框让用户输入转诊原因信息
+        const modalHtml = `
+            <div class="modal fade" id="addReasonModal" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title"><i class="fas fa-plus me-2"></i>新增转诊原因</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">健康指标类型 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="reason-item" placeholder="例如：血压、血糖、血脂等">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">检查结果 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="reason-value" placeholder="例如：180/110mmHg">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">参考范围</label>
+                                <input type="text" class="form-control" id="reason-reference" placeholder="例如：<140/90mmHg">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">严重程度 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="reason-severity">
+                                    <option value="moderate">中度异常</option>
+                                    <option value="severe">重度异常</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                            <button type="button" class="btn btn-primary" onclick="window.referralUI?.saveNewReason()">
+                                <i class="fas fa-save me-1"></i>保存
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // 移除旧的模态框（如果存在）
+        const existingModal = document.getElementById('addReasonModal');
+        if (existingModal) {
+            const existingModalInstance = bootstrap.Modal.getInstance(existingModal);
+            if (existingModalInstance) {
+                existingModalInstance.dispose();
+            }
+            existingModal.remove();
+        }
+
+        // 清理所有残留的 backdrop
+        document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+
+        // 插入新的模态框
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        const modalElement = document.getElementById('addReasonModal');
+        this.addReasonModal = new bootstrap.Modal(modalElement);
+
+        // 监听模态框隐藏事件，确保完全清理
+        modalElement.addEventListener('hidden.bs.modal', () => {
+            const modalInstance = bootstrap.Modal.getInstance(modalElement);
+            if (modalInstance) {
+                modalInstance.dispose();
+            }
+            modalElement.remove();
+            // 再次清理 backdrop
+            document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+            // 恢复 body 滚动
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+            // 清除引用
+            this.addReasonModal = null;
+        }, { once: true });
+
+        this.addReasonModal.show();
+    }
+
+    /**
+     * 保存新的转诊原因
+     */
+    async saveNewReason() {
+        const item = document.getElementById('reason-item').value.trim();
+        const value = document.getElementById('reason-value').value.trim();
+        const reference = document.getElementById('reason-reference').value.trim();
+        const severity = document.getElementById('reason-severity').value;
+
+        // 验证必填字段
+        if (!item || !value) {
+            if (typeof showMessage === 'function') {
+                showMessage('请填写健康指标类型和检查结果', 'error');
+            } else {
+                alert('请填写健康指标类型和检查结果');
+            }
+            return;
+        }
+
+        try {
+            // 如果有 referralId，调用后端API保存
+            if (this.currentReferralId) {
+                const response = await fetch(`/api/referral/${this.currentReferralId}/reasons`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        reasonDescription: `${item}：${value}（参考范围：${reference || '未提供'}）`,
+                        severity: severity,
+                        source: 'manual',
+                        healthIndicatorType: item,
+                        healthIndicatorValue: value
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('保存失败');
+                }
+
+                if (typeof showMessage === 'function') {
+                    showMessage('转诊原因添加成功', 'success');
+                }
+                // 重新加载转诊原因列表
+                await this.loadReferralAnalysis();
+            } else {
+                // 如果还没有 referralId（新建转诊），暂存到本地
+                const newReason = {
+                    item: item,
+                    value: value,
+                    reference: reference || '未提供',
+                    severity: severity,
+                    description: `${item}：${value}（参考范围：${reference || '未提供'}）`,
+                    source: 'manual'
+                };
+
+                // 添加到暂存数组
+                this.pendingReasons.push(newReason);
+
+                // 立即在界面上显示
+                this.renderPendingReason(newReason);
+
+                if (typeof showMessage === 'function') {
+                    showMessage('转诊原因已添加，将在保存转诊记录时一起提交', 'success');
+                }
+            }
+
+            // 关闭模态框
+            if (this.addReasonModal) {
+                this.addReasonModal.hide();
+            }
+
+        } catch (error) {
+            console.error('❌ 保存转诊原因失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('保存转诊原因失败: ' + error.message, 'error');
+            } else {
+                alert('保存转诊原因失败: ' + error.message);
+            }
+        }
+    }
+
+    /**
+     * 编辑转诊原因
+     */
+    async editReason(reasonId) {
+        console.log('编辑转诊原因:', reasonId);
+
+        // TODO: 从后端获取转诊原因详情
+        // 目前使用模拟数据
+        if (typeof showMessage === 'function') {
+            showMessage('编辑功能开发中，将在后续版本支持', 'info');
+        } else {
+            alert('编辑功能开发中');
+        }
+    }
+
+    /**
+     * 删除转诊原因
+     */
+    async deleteReason(reasonId) {
+        // 确认删除
+        if (!confirm('确定要删除这条转诊原因吗？')) {
+            return;
+        }
+
+        try {
+            // 如果有 referralId，调用后端API删除
+            if (this.currentReferralId && reasonId) {
+                const response = await fetch(`/api/referral/${this.currentReferralId}/reasons/${reasonId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error('删除失败');
+                }
+
+                if (typeof showMessage === 'function') {
+                    showMessage('转诊原因已删除', 'success');
+                }
+
+                // 重新加载转诊原因列表
+                await this.loadReferralAnalysis();
+            } else {
+                // 删除暂存的原因
+                const index = this.pendingReasons.findIndex(r => r.item === reasonId);
+                if (index !== -1) {
+                    this.pendingReasons.splice(index, 1);
+                    // 重新渲染列表
+                    this.renderPendingReasons();
+                    if (typeof showMessage === 'function') {
+                        showMessage('转诊原因已删除', 'success');
+                    }
+                } else {
+                    if (typeof showMessage === 'function') {
+                        showMessage('未找到要删除的转诊原因', 'warning');
+                    }
+                }
+            }
+
+        } catch (error) {
+            console.error('❌ 删除转诊原因失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('删除转诊原因失败: ' + error.message, 'error');
+            } else {
+                alert('删除转诊原因失败: ' + error.message);
+            }
+        }
+    }
+
+    /**
+     * 渲染单个暂存的转诊原因到界面
+     */
+    renderPendingReason(reason) {
+        const container = document.getElementById('referral-analysis');
+        if (!container) {
+            console.error('❌ 未找到转诊原因容器');
+            return;
+        }
+
+        // 获取严重程度的标签样式
+        const severityConfig = {
+            'critical': { label: '危急异常', class: 'danger', icon: 'exclamation-triangle' },
+            'severe': { label: '重度异常', class: 'danger', icon: 'exclamation-circle' },
+            'moderate': { label: '中度异常', class: 'warning', icon: 'exclamation' },
+            'mild': { label: '轻度异常', class: 'info', icon: 'info-circle' },
+            'normal': { label: '正常', class: 'success', icon: 'check-circle' }
+        };
+
+        const config = severityConfig[reason.severity] || severityConfig['normal'];
+
+        // 创建新的原因卡片，使用与AI分析相同的样式
+        const reasonCard = document.createElement('div');
+        reasonCard.className = `clinical-finding-item ${reason.severity}`;
+        reasonCard.dataset.reasonItem = reason.item; // 用于删除时查找
+        reasonCard.innerHTML = `
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <strong>${reason.item}异常</strong>
+                    <div class="small text-muted">检查结果：${reason.value}</div>
+                    <div class="small text-muted">参考范围：${reason.reference}</div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="severity-badge severity-${reason.severity}">${config.label}</span>
+                    <div class="dropdown">
+                        <button class="btn btn-link btn-sm text-secondary p-0" type="button" 
+                                data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 16px; line-height: 1;">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="min-width: 100px;">
+                            <li>
+                                <a class="dropdown-item py-1 px-2" href="#" style="font-size: 13px;"
+                                   onclick="referralUI.deletePendingReason('${reason.item}'); return false;">
+                                    <i class="fas fa-trash text-danger me-2"></i>删除
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-2 small">
+                <i class="fas fa-tag me-1 text-info"></i>
+                来源：手动添加
+            </div>
+        `;
+
+        // 按严重程度找到正确的插入位置
+        const actionBar = container.querySelector('.d-flex.justify-content-between.align-items-center.mb-3');
+        const allReasonItems = container.querySelectorAll('.clinical-finding-item');
+        const newReasonPriority = this.getSeverityPriority(reason.severity);
+
+        let insertBeforeElement = null;
+
+        // 遍历现有的转诊原因，找到第一个优先级低于新原因的位置
+        for (const item of allReasonItems) {
+            // 从 class 中提取严重程度
+            let itemSeverity = 'normal';
+            if (item.classList.contains('critical')) itemSeverity = 'critical';
+            else if (item.classList.contains('severe')) itemSeverity = 'severe';
+            else if (item.classList.contains('moderate')) itemSeverity = 'moderate';
+            else if (item.classList.contains('mild')) itemSeverity = 'mild';
+
+            const itemPriority = this.getSeverityPriority(itemSeverity);
+
+            // 如果找到优先级更低的（数值更大的），就插入到它前面
+            if (itemPriority > newReasonPriority) {
+                insertBeforeElement = item;
+                break;
+            }
+        }
+
+        if (insertBeforeElement) {
+            // 插入到找到的元素之前
+            container.insertBefore(reasonCard, insertBeforeElement);
+        } else if (actionBar) {
+            // 如果没有找到优先级更低的，插入到最后（AI建议之前）
+            const aiSuggestion = container.querySelector('.alert.alert-info');
+            if (aiSuggestion) {
+                container.insertBefore(reasonCard, aiSuggestion);
+            } else {
+                container.appendChild(reasonCard);
+            }
+        } else {
+            // 如果没有操作栏，直接追加
+            container.appendChild(reasonCard);
+        }
+
+        // 更新统计信息
+        this.updateReasonsCount();
+    }
+
+    /**
+     * 重新渲染所有暂存的转诊原因
+     */
+    renderPendingReasons() {
+        // 清除所有手动添加的原因
+        const container = document.getElementById('referral-analysis');
+        if (!container) return;
+
+        const existingReasons = container.querySelectorAll('[data-reason-item]');
+        existingReasons.forEach(item => item.remove());
+
+        // 按严重程度排序后重新渲染
+        const sortedReasons = this.sortReasonsBySeverity(this.pendingReasons);
+        sortedReasons.forEach(reason => {
+            this.renderPendingReason(reason);
+        });
+    }
+
+    /**
+     * 删除暂存的转诊原因
+     */
+    deletePendingReason(item) {
+        const index = this.pendingReasons.findIndex(r => r.item === item);
+        if (index !== -1) {
+            this.pendingReasons.splice(index, 1);
+
+            // 从DOM中移除
+            const container = document.getElementById('referral-analysis');
+            if (container) {
+                const reasonCard = container.querySelector(`[data-reason-item="${item}"]`);
+                if (reasonCard) {
+                    reasonCard.remove();
+                }
+            }
+
+            // 更新统计
+            this.updateReasonsCount();
+
+            if (typeof showMessage === 'function') {
+                showMessage('转诊原因已删除', 'success');
+            }
+        }
+    }
+
+    /**
+     * 更新转诊原因统计数量
+     */
+    updateReasonsCount() {
+        const container = document.getElementById('referral-analysis');
+        if (!container) return;
+
+        const countElement = container.querySelector('.d-flex.justify-content-between .text-muted');
+        if (countElement) {
+            const count = this.pendingReasons.length;
+            countElement.innerHTML = `<i class="fas fa-clipboard-list me-1"></i>已识别 ${count} 项异常指标`;
+        }
+    }
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', function () {
+    window.referralUI = new ReferralUI(window.referralManager);
+    console.log('✅ 转诊UI模块已初始化');
+});
+

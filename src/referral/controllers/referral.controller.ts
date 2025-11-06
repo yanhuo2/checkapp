@@ -1,0 +1,311 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  ParseIntPipe,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from "@nestjs/swagger";
+import { Request } from "express";
+import { AuthGuard } from "../../auth/auth.guard";
+import {
+  ReferralService,
+  ReferralReasonService,
+  ReferralAiService,
+} from "../services";
+import {
+  CreateReferralDto,
+  UpdateReferralDto,
+  QueryReferralDto,
+  CreateReferralReasonDto,
+  UpdateReferralReasonDto,
+  GenerateAiSuggestionDto,
+} from "../dto";
+
+/**
+ * 转诊控制器
+ * 处理转诊相关的HTTP请求
+ */
+@ApiTags("转诊管理")
+@Controller("api/referral")
+@UseGuards(AuthGuard)
+@ApiBearerAuth()
+export class ReferralController {
+  constructor(
+    private readonly referralService: ReferralService,
+    private readonly reasonService: ReferralReasonService,
+    private readonly aiService: ReferralAiService
+  ) {}
+
+  /**
+   * 获取操作人信息
+   */
+  private getOperatorInfo(req: Request): {
+    operatorId?: number;
+    operatorName?: string;
+    ipAddress?: string;
+  } {
+    const user = (req as any).user;
+    return {
+      operatorId: user?.id,
+      operatorName: user?.name,
+      ipAddress: req.ip || req.connection.remoteAddress,
+    };
+  }
+
+  /**
+   * 创建转诊记录
+   */
+  @Post()
+  @ApiOperation({ summary: "创建转诊记录" })
+  @ApiResponse({ status: 201, description: "创建成功" })
+  async createReferral(
+    @Body() createDto: CreateReferralDto,
+    @Req() req: Request
+  ) {
+    const { operatorId, operatorName, ipAddress } = this.getOperatorInfo(req);
+    return this.referralService.createReferral(
+      createDto,
+      operatorId,
+      operatorName,
+      ipAddress
+    );
+  }
+
+  /**
+   * 查询转诊记录列表
+   */
+  @Get()
+  @ApiOperation({ summary: "查询转诊记录列表" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  async findAllReferrals(@Query() queryDto: QueryReferralDto) {
+    return this.referralService.findAll(queryDto);
+  }
+
+  /**
+   * 查询单个转诊记录
+   */
+  @Get(":id")
+  @ApiOperation({ summary: "查询单个转诊记录" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  @ApiResponse({ status: 404, description: "记录不存在" })
+  async findOneReferral(@Param("id", ParseIntPipe) id: number) {
+    return this.referralService.findOne(id);
+  }
+
+  /**
+   * 根据转诊单号查询
+   */
+  @Get("referral-no/:referralNo")
+  @ApiOperation({ summary: "根据转诊单号查询" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  @ApiResponse({ status: 404, description: "记录不存在" })
+  async findByReferralNo(@Param("referralNo") referralNo: string) {
+    return this.referralService.findByReferralNo(referralNo);
+  }
+
+  /**
+   * 更新转诊记录
+   */
+  @Put(":id")
+  @ApiOperation({ summary: "更新转诊记录" })
+  @ApiResponse({ status: 200, description: "更新成功" })
+  @ApiResponse({ status: 404, description: "记录不存在" })
+  async updateReferral(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() updateDto: UpdateReferralDto,
+    @Req() req: Request
+  ) {
+    const { operatorId, operatorName, ipAddress } = this.getOperatorInfo(req);
+    return this.referralService.updateReferral(
+      id,
+      updateDto,
+      operatorId,
+      operatorName,
+      ipAddress
+    );
+  }
+
+  /**
+   * 删除转诊记录
+   */
+  @Delete(":id")
+  @ApiOperation({ summary: "删除转诊记录" })
+  @ApiResponse({ status: 200, description: "删除成功" })
+  @ApiResponse({ status: 404, description: "记录不存在" })
+  async removeReferral(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: Request
+  ) {
+    const { operatorId, operatorName, ipAddress } = this.getOperatorInfo(req);
+    await this.referralService.removeReferral(
+      id,
+      operatorId,
+      operatorName,
+      ipAddress
+    );
+    return { message: "删除成功" };
+  }
+
+  /**
+   * 查询订单的推荐科室
+   */
+  @Get("order/:orderId/recommended-dept")
+  @ApiOperation({ summary: "查询订单的推荐科室" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  async findRecommendedDept(@Param("orderId", ParseIntPipe) orderId: number) {
+    return this.referralService.findRecommendedDepartmentByOrder(orderId);
+  }
+
+  /**
+   * 获取所有可用科室
+   */
+  @Get("departments/all")
+  @ApiOperation({ summary: "获取所有可用科室" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  async findAllDepartments() {
+    return this.referralService.findAllDepartments();
+  }
+
+  /**
+   * 添加转诊原因
+   */
+  @Post(":id/reasons")
+  @ApiOperation({ summary: "添加转诊原因" })
+  @ApiResponse({ status: 201, description: "添加成功" })
+  async addReason(
+    @Param("id", ParseIntPipe) referralId: number,
+    @Body() createDto: CreateReferralReasonDto,
+    @Req() req: Request
+  ) {
+    const { operatorId } = this.getOperatorInfo(req);
+    return this.reasonService.createReason(referralId, createDto, operatorId);
+  }
+
+  /**
+   * 查询转诊记录的所有原因
+   */
+  @Get(":id/reasons")
+  @ApiOperation({ summary: "查询转诊记录的所有原因" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  async findAllReasons(@Param("id", ParseIntPipe) referralId: number) {
+    return this.reasonService.findAllByReferralId(referralId);
+  }
+
+  /**
+   * 更新转诊原因
+   */
+  @Put(":id/reasons/:reasonId")
+  @ApiOperation({ summary: "更新转诊原因" })
+  @ApiResponse({ status: 200, description: "更新成功" })
+  @ApiResponse({ status: 404, description: "原因不存在" })
+  async updateReason(
+    @Param("reasonId", ParseIntPipe) reasonId: number,
+    @Body() updateDto: UpdateReferralReasonDto
+  ) {
+    return this.reasonService.updateReason(reasonId, updateDto);
+  }
+
+  /**
+   * 删除转诊原因
+   */
+  @Delete(":id/reasons/:reasonId")
+  @ApiOperation({ summary: "删除转诊原因" })
+  @ApiResponse({ status: 200, description: "删除成功" })
+  @ApiResponse({ status: 404, description: "原因不存在" })
+  async removeReason(@Param("reasonId", ParseIntPipe) reasonId: number) {
+    await this.reasonService.removeReason(reasonId);
+    return { message: "删除成功" };
+  }
+
+  /**
+   * 生成AI转诊建议
+   */
+  @Post("ai-suggestion")
+  @ApiOperation({ summary: "生成AI转诊建议" })
+  @ApiResponse({ status: 201, description: "生成成功" })
+  async generateAiSuggestion(@Body() generateDto: GenerateAiSuggestionDto) {
+    return this.aiService.generateAiSuggestion(generateDto);
+  }
+
+  /**
+   * 查询订单的AI建议
+   */
+  @Get("ai-suggestion/order/:orderId")
+  @ApiOperation({ summary: "查询订单的AI建议" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  async findAiSuggestionsByOrder(
+    @Param("orderId", ParseIntPipe) orderId: number
+  ) {
+    return this.aiService.findByOrderId(orderId);
+  }
+
+  /**
+   * 获取转诊单打印数据
+   */
+  @Get("print-data/:id")
+  @ApiOperation({ summary: "获取转诊单打印数据" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  @ApiResponse({ status: 404, description: "记录不存在" })
+  async getPrintData(@Param("id", ParseIntPipe) id: number) {
+    const referral = await this.referralService.findOne(id);
+    return {
+      referral: {
+        referralNo: referral.referralNo,
+        status: referral.status,
+        createdAt: referral.createdAt,
+        referralDate: referral.referralDate,
+        appointmentPhone: referral.appointmentPhone,
+        aiSuggestion: referral.aiSuggestion,
+        notes: referral.notes,
+      },
+      customer: {
+        name: referral.customer?.name,
+        gender: referral.customer?.gender,
+        birthday: referral.customer?.birthday,
+        customerNumber: referral.customer?.customerNumber,
+      },
+      department: {
+        deptName: referral.department?.deptName,
+        description: referral.department?.description,
+      },
+      recommendedDepartment: referral.recommendedDepartment
+        ? {
+            deptName: referral.recommendedDepartment?.deptName,
+          }
+        : null,
+      doctor: {
+        name: referral.doctor?.name,
+      },
+      reasons: (referral.reasons || []).map((reason) => ({
+        reasonDescription: reason.reasonDescription,
+        severity: reason.severity,
+        healthIndicatorType: reason.healthIndicatorType,
+        healthIndicatorValue: reason.healthIndicatorValue,
+      })),
+    };
+  }
+
+  /**
+   * 测试接口
+   */
+  @Get("admin/test")
+  @ApiOperation({ summary: "测试接口" })
+  async test() {
+    return {
+      message: "转诊模块运行正常",
+      timestamp: new Date().toISOString(),
+    };
+  }
+}

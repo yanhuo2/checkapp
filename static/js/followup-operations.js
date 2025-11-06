@@ -938,6 +938,8 @@ function getRecommendationText(item, severity) {
 
 // 选择科室
 function selectDepartment(deptId, deptName) {
+    console.log('🏥 选择科室:', { deptId, deptName });
+
     // 移除之前的选中状态
     document.querySelectorAll('.dept-card').forEach(card => {
         card.classList.remove('selected');
@@ -949,10 +951,11 @@ function selectDepartment(deptId, deptName) {
         selectedCard.classList.add('selected');
     }
 
-    // 更新表单中的科室信息
+    // 更新表单中的科室信息（同时存储科室ID）
     const selectedDeptInput = document.getElementById('selected-department');
     if (selectedDeptInput) {
         selectedDeptInput.value = deptName;
+        selectedDeptInput.dataset.deptId = deptId; // 存储科室ID用于提交
     }
 }
 
