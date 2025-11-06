@@ -905,8 +905,6 @@
 
             // 防止重复处理的标志
             let isProcessingTaskUpdate = false;
-            // 标记是否有待处理的刷新操作（页面不可见时）
-            let pendingTaskRefresh = false;
 
             // 处理随访任务更新事件
             function handleFollowupTaskUpdate(taskEvent) {
@@ -915,16 +913,6 @@
                 // 防止重复处理
                 if (isProcessingTaskUpdate) {
                     console.log('⚠️ 正在处理任务更新，跳过重复请求');
-                    return;
-                }
-
-                // 检查页面可见性
-                const isPageVisible = document.visibilityState === 'visible';
-                console.log(`📊 页面可见性状态: ${document.visibilityState}`);
-
-                if (!isPageVisible) {
-                    console.log('⏸️ 页面处于后台，标记待刷新，等页面可见时再执行');
-                    pendingTaskRefresh = true;
                     return;
                 }
 
@@ -939,15 +927,7 @@
                     try {
                         console.log('🔄 开始刷新随访任务数据...');
 
-                        // 再次检查页面可见性（延迟期间可能页面状态改变）
-                        if (document.visibilityState !== 'visible') {
-                            console.log('⏸️ 刷新前页面变为后台，标记待刷新');
-                            pendingTaskRefresh = true;
-                            isProcessingTaskUpdate = false;
-                            return;
-                        }
-
-                        // 调用刷新函数
+                        // 调用刷新函数（移除可见性检查，允许后台刷新）
                         refreshFollowupData();
                         console.log('✅ 随访任务数据刷新完成');
                     } catch (error) {
@@ -960,31 +940,6 @@
                     }
                 }, 1000);
             }
-
-            // 页面可见性变化监听器，处理待刷新的任务
-            function setupVisibilityChangeListener() {
-                document.addEventListener('visibilitychange', function() {
-                    if (document.visibilityState === 'visible' && pendingTaskRefresh) {
-                        console.log('👁️ 页面变为可见，执行待处理的刷新操作');
-                        pendingTaskRefresh = false;
-                        
-                        // 延迟一小段时间，确保页面完全可见后再刷新
-                        setTimeout(() => {
-                            if (!isProcessingTaskUpdate) {
-                                isProcessingTaskUpdate = true;
-                                refreshFollowupData();
-                                setTimeout(() => {
-                                    isProcessingTaskUpdate = false;
-                                }, 2000);
-                            }
-                        }, 300);
-                    }
-                });
-                console.log('✅ 页面可见性监听器已设置');
-            }
-
-            // 初始化页面可见性监听器
-            setupVisibilityChangeListener();
 
             // 处理客户更新事件
             function handleCustomerUpdate(updateEvent) {
@@ -1595,31 +1550,29 @@
                 isRefreshing = true;
 
                 try {
-                    // 查找页面上的刷新按钮
-                    const refreshButtons = [
-                        document.querySelector('.btn-refresh[title*="刷新"]'),
-                        document.querySelector('.btn-refresh'),
-                        document.querySelector('[onclick*="refreshTasks"]'),
-                        document.querySelector('[onclick*="loadTaskCategories"]')
-                    ].filter(btn => btn !== null);
-
-                    if (refreshButtons.length > 0) {
-                        console.log('🎯 找到刷新按钮，模拟点击');
-                        refreshButtons[0].click();
-                        return;
-                    }
-
-                    // 如果找不到刷新按钮，尝试调用其他刷新函数
+                    // 🔥 关键修复：直接调用刷新函数，而不是模拟点击按钮
+                    // 这样可以确保刷新逻辑正确执行，并且不会重复触发
                     if (typeof refreshTasks === 'function') {
-                        console.log('🎯 调用任务刷新函数');
-                        refreshTasks();
+                        console.log('🎯 直接调用任务刷新函数');
+                        // 使用 await 确保刷新完成
+                        refreshTasks().then(() => {
+                            console.log('✅ 随访任务刷新完成');
+                        }).catch((error) => {
+                            console.error('❌ 随访任务刷新失败:', error);
+                        });
                     } else if (typeof loadTaskCategories === 'function') {
                         console.log('🎯 调用任务分类加载函数');
-                        loadTaskCategories();
+                        loadTaskCategories().then(() => {
+                            console.log('✅ 任务分类加载完成');
+                        }).catch((error) => {
+                            console.error('❌ 任务分类加载失败:', error);
+                        });
                     } else {
                         console.log('⚠️ 未找到可用的刷新函数，尝试重新加载页面');
                         window.location.reload();
                     }
+                } catch (error) {
+                    console.error('❌ 刷新随访数据时出错:', error);
                 } finally {
                     // 重置刷新标志
                     setTimeout(() => {
