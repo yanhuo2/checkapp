@@ -1585,12 +1585,27 @@ export class FollowupTaskService {
         queryParams.push(filterDto.groupId);
       }
 
+      // 客户姓名筛选
+      if (filterDto.customerName) {
+        whereConditions.push("c.name LIKE ?");
+        queryParams.push(`%${filterDto.customerName}%`);
+      }
+
+      // 客户手机号筛选
+      if (filterDto.customerPhone) {
+        whereConditions.push(
+          "EXISTS (SELECT 1 FROM Customer_Phone cp WHERE cp.Customer_ID = t.customer_id AND cp.Phone LIKE ?)"
+        );
+        queryParams.push(`%${filterDto.customerPhone}%`);
+      }
+
       const whereClause =
         whereConditions.length > 0
           ? "WHERE " + whereConditions.join(" AND ")
           : "";
 
       // 使用SQL聚合查询按日期和任务类型分组统计
+      // 注意：需要 JOIN Customer 表才能使用客户姓名筛选
       const statisticsQuery = `
         SELECT 
           DATE(t.startDateTime) as date,
@@ -1605,6 +1620,7 @@ export class FollowupTaskService {
           SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) as completedCount
         FROM Followup_Task t
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
+        LEFT JOIN Customer c ON t.customer_id = c.ID
         ${whereClause}
         GROUP BY DATE(t.startDateTime), t.dict_id, d.name, d.code, d.category, d.icon, d.color, d.sort_order
         ORDER BY DATE(t.startDateTime) DESC, d.sort_order ASC

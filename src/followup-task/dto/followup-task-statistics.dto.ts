@@ -52,6 +52,24 @@ export class FollowupTaskStatisticsDto {
   @Transform(({ value }) => (value ? parseInt(value) : undefined))
   @IsNumber()
   groupId?: number;
+
+  @ApiProperty({
+    description: "客户姓名",
+    required: false,
+    example: "张三",
+  })
+  @IsOptional()
+  @IsString()
+  customerName?: string;
+
+  @ApiProperty({
+    description: "客户手机号",
+    required: false,
+    example: "13800138000",
+  })
+  @IsOptional()
+  @IsString()
+  customerPhone?: string;
 }
 
 /**
@@ -115,4 +133,3 @@ export class FollowupTaskStatisticsResultDto {
     totalCompleted: number;
   };
 }
-
