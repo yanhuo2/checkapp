@@ -3,7 +3,7 @@
  * 确保多层模态框打开时，z-index正确设置
  */
 
-(function() {
+(function () {
     'use strict';
 
     // 登录模态框可见标记，避免在登录期间反复改动backdrop导致闪烁
@@ -31,7 +31,7 @@
                 'assignmentModal',
                 'wechatStatusModal',
                 'referralModal',
-                'successModal',
+                'referralSuccessModal',
                 'customer-transfer-modal',
                 'ai-generate-modal'
             ]
@@ -94,7 +94,7 @@
         // 立即查找并设置backdrop的z-index
         const setBackdropZIndex = () => {
             const backdrops = document.querySelectorAll('.modal-backdrop');
-            
+
             // 根据backdrop数量设置不同的z-index
             backdrops.forEach((backdrop, index) => {
                 // 登录模态框期间，仅保证最后一个backdrop为9999，其余保持现状，避免抖动
@@ -122,7 +122,7 @@
 
         // 仅执行一次，避免多次强制写入引发布局抖动
         setBackdropZIndex();
-        
+
         // 特殊处理：如果是登录模态框，确保其z-index最高
         if (modal.id === 'session-login-modal') {
             modal.style.setProperty('z-index', '10000', 'important');
@@ -140,14 +140,14 @@
      */
     function initModalZIndexManager() {
         // 监听所有模态框的show事件
-        document.addEventListener('shown.bs.modal', function(event) {
+        document.addEventListener('shown.bs.modal', function (event) {
             const modal = event.target;
             const modalId = modal.id;
-            
+
             if (modalId) {
                 const layer = getModalLayer(modalId);
                 setModalZIndex(modal, layer);
-                
+
                 console.log(`模态框 ${modalId} 已设置z-index为 ${layer.zIndex}`);
             }
 
@@ -157,7 +157,7 @@
         });
 
         // 监听模态框隐藏事件，清理backdrop
-        document.addEventListener('hidden.bs.modal', function(event) {
+        document.addEventListener('hidden.bs.modal', function (event) {
             if (event.target && event.target.id === 'session-login-modal') {
                 isLoginModalActive = false;
             }
@@ -165,7 +165,7 @@
             setTimeout(() => {
                 const openModals = document.querySelectorAll('.modal.show');
                 const backdrops = document.querySelectorAll('.modal-backdrop');
-                
+
                 // 如果backdrop数量多于打开的模态框，移除多余的
                 if (backdrops.length > openModals.length) {
                     for (let i = openModals.length; i < backdrops.length; i++) {
@@ -216,10 +216,10 @@
             const backdrops = document.querySelectorAll('.modal-backdrop');
             const loginModal = document.getElementById('session-login-modal');
             const isLoginModalVisible = loginModal && loginModal.classList.contains('show');
-            
+
             backdrops.forEach((backdrop, index) => {
                 let targetZIndex;
-                
+
                 // 如果登录模态框可见，最后一个backdrop应该是登录模态框的
                 if (isLoginModalVisible && index === backdrops.length - 1) {
                     targetZIndex = 9999;
@@ -230,7 +230,7 @@
                 } else if (index === 2) {
                     targetZIndex = 1085;
                 }
-                
+
                 if (targetZIndex) {
                     const currentZIndex = parseInt(window.getComputedStyle(backdrop).zIndex);
                     if (currentZIndex !== targetZIndex) {
@@ -268,9 +268,9 @@
 
     // 暴露全局修复函数
     window.fixModalZIndex = fixExistingModals;
-    
+
     // 暴露调试函数
-    window.debugModalZIndex = function() {
+    window.debugModalZIndex = function () {
         console.log('=== 当前模态框状态 ===');
         const modals = document.querySelectorAll('.modal');
         modals.forEach(modal => {
@@ -278,7 +278,7 @@
             const zIndex = window.getComputedStyle(modal).zIndex;
             console.log(`${modal.id}: ${isVisible ? '显示' : '隐藏'}, z-index=${zIndex}`);
         });
-        
+
         console.log('=== 当前backdrop状态 ===');
         const backdrops = document.querySelectorAll('.modal-backdrop');
         backdrops.forEach((backdrop, index) => {

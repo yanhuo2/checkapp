@@ -1826,53 +1826,56 @@ function previewReferral() {
     alert('转诊单预览功能 - 实际实现中将打开预览窗口');
 }
 
-function submitReferral() {
-    // 收集表单数据
-    const formData = {
-        department: document.getElementById('selected-department')?.value,
-        priority: document.getElementById('referral-priority')?.value,
-        date: document.getElementById('referral-date')?.value,
-        description: document.getElementById('referral-description')?.value,
-        notes: document.getElementById('referral-notes')?.value,
-        autoAppointment: document.getElementById('auto-appointment')?.checked,
-        patientNotification: document.getElementById('patient-notification')?.checked,
-        wechatNotification: document.getElementById('wechat-notification')?.checked,
-        followupReminder: document.getElementById('followup-reminder')?.checked
-    };
+// 旧的转诊提交函数 - 已废弃，现在使用 referral-ui.js 中的新实现
+// function submitReferral() {
+//     // 收集表单数据
+//     const formData = {
+//         department: document.getElementById('selected-department')?.value,
+//         priority: document.getElementById('referral-priority')?.value,
+//         date: document.getElementById('referral-date')?.value,
+//         description: document.getElementById('referral-description')?.value,
+//         notes: document.getElementById('referral-notes')?.value,
+//         autoAppointment: document.getElementById('auto-appointment')?.checked,
+//         patientNotification: document.getElementById('patient-notification')?.checked,
+//         wechatNotification: document.getElementById('wechat-notification')?.checked,
+//         followupReminder: document.getElementById('followup-reminder')?.checked
+//     };
 
-    // 验证必填字段
-    if (!formData.department) {
-        showMessage('请选择转入科室', 'warning');
-        return;
-    }
+//     // 验证必填字段
+//     if (!formData.department) {
+//         showMessage('请选择转入科室', 'warning');
+//         return;
+//     }
 
-    if (!formData.description) {
-        showMessage('请填写转诊描述', 'warning');
-        return;
-    }
+//     if (!formData.description) {
+//         showMessage('请填写转诊描述', 'warning');
+//         return;
+//     }
 
-    // 模拟提交过程
-    showMessage('正在提交转诊单...', 'info');
+//     // 模拟提交过程
+//     showMessage('正在提交转诊单...', 'info');
 
-    setTimeout(() => {
-        // 关闭转诊模态框
-        const referralModal = bootstrap.Modal.getInstance(document.getElementById('referralModal'));
-        if (referralModal) {
-            referralModal.hide();
-        }
+//     setTimeout(() => {
+//         // 关闭转诊模态框
+//         const referralModal = bootstrap.Modal.getInstance(document.getElementById('referralModal'));
+//         if (referralModal) {
+//             referralModal.hide();
+//         }
 
-        // 显示成功模态框
-        const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+//         // 显示成功模态框
+//         const successModal = new bootstrap.Modal(document.getElementById('referralSuccessModal'));
 
-        // 设置转诊单号
-        const referralId = 'REF' + Date.now();
-        document.getElementById('success-referral-id').textContent = referralId;
+//         // 设置转诊单号
+//         const referralId = 'REF' + Date.now();
+//         document.getElementById('success-referral-id').textContent = referralId;
 
-        successModal.show();
+//         successModal.show();
 
-        showMessage('转诊单提交成功', 'success');
-    }, 2000);
-}
+//         showMessage('转诊单提交成功', 'success');
+//     }, 2000);
+// }
+
+// submitReferral 函数现在由 customer-health.ejs 中定义，调用 referralUI.submitReferral()
 
 function printReferral() {
     const referralId = document.getElementById('success-referral-id')?.textContent;

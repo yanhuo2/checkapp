@@ -471,43 +471,4 @@
     </div>
 </div>
 
-<!-- 转诊成功模态框 -->
-<div class="modal fade" id="successModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title text-dark fw-bold">
-                    <i class="fas fa-check-circle text-success me-2"></i>转诊成功
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body text-center">
-                <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
-                <h5>转诊单已成功创建</h5>
-                <p class="text-muted">转诊单号：<strong id="success-referral-id">REF1703500000001</strong></p>
-                <div class="alert alert-info">
-                    <div class="d-flex align-items-center">
-                        <i class="fas fa-info-circle me-2"></i>
-                        <div class="text-start">
-                            <div><strong>已完成操作：</strong></div>
-                            <div class="small">
-                                ✓ 转诊单已发送至目标科室<br>
-                                ✓ 已尝试自动预约挂号<br>
-                                ✓ 短信通知已发送给患者<br>
-                                ✓ 随访提醒已设置
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-primary" onclick="printReferral()">
-                    <i class="fas fa-print"></i> 打印转诊单
-                </button>
-                <button type="button" class="btn btn-success" data-bs-dismiss="modal">
-                    <i class="fas fa-check"></i> 确定
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- 转诊成功模态框 - 已移至 customer-health.ejs 主文件中，避免重复定义 -->

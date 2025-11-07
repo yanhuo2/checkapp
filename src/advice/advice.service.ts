@@ -1,16 +1,22 @@
-import { Injectable, BadRequestException, HttpException, HttpStatus, Logger } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Connection } from 'typeorm';
-import { Advice } from './entities/advice.entity';
-import { User } from '../user/entities/user.entity';
-import { AdviceModule } from '../advice-module/entities/advice-module.entity';
-import { AdviceType } from '../advice-type/entities/advice-type.entity';
-import { Customer } from '../customer/entities/customer.entity';
-import { Review } from '../review/entities/review.entity';
-import { SummaryEntity } from '../data-sync/entities/summary.entity';
-import { OrderSummaryEntity } from '../data-sync/entities/order-summary.entity';
-import { OpenAI } from 'openai';
-import { CreateAdviceDto } from './dto/create-advice.dto';
+import {
+  Injectable,
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository, Connection } from "typeorm";
+import { Advice } from "./entities/advice.entity";
+import { User } from "../user/entities/user.entity";
+import { AdviceModule } from "../advice-module/entities/advice-module.entity";
+import { AdviceType } from "../advice-type/entities/advice-type.entity";
+import { Customer } from "../customer/entities/customer.entity";
+import { Review } from "../review/entities/review.entity";
+import { SummaryEntity } from "../data-sync/entities/summary.entity";
+import { OrderSummaryEntity } from "../data-sync/entities/order-summary.entity";
+import { OpenAI } from "openai";
+import { CreateAdviceDto } from "./dto/create-advice.dto";
 
 interface AdviceRow {
   Advice_Type_ID: number;
@@ -37,28 +43,31 @@ export class AdviceService {
     private summaryRepository: Repository<SummaryEntity>,
     @InjectRepository(OrderSummaryEntity)
     private orderSummaryRepository: Repository<OrderSummaryEntity>,
-    private connection: Connection,
+    private connection: Connection
   ) {}
 
   async create(createAdviceDto: CreateAdviceDto): Promise<Advice> {
     try {
       // 直接使用原生SQL插入数据
-      const result = await this.connection.query(`
+      const result = await this.connection.query(
+        `
         INSERT INTO Advice 
         (Customer_ID, Advice_Module_ID, Advice_Type_ID, Advice_Text, 
          service_notes, Assign_User_ID, Advice_User_ID, Enable, AI_Created) 
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `, [
-        createAdviceDto.customerId,
-        createAdviceDto.adviceModuleId,
-        createAdviceDto.adviceTypeId,
-        createAdviceDto.adviceText || '',
-        createAdviceDto.serviceNotes || null,
-        createAdviceDto.assignUserId,
-        createAdviceDto.adviceUserId,
-        createAdviceDto.enable ? 1 : 0,
-        createAdviceDto.aiCreated ? 1 : 0
-      ]);
+      `,
+        [
+          createAdviceDto.customerId,
+          createAdviceDto.adviceModuleId,
+          createAdviceDto.adviceTypeId,
+          createAdviceDto.adviceText || "",
+          createAdviceDto.serviceNotes || null,
+          createAdviceDto.assignUserId,
+          createAdviceDto.adviceUserId,
+          createAdviceDto.enable ? 1 : 0,
+          createAdviceDto.aiCreated ? 1 : 0,
+        ]
+      );
 
       // 更新客户状态为已邀请
       if (createAdviceDto.customerId) {
@@ -72,18 +81,21 @@ export class AdviceService {
 
       // 获取新创建的记录
       if (result && result.insertId) {
-        const newAdvice = await this.connection.query(`
+        const newAdvice = await this.connection.query(
+          `
           SELECT * FROM Advice WHERE ID = ?
-        `, [result.insertId]);
-        
+        `,
+          [result.insertId]
+        );
+
         return newAdvice[0];
       }
-      
-      throw new Error('Failed to create advice');
+
+      throw new Error("Failed to create advice");
     } catch (error) {
       throw new HttpException(
-        error.message || 'Failed to create advice',
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        error.message || "Failed to create advice",
+        HttpStatus.INTERNAL_SERVER_ERROR
       );
     }
   }
@@ -91,20 +103,24 @@ export class AdviceService {
   async createOrUpdate(createAdviceDto: CreateAdviceDto): Promise<Advice> {
     try {
       // 检查是否已存在相同的建议记录
-      const existingAdvice = await this.connection.query(`
+      const existingAdvice = await this.connection.query(
+        `
         SELECT * FROM Advice 
         WHERE Customer_ID = ? 
         AND Advice_Module_ID = ? 
         AND Advice_Type_ID = ?
-      `, [
-        createAdviceDto.customerId,
-        createAdviceDto.adviceModuleId,
-        createAdviceDto.adviceTypeId
-      ]);
+      `,
+        [
+          createAdviceDto.customerId,
+          createAdviceDto.adviceModuleId,
+          createAdviceDto.adviceTypeId,
+        ]
+      );
 
       if (existingAdvice && existingAdvice.length > 0) {
         // 如果存在，则更新记录
-        await this.connection.query(`
+        await this.connection.query(
+          `
           UPDATE Advice 
           SET 
             Advice_Text = ?,
@@ -114,21 +130,26 @@ export class AdviceService {
             Enable = ?,
             AI_Created = ?
           WHERE ID = ?
-        `, [
-          createAdviceDto.adviceText || '',
-          createAdviceDto.serviceNotes || null,
-          createAdviceDto.assignUserId,
-          createAdviceDto.adviceUserId,
-          createAdviceDto.enable ? 1 : 0,
-          createAdviceDto.aiCreated ? 1 : 0,
-          existingAdvice[0].ID
-        ]);
-        
+        `,
+          [
+            createAdviceDto.adviceText || "",
+            createAdviceDto.serviceNotes || null,
+            createAdviceDto.assignUserId,
+            createAdviceDto.adviceUserId,
+            createAdviceDto.enable ? 1 : 0,
+            createAdviceDto.aiCreated ? 1 : 0,
+            existingAdvice[0].ID,
+          ]
+        );
+
         // 获取更新后的记录
-        const updated = await this.connection.query(`
+        const updated = await this.connection.query(
+          `
           SELECT * FROM Advice WHERE ID = ?
-        `, [existingAdvice[0].ID]);
-        
+        `,
+          [existingAdvice[0].ID]
+        );
+
         return updated[0];
       } else {
         // 如果不存在，则创建新记录
@@ -136,8 +157,8 @@ export class AdviceService {
       }
     } catch (error) {
       throw new HttpException(
-        error.message || 'Failed to create or update advice',
-        HttpStatus.INTERNAL_SERVER_ERROR,
+        error.message || "Failed to create or update advice",
+        HttpStatus.INTERNAL_SERVER_ERROR
       );
     }
   }
@@ -178,11 +199,11 @@ export class AdviceService {
   async updateAdviceByCustomerAndType(
     customerId: number,
     adviceTypeID: number,
-    adviceText: string,
+    adviceText: string
   ) {
     const result = await this.adviceRepository.update(
       { customerId, adviceType: { ID: adviceTypeID } },
-      { adviceText },
+      { adviceText }
     );
     return result.affected > 0;
   }
@@ -195,7 +216,8 @@ export class AdviceService {
   async getByCustomerID(customerId: number): Promise<Advice[]> {
     try {
       // 使用原始SQL查询，避免实体类与数据库表结构不一致的问题
-      const advices = await this.connection.query(`
+      const advices = await this.connection.query(
+        `
         SELECT 
           a.ID, a.Customer_ID as customerId, a.Advice_Module_ID as adviceModuleId, 
           a.Advice_Type_ID as adviceTypeId, a.Advice_Text as adviceText,
@@ -211,17 +233,22 @@ export class AdviceService {
         LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
         WHERE a.Customer_ID = ?
         ORDER BY a.datetime DESC
-      `, [customerId]);
-      
-      return advices.map(a => ({
+      `,
+        [customerId]
+      );
+
+      return advices.map((a) => ({
         ...a,
         assignUser: { ID: a.assignUserId, Name: a.assignUserName },
         adviceUser: { ID: a.adviceUserId, Name: a.adviceUserName },
         adviceModule: { ID: a.adviceModuleId, Name: a.adviceModuleName },
-        adviceType: { ID: a.adviceTypeId, Name: a.adviceTypeName }
+        adviceType: { ID: a.adviceTypeId, Name: a.adviceTypeName },
       }));
     } catch (error) {
-      this.logger.error(`Error getting advice by customer ID: ${error.message}`, error.stack);
+      this.logger.error(
+        `Error getting advice by customer ID: ${error.message}`,
+        error.stack
+      );
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
@@ -229,7 +256,7 @@ export class AdviceService {
   async getByAdviceUserID(
     adviceUserId: number,
     startDate?: string,
-    endDate?: string,
+    endDate?: string
   ): Promise<any[]> {
     try {
       const result = await this.connection.query(
@@ -256,36 +283,41 @@ export class AdviceService {
         AND (? IS NULL OR a.datetime <= ?)
         ORDER BY a.datetime DESC
       `,
-        [adviceUserId, startDate, startDate, endDate, endDate],
+        [adviceUserId, startDate, startDate, endDate, endDate]
       );
 
       return result;
     } catch (error) {
-      console.error('Error in getByAdviceUserID:', error);
+      console.error("Error in getByAdviceUserID:", error);
       throw error;
     }
   }
 
   async updateMultiple(
-    updateAdvices: { adviceId: number | string; adviceText: string }[],
+    updateAdvices: { adviceId: number | string; adviceText: string }[]
   ): Promise<any[]> {
     try {
-      const updatePromises = updateAdvices.map(async ({ adviceId, adviceText }) => {
-        // 使用原生SQL更新，确保Enable字段重置为0（待审核状态）
-        await this.connection.query(`
+      const updatePromises = updateAdvices.map(
+        async ({ adviceId, adviceText }) => {
+          // 使用原生SQL更新，确保Enable字段重置为0（待审核状态）
+          await this.connection.query(
+            `
           UPDATE Advice 
           SET Advice_Text = ?, AI_Created = 0, Enable = 0
           WHERE ID = ?
-        `, [adviceText, Number(adviceId)]);
-        
-        return { adviceId, affected: 1 };
-      });
+        `,
+            [adviceText, Number(adviceId)]
+          );
+
+          return { adviceId, affected: 1 };
+        }
+      );
 
       const results = await Promise.all(updatePromises);
       this.logger.log(`批量更新了 ${results.length} 条建议，状态重置为待审核`);
       return results;
     } catch (error) {
-      this.logger.error('批量更新建议时出错:', error);
+      this.logger.error("批量更新建议时出错:", error);
       throw error;
     }
   }
@@ -293,22 +325,26 @@ export class AdviceService {
   async generateAIAdvice(customerID: string | number): Promise<any> {
     try {
       this.logger.log(`开始为客户生成AI建议，客户ID: ${customerID}`);
-      
+
       // 获取客户信息和相关数据
-      const customerInfo = await this.connection.query(`
+      const customerInfo = await this.connection.query(
+        `
         SELECT 
           c.ID, c.name, c.gender, c.birthday,
           TIMESTAMPDIFF(YEAR, c.birthday, CURDATE()) as age
         FROM Customer c
         WHERE c.ID = ?
-      `, [customerID]);
+      `,
+        [customerID]
+      );
 
       if (!customerInfo || customerInfo.length === 0) {
         throw new Error(`Customer not found with ID: ${customerID}`);
       }
 
       // 获取待处理的建议
-      const pendingAdvices = await this.connection.query(`
+      const pendingAdvices = await this.connection.query(
+        `
         SELECT 
           a.ID, a.Advice_Module_ID, a.Advice_Type_ID,
           am.Name as ModuleName, at.Name as TypeName
@@ -316,13 +352,15 @@ export class AdviceService {
         LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
         LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
         WHERE a.Customer_ID = ? AND (a.Advice_Text IS NULL OR a.Advice_Text = '')
-      `, [customerID]);
+      `,
+        [customerID]
+      );
 
       const results = [];
       for (const advice of pendingAdvices) {
         // 这里可以添加AI生成逻辑
         const aiText = `基于客户${customerInfo[0].name}的情况，建议进行${advice.TypeName}相关的${advice.ModuleName}管理。`;
-        
+
         await this.adviceRepository.update(
           { ID: advice.ID },
           { adviceText: aiText, aiCreated: true }
@@ -330,24 +368,24 @@ export class AdviceService {
 
         results.push({
           adviceId: advice.ID,
-          generatedText: aiText
+          generatedText: aiText,
         });
       }
 
       return {
         success: true,
         customerID,
-        generatedAdvices: results
+        generatedAdvices: results,
       };
     } catch (error) {
-      this.logger.error('AI建议生成失败:', error);
+      this.logger.error("AI建议生成失败:", error);
       throw error;
     }
   }
 
   async generateAllPendingAdvice(): Promise<any> {
     try {
-      this.logger.log('开始生成所有待处理的AI建议');
+      this.logger.log("开始生成所有待处理的AI建议");
 
       // 获取所有有待处理建议的客户
       const customersWithPendingAdvice = await this.connection.query(`
@@ -362,11 +400,14 @@ export class AdviceService {
           const result = await this.generateAIAdvice(customer.Customer_ID);
           results.push(result);
         } catch (error) {
-          this.logger.error(`为客户 ${customer.Customer_ID} 生成建议失败:`, error);
+          this.logger.error(
+            `为客户 ${customer.Customer_ID} 生成建议失败:`,
+            error
+          );
           results.push({
             success: false,
             customerID: customer.Customer_ID,
-            error: error.message
+            error: error.message,
           });
         }
       }
@@ -374,17 +415,18 @@ export class AdviceService {
       return {
         success: true,
         totalCustomers: customersWithPendingAdvice.length,
-        results
+        results,
       };
     } catch (error) {
-      this.logger.error('批量生成AI建议失败:', error);
+      this.logger.error("批量生成AI建议失败:", error);
       throw error;
     }
   }
 
   async getAdviceHistory(adviceId: string): Promise<any[]> {
     try {
-      const result = await this.connection.query(`
+      const result = await this.connection.query(
+        `
         SELECT 
           el.ID,
           el.Advice_Text as adviceText,
@@ -395,11 +437,13 @@ export class AdviceService {
         LEFT JOIN User u ON el.Submit_User_ID = u.ID
         WHERE el.Advice_ID = ?
         ORDER BY el.Submit_Time DESC
-      `, [adviceId]);
+      `,
+        [adviceId]
+      );
 
       return result;
     } catch (error) {
-      this.logger.error('获取建议历史失败:', error);
+      this.logger.error("获取建议历史失败:", error);
       throw error;
     }
   }
@@ -428,31 +472,34 @@ export class AdviceService {
 
       return result;
     } catch (error) {
-      this.logger.error('获取所有建议历史失败:', error);
+      this.logger.error("获取所有建议历史失败:", error);
       throw error;
     }
   }
 
-  async updateByCustomerID(customerId: string | number, adviceData: any[]): Promise<void> {
+  async updateByCustomerID(
+    customerId: string | number,
+    adviceData: any[]
+  ): Promise<void> {
     try {
       this.logger.log(`开始更新客户 ${customerId} 的建议数据`);
-      
+
       for (const advice of adviceData) {
         // 使用原生SQL查询检查是否存在记录
-        const existing = await this.connection.query(`
+        const existing = await this.connection.query(
+          `
           SELECT * FROM Advice 
           WHERE Customer_ID = ? 
           AND Advice_Module_ID = ? 
           AND Advice_Type_ID = ?
-        `, [
-          Number(customerId),
-          advice.adviceModuleId,
-          advice.adviceTypeId
-        ]);
+        `,
+          [Number(customerId), advice.adviceModuleId, advice.adviceTypeId]
+        );
 
         if (existing && existing.length > 0) {
           // 使用原生SQL更新记录
-          await this.connection.query(`
+          await this.connection.query(
+            `
             UPDATE Advice 
             SET 
               Advice_Text = ?,
@@ -462,33 +509,38 @@ export class AdviceService {
               Enable = ?,
               AI_Created = ?
             WHERE ID = ?
-          `, [
-            advice.adviceText || '',
-            advice.serviceNotes || null,
-            advice.assignUserId,
-            advice.adviceUserId,
-            advice.enable ? 1 : 0,
-            advice.aiCreated ? 1 : 0,
-            existing[0].ID
-          ]);
+          `,
+            [
+              advice.adviceText || "",
+              advice.serviceNotes || null,
+              advice.assignUserId,
+              advice.adviceUserId,
+              advice.enable ? 1 : 0,
+              advice.aiCreated ? 1 : 0,
+              existing[0].ID,
+            ]
+          );
         } else {
           // 使用原生SQL插入记录
-          await this.connection.query(`
+          await this.connection.query(
+            `
             INSERT INTO Advice 
             (Customer_ID, Advice_Module_ID, Advice_Type_ID, Advice_Text, 
              service_notes, Assign_User_ID, Advice_User_ID, Enable, AI_Created) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `, [
-            Number(customerId),
-            advice.adviceModuleId,
-            advice.adviceTypeId,
-            advice.adviceText || '',
-            advice.serviceNotes || null,
-            advice.assignUserId,
-            advice.adviceUserId,
-            advice.enable ? 1 : 0,
-            advice.aiCreated ? 1 : 0
-          ]);
+          `,
+            [
+              Number(customerId),
+              advice.adviceModuleId,
+              advice.adviceTypeId,
+              advice.adviceText || "",
+              advice.serviceNotes || null,
+              advice.assignUserId,
+              advice.adviceUserId,
+              advice.enable ? 1 : 0,
+              advice.aiCreated ? 1 : 0,
+            ]
+          );
         }
       }
 
@@ -501,7 +553,8 @@ export class AdviceService {
 
   async getLatestAdviceLog(customerId: string): Promise<any> {
     try {
-      const result = await this.connection.query(`
+      const result = await this.connection.query(
+        `
         SELECT 
           a.ID as adviceId,
           a.Advice_Text as adviceText,
@@ -514,11 +567,13 @@ export class AdviceService {
         WHERE a.Customer_ID = ?
         ORDER BY a.datetime DESC
         LIMIT 1
-      `, [customerId]);
+      `,
+        [customerId]
+      );
 
       return result.length > 0 ? result[0] : null;
     } catch (error) {
-      this.logger.error('获取最新建议日志失败:', error);
+      this.logger.error("获取最新建议日志失败:", error);
       throw error;
     }
   }
@@ -527,16 +582,19 @@ export class AdviceService {
   async getByCustomerNumber(customerNumber: string): Promise<Advice[]> {
     try {
       const customer = await this.customerRepository.findOne({
-        where: { customerId: customerNumber }
+        where: { customerNumber: customerNumber },
       });
-      
+
       if (!customer) {
-        throw new HttpException('Customer not found', HttpStatus.NOT_FOUND);
+        throw new HttpException("Customer not found", HttpStatus.NOT_FOUND);
       }
 
       return await this.getByCustomerID(customer.ID);
     } catch (error) {
-      this.logger.error(`Error getting advice by customer number: ${error.message}`, error.stack);
+      this.logger.error(
+        `Error getting advice by customer number: ${error.message}`,
+        error.stack
+      );
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
@@ -545,27 +603,36 @@ export class AdviceService {
   async approveAdvice(adviceId: number, userId: number): Promise<void> {
     try {
       this.logger.log(`用户 ${userId} 审核通过建议 ${adviceId}`);
-      
+
       // 检查建议是否存在
-      const advice = await this.connection.query(`
+      const advice = await this.connection.query(
+        `
         SELECT * FROM Advice WHERE ID = ?
-      `, [adviceId]);
+      `,
+        [adviceId]
+      );
 
       if (!advice || advice.length === 0) {
-        throw new HttpException('建议不存在', HttpStatus.NOT_FOUND);
+        throw new HttpException("建议不存在", HttpStatus.NOT_FOUND);
       }
 
       // 检查当前用户是否是该建议的负责医生
       if (advice[0].Advice_User_ID !== userId) {
-        throw new HttpException('只有负责医生可以审核该建议', HttpStatus.FORBIDDEN);
+        throw new HttpException(
+          "只有负责医生可以审核该建议",
+          HttpStatus.FORBIDDEN
+        );
       }
 
       // 更新建议状态为已审核
-      await this.connection.query(`
+      await this.connection.query(
+        `
         UPDATE Advice 
         SET Enable = 1
         WHERE ID = ?
-      `, [adviceId]);
+      `,
+        [adviceId]
+      );
 
       this.logger.log(`建议 ${adviceId} 审核通过`);
     } catch (error) {
@@ -575,30 +642,45 @@ export class AdviceService {
   }
 
   // 退回建议修改
-  async rejectAdvice(adviceId: number, userId: number, reason?: string): Promise<void> {
+  async rejectAdvice(
+    adviceId: number,
+    userId: number,
+    reason?: string
+  ): Promise<void> {
     try {
-      this.logger.log(`用户 ${userId} 退回建议 ${adviceId} 修改，原因: ${reason || '无'}`);
-      
+      this.logger.log(
+        `用户 ${userId} 退回建议 ${adviceId} 修改，原因: ${reason || "无"}`
+      );
+
       // 检查建议是否存在
-      const advice = await this.connection.query(`
+      const advice = await this.connection.query(
+        `
         SELECT * FROM Advice WHERE ID = ?
-      `, [adviceId]);
+      `,
+        [adviceId]
+      );
 
       if (!advice || advice.length === 0) {
-        throw new HttpException('建议不存在', HttpStatus.NOT_FOUND);
+        throw new HttpException("建议不存在", HttpStatus.NOT_FOUND);
       }
 
       // 检查当前用户是否是该建议的负责医生
       if (advice[0].Advice_User_ID !== userId) {
-        throw new HttpException('只有负责医生可以退回该建议', HttpStatus.FORBIDDEN);
+        throw new HttpException(
+          "只有负责医生可以退回该建议",
+          HttpStatus.FORBIDDEN
+        );
       }
 
       // 更新建议状态为待审核（保持Enable=0）
-      await this.connection.query(`
+      await this.connection.query(
+        `
         UPDATE Advice 
         SET Enable = 0
         WHERE ID = ?
-      `, [adviceId]);
+      `,
+        [adviceId]
+      );
 
       // 可以在这里添加退回原因的记录逻辑
       if (reason) {
@@ -616,7 +698,8 @@ export class AdviceService {
   // 获取客户建议的审核状态
   async getApprovalStatus(customerId: number): Promise<any> {
     try {
-      const advices = await this.connection.query(`
+      const advices = await this.connection.query(
+        `
         SELECT 
           a.ID,
           a.Advice_Type_ID as adviceTypeId,
@@ -629,17 +712,19 @@ export class AdviceService {
         LEFT JOIN User au ON a.Advice_User_ID = au.ID
         WHERE a.Customer_ID = ?
         ORDER BY a.Advice_Type_ID
-      `, [customerId]);
+      `,
+        [customerId]
+      );
 
-      return advices.map(advice => ({
+      return advices.map((advice) => ({
         adviceId: advice.ID,
         adviceTypeId: advice.adviceTypeId,
         adviceTypeName: advice.adviceTypeName,
         enable: advice.enable,
-        status: advice.enable ? 'approved' : 'pending',
-        statusText: advice.enable ? '已审核' : '待审核',
+        status: advice.enable ? "approved" : "pending",
+        statusText: advice.enable ? "已审核" : "待审核",
         adviceUserId: advice.adviceUserId,
-        adviceUserName: advice.adviceUserName
+        adviceUserName: advice.adviceUserName,
       }));
     } catch (error) {
       this.logger.error(`获取审核状态失败: ${error.message}`, error.stack);

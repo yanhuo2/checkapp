@@ -1463,9 +1463,43 @@
                             const urlParams = new URLSearchParams(window.location.search);
                             const customerId = parseInt(urlParams.get('customerId'));
                             if (customerId && window.referralManager) {
-                                // 订单ID需要从页面数据中获取，这里先设置为null
-                                window.referralManager.initialize(customerId, null);
-                                console.log('转诊管理器已初始化，客户ID:', customerId);
+                                // 获取该客户最近的订单ID
+                                fetch(`/api/orders/by-customer/${customerId}`)
+                                    .then(response => response.json())
+                                    .then(data => {
+                                        console.log('订单数据返回:', data);
+                                        let orders = [];
+
+                                        // 适配不同格式的API返回
+                                        if (Array.isArray(data)) {
+                                            orders = data;
+                                        } else if (data.data && Array.isArray(data.data)) {
+                                            orders = data.data;
+                                        } else if (data.code === 200 && data.data && Array.isArray(data.data)) {
+                                            orders = data.data;
+                                        }
+
+                                        // 过滤有效订单并按时间排序，取最新的订单
+                                        const validOrders = orders
+                                            .filter(order => {
+                                                return order.Order_Code || order.Order_Time || order.pkg_name || order.Check_Group_Name;
+                                            })
+                                            .sort((a, b) => {
+                                                const dateA = a.Order_Time ? new Date(a.Order_Time) : new Date(0);
+                                                const dateB = b.Order_Time ? new Date(b.Order_Time) : new Date(0);
+                                                return dateB - dateA; // 最新的在前
+                                            });
+
+                                        const orderId = validOrders.length > 0 ? validOrders[0].ID : null;
+
+                                        // 初始化转诊管理器
+                                        window.referralManager.initialize(customerId, orderId);
+                                        console.log('转诊管理器已初始化，客户ID:', customerId, '订单ID:', orderId);
+                                    })
+                                    .catch(error => {
+                                        console.error('获取订单失败，使用null作为订单ID:', error);
+                                        window.referralManager.initialize(customerId, null);
+                                    });
                             }
 
                             // 初始化浮动按钮
@@ -4374,7 +4408,7 @@
                     <!-- 转诊成功模态框 -->
                     <div class="modal fade" id="referralSuccessModal" tabindex="-1"
                         aria-labelledby="referralSuccessModalLabel" aria-hidden="true">
-                        <div class="modal-dialog">
+                        <div class="modal-dialog modal-dialog-centered">
                             <div class="modal-content">
                                 <div class="modal-header bg-success text-white">
                                     <h5 class="modal-title" id="referralSuccessModalLabel">
