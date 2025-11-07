@@ -922,6 +922,7 @@ function buildStatisticsQueryParams(filters = {}) {
         startDateTime: filters.startDateTime,
         endDateTime: filters.endDateTime,
         status: filters.status,
+        taskType: filters.taskType,
         staffId: filters.staffId,
         groupId: filters.groupId,
         customerName: filters.customerName,

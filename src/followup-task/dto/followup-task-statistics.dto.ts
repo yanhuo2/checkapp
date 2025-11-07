@@ -34,6 +34,16 @@ export class FollowupTaskStatisticsDto {
   status?: string;
 
   @ApiProperty({
+    description: "任务类型ID",
+    required: false,
+    example: 1,
+  })
+  @IsOptional()
+  @Transform(({ value }) => (value ? parseInt(value) : undefined))
+  @IsNumber()
+  taskType?: number;
+
+  @ApiProperty({
     description: "健管师ID",
     required: false,
     example: 1,

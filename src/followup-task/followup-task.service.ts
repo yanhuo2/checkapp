@@ -1589,6 +1589,12 @@ export class FollowupTaskService {
         }
       }
 
+      // 任务类型筛选
+      if (filterDto.taskType) {
+        whereConditions.push("t.dict_id = ?");
+        queryParams.push(filterDto.taskType);
+      }
+
       // 健管师筛选
       if (filterDto.staffId) {
         whereConditions.push("t.staff_id = ?");
