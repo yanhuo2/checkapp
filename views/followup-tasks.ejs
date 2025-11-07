@@ -23,7 +23,13 @@
             <!-- 随访任务页面 -->
             <div id="tasks-page" class="page-content">
                 <div class="container-fluid">
-                    <!-- 上方筛选条件 -->
+                    <!-- 上方筛选条件（全局筛选） -->
+                    <!-- 
+                        筛选逻辑说明：
+                        1. 头部筛选框：全局筛选，影响左侧卡片统计和右侧列表数据
+                        2. 左侧卡片：局部筛选，点击卡片时使用卡片的日期+任务类型，同时保留全局筛选的其他条件
+                        3. 刷新按钮：仅刷新右侧列表，如果数据不一致则更新左侧卡片显示
+                    -->
                     <div class="row mb-2">
                         <div class="col-12">
                             <div class="card filter-card">
@@ -31,7 +37,7 @@
                                     aria-controls="filterCollapse" style="cursor: pointer;">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <h6 class="mb-0">
-                                            <i class="fas fa-filter me-2"></i>筛选条件
+                                            <i class="fas fa-filter me-2"></i>全局筛选条件
                                         </h6>
                                         <i class="fas fa-chevron-down transition-rotate" id="filter-chevron"
                                             style="transform: rotate(0deg);"></i>

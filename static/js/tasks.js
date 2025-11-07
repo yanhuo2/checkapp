@@ -820,7 +820,17 @@ function buildQueryParams(options = {}) {
 
 /**
  * 统一的任务列表接口调用函数
- * 自动应用全局 currentFilters，同时允许通过 options 覆盖特定参数
+ * 
+ * 查询逻辑说明：
+ * 1. 自动应用全局筛选条件（currentFilters）：状态、客户姓名、手机号、健管师等
+ * 2. 使用 options 参数覆盖特定字段（如卡片的日期范围和任务类型）
+ * 3. 最终查询 = 全局条件 + 局部条件（局部条件优先级更高）
+ * 
+ * 使用场景：
+ * - 点击卡片：传入卡片的日期范围和任务类型，保留全局的状态、客户姓名等条件
+ * - 头部筛选：传入所有筛选条件，覆盖全局条件
+ * - 分页切换：传入分页参数，保持当前的所有筛选条件
+ * 
  * @param {Object} options - 查询选项，会覆盖 currentFilters 中的对应字段
  * @param {string} [options.startDateTime] - 开始时间（覆盖 currentFilters）
  * @param {string} [options.endDateTime] - 结束时间（覆盖 currentFilters）
@@ -837,6 +847,7 @@ function buildQueryParams(options = {}) {
 async function fetchTaskList(options = {}) {
     try {
         // 合并全局筛选条件和传入的选项（options 优先级更高）
+        // 这样可以实现：卡片的局部条件（日期+任务类型）+ 全局条件（状态、客户姓名等）
         const queryOptions = {
             startDateTime: currentFilters.startDateTime,
             endDateTime: currentFilters.endDateTime,
@@ -1090,6 +1101,7 @@ function renderTaskCategories() {
 
 /**
  * 选择本地任务分类
+ * 点击卡片时，使用卡片的局部条件（日期+任务类型）+ 全局筛选条件（状态、客户姓名等）
  */
 async function selectTaskCategory(taskId, dateKey = null) {
     console.log(`选择本地任务分类: ${taskId}, 日期: ${dateKey}, 当前任务ID: ${currentSelectedTaskId}`);
@@ -1112,10 +1124,6 @@ async function selectTaskCategory(taskId, dateKey = null) {
         console.error('任务分类不存在:', uniqueId);
         return;
     }
-
-    // 注意：卡片筛选不修改 currentFilters
-    // currentFilters 仅用于头部筛选框的筛选条件
-    // 卡片的筛选参数直接传递给 loadTaskList()，优先级更高
 
     // 更新UI选中状态
     document.querySelectorAll('.task-category-item').forEach(item => {
@@ -1177,16 +1185,14 @@ function getDateDisplayText(dateKey) {
 
 /**
  * 加载本地任务列表（使用后端分页）
+ * 合并卡片的局部条件（日期+任务类型）和全局筛选条件（状态、客户姓名等）
  * @param {number} dictId - 任务类型ID
  * @param {string} dateKey - 日期键（YYYY-MM-DD格式）
  * @param {number} page - 页码（可选，默认使用全局taskCurrentPage）
  * @param {number} pageSize - 每页大小（可选，默认使用全局taskPageSize）
  */
 async function loadTaskList(dictId, dateKey = null, page = null, pageSize = null) {
-    console.log('🎯🎯🎯 loadTaskList 被调用！参数:', { dictId, dateKey, page, pageSize });
-
-    // 清除卡片筛选条件，因为正常模式不使用这个变量
-    currentCategoryFilters = null;
+    console.log('🎯 loadTaskList 被调用！参数:', { dictId, dateKey, page, pageSize });
 
     // 使用传入的分页参数或全局变量
     const currentPage = page !== null ? page : taskCurrentPage;
@@ -1214,14 +1220,32 @@ async function loadTaskList(dictId, dateKey = null, page = null, pageSize = null
             return;
         }
 
+        // 保存当前查看卡片的局部条件（用于刷新时重新查询）
+        currentCategoryFilters = {
+            startDateTime: taskCategory.startDateTime,
+            endDateTime: taskCategory.endDateTime,
+            taskType: taskCategory.dictId
+        };
+        console.log('✅ 已保存卡片局部条件:', currentCategoryFilters);
+
         // 使用统一的接口函数获取任务列表
-        // fetchTaskList 会自动应用 currentFilters，这里只传递需要覆盖的参数
+        // 卡片的局部条件（日期+任务类型）+ 全局筛选条件（状态、客户姓名、手机号、健管师等）
         const result = await fetchTaskList({
+            // 局部条件：卡片的日期范围和任务类型（覆盖全局筛选的日期和任务类型）
             startDateTime: taskCategory.startDateTime,
             endDateTime: taskCategory.endDateTime,
             taskType: taskCategory.dictId,
+            // 分页参数
             page: currentPage,
             pageSize: currentPageSize
+            // 全局筛选条件（状态、客户姓名、手机号、健管师等）会自动从 currentFilters 中获取
+        });
+
+        console.log('📊 查询结果:', {
+            total: result.total,
+            cardTotal: taskCategory.totalCount,
+            page: result.page,
+            pageSize: result.pageSize
         });
 
         // 更新全局分页信息 - 使用API返回的实际值
@@ -1230,20 +1254,13 @@ async function loadTaskList(dictId, dateKey = null, page = null, pageSize = null
         taskCurrentPage = result.page;
         taskPageSize = result.pageSize;
 
-        // 如果API返回的总数和卡片显示的总数不一致，更新taskCategory
+        // 检查数据一致性：如果API返回的总数和卡片显示的总数不一致，更新卡片
         if (result.total !== taskCategory.totalCount) {
-            console.warn('⚠️ 检测到数量不一致，正在同步数据...');
-            console.warn('API返回的total:', result.total, '卡片显示的totalCount:', taskCategory.totalCount);
+            console.warn('⚠️ 检测到数量不一致，需要更新左侧卡片');
+            console.warn('  API返回:', result.total);
+            console.warn('  卡片显示:', taskCategory.totalCount);
 
-            // 更新taskCategory的总数，保持数据一致性
-            taskCategory.totalCount = result.total;
-
-            // 同时更新左侧卡片的显示
-            const uniqueId = dateKey ? `${dateKey}_${dictId}` : dictId;
-            const cardElement = document.querySelector(`[data-unique-id="${uniqueId}"] .category-count`);
-            if (cardElement) {
-                cardElement.textContent = result.total;
-            }
+            await updateCategoryCardCount(uniqueId, result.total, taskCategory);
         }
 
         // 更新统计信息显示
@@ -1272,6 +1289,31 @@ async function loadTaskList(dictId, dateKey = null, page = null, pageSize = null
                     <i class="fas fa-redo"></i> 重试
                 </button>
             </div>`;
+        }
+    }
+}
+
+/**
+ * 更新左侧卡片的数量显示
+ * @param {string} uniqueId - 卡片唯一ID（dateKey_dictId格式）
+ * @param {number} newTotal - 新的总数
+ * @param {Object} taskCategory - 任务分类对象
+ */
+async function updateCategoryCardCount(uniqueId, newTotal, taskCategory) {
+    console.log('🔄 更新卡片数量:', { uniqueId, newTotal, oldTotal: taskCategory.totalCount });
+
+    // 更新内存中的数据
+    taskCategory.totalCount = newTotal;
+
+    // 更新DOM显示
+    const cardElement = document.querySelector(`[data-unique-id="${uniqueId}"]`);
+    if (cardElement) {
+        const progressElement = cardElement.querySelector('.task-progress');
+        if (progressElement) {
+            const completedCount = taskCategory.completedCount || 0;
+            const completionPercentage = newTotal > 0 ? Math.round((completedCount / newTotal) * 100) : 0;
+            progressElement.textContent = `${completedCount}/${newTotal} (${completionPercentage}%)`;
+            console.log('✅ 已更新卡片显示');
         }
     }
 }
@@ -1522,6 +1564,7 @@ async function loadTaskCategories() {
 
 /**
  * 刷新任务列表
+ * 优化策略：只刷新右侧列表数据，如果数据不一致再更新左侧卡片
  */
 async function refreshTasks(evt) {
     // 支持无事件调用的安全处理
@@ -1539,90 +1582,112 @@ async function refreshTasks(evt) {
         const isFilterMode = window.originalTaskCategories !== undefined && window.originalTaskCategories !== null;
 
         console.log(`🔄 刷新任务 - 模式: ${isFilterMode ? '筛选' : '正常'}`);
+        console.log('🔄 当前选中任务ID:', currentSelectedTaskId);
+        console.log('🔄 当前卡片筛选条件:', currentCategoryFilters);
+
+        // 如果没有选中任何卡片，则重新加载整个页面
+        if (!currentSelectedTaskId) {
+            console.log('⚠️ 未选中任何卡片，重新加载任务分类');
+            await loadTaskCategories();
+            showMessage('任务列表已刷新', 'success');
+            return;
+        }
 
         // 根据当前数据源刷新任务
         if (window.useLocalAPI) {
             if (isFilterMode) {
-                // 筛选模式：重新应用筛选条件
-                console.log('📊 筛选模式刷新 - 重新加载筛选数据');
+                // 筛选模式：只刷新右侧列表
+                console.log('📊 筛选模式刷新 - 仅刷新列表数据');
 
-                // 保存当前选中的任务ID和分页信息
-                const savedTaskId = currentSelectedTaskId;
-                const savedPage = taskCurrentPage;
-                const savedPageSize = taskPageSize;
-                console.log('💾 保存状态（筛选模式）:', { taskId: savedTaskId, page: savedPage, pageSize: savedPageSize });
+                if (currentCategoryFilters) {
+                    // 使用当前卡片的筛选条件重新查询
+                    const result = await fetchTaskList({
+                        startDateTime: currentCategoryFilters.startDateTime,
+                        endDateTime: currentCategoryFilters.endDateTime,
+                        taskType: currentCategoryFilters.taskType,
+                        page: taskCurrentPage,
+                        pageSize: taskPageSize
+                    });
 
-                // 重新加载筛选数据（renderFilteredTaskCategories 会在内部被调用）
-                await loadAndProcessFilteredTasks();
+                    // 更新分页信息
+                    taskTotalRecords = result.total;
+                    taskTotalPages = result.totalPages;
+                    taskCurrentPage = result.page;
+                    taskPageSize = result.pageSize;
 
-                // 恢复状态信息（必须在 loadAndProcessFilteredTasks 之后）
-                taskCurrentPage = savedPage;
-                taskPageSize = savedPageSize;
-                console.log('✅ 恢复分页信息（筛选模式）:', { page: savedPage, pageSize: savedPageSize });
-
-                // 恢复选中的任务分类
-                if (savedTaskId) {
-                    // 提前设置 currentSelectedTaskId，避免重置分页
-                    currentSelectedTaskId = savedTaskId;
-
-                    if (taskCategories[savedTaskId]) {
-                        console.log('✅ 恢复选中的任务分类（筛选模式）:', savedTaskId);
-                        const category = taskCategories[savedTaskId];
-                        await selectFilteredTaskCategory(category.dictId);
-                    } else {
-                        // 尝试从ID中提取dictId
-                        console.log('⚠️ 尝试从ID中提取dictId:', savedTaskId);
-                        const parts = savedTaskId.split('_');
-                        const dictId = parts.length > 1 ? parts[1] : parts[0];
-                        await selectFilteredTaskCategory(dictId);
+                    // 检查数据一致性
+                    const category = Object.values(taskCategories).find(cat =>
+                        cat.dictId === currentCategoryFilters.taskType
+                    );
+                    if (category && result.total !== category.totalCount) {
+                        console.warn('⚠️ 数据不一致，更新左侧卡片');
+                        await updateCategoryCardCount(category.id, result.total, category);
                     }
+
+                    // 渲染任务列表
+                    await renderFilteredTaskList(result);
+                } else {
+                    // 没有卡片筛选条件，使用全局筛选
+                    const result = await fetchFilteredTasks();
+                    await renderFilteredTaskList(result);
                 }
             } else {
-                // 正常模式：常规刷新
-                console.log('📋 正常模式刷新 - 重新加载分类数据');
+                // 正常模式：只刷新右侧列表
+                console.log('📋 正常模式刷新 - 仅刷新列表数据');
 
-                // 保存当前选中的本地任务ID和分页信息
-                const savedTaskId = currentSelectedTaskId;
-                const savedPage = taskCurrentPage;
-                const savedPageSize = taskPageSize;
+                // 从currentSelectedTaskId中提取dictId和dateKey
+                const parts = currentSelectedTaskId.split('_');
+                const dictId = parts.length > 1 ? parts[1] : parts[0];
+                const dateKey = parts.length > 1 ? parts[0] : null;
 
-                // 设置标志，避免自动触发任务列表加载
-                window.skipAutoSelectInRender = true;
+                console.log('🎯 刷新参数:', { dictId, dateKey });
 
-                // 重新加载任务分类
-                await loadTaskCategoriesFromAPI();
+                // 查找对应的分类
+                const category = taskCategories[currentSelectedTaskId];
+                if (category) {
+                    // 重新查询当前卡片的数据
+                    const result = await fetchTaskList({
+                        startDateTime: category.startDateTime,
+                        endDateTime: category.endDateTime,
+                        taskType: category.dictId,
+                        page: taskCurrentPage,
+                        pageSize: taskPageSize
+                    });
 
-                // 渲染任务分类列表，但不自动加载任务
-                renderTaskCategories();
+                    console.log('📊 刷新查询结果:', {
+                        total: result.total,
+                        cardTotal: category.totalCount,
+                        consistent: result.total === category.totalCount
+                    });
 
-                // 清除标志
-                window.skipAutoSelectInRender = false;
+                    // 更新分页信息
+                    taskTotalRecords = result.total;
+                    taskTotalPages = result.totalPages;
+                    taskCurrentPage = result.page;
+                    taskPageSize = result.pageSize;
 
-                // 恢复分页信息
-                taskCurrentPage = savedPage;
-                taskPageSize = savedPageSize;
-                console.log('✅ 恢复分页信息（正常模式）:', { page: savedPage, pageSize: savedPageSize });
-
-                // 只调用一次selectTaskCategory加载任务列表
-                if (savedTaskId) {
-                    // 从savedTaskId中提取字典ID和日期信息
-                    const parts = savedTaskId.split('_');
-                    const dictId = parts[1] || parts[0]; // 如果没有下划线，说明只有字典ID
-                    const dateKey = parts.length > 1 ? parts[0] : null;
-
-                    // 查找对应的分类（使用uniqueId格式）
-                    const category = taskCategories[savedTaskId] || taskCategories[dictId];
-                    if (category) {
-                        // 提前设置currentSelectedTaskId，避免selectTaskCategory中重置分页
-                        currentSelectedTaskId = savedTaskId;
-                        await selectTaskCategory(dictId, dateKey);
+                    // 检查数据一致性，如果不一致则更新卡片
+                    if (result.total !== category.totalCount) {
+                        console.warn('⚠️ 数据不一致，更新左侧卡片');
+                        await updateCategoryCardCount(currentSelectedTaskId, result.total, category);
                     }
-                } else if (Object.keys(taskCategories).length > 0) {
-                    // 获取第一个分类
-                    const firstCategory = Object.values(taskCategories)[0];
-                    if (firstCategory) {
-                        await selectTaskCategory(firstCategory.dictId, firstCategory.dateKey);
+
+                    // 更新统计信息显示
+                    const taskCountInfo = document.getElementById('task-count-info');
+                    if (taskCountInfo) {
+                        const dateDisplay = dateKey ? getDateDisplayText(dateKey) : '';
+                        const completedCount = category.completedCount || 0;
+                        taskCountInfo.textContent = `${dateDisplay} 共 ${result.total} 个任务，已完成 ${completedCount} 个`;
                     }
+
+                    // 渲染任务列表
+                    await renderTaskList(result.data, category);
+
+                    // 更新分页UI
+                    updateTaskPagination();
+                } else {
+                    console.warn('⚠️ 找不到当前选中的分类，重新加载任务分类');
+                    await loadTaskCategories();
                 }
             }
         } else {
@@ -1741,7 +1806,29 @@ function smoothUpdateContent(container, newContent) {
 // 筛选功能
 // ================================
 
-// 筛选功能相关变量
+/**
+ * 筛选逻辑说明：
+ * 
+ * 1. 全局筛选（头部筛选框）：
+ *    - 保存在 currentFilters 中
+ *    - 包含：日期范围、状态、任务类型、客户姓名、手机号、健管师等
+ *    - 点击"筛选"按钮时，会重新加载左侧卡片统计，显示符合条件的任务分组
+ *    - 影响范围：左侧卡片统计 + 右侧列表数据
+ * 
+ * 2. 局部筛选（点击左侧卡片）：
+ *    - 保存在 currentCategoryFilters 中
+ *    - 包含：卡片的日期范围 + 任务类型
+ *    - 点击卡片时，使用卡片的局部条件（日期+任务类型）覆盖全局筛选的对应字段
+ *    - 同时保留全局筛选的其他条件（状态、客户姓名、手机号、健管师等）
+ *    - 影响范围：仅右侧列表数据
+ * 
+ * 3. 查询优先级：
+ *    - 点击卡片：局部条件（日期+任务类型）+ 全局条件（状态、客户姓名等）
+ *    - 刷新列表：重新查询当前卡片的数据（局部+全局）
+ *    - 数据一致性：刷新后检查列表总数与卡片总数，不一致时更新卡片显示
+ */
+
+// 全局筛选条件（头部筛选框设置）
 let currentFilters = {
     startDateTime: null,
     endDateTime: null,
@@ -1752,8 +1839,8 @@ let currentFilters = {
     staffId: ''
 };
 
-// 当前查看的卡片的筛选条件（用于分页时保持卡片的日期范围）
-// 这个变量只在点击卡片查看任务时使用，不影响左侧卡片的统计
+// 局部筛选条件（当前查看的卡片）
+// 用于刷新和分页时保持当前卡片的筛选条件
 let currentCategoryFilters = null;
 
 /**
@@ -1787,16 +1874,26 @@ async function loadTaskTypeFilterOptions() {
 }
 
 /**
- * 应用筛选条件
+ * 应用筛选条件（头部筛选框）
+ * 这是全局筛选，会查询所有符合条件的数据并更新左侧卡片统计
  */
 async function applyFilters() {
-    console.log('应用筛选条件...');
+    console.log('📋 应用全局筛选条件...');
 
     // 重置分页到第一页
     taskCurrentPage = 1;
 
-    // 清除卡片筛选条件，因为现在是全局筛选
+    // 保存上次选中的卡片ID（如果有的话）
+    const previousSelectedTaskId = currentSelectedTaskId;
+    console.log('💾 保存上次选中的卡片ID:', previousSelectedTaskId);
+
+    // 清除卡片筛选条件
     currentCategoryFilters = null;
+
+    // 先清除卡片选中状态（UI）- 稍后会重新选中
+    document.querySelectorAll('.task-category-item.active').forEach(item => {
+        item.classList.remove('active');
+    });
 
     // 获取筛选条件
     const startTimeInput = document.getElementById('filter-start-time');
@@ -1823,6 +1920,7 @@ async function applyFilters() {
         console.log('✅ 已同步更新结束时间输入框:', formattedEndTime);
     }
 
+    // 更新全局筛选条件
     currentFilters = {
         startDateTime: startDateTime,
         endDateTime: endDateTime,
@@ -1833,7 +1931,7 @@ async function applyFilters() {
         staffId: staffSelect ? staffSelect.value : ''
     };
 
-    console.log('当前筛选条件:', currentFilters);
+    console.log('✅ 全局筛选条件:', currentFilters);
 
     // 检查是否有筛选条件
     const hasFilters = currentFilters.startDateTime || currentFilters.endDateTime ||
@@ -1846,8 +1944,9 @@ async function applyFilters() {
     }
 
     try {
-        // 只调用一次API获取数据，然后传递给两个处理函数
-        await loadAndProcessFilteredTasks();
+        // 重新加载任务分类统计（使用全局筛选条件）
+        // 这会更新左侧卡片，显示符合筛选条件的任务分组
+        await loadAndProcessFilteredTasks(previousSelectedTaskId);
 
         // 保存当前状态（筛选模式）
         savePageState();
@@ -1855,8 +1954,6 @@ async function applyFilters() {
         showMessage('筛选条件已应用', 'success');
     } catch (error) {
         console.error('应用筛选条件失败:', error);
-
-        // 其他错误显示通用错误信息
         showMessage('应用筛选条件失败，请重试', 'error');
     }
 }
@@ -1939,8 +2036,8 @@ function clearFilters() {
 /**
  * 加载并处理筛选后的任务数据（避免重复API调用）
  */
-async function loadAndProcessFilteredTasks() {
-    console.log('加载并处理筛选后的任务数据...');
+async function loadAndProcessFilteredTasks(previousSelectedTaskId = null) {
+    console.log('加载并处理筛选后的任务数据...', previousSelectedTaskId ? `尝试保持选中卡片: ${previousSelectedTaskId}` : '选中第一个卡片');
 
     try {
         // 先获取任务字典数据（只获取一次）
@@ -1960,16 +2057,9 @@ async function loadAndProcessFilteredTasks() {
         console.log('使用后端统计API获取分类统计数据...');
         const statisticsResult = await fetchCategoriesStatistics(currentFilters);
 
-        // 处理统计结果并更新分类显示
-        await updateTaskCategoriesWithStatistics(statisticsResult, taskDicts);
-
-        // 获取分页数据用于显示任务列表
-        console.log('获取分页数据用于显示任务列表...');
-        const paginatedResult = await fetchFilteredTasks(); // 使用默认分页参数
-        console.log(`从API获取分页筛选后的任务数据: ${paginatedResult.data?.length || 0} 个任务`);
-
-        // 加载任务列表
-        await loadFilteredTasksWithData(paginatedResult);
+        // 处理统计结果并更新分类显示（传递上次选中的卡片ID）
+        // renderFilteredTaskCategories() 会自动选中一个卡片并加载其任务列表
+        await updateTaskCategoriesWithStatistics(statisticsResult, taskDicts, previousSelectedTaskId);
 
     } catch (error) {
         console.error('渲染筛选任务失败:', error);
@@ -2381,7 +2471,7 @@ function formatDateTime(date) {
 /**
  * 使用统计API结果更新任务分类显示（筛选模式）
  */
-async function updateTaskCategoriesWithStatistics(statisticsResult, taskDicts) {
+async function updateTaskCategoriesWithStatistics(statisticsResult, taskDicts, previousSelectedTaskId = null) {
     console.log('使用统计API结果更新任务分类显示...');
 
     try {
@@ -2428,7 +2518,8 @@ async function updateTaskCategoriesWithStatistics(statisticsResult, taskDicts) {
         console.log('筛选后的任务分类处理完成:', Object.keys(taskCategories).length, '个分类');
 
         // 重新渲染任务分类（筛选模式使用renderFilteredTaskCategories以保持原有逻辑）
-        renderFilteredTaskCategories();
+        // 传递上次选中的卡片ID，以便尝试保持选中状态
+        renderFilteredTaskCategories(previousSelectedTaskId);
 
     } catch (error) {
         console.error('更新任务分类失败:', error);
@@ -2534,7 +2625,7 @@ async function processFilteredTaskCategories(filteredTasks, taskDicts = null) {
 /**
  * 渲染筛选后的任务分类（按日期分组）
  */
-function renderFilteredTaskCategories() {
+function renderFilteredTaskCategories(previousSelectedTaskId = null) {
     const container = document.getElementById('task-categories');
     if (!container) return;
 
@@ -2571,10 +2662,23 @@ function renderFilteredTaskCategories() {
         return new Date(b) - new Date(a);
     });
 
+    // 检查上次选中的卡片是否还存在
+    let shouldKeepPreviousSelection = false;
+    if (previousSelectedTaskId && taskCategories[previousSelectedTaskId]) {
+        // 上次选中的卡片在新的筛选结果中仍然存在
+        shouldKeepPreviousSelection = true;
+        currentSelectedTaskId = previousSelectedTaskId;
+        console.log('✅ 保持选中上次的卡片:', previousSelectedTaskId);
+    } else if (previousSelectedTaskId) {
+        // 上次选中的卡片不在新的筛选结果中
+        console.log('⚠️ 上次选中的卡片不在筛选结果中，将选中第一个卡片');
+        currentSelectedTaskId = null;
+    }
+
     // 生成HTML
     let html = '';
-    // 如果已经有选中的任务ID（例如从恢复状态中），则标记为已选中
-    let hasSelectedDefault = !!currentSelectedTaskId;
+    // 如果已经有选中的任务ID（例如从恢复状态或上次选中），则标记为已选中
+    let hasSelectedDefault = shouldKeepPreviousSelection || !!currentSelectedTaskId;
     let firstTaskId = null;
 
     // 按日期分组显示
@@ -2602,6 +2706,7 @@ function renderFilteredTaskCategories() {
                     currentSelectedTaskId = uniqueId;
                     hasSelectedDefault = true;
                     isActive = 'active';
+                    console.log('✅ 自动选中第一个卡片:', uniqueId);
                 }
 
                 html += `
@@ -2629,13 +2734,19 @@ function renderFilteredTaskCategories() {
 
     // 如果有默认选中的任务，自动加载任务列表
     // 但如果设置了 skipAutoSelectInRender 标志，则跳过自动选择（恢复状态时使用）
-    if (hasSelectedDefault && firstTaskId && !window.skipAutoSelectInRender) {
-        setTimeout(() => {
-            // firstTaskId格式为dateKey_dictId，需要提取dictId
-            const parts = firstTaskId.split('_');
-            const dictId = parts.length > 1 ? parts[1] : parts[0];
-            selectFilteredTaskCategory(dictId);
-        }, 200);
+    if (hasSelectedDefault && !window.skipAutoSelectInRender) {
+        // 使用 currentSelectedTaskId（可能是保持的上次选中，也可能是新选中的第一个）
+        const selectedId = currentSelectedTaskId;
+
+        if (selectedId) {
+            setTimeout(() => {
+                // selectedId格式为dateKey_dictId，需要提取dictId
+                const parts = selectedId.split('_');
+                const dictId = parts.length > 1 ? parts[1] : parts[0];
+                console.log('🔄 自动加载选中卡片的任务列表，dictId:', dictId);
+                selectFilteredTaskCategory(dictId);
+            }, 200);
+        }
     }
 
     // 清除标志
@@ -2757,8 +2868,9 @@ async function loadFilteredTasksByCategory(dictId) {
         console.log('✅ 已保存卡片筛选条件到 currentCategoryFilters:', currentCategoryFilters);
 
         // 使用统一的接口函数获取任务列表
-        // fetchTaskList 会自动应用 currentFilters，这里只传递需要覆盖的参数
-        // 筛选模式下的分类已经包含了筛选条件，所以直接使用分类的日期范围和任务类型
+        // fetchTaskList 会自动应用 currentFilters 中的全局筛选条件
+        // 这里传递卡片的局部筛选条件（日期范围和任务类型）
+        // 注意：只覆盖那些卡片提供的字段，保留全局筛选条件中的其他字段（如 status, customerName 等）
         const result = await fetchTaskList({
             startDateTime: taskCategory.startDateTime,
             endDateTime: taskCategory.endDateTime,
