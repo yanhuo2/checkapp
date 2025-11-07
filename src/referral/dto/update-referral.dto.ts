@@ -70,25 +70,4 @@ export class UpdateReferralDto {
   @IsString()
   @IsOptional()
   notes?: string;
-
-  @ApiProperty({
-    description: "转诊单状态",
-    enum: ["pending", "approved", "completed", "cancelled"],
-    example: "approved",
-    required: false,
-  })
-  @IsEnum(["pending", "approved", "completed", "cancelled"], {
-    message: "转诊单状态只能是pending、approved、completed或cancelled",
-  })
-  @IsOptional()
-  status?: string;
-
-  @ApiProperty({
-    description: "审批意见",
-    example: "已批准，建议尽快就诊",
-    required: false,
-  })
-  @IsString()
-  @IsOptional()
-  approvalNotes?: string;
 }

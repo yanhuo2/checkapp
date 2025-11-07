@@ -52,18 +52,6 @@ export class QueryReferralDto {
   referralNo?: string;
 
   @ApiProperty({
-    description: "转诊单状态",
-    enum: ["pending", "approved", "completed", "cancelled"],
-    example: "pending",
-    required: false,
-  })
-  @IsEnum(["pending", "approved", "completed", "cancelled"], {
-    message: "转诊单状态只能是pending、approved、completed或cancelled",
-  })
-  @IsOptional()
-  status?: string;
-
-  @ApiProperty({
     description: "开始日期",
     example: "2025-01-01",
     required: false,

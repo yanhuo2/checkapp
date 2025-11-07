@@ -76,7 +76,6 @@ export class ReferralService {
     const referral = this.referralRepository.create({
       ...referralData,
       referralNo,
-      status: "pending",
     });
     const savedReferral = await this.referralRepository.save(referral);
     if (reasons && reasons.length > 0) {
@@ -116,7 +115,6 @@ export class ReferralService {
       customerId,
       departmentId,
       referralNo,
-      status,
       startDate,
       endDate,
       page = 1,
@@ -151,9 +149,6 @@ export class ReferralService {
       queryBuilder.andWhere("referral.referralNo = :referralNo", {
         referralNo,
       });
-    }
-    if (status) {
-      queryBuilder.andWhere("referral.status = :status", { status });
     }
     if (startDate && endDate) {
       queryBuilder.andWhere(
@@ -231,10 +226,6 @@ export class ReferralService {
   ): Promise<ReferralRecord> {
     const referral = await this.findOne(id);
     Object.assign(referral, updateDto);
-    if (updateDto.status === "approved" && !referral.approvedAt) {
-      referral.approvedBy = operatorId;
-      referral.approvedAt = new Date();
-    }
     const savedReferral = await this.referralRepository.save(referral);
     await this.logOperation({
       referralId: id,

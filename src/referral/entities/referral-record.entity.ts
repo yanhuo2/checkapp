@@ -23,7 +23,6 @@ import { ReferralOperationLog } from "./referral-operation-log.entity";
 @Entity("referral_records")
 @Index(["orderId"])
 @Index(["customerId"])
-@Index(["status"])
 @Index(["createdAt"])
 @Index(["referralNo"])
 @Index(["departmentId"])
@@ -217,50 +216,6 @@ export class ReferralRecord {
     comment: "备注说明",
   })
   notes: string;
-
-  /**
-   * 转诊单状态
-   */
-  @Column({
-    type: "enum",
-    enum: ["pending", "approved", "completed", "cancelled"],
-    default: "pending",
-    comment: "转诊单状态",
-  })
-  status: string;
-
-  /**
-   * 审批人ID
-   */
-  @Column({
-    name: "approved_by",
-    type: "int",
-    nullable: true,
-    comment: "审批人ID",
-  })
-  approvedBy: number;
-
-  /**
-   * 审批时间
-   */
-  @Column({
-    name: "approved_at",
-    type: "timestamp",
-    nullable: true,
-    comment: "审批时间",
-  })
-  approvedAt: Date;
-
-  /**
-   * 审批意见
-   */
-  @Column({
-    name: "approval_notes",
-    type: "text",
-    nullable: true,
-    comment: "审批意见",
-  })
-  approvalNotes: string;
 
   /**
    * 创建时间

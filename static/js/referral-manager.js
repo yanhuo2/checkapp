@@ -323,32 +323,6 @@ class ReferralManager {
         };
         return map[severity] || 'secondary';
     }
-
-    /**
-     * 状态文本映射
-     */
-    getStatusText(status) {
-        const map = {
-            pending: '待审批',
-            approved: '已审批',
-            completed: '已完成',
-            cancelled: '已取消',
-        };
-        return map[status] || status;
-    }
-
-    /**
-     * 状态颜色映射
-     */
-    getStatusColor(status) {
-        const map = {
-            pending: 'warning',
-            approved: 'info',
-            completed: 'success',
-            cancelled: 'secondary',
-        };
-        return map[status] || 'secondary';
-    }
 }
 
 // 创建全局实例

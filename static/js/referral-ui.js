@@ -1623,14 +1623,11 @@ class ReferralUI {
 
         const html = recentReferrals
             .map((referral) => {
-                const statusColor = this.manager.getStatusColor(referral.status);
-                const statusText = this.manager.getStatusText(referral.status);
                 const createdDate = this.manager.formatDate(referral.createdAt);
                 return `
                 <div class="referral-history-item">
                     <div class="history-item-header">
                         <span class="history-item-no">${referral.referralNo}</span>
-                        <span class="badge bg-${statusColor}">${statusText}</span>
                     </div>
                     <div class="history-item-info">
                         <div class="info-row">

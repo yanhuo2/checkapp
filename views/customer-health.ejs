@@ -1495,10 +1495,26 @@
                                         // 初始化转诊管理器
                                         window.referralManager.initialize(customerId, orderId);
                                         console.log('转诊管理器已初始化，客户ID:', customerId, '订单ID:', orderId);
+
+                                        // 初始化完成后加载转诊历史
+                                        setTimeout(() => {
+                                            if (window.referralUI && typeof window.referralUI.loadReferralHistory === 'function') {
+                                                console.log('📜 转诊管理器初始化完成，加载转诊历史');
+                                                window.referralUI.loadReferralHistory();
+                                            }
+                                        }, 500);
                                     })
                                     .catch(error => {
                                         console.error('获取订单失败，使用null作为订单ID:', error);
                                         window.referralManager.initialize(customerId, null);
+
+                                        // 即使获取订单失败，也尝试加载转诊历史
+                                        setTimeout(() => {
+                                            if (window.referralUI && typeof window.referralUI.loadReferralHistory === 'function') {
+                                                console.log('📜 转诊管理器初始化完成（无订单），加载转诊历史');
+                                                window.referralUI.loadReferralHistory();
+                                            }
+                                        }, 500);
                                     });
                             }
 
@@ -2775,6 +2791,42 @@
                             }
                         };
 
+                        // 调试函数：检查转诊历史加载状态
+                        window.debugReferralHistory = async function () {
+                            console.log('🔍 开始调试转诊历史加载...');
+                            console.log('1. 检查 referralManager:', window.referralManager);
+                            console.log('2. 检查 referralUI:', window.referralUI);
+
+                            if (window.referralManager) {
+                                console.log('3. 当前客户ID:', window.referralManager.currentCustomerId);
+                                console.log('4. 当前订单ID:', window.referralManager.currentOrderId);
+                            }
+
+                            const container = document.getElementById('referral-history-brief');
+                            console.log('5. 转诊历史容器:', container);
+
+                            if (window.referralManager && window.referralManager.currentCustomerId) {
+                                try {
+                                    console.log('6. 正在调用API获取转诊历史...');
+                                    const result = await window.referralManager.getReferralList({
+                                        customerId: window.referralManager.currentCustomerId,
+                                        page: 1,
+                                        pageSize: 10,
+                                    });
+                                    console.log('7. API返回结果:', result);
+                                    console.log('8. 转诊记录数量:', result.data?.length || 0);
+
+                                    if (result.data && result.data.length > 0) {
+                                        console.log('9. 第一条转诊记录:', result.data[0]);
+                                    }
+                                } catch (error) {
+                                    console.error('❌ 获取转诊历史失败:', error);
+                                }
+                            } else {
+                                console.warn('⚠️ 客户ID未设置，无法获取转诊历史');
+                            }
+                        };
+
                         // 监听转诊模态框显示事件，初始化表单
                         document.addEventListener('DOMContentLoaded', function () {
                             const referralModal = document.getElementById('referralModal');
@@ -2788,6 +2840,16 @@
                             setTimeout(function () {
                                 checkAndShowReferralAlert();
                             }, 2000);
+
+                            // 页面加载时自动加载转诊历史
+                            setTimeout(function () {
+                                console.log('📜 页面加载完成，自动加载转诊历史');
+                                if (window.referralUI && typeof window.referralUI.loadReferralHistory === 'function') {
+                                    window.referralUI.loadReferralHistory();
+                                } else {
+                                    console.warn('⚠️ referralUI 未初始化或 loadReferralHistory 方法不存在');
+                                }
+                            }, 1000);
                         });
 
                         // 检查客户是否需要转诊并显示提醒标签

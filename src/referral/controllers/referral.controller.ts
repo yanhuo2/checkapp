@@ -263,7 +263,6 @@ export class ReferralController {
     return {
       referral: {
         referralNo: referral.referralNo,
-        status: referral.status,
         createdAt: referral.createdAt,
         referralDate: referral.referralDate,
         appointmentPhone: referral.appointmentPhone,
