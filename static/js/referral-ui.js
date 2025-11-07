@@ -157,22 +157,40 @@ class ReferralUI {
      */
     collectReasons() {
         const reasons = [];
-        const reasonElements = document.querySelectorAll('.referral-reason-item');
+        // 查找所有的转诊原因项（使用新的类名）
+        const reasonElements = document.querySelectorAll('.clinical-finding-item');
         console.log(`🔍 找到 ${reasonElements.length} 条转诊原因`);
 
         reasonElements.forEach((item, index) => {
-            const descSpan = item.querySelector('.reason-description');
-            if (descSpan) {
-                const description = descSpan.textContent?.trim();
-                if (description) {
-                    console.log(`  - 原因 ${index + 1}: ${description}`);
-                    reasons.push({
-                        reasonDescription: description,
-                        severity: 'medium',
-                        source: 'manual',
-                        sortOrder: index,
-                    });
+            // 提取原因信息
+            const strongElement = item.querySelector('strong');
+            const valueElement = item.querySelector('.small.text-muted:nth-of-type(1)');
+            const referenceElement = item.querySelector('.small.text-muted:nth-of-type(2)');
+
+            if (strongElement) {
+                const itemName = strongElement.textContent?.replace('异常', '').trim() || '';
+                const value = valueElement ? valueElement.textContent?.replace('检查结果：', '').trim() : '';
+                const reference = referenceElement ? referenceElement.textContent?.replace('参考范围：', '').trim() : '';
+
+                const description = `${itemName}：${value}（参考范围：${reference || '未提供'}）`;
+
+                // 从 class 中提取严重程度
+                let severity = 'moderate';
+                if (item.classList.contains('severe') || item.classList.contains('critical')) {
+                    severity = 'severe';
+                } else if (item.classList.contains('moderate')) {
+                    severity = 'moderate';
+                } else if (item.classList.contains('mild')) {
+                    severity = 'mild';
                 }
+
+                console.log(`  - 原因 ${index + 1}: ${description}`);
+                reasons.push({
+                    reasonDescription: description,
+                    severity: severity,
+                    source: 'manual',
+                    sortOrder: index,
+                });
             }
         });
 
@@ -255,24 +273,41 @@ class ReferralUI {
             throw new Error('请选择转诊科室');
         }
 
-        // 获取转诊原因（直接从DOM收集，因为collectReasons()是为提交准备的）
+        // 获取转诊原因（直接从DOM收集，使用新的类名）
         const reasons = [];
-        const reasonElements = document.querySelectorAll('.referral-reason-item');
+        const reasonElements = document.querySelectorAll('.clinical-finding-item');
         console.log(`🔍 预览：找到 ${reasonElements.length} 条转诊原因`);
 
         reasonElements.forEach((item, index) => {
-            const descSpan = item.querySelector('.reason-description');
-            if (descSpan) {
-                const description = descSpan.textContent?.trim();
-                if (description) {
-                    console.log(`  - 预览原因 ${index + 1}: ${description}`);
-                    reasons.push({
-                        description: description,
-                        category: '其他', // 当前简化版本没有分类
-                        symptom: '', // 当前简化版本没有症状
-                        severity: 'medium'
-                    });
+            // 提取原因信息
+            const strongElement = item.querySelector('strong');
+            const valueElement = item.querySelector('.small.text-muted:nth-of-type(1)');
+            const referenceElement = item.querySelector('.small.text-muted:nth-of-type(2)');
+
+            if (strongElement) {
+                const itemName = strongElement.textContent?.replace('异常', '').trim() || '';
+                const value = valueElement ? valueElement.textContent?.replace('检查结果：', '').trim() : '';
+                const reference = referenceElement ? referenceElement.textContent?.replace('参考范围：', '').trim() : '';
+
+                const description = `${itemName}：${value}（参考范围：${reference || '未提供'}）`;
+
+                // 从 class 中提取严重程度
+                let severity = 'medium';
+                if (item.classList.contains('severe') || item.classList.contains('critical')) {
+                    severity = 'high';
+                } else if (item.classList.contains('moderate')) {
+                    severity = 'medium';
+                } else if (item.classList.contains('mild')) {
+                    severity = 'low';
                 }
+
+                console.log(`  - 预览原因 ${index + 1}: ${description}`);
+                reasons.push({
+                    description: description,
+                    category: '其他',
+                    symptom: '',
+                    severity: severity
+                });
             }
         });
 
@@ -293,18 +328,51 @@ class ReferralUI {
     }
 
     /**
-     * 生成预览HTML
+     * 生成预览HTML（使用旧版样式）
      */
     generatePreviewHTML(formData) {
-        const reasonsHTML = formData.reasons.map((reason, index) => `
-            <tr>
-                <td>${index + 1}</td>
-                <td>${reason.category || '其他'}</td>
-                <td>${reason.description || ''}</td>
-                <td>${reason.symptom || ''}</td>
-                <td>${reason.severity === 'high' ? '高' : reason.severity === 'medium' ? '中' : '低'}</td>
-            </tr>
-        `).join('');
+        // 生成体检异常发现HTML（旧版格式）
+        const findingsHTML = formData.reasons.map((reason) => {
+            // 映射严重程度（从high/medium/low转换为severe/moderate/mild）
+            let severityClass = '';
+            let severityBadge = '';
+
+            if (reason.severity === 'high' || reason.severity === 'severe') {
+                severityClass = 'severe';
+                severityBadge = '<span class="severity-badge severity-severe">重度异常</span>';
+            } else if (reason.severity === 'medium' || reason.severity === 'moderate') {
+                severityClass = 'moderate';
+                severityBadge = '<span class="severity-badge severity-moderate">中度异常</span>';
+            }
+
+            // 解析描述信息（格式：指标名称：检查结果（参考范围：xxx））
+            const description = reason.description || '';
+            let itemName = '异常发现';
+            let details = description;
+
+            if (description.includes('：')) {
+                const parts = description.split('：');
+                itemName = parts[0];
+                details = parts.slice(1).join('：');
+            }
+
+            return `
+                <div class="finding-item ${severityClass}">
+                    <strong>${itemName}</strong>
+                    ${severityBadge}
+                    <div style="margin-top: 5px;">
+                        ${details}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // 获取当前日期
+        const currentDate = new Date().toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
 
         return `
 <!DOCTYPE html>
@@ -313,29 +381,54 @@ class ReferralUI {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>转诊单预览 - ${formData.referralNo}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
     <style>
-        @media print {
-            .no-print { display: none; }
-        }
+        /* 打印专用样式 */
         body {
-            background: #f5f5f5;
+            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+            margin: 0;
             padding: 20px;
-        }
-        .referral-card {
             background: white;
-            max-width: 900px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .referral-document {
+            max-width: 800px;
             margin: 0 auto;
             padding: 40px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            border: 2px solid #333;
+            background: white;
         }
+
         .header {
             text-align: center;
-            border-bottom: 2px solid #333;
+            border-bottom: 3px solid #333;
             padding-bottom: 20px;
             margin-bottom: 30px;
         }
+
+        .hospital-name {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c5aa0;
+            margin-bottom: 10px;
+        }
+
+        .document-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .document-info {
+            font-size: 14px;
+            color: #666;
+        }
+        
         .preview-badge {
             background: #ff9800;
             color: white;
@@ -343,64 +436,288 @@ class ReferralUI {
             border-radius: 5px;
             display: inline-block;
             margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+
+        .info-table td {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            vertical-align: top;
+        }
+
+        .info-table .label {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            width: 120px;
+        }
+
+        .clinical-findings {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .finding-item {
+            margin-bottom: 10px;
+            padding: 8px;
+            border-left: 3px solid #fd7e14;
+            background-color: #fff;
+        }
+
+        .finding-item.severe {
+            border-left-color: #dc3545;
+            background-color: #f8d7da;
+        }
+
+        .finding-item.moderate {
+            border-left-color: #fd7e14;
+            background-color: #fff3cd;
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        .severity-severe {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .severity-moderate {
+            background-color: #fd7e14;
+            color: white;
+        }
+
+        .footer {
+            margin-top: 40px;
+            border-top: 1px solid #ddd;
+            padding-top: 20px;
+        }
+
+        .signature-line {
+            border-bottom: 1px solid #333;
+            height: 40px;
+            margin-bottom: 5px;
+        }
+
+        /* 打印样式 */
+        @media print {
+            body {
+                margin: 0;
+                padding: 10px;
+            }
+            
+            .referral-document {
+                border: none;
+                box-shadow: none;
+                padding: 20px;
+            }
+            
+            .no-print {
+                display: none !important;
+            }
+            
+            .preview-badge {
+                display: none !important;
+            }
+        }
+
+        .print-controls {
+            text-align: center;
+            margin: 20px 0;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            margin: 0 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .btn:hover {
+            opacity: 0.8;
         }
     </style>
 </head>
 <body>
-    <div class="referral-card">
+    <!-- 打印控制按钮 -->
+    <div class="print-controls no-print">
+        <button class="btn btn-primary" onclick="window.print()">
+            <i class="fas fa-print"></i> 打印转诊单
+        </button>
+        <button class="btn btn-success" onclick="downloadPDF()">
+            <i class="fas fa-download"></i> 下载PDF
+        </button>
+        <button class="btn btn-secondary" onclick="window.close()">
+            <i class="fas fa-times"></i> 关闭
+        </button>
+    </div>
+
+    <!-- 转诊单主体 -->
+    <div class="referral-document" id="referral-document">
+        <!-- 头部信息 -->
         <div class="header">
-            <h2><i class="fas fa-hospital-user me-2"></i>转诊单（预览）</h2>
-            <div class="preview-badge">
-                <i class="fas fa-eye me-1"></i>预览模式
+            <div class="hospital-name">黄冈中医院</div>
+            <div class="document-title">转 诊 单</div>
+            <div class="preview-badge no-print">
+                <i class="fas fa-eye"></i> 预览模式
             </div>
-            <p class="text-muted mt-2">转诊单号：${formData.referralNo}</p>
-        </div>
-        
-        <div class="row mb-4">
-            <div class="col-md-6">
-                <p><strong>客户姓名：</strong>${formData.customerName}</p>
-                <p><strong>转诊科室：</strong>${formData.department}</p>
-            </div>
-            <div class="col-md-6">
-                <p><strong>转诊日期：</strong>${formData.referralDate}</p>
-                <p><strong>客户ID：</strong>${formData.customerId || '未知'}</p>
+            <div class="document-info">
+                转诊单号：<strong>${formData.referralNo}</strong> | 
+                预览日期：<strong>${currentDate}</strong>
             </div>
         </div>
-        
-        <div class="mb-4">
-            <h5 class="border-bottom pb-2"><i class="fas fa-list me-2"></i>转诊原因</h5>
-            <table class="table table-bordered">
-                <thead class="table-light">
-                    <tr>
-                        <th width="50">序号</th>
-                        <th>类别</th>
-                        <th>描述</th>
-                        <th>症状</th>
-                        <th width="80">严重程度</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${reasonsHTML}
-                </tbody>
+
+        <!-- 患者基本信息 -->
+        <div class="section">
+            <div class="section-title">患者基本信息</div>
+            <table class="info-table">
+                <tr>
+                    <td class="label">姓名</td>
+                    <td colspan="3">${formData.customerName}</td>
+                </tr>
+                <tr>
+                    <td class="label">客户ID</td>
+                    <td colspan="3">${formData.customerId || '未知'}</td>
+                </tr>
             </table>
         </div>
-        
+
+        <!-- 转诊信息 -->
+        <div class="section">
+            <div class="section-title">转诊信息</div>
+            <table class="info-table">
+                <tr>
+                    <td class="label">转出科室</td>
+                    <td>健康管理中心</td>
+                    <td class="label">转入科室</td>
+                    <td><strong style="color: #dc3545;">${formData.department}</strong></td>
+                </tr>
+                <tr>
+                    <td class="label">转诊日期</td>
+                    <td colspan="3">${formData.referralDate}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- 体检异常发现 -->
+        <div class="section">
+            <div class="section-title">体检异常发现</div>
+            <div class="clinical-findings">
+                ${findingsHTML}
+            </div>
+        </div>
+
         ${formData.notes ? `
-        <div class="mb-4">
-            <h5 class="border-bottom pb-2"><i class="fas fa-notes-medical me-2"></i>备注说明</h5>
-            <p>${formData.notes}</p>
+        <!-- 备注说明 -->
+        <div class="section">
+            <div class="section-title">备注说明</div>
+            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px;">
+                <p>${formData.notes}</p>
+            </div>
         </div>
         ` : ''}
-        
-        <div class="text-center mt-5 no-print">
-            <button class="btn btn-primary me-2" onclick="window.print()">
-                <i class="fas fa-print me-1"></i>打印
-            </button>
-            <button class="btn btn-secondary" onclick="window.close()">
-                <i class="fas fa-times me-1"></i>关闭
-            </button>
+
+        <!-- 页脚信息 -->
+        <div class="footer">
+            <table class="info-table">
+                <tr>
+                    <td class="label">转诊医师签名</td>
+                    <td width="150px" style="text-align: center;">
+                        <div class="signature-line"></div>
+                    </td>
+                    <td class="label">接诊医师签名</td>
+                    <td width="150px" style="text-align: center;">
+                        <div class="signature-line"></div>
+                    </td>
+                </tr>
+            </table>
+
+            <div style="margin-top: 20px; text-align: center; font-size: 12px; color: #666;">
+                <strong>黄冈中医院健康管理中心</strong><br>
+                本转诊单仅供医疗参考，具体诊疗方案请遵循接诊医师医嘱
+            </div>
         </div>
     </div>
+
+    <script>
+        // PDF下载功能
+        function downloadPDF() {
+            const element = document.getElementById('referral-document');
+            const options = {
+                margin: 0.5,
+                filename: '转诊单_${formData.referralNo}.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 2,
+                    useCORS: true,
+                    letterRendering: true
+                },
+                jsPDF: { 
+                    unit: 'in', 
+                    format: 'a4', 
+                    orientation: 'portrait'
+                }
+            };
+
+            const printControls = document.querySelector('.print-controls');
+            if (printControls) {
+                printControls.style.display = 'none';
+            }
+
+            html2pdf().set(options).from(element).save().then(() => {
+                if (printControls) {
+                    printControls.style.display = 'block';
+                }
+            });
+        }
+    </script>
 </body>
 </html>
         `;

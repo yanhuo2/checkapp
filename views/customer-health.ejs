@@ -2674,54 +2674,6 @@
                             return doctorNameMapping[username] || username || '医生';
                         }
 
-                        // 添加转诊原因
-                        window.addReferralReason = function () {
-                            const input = document.getElementById('new-reason-input');
-                            const reasonText = input.value.trim();
-
-                            if (!reasonText) {
-                                if (typeof showMessage === 'function') {
-                                    showMessage('请输入转诊原因', 'warning');
-                                }
-                                return;
-                            }
-
-                            const reasonsList = document.getElementById('referral-reasons-list');
-                            const reasonItem = document.createElement('div');
-                            reasonItem.className = 'referral-reason-item alert alert-secondary d-flex justify-content-between align-items-center mb-2';
-                            reasonItem.innerHTML = `
-                                <span class="reason-description">${reasonText}</span>
-                                <div>
-                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="editReferralReason(this)">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeReferralReason(this)">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </div>
-                            `;
-
-                            reasonsList.appendChild(reasonItem);
-                            input.value = '';
-                        };
-
-                        // 编辑转诊原因
-                        window.editReferralReason = function (btn) {
-                            const reasonItem = btn.closest('.referral-reason-item');
-                            const descSpan = reasonItem.querySelector('.reason-description');
-                            const currentText = descSpan.textContent.trim();
-
-                            const newText = prompt('请修改转诊原因:', currentText);
-                            if (newText && newText.trim() !== '') {
-                                descSpan.textContent = newText.trim();
-                            }
-                        };
-
-                        // 删除转诊原因
-                        window.removeReferralReason = function (btn) {
-                            const reasonItem = btn.closest('.referral-reason-item');
-                            reasonItem.remove();
-                        };
 
                         // 打印转诊单
                         window.printReferral = function () {
