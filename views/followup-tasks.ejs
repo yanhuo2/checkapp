@@ -49,11 +49,11 @@
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">开始时间</label>
                                                 <input type="datetime-local" class="form-control"
-                                                    id="filter-start-time">
+                                                    id="filter-start-time" max="">
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">结束时间</label>
-                                                <input type="datetime-local" class="form-control" id="filter-end-time">
+                                                <input type="datetime-local" class="form-control" id="filter-end-time" max="">
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">任务状态</label>
@@ -519,12 +519,151 @@
 
                 loadStaffFilterOptions();
 
+                // 设置结束时间输入框的最大日期为今天
+                setEndTimeMaxDate();
+
+                // 初始化开始时间和结束时间的动态限制
+                updateStartTimeMaxDate();
+                updateEndTimeMinDate();
+
+                // 绑定开始时间和结束时间输入框的 change 事件
+                const startTimeInput = document.getElementById('filter-start-time');
+                const endTimeInput = document.getElementById('filter-end-time');
+                if (startTimeInput) {
+                    startTimeInput.addEventListener('change', function() {
+                        updateEndTimeMinDate();
+                        // 如果开始时间超过结束时间，自动调整结束时间
+                        if (endTimeInput && endTimeInput.value && startTimeInput.value > endTimeInput.value) {
+                            endTimeInput.value = startTimeInput.value;
+                            console.log('⚠️ 开始时间超过结束时间，已自动调整结束时间');
+                        }
+                    });
+                }
+                if (endTimeInput) {
+                    endTimeInput.addEventListener('change', function() {
+                        updateStartTimeMaxDate();
+                        // 如果结束时间早于开始时间，自动调整开始时间
+                        if (startTimeInput && startTimeInput.value && endTimeInput.value < startTimeInput.value) {
+                            startTimeInput.value = endTimeInput.value;
+                            console.log('⚠️ 结束时间早于开始时间，已自动调整开始时间');
+                        }
+                    });
+                }
+
+                // 初始化默认时间筛选条件（近一个月，包括今天）
+                initializeDefaultDateRange();
+
                 // 确保随访任务导航项被选中
                 const taskNav = document.querySelector('.nav-pill[href="/followup-tasks"]');
                 if (taskNav) {
                     taskNav.classList.add('active');
                 }
             });
+
+            /**
+             * 设置结束时间输入框的最大日期为今天
+             */
+            function setEndTimeMaxDate() {
+                const endTimeInput = document.getElementById('filter-end-time');
+                if (endTimeInput) {
+                    // 获取今天的日期时间（格式：YYYY-MM-DDTHH:mm）
+                    const today = new Date();
+                    const maxDate = today.toISOString().slice(0, 16);
+                    endTimeInput.setAttribute('max', maxDate);
+                    console.log('✅ 已设置结束时间最大日期为今天:', maxDate);
+                }
+            }
+
+            /**
+             * 更新开始时间的最大日期（不能超过结束时间）
+             */
+            function updateStartTimeMaxDate() {
+                const startTimeInput = document.getElementById('filter-start-time');
+                const endTimeInput = document.getElementById('filter-end-time');
+                if (startTimeInput && endTimeInput) {
+                    if (endTimeInput.value) {
+                        // 如果结束时间已设置，开始时间不能超过结束时间
+                        startTimeInput.setAttribute('max', endTimeInput.value);
+                        console.log('✅ 已设置开始时间最大日期为结束时间:', endTimeInput.value);
+                    } else {
+                        // 如果结束时间未设置，开始时间不能超过今天
+                        const today = new Date();
+                        const maxDate = today.toISOString().slice(0, 16);
+                        startTimeInput.setAttribute('max', maxDate);
+                        console.log('✅ 已设置开始时间最大日期为今天:', maxDate);
+                    }
+                }
+            }
+
+            /**
+             * 更新结束时间的最小日期（不能早于开始时间）
+             */
+            function updateEndTimeMinDate() {
+                const startTimeInput = document.getElementById('filter-start-time');
+                const endTimeInput = document.getElementById('filter-end-time');
+                if (startTimeInput && endTimeInput) {
+                    if (startTimeInput.value) {
+                        // 如果开始时间已设置，结束时间不能早于开始时间
+                        endTimeInput.setAttribute('min', startTimeInput.value);
+                        console.log('✅ 已设置结束时间最小日期为开始时间:', startTimeInput.value);
+                    } else {
+                        // 如果开始时间未设置，清除最小日期限制
+                        endTimeInput.removeAttribute('min');
+                    }
+                }
+            }
+
+            /**
+             * 初始化默认时间筛选条件（近一个月，包括今天）
+             */
+            function initializeDefaultDateRange() {
+                // 检查是否已有保存的状态
+                const savedState = sessionStorage.getItem('followupTaskState');
+                if (savedState) {
+                    try {
+                        const state = JSON.parse(savedState);
+                        // 如果有保存的筛选条件，使用保存的时间
+                        if (state.filters && (state.filters.startDateTime || state.filters.endDateTime)) {
+                            const startTimeInput = document.getElementById('filter-start-time');
+                            const endTimeInput = document.getElementById('filter-end-time');
+                            
+                            if (state.filters.startDateTime && startTimeInput) {
+                                const startDate = new Date(state.filters.startDateTime);
+                                startTimeInput.value = startDate.toISOString().slice(0, 16);
+                            }
+                            
+                            if (state.filters.endDateTime && endTimeInput) {
+                                const endDate = new Date(state.filters.endDateTime);
+                                endTimeInput.value = endDate.toISOString().slice(0, 16);
+                            }
+                            // 更新开始时间和结束时间的动态限制
+                            updateStartTimeMaxDate();
+                            updateEndTimeMinDate();
+                            return; // 使用保存的状态，不设置默认值
+                        }
+                    } catch (error) {
+                        console.error('解析保存的状态失败:', error);
+                    }
+                }
+
+                // 如果没有保存的状态，设置默认时间（近一个月，包括今天）
+                if (typeof getDefaultDateRange === 'function') {
+                    const defaultRange = getDefaultDateRange();
+                    const startTimeInput = document.getElementById('filter-start-time');
+                    const endTimeInput = document.getElementById('filter-end-time');
+                    
+                    if (startTimeInput && defaultRange.startDateTime) {
+                        startTimeInput.value = defaultRange.startDateTime.toISOString().slice(0, 16);
+                    }
+                    
+                    if (endTimeInput && defaultRange.endDateTime) {
+                        endTimeInput.value = defaultRange.endDateTime.toISOString().slice(0, 16);
+                    }
+                    // 更新开始时间和结束时间的动态限制
+                    updateStartTimeMaxDate();
+                    updateEndTimeMinDate();
+                }
+            }
 
             // 加载健管师筛选选项
             async function loadStaffFilterOptions() {

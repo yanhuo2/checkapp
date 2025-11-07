@@ -272,15 +272,17 @@ function handleDateRangeChange() {
 
 
 /**
- * 获取默认日期范围（最近1个月到今天）
+ * 获取默认日期范围（从今天往前数一个月，包括今天）
+ * 例如：如果今天是 2024-01-15，则返回 2023-12-15 00:00:00 到 2024-01-15 23:59:59
+ * @returns {Object} 包含 startDateTime 和 endDateTime 的对象
  */
 function getDefaultDateRange() {
     const today = new Date();
-    today.setHours(23, 59, 59, 999); // 设置为今天的结束时间
+    today.setHours(23, 59, 59, 999); // 设置为今天的结束时间（包括今天）
 
     const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-    oneMonthAgo.setHours(0, 0, 0, 0); // 设置为1个月前的开始时间
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1); // 从今天往前数一个月
+    oneMonthAgo.setHours(0, 0, 0, 0); // 设置为一个月前的开始时间
 
     return {
         startDateTime: oneMonthAgo,
@@ -304,11 +306,20 @@ async function switchDataSource(useLocalAPI = true) {
             const restoredStartDateTime = savedState.filters.startDateTime ? new Date(savedState.filters.startDateTime) : null;
             let restoredEndDateTime = savedState.filters.endDateTime ? new Date(savedState.filters.endDateTime) : null;
 
+            // 获取今天的结束时间（23:59:59）
+            const todayEnd = new Date();
+            todayEnd.setHours(23, 59, 59, 999);
+
             // 如果有开始时间但没有结束时间，自动设置为今天23:59:59
             if (restoredStartDateTime && !restoredEndDateTime) {
-                restoredEndDateTime = new Date();
-                restoredEndDateTime.setHours(23, 59, 59, 999);
+                restoredEndDateTime = new Date(todayEnd);
                 console.log('⚠️ 恢复状态时发现只有开始时间，自动设置结束时间为今天23:59:59:', restoredEndDateTime);
+            }
+
+            // 验证结束日期不能超过今天
+            if (restoredEndDateTime && restoredEndDateTime > todayEnd) {
+                console.warn('⚠️ 恢复状态时发现结束日期超过今天，自动调整为今天23:59:59');
+                restoredEndDateTime = new Date(todayEnd);
             }
 
             currentFilters = {
@@ -2102,16 +2113,42 @@ async function applyFilters() {
     let startDateTime = startTimeInput.value ? new Date(startTimeInput.value) : null;
     let endDateTime = endTimeInput.value ? new Date(endTimeInput.value) : null;
 
+    // 获取今天的结束时间（23:59:59）
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
+
     // 如果只填写了开始时间，没填结束时间，则默认结束时间为今天23:59:59
     if (startDateTime && !endDateTime) {
-        endDateTime = new Date();
-        endDateTime.setHours(23, 59, 59, 999);
+        endDateTime = new Date(todayEnd);
         console.log('⚠️ 只设置了开始时间，自动设置结束时间为今天23:59:59:', endDateTime);
 
         // 同步更新表单输入框
         const formattedEndTime = endDateTime.toISOString().slice(0, 16); // 格式：YYYY-MM-DDTHH:mm
         endTimeInput.value = formattedEndTime;
         console.log('✅ 已同步更新结束时间输入框:', formattedEndTime);
+    }
+
+    // 验证结束日期不能超过今天
+    if (endDateTime && endDateTime > todayEnd) {
+        console.warn('⚠️ 结束日期超过今天，自动调整为今天23:59:59');
+        endDateTime = new Date(todayEnd);
+        
+        // 同步更新表单输入框
+        const formattedEndTime = endDateTime.toISOString().slice(0, 16);
+        endTimeInput.value = formattedEndTime;
+        console.log('✅ 已自动调整结束时间为今天23:59:59');
+    }
+
+    // 验证开始时间不能超过结束时间
+    if (startDateTime && endDateTime && startDateTime > endDateTime) {
+        console.warn('⚠️ 开始时间超过结束时间，自动调整为结束时间');
+        startDateTime = new Date(endDateTime);
+        
+        // 同步更新表单输入框
+        const formattedStartTime = startDateTime.toISOString().slice(0, 16);
+        startTimeInput.value = formattedStartTime;
+        console.log('✅ 已自动调整开始时间为结束时间:', formattedStartTime);
+        showMessage('开始时间不能超过结束时间，已自动调整', 'warning');
     }
 
     // 更新全局筛选条件
@@ -2154,13 +2191,39 @@ async function applyFilters() {
 
 /**
  * 清除筛选条件
+ * 保留默认时间筛选条件（近一个月，包括今天）
  */
 function clearFilters() {
     console.log('清除筛选条件...');
 
-    // 清空筛选输入
-    document.getElementById('filter-start-time').value = '';
-    document.getElementById('filter-end-time').value = '';
+    // 获取默认日期范围（近一个月，包括今天）
+    const defaultRange = getDefaultDateRange();
+
+    // 设置默认时间到表单输入框
+    const startTimeInput = document.getElementById('filter-start-time');
+    const endTimeInput = document.getElementById('filter-end-time');
+    
+    if (startTimeInput) {
+        // 格式化为 datetime-local 格式：YYYY-MM-DDTHH:mm
+        const formattedStartTime = defaultRange.startDateTime.toISOString().slice(0, 16);
+        startTimeInput.value = formattedStartTime;
+    }
+    
+    if (endTimeInput) {
+        // 格式化为 datetime-local 格式：YYYY-MM-DDTHH:mm
+        const formattedEndTime = defaultRange.endDateTime.toISOString().slice(0, 16);
+        endTimeInput.value = formattedEndTime;
+    }
+
+    // 更新开始时间和结束时间的动态限制（如果函数存在）
+    if (typeof updateStartTimeMaxDate === 'function') {
+        updateStartTimeMaxDate();
+    }
+    if (typeof updateEndTimeMinDate === 'function') {
+        updateEndTimeMinDate();
+    }
+
+    // 清空其他筛选输入
     document.getElementById('filter-status').value = '';
     document.getElementById('filter-task-type').value = '';
 
@@ -2177,8 +2240,7 @@ function clearFilters() {
         btn.classList.remove('active');
     });
 
-    // 重置筛选条件（使用默认日期范围：最近3个月）
-    const defaultRange = getDefaultDateRange();
+    // 重置筛选条件（使用默认日期范围：近一个月，包括今天）
     currentFilters = {
         startDateTime: defaultRange.startDateTime,
         endDateTime: defaultRange.endDateTime,
