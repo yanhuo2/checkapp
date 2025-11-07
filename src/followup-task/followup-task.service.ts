@@ -193,8 +193,16 @@ export class FollowupTaskService {
 
     // 任务状态筛选
     if (filterDto.status) {
-      whereConditions.push("t.status = ?");
-      queryParams.push(filterDto.status);
+      // 当筛选条件是 "in_progress"（进行中）时，同时匹配 "processing"（处理中）和 "in_progress"（进行中）
+      // 因为这两个状态在业务上是等价的
+      if (filterDto.status === 'in_progress') {
+        whereConditions.push("(t.status = ? OR t.status = ?)");
+        queryParams.push('processing');
+        queryParams.push('in_progress');
+      } else {
+        whereConditions.push("t.status = ?");
+        queryParams.push(filterDto.status);
+      }
     }
 
     // 任务类型筛选
@@ -1569,8 +1577,16 @@ export class FollowupTaskService {
 
       // 任务状态筛选
       if (filterDto.status) {
-        whereConditions.push("t.status = ?");
-        queryParams.push(filterDto.status);
+        // 当筛选条件是 "in_progress"（进行中）时，同时匹配 "processing"（处理中）和 "in_progress"（进行中）
+        // 因为这两个状态在业务上是等价的
+        if (filterDto.status === 'in_progress') {
+          whereConditions.push("(t.status = ? OR t.status = ?)");
+          queryParams.push('processing');
+          queryParams.push('in_progress');
+        } else {
+          whereConditions.push("t.status = ?");
+          queryParams.push(filterDto.status);
+        }
       }
 
       // 健管师筛选
