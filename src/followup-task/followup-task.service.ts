@@ -1621,7 +1621,7 @@ export class FollowupTaskService {
           const date = new Date(row.date);
           const dateDisplay = this.formatDateDisplay(date);
 
-          // 计算该日期的开始和结束时间
+          // 计算该日期的开始和结束时间（当天的范围）
           const startDateTime = new Date(date);
           startDateTime.setHours(0, 0, 0, 0);
 
