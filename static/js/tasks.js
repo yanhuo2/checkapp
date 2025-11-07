@@ -1180,6 +1180,28 @@ function renderTaskCategories(options = {}) {
         isFiltered
     });
 
+    // 滚动逻辑：无论是否跳过自动选择，只要有选中的卡片就应该滚动到可见区域
+    if (hasSelectedDefault && firstTaskId) {
+        setTimeout(() => {
+            const selectedCard = container.querySelector(`[data-unique-id="${firstTaskId}"]`);
+            console.log('🔍 查找选中的卡片（准备滚动）:', {
+                firstTaskId,
+                foundCard: !!selectedCard,
+                containerHasCards: container.querySelectorAll('[data-unique-id]').length
+            });
+            if (selectedCard) {
+                selectedCard.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                    inline: 'nearest'
+                });
+                console.log('📜 已滚动到选中的卡片:', firstTaskId);
+            } else {
+                console.warn('⚠️ 未找到选中的卡片元素，无法滚动');
+            }
+        }, 200);
+    }
+
     if (!shouldSkipAutoSelect) {
         if (hasSelectedDefault && firstTaskId) {
             // 有默认选中的任务
@@ -1212,10 +1234,30 @@ function renderTaskCategories(options = {}) {
 
                     if (firstCategoryWithTasks) {
                         const dateKey = firstCategoryWithTasks.dateKey;
+                        const cardUniqueId = firstCategoryWithTasks.id;
+
+                        // 滚动选中的卡片到可见区域
+                        const selectedCard = container.querySelector(`[data-unique-id="${cardUniqueId}"]`);
+                        console.log('🔍 查找第一个卡片（准备滚动）:', {
+                            cardUniqueId,
+                            foundCard: !!selectedCard,
+                            containerHasCards: container.querySelectorAll('[data-unique-id]').length
+                        });
+                        if (selectedCard) {
+                            selectedCard.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'nearest',
+                                inline: 'nearest'
+                            });
+                            console.log('📜 已滚动到选中的卡片:', cardUniqueId);
+                        } else {
+                            console.warn('⚠️ 未找到第一个卡片元素，无法滚动');
+                        }
+
                         if (isFiltered) {
                             // 筛选模式：使用完整的 uniqueId（dateKey_dictId）
-                            console.log('✅ 自动加载第一个有任务的卡片:', firstCategoryWithTasks.id);
-                            await selectFilteredTaskCategory(firstCategoryWithTasks.id);
+                            console.log('✅ 自动加载第一个有任务的卡片:', cardUniqueId);
+                            await selectFilteredTaskCategory(cardUniqueId);
                         } else {
                             await selectTaskCategory(firstCategoryWithTasks.dictId, dateKey);
                         }
