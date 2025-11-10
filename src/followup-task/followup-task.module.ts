@@ -43,10 +43,10 @@ import { NormalFollowupHandler } from "./services/handlers/normal-followup.handl
     ]),
     FollowupTaskDictModule,
     BullModule.registerQueue({
-      name: getQueueNames().RECHECK_FOLLOWUP_TASK,
+      name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
     BullModule.registerQueue({
-      name: getQueueNames().FOLLOWUP_TASK_GENERATION,
+      name: getQueueNames().HEALTH_RECORD_PROCESSING,
     }),
     QueueConfigModule,
   ],

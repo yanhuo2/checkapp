@@ -9,23 +9,25 @@
 ```mermaid
 graph TB
     A[订单数据源] --> B[订单同步队列]
-    B --> C[健康记录处理队列]
-    C --> D[健康档案AI分析]
-    D --> E[复查随访任务队列]
-    D --> F[随访话术生成]
+    B --> F[随访任务生成队列]
+    F --> C[健康记录处理队列]
+    C --> D[统一工作流处理]
+    D --> E[健康档案AI分析]
+    D --> G[随访话术生成]
     
-    G[手动批量处理] --> C
-    H[API直接调用] --> C
+    H[手动批量处理] --> C
+    I[API直接调用] --> C
     
     subgraph "队列系统"
-        C
         B
-        E
+        F
+        C
     end
     
     subgraph "AI处理模块"
         D
-        F
+        E
+        G
     end
 ```
 
@@ -72,14 +74,20 @@ interface HealthRecordProcessJob {
 
 ### 4.1 触发入口
 
-#### **1. 订单同步触发**
+#### **1. 订单同步触发（通过随访任务生成队列）**
 ```typescript
 // OrderSyncProcessor.processOrdersSync()
-await this.addHealthRecordProcessingTask(order.id, order.action);
+// 订单同步成功后，添加随访任务生成队列
+await this.addFollowupTaskGenerationIfNeeded(order.id, order.action, apiId);
+
+// FollowupTaskGenerationProcessor.process()
+// 随访任务生成成功后，自动添加健康记录处理队列
+await this.addHealthRecordProcessingTask(orderId);
 ```
-- **触发条件**: 订单同步成功后自动触发
-- **来源**: 数据同步服务
+- **触发条件**: 订单同步成功 → 随访任务生成成功后自动触发
+- **来源**: 数据同步服务 → 随访任务生成队列
 - **频率**: 实时触发
+- **说明**: 确保随访任务确定生成完成后再进行健康记录处理
 
 #### **2. 手动批量处理**
 ```typescript

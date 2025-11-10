@@ -21,6 +21,7 @@ import { FollowupTaskService } from "./followup-task.service";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
 import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
 import { FollowupTaskFilterDto } from "./dto/followup-task-filter.dto";
+import { FollowupTaskStatisticsDto } from "./dto/followup-task-statistics.dto";
 import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
@@ -75,8 +76,26 @@ export class FollowupTaskController {
   })
   async findAllWithCustomerFiltered(
     @Query() filterDto: FollowupTaskFilterDto
-  ): Promise<any[]> {
+  ): Promise<{
+    data: any[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+  }> {
     return this.FollowupTaskService.findAllWithCustomerFiltered(filterDto);
+  }
+
+  @Get("categories/statistics")
+  @ApiOperation({ summary: "获取分类统计数据（按日期和任务类型分组）" })
+  @ApiResponse({
+    status: 200,
+    description: "获取成功",
+  })
+  async getCategoriesStatistics(
+    @Query() filterDto: FollowupTaskStatisticsDto
+  ) {
+    return this.FollowupTaskService.getCategoriesStatistics(filterDto);
   }
 
   @Get("by-date-range")

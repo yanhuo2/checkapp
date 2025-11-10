@@ -40,7 +40,7 @@
 #### 1. 数据库表结构
 
 ```sql
-CREATE TABLE `ai_agent_configs` (
+CREATE TABLE `Ai_Agent_Configs` (
   `id` int NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `aiAgentId` varchar(100) NOT NULL COMMENT 'AI智能体ID',
   `name` varchar(200) NOT NULL COMMENT '配置名称',

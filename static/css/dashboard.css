@@ -2228,4 +2228,85 @@ html {
 .content-container.loading {
     opacity: 0.7;
     pointer-events: none;
+}
+
+/* 随访任务页面分页按钮样式 - 放大并优化 */
+#task-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+#task-pagination .page-item {
+    margin: 0;
+    display: inline-block;
+}
+
+#task-pagination .page-link {
+    min-width: 42px;
+    height: 42px;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    color: #495057;
+    background-color: #ffffff;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+#task-pagination .page-link:hover:not(.disabled) {
+    background-color: #f8f9fa;
+    border-color: #667eea;
+    color: #667eea;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.2);
+}
+
+#task-pagination .page-item.active .page-link {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: #667eea;
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+#task-pagination .page-item.active .page-link:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.5);
+}
+
+#task-pagination .page-item.disabled .page-link {
+    color: #adb5bd;
+    background-color: #f8f9fa;
+    border-color: #e9ecef;
+    cursor: not-allowed;
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+#task-pagination .page-link i {
+    font-size: 0.875rem;
+}
+
+/* 确保分页按钮在移动端也能正常显示 */
+@media (max-width: 768px) {
+    #task-pagination {
+        justify-content: center;
+    }
+    
+    #task-pagination .page-link {
+        min-width: 38px;
+        height: 38px;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+    }
 } 

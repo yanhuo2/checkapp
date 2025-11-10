@@ -830,6 +830,9 @@
         // 存储已加载的会话数据，避免重复请求
         const sessionDataCache = {};
 
+        // 存储手机号和姓名的映射
+        let phoneNameMap = {};
+
         /**
          * 解析号码归属地
          * @param {string} phoneNumber - 电话号码
@@ -913,6 +916,18 @@
 
                 const task = localResult.data;
 
+                // 获取手机号和姓名的映射
+                try {
+                    const detailsMapResponse = await fetch(`/auto-callout-tasks/api/${taskId}/details-map`);
+                    const detailsMapResult = await detailsMapResponse.json();
+                    if (detailsMapResult.success) {
+                        phoneNameMap = detailsMapResult.data;
+                        console.log('手机号姓名映射加载成功:', phoneNameMap);
+                    }
+                } catch (error) {
+                    console.warn('加载手机号姓名映射失败:', error);
+                }
+
                 // 调用TCCC接口获取详细的任务执行信息
                 const tcccResponse = await fetch(`/tccc/auto-callout-task/${task.taskId}`);
                 
@@ -935,6 +950,34 @@
                     </div>
                 `;
             }
+        }
+
+        /**
+         * 根据手机号获取姓名
+         * @param {string} phone - 手机号
+         * @returns {string} 姓名
+         */
+        function getNameByPhone(phone) {
+            if (!phone || !phoneNameMap) return '未知';
+            
+            // 尝试直接匹配
+            if (phoneNameMap[phone]) {
+                return phoneNameMap[phone].name;
+            }
+            
+            // 尝试移除空格和短横线后匹配
+            const cleaned = phone.replace(/[\s\-]/g, '');
+            if (phoneNameMap[cleaned]) {
+                return phoneNameMap[cleaned].name;
+            }
+            
+            // 尝试移除国际前缀后匹配
+            const withoutPrefix = cleaned.replace(/^(0086|\+86|86)/, '');
+            if (phoneNameMap[withoutPrefix]) {
+                return phoneNameMap[withoutPrefix].name;
+            }
+            
+            return '未知';
         }
 
         // 渲染任务详情
@@ -1053,6 +1096,28 @@
                     </div>
                 </div>
 
+                <!-- 来源任务信息（如果是从其他任务导入的） -->
+                ${task.sourceTaskIds ? `
+                <div class="detail-section">
+                    <div class="section-title">
+                        <i class="fas fa-redo"></i>
+                        任务重播信息
+                    </div>
+                    <div class="alert alert-info" style="background: linear-gradient(135deg, #e0d4f7 0%, #dbeafe 100%); border: none; border-radius: 12px; padding: 16px; margin: 0;">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-info-circle me-2" style="color: #5b21b6;"></i>
+                            <span style="font-weight: 600; color: #5b21b6;">此任务基于其他任务的非接通号码创建</span>
+                        </div>
+                        <div style="font-size: 14px; color: #4b5563;">
+                            <strong>来源任务：</strong>
+                            <div class="mt-2" id="sourceTasksInfo">
+                                加载中...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+
                 <!-- 主叫号码 -->
                 <div class="detail-section">
                     <div class="section-title">
@@ -1089,11 +1154,12 @@
                             <table class="callees-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 8%;">序号</th>
-                                        <th style="width: 30%;">被叫号码</th>
-                                        <th style="width: 18%;">状态</th>
-                                        <th style="width: 15%;">会话数</th>
-                                        <th style="width: 29%;">操作</th>
+                                        <th style="width: 6%;">序号</th>
+                                        <th style="width: 14%;">姓名</th>
+                                        <th style="width: 22%;">被叫号码</th>
+                                        <th style="width: 14%;">状态</th>
+                                        <th style="width: 12%;">会话数</th>
+                                        <th style="width: 32%;">操作</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1102,10 +1168,16 @@
                                         const sessionCount = callee.Sessions?.length || 0;
                                         const sessionIds = callee.Sessions || [];
                                         const rowId = `callee-${index}`;
+                                        const name = getNameByPhone(callee.Callee);
                                         
                                         return `
                                             <tr id="${rowId}">
                                                 <td><strong>#${index + 1}</strong></td>
+                                                <td>
+                                                    <span style="font-weight: 600; color: #374151; font-size: 15px;">
+                                                        ${escapeHtml(name)}
+                                                    </span>
+                                                </td>
                                                 <td><span class="callee-number">${escapeHtml(callee.Callee)}</span></td>
                                                 <td>
                                                     <span class="status-badge" style="background: ${state.bgColor}; color: ${state.color};">
@@ -1129,7 +1201,7 @@
                                             </tr>
                                             ${sessionCount > 0 
                                                 ? `<tr class="session-details-row" id="${rowId}-details">
-                                                       <td colspan="5">
+                                                       <td colspan="6">
                                                            <div class="session-details-container" id="${rowId}-content">
                                                                <div class="loading-spinner">
                                                                    <i class="fas fa-spinner"></i>
@@ -1148,6 +1220,72 @@
             `;
 
             document.getElementById('taskDetailContent').innerHTML = html;
+
+            // 如果有来源任务，加载来源任务信息
+            if (task.sourceTaskIds) {
+                loadSourceTasksInfo(task.sourceTaskIds);
+            }
+        }
+
+        /**
+         * 加载来源任务信息
+         * @param {string} sourceTaskIds - 来源任务ID的JSON字符串
+         */
+        async function loadSourceTasksInfo(sourceTaskIds) {
+            try {
+                const taskIds = JSON.parse(sourceTaskIds);
+                if (!Array.isArray(taskIds) || taskIds.length === 0) {
+                    document.getElementById('sourceTasksInfo').innerHTML = '无';
+                    return;
+                }
+
+                // 获取所有来源任务的信息
+                const tasks = await Promise.all(
+                    taskIds.map(async (taskId) => {
+                        try {
+                            const response = await fetch(`/auto-callout-tasks/api/${taskId}`);
+                            const result = await response.json();
+                            if (result.success) {
+                                return result.data;
+                            }
+                            return null;
+                        } catch (error) {
+                            console.error(`获取任务 ${taskId} 信息失败:`, error);
+                            return null;
+                        }
+                    })
+                );
+
+                const validTasks = tasks.filter(t => t !== null);
+
+                if (validTasks.length === 0) {
+                    document.getElementById('sourceTasksInfo').innerHTML = '<span class="text-muted">无法加载来源任务信息</span>';
+                    return;
+                }
+
+                const tasksHtml = validTasks.map(task => `
+                    <div class="source-task-item" style="background: white; padding: 12px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #667eea;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong style="color: #374151;">${escapeHtml(task.name)}</strong>
+                                <span class="text-muted ms-2" style="font-size: 13px;">TCCC任务ID: ${task.taskId}</span>
+                            </div>
+                            <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm btn-outline-primary" target="_blank" style="font-size: 12px;">
+                                <i class="fas fa-external-link-alt me-1"></i>查看详情
+                            </a>
+                        </div>
+                        <div class="text-muted mt-1" style="font-size: 13px;">
+                            <i class="fas fa-calendar me-1"></i>创建时间: ${new Date(task.createdAt).toLocaleString('zh-CN')}
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('sourceTasksInfo').innerHTML = tasksHtml;
+
+            } catch (error) {
+                console.error('加载来源任务信息失败:', error);
+                document.getElementById('sourceTasksInfo').innerHTML = '<span class="text-danger">加载失败</span>';
+            }
         }
 
         /**
@@ -1176,6 +1314,8 @@
             // 如果已经加载过数据，直接显示
             if (sessionDataCache[rowId]) {
                 contentDiv.innerHTML = renderSessionDetails(sessionDataCache[rowId]);
+                // 初始化所有音频播放器
+                initAllAudioPlayers(contentDiv);
                 return;
             }
             
@@ -1207,6 +1347,9 @@
                 
                 // 渲染会话详情
                 contentDiv.innerHTML = renderSessionDetails(sessions);
+                
+                // 初始化所有音频播放器
+                initAllAudioPlayers(contentDiv);
             } catch (error) {
                 console.error('获取会话详情失败:', error);
                 contentDiv.innerHTML = `
@@ -1362,7 +1505,7 @@
                                             <div class="time-display">
                                                 <span class="current-time">00:00</span>
                                                 <span class="time-separator">/</span>
-                                                <span class="total-time">01:08</span>
+                                                <span class="total-time">00:00</span>
                                             </div>
                                         </div>
                                         
@@ -1425,6 +1568,17 @@
         // ==================== 音频播放器控制函数 ====================
 
         /**
+         * 初始化容器内所有音频播放器
+         * @param {HTMLElement} container - 包含音频播放器的容器元素
+         */
+        function initAllAudioPlayers(container) {
+            const playerContainers = container.querySelectorAll('.audio-player');
+            playerContainers.forEach(player => {
+                initAudioPlayer(player);
+            });
+        }
+
+        /**
          * 初始化音频播放器
          * @param {HTMLElement} playerContainer - 播放器容器元素
          */
@@ -1433,6 +1587,9 @@
             const audioUrl = playerContainer.dataset.audioUrl;
             
             if (!audio || !audioUrl) return;
+            
+            // 如果已经初始化过，直接返回
+            if (audio.src) return;
             
             // 设置音频源
             audio.src = audioUrl;
