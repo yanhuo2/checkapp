@@ -23,7 +23,13 @@
             <!-- 随访任务页面 -->
             <div id="tasks-page" class="page-content">
                 <div class="container-fluid">
-                    <!-- 上方筛选条件 -->
+                    <!-- 上方筛选条件（全局筛选） -->
+                    <!-- 
+                        筛选逻辑说明：
+                        1. 头部筛选框：全局筛选，影响左侧卡片统计和右侧列表数据
+                        2. 左侧卡片：局部筛选，点击卡片时使用卡片的日期+任务类型，同时保留全局筛选的其他条件
+                        3. 刷新按钮：仅刷新右侧列表，如果数据不一致则更新左侧卡片显示
+                    -->
                     <div class="row mb-2">
                         <div class="col-12">
                             <div class="card filter-card">
@@ -31,7 +37,7 @@
                                     aria-controls="filterCollapse" style="cursor: pointer;">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <h6 class="mb-0">
-                                            <i class="fas fa-filter me-2"></i>筛选条件
+                                            <i class="fas fa-filter me-2"></i>全局筛选条件
                                         </h6>
                                         <i class="fas fa-chevron-down transition-rotate" id="filter-chevron"
                                             style="transform: rotate(0deg);"></i>
@@ -43,11 +49,11 @@
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">开始时间</label>
                                                 <input type="datetime-local" class="form-control"
-                                                    id="filter-start-time">
+                                                    id="filter-start-time" max="">
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">结束时间</label>
-                                                <input type="datetime-local" class="form-control" id="filter-end-time">
+                                                <input type="datetime-local" class="form-control" id="filter-end-time" max="">
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">任务状态</label>
@@ -193,7 +199,9 @@
                                         <div class="col-md-4 text-center">
                                             <div class="d-flex align-items-center justify-content-center">
                                                 <span class="me-2 small text-muted">每页显示</span>
-                                                <select class="form-select" id="task-page-size-selector" style="width: 70px; height: 32px; font-size: 0.875rem; padding: 0.25rem 0.5rem;" onchange="changeTaskPageSize()">
+                                                <select class="form-select" id="task-page-size-selector"
+                                                    style="width: 70px; height: 32px; font-size: 0.875rem; padding: 0.25rem 0.5rem;"
+                                                    onchange="changeTaskPageSize()">
                                                     <option value="10">10</option>
                                                     <option value="50">50</option>
                                                     <option value="100">100</option>
@@ -319,47 +327,12 @@
             </div>
         </div>
 
-        <!-- 模态框：体检详情 -->
-        <div id="exam-detail-modal" class="custom-modal">
-            <div class="custom-modal-content large-modal">
-                <div class="custom-modal-header">
-                    <h3 id="exam-detail-title">体检详情</h3>
-                    <span class="close" onclick="closeModal('exam-detail-modal')">&times;</span>
-                </div>
-                <div class="custom-modal-body">
-                    <div id="exam-detail-content">
-                        <!-- 动态生成体检详情 -->
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- 注：体检详情和问卷详情的模态框已移除，这些功能在客户健康管理界面中处理 -->
 
-        <!-- 模态框：问卷详情 -->
-        <div id="questionnaire-detail-modal" class="custom-modal">
-            <div class="custom-modal-content">
-                <div class="custom-modal-header">
-                    <h3 id="questionnaire-detail-title">问卷详情</h3>
-                    <span class="close" onclick="closeModal('questionnaire-detail-modal')">&times;</span>
-                </div>
-                <div class="custom-modal-body">
-                    <div id="questionnaire-detail-content">
-                        <!-- 动态生成问卷详情 -->
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
         <script src="/static/js/config.js"></script>
         <script src="/static/js/utils.js"></script>
-
-        <script src="/static/js/questionnaire-data.js"></script>
-        <script src="/static/js/medical-exam-data.js"></script>
-
         <script src="/static/js/followup-script-data.js"></script>
-
         <script src="/static/js/tasks.js"></script>
-
         <script src="/static/js/dashboard.js"></script>
         <script src="/static/js/main.js"></script>
 
@@ -374,42 +347,32 @@
                 role: '<%= user?.role || "健康管理师" %>'
             };
 
-            // 页面加载时初始化数据源，然后显示页面
+            // 页面加载时初始化数据源
             document.addEventListener('DOMContentLoaded', async function () {
                 try {
-                    // 显示加载中状态
                     showLoadingState('正在初始化应用...');
 
                     // 等待脚本加载完成
                     await new Promise(resolve => setTimeout(resolve, 500));
 
-                    // 检查会话状态，如果会话有效则初始化数据源
-                    // 如果会话无效，等待登录成功后再初始化
-                    if (window.sessionCheck && typeof window.sessionCheck.isSessionValid === 'undefined') {
-                        // 确保 sessionCheck 已完全加载
-                        await new Promise(resolve => setTimeout(resolve, 300));
-                    }
-
-                    // 标记应用尚未初始化
                     window.isAppInitialized = false;
 
-                    // 如果会话有效或 sessionCheck 不可用，则直接初始化
+                    // 检查会话状态
                     if (!window.sessionCheck || window.sessionCheck.isSessionValid !== false) {
                         await initializeApplication();
                     } else {
-                        console.log('检测到会话无效，等待用户登录后再初始化应用');
+                        console.log('等待用户登录...');
                         hideLoadingState();
 
                         // 监听会话恢复事件
                         document.addEventListener('sessionRestored', async function () {
-                            console.log('会话已恢复，开始初始化应用');
                             if (!window.isAppInitialized) {
                                 await initializeApplication();
                             }
                         }, { once: true });
                     }
                 } catch (error) {
-                    console.error('初始化过程出现错误:', error);
+                    console.error('初始化失败:', error);
                     hideLoadingState();
                     showErrorState('系统初始化失败，请刷新页面重试');
                 }
@@ -418,22 +381,17 @@
             // 应用初始化函数
             async function initializeApplication() {
                 if (window.isAppInitialized) {
-                    console.log('应用已初始化，跳过');
                     return;
                 }
 
-                // 显示加载中状态
                 showLoadingState('正在初始化数据源...');
 
                 try {
-                    // 等待脚本加载完成
                     await new Promise(resolve => setTimeout(resolve, 500));
 
-                    // 只使用本地API数据源
-                    console.log('初始化本地API数据源...');
+                    // 初始化本地API数据源
                     if (typeof switchDataSource === 'function') {
                         await switchDataSource(true);
-                        console.log('本地API 初始化成功');
                     }
 
                     // 加载筛选选项
@@ -441,21 +399,12 @@
                         await loadTaskTypeFilterOptions();
                     }
 
-                    // 标记应用已初始化
                     window.isAppInitialized = true;
-
-                    // 初始化localStorage监听，监听客户详情界面的保存操作
                     initializeCustomerUpdateListener();
 
-                    // 数据源初始化完成，页面已默认显示随访任务内容
                 } catch (error) {
                     console.error('应用初始化失败:', error);
-
-                    // 其他错误显示通用错误信息
-                    hideLoadingState();
-                    return;
                 } finally {
-                    // 确保loading状态被移除
                     hideLoadingState();
                 }
             }
@@ -465,84 +414,38 @@
             function showLoadingState(message = '正在初始化数据源...') {
                 // 如果登录模态框正在显示，不显示加载遮罩
                 if (document.querySelector('#session-login-modal.show')) {
-                    console.log('登录模态框正在显示，不显示加载遮罩');
                     return;
                 }
 
-                // 检查是否已存在loading overlay，如果存在则更新消息
+                // 检查是否已存在loading overlay
                 let loadingOverlay = document.getElementById('global-loading-overlay');
                 if (loadingOverlay) {
-                    const messageElement = loadingOverlay.querySelector('.loading-message');
+                    const messageElement = loadingOverlay.querySelector('div:last-child');
                     if (messageElement) {
                         messageElement.textContent = message;
                     }
                     return;
                 }
 
-                // 创建全局加载遮罩
-                loadingOverlay = document.createElement('div');
-                loadingOverlay.id = 'global-loading-overlay';
-                loadingOverlay.style.cssText = `
-                position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: rgba(255, 255, 255, 0.9);
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    z-index: 1050;
-                    backdrop-filter: blur(2px);
-                `;
-                loadingOverlay.innerHTML = `
-                    <div style="text-align: center;">
-                        <div style="
-                            width: 40px;
-                            height: 40px;
-                            border: 4px solid #f3f3f3;
-                            border-top: 4px solid #007bff;
-                            border-radius: 50%;
-                            animation: spin 1s linear infinite;
-                            margin: 0 auto 15px;
-                        "></div>
-                        <div style="font-size: 16px; color: #666;">
-                            ${message}
-                        </div>
-                </div>
-            `;
-
-                // 添加旋转动画
+                // 添加旋转动画样式
                 if (!document.querySelector('#loading-styles')) {
                     const style = document.createElement('style');
                     style.id = 'loading-styles';
-                    style.textContent = `
-                        @keyframes spin {
-                            0% { transform: rotate(0deg); }
-                            100% { transform: rotate(360deg); }
-                    }
-                `;
+                    style.textContent = '@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }';
                     document.head.appendChild(style);
                 }
 
+                // 创建全局加载遮罩
+                loadingOverlay = document.createElement('div');
+                loadingOverlay.id = 'global-loading-overlay';
+                loadingOverlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.9);display:flex;justify-content:center;align-items:center;z-index:1050;backdrop-filter:blur(2px);';
+                loadingOverlay.innerHTML = `
+                    <div style="text-align:center;">
+                        <div style="width:40px;height:40px;border:4px solid #f3f3f3;border-top:4px solid #007bff;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 15px;"></div>
+                        <div style="font-size:16px;color:#666;">${message}</div>
+                    </div>
+                `;
                 document.body.appendChild(loadingOverlay);
-
-                // 监听登录模态框的显示事件，如果登录模态框显示，则隐藏加载遮罩
-                const observer = new MutationObserver(function (mutations) {
-                    mutations.forEach(function (mutation) {
-                        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-                            if (document.querySelector('#session-login-modal.show')) {
-                                console.log('检测到登录模态框显示，隐藏加载遮罩');
-                                hideLoadingState();
-                            }
-                        }
-                    });
-                });
-
-                const loginModal = document.getElementById('session-login-modal');
-                if (loginModal) {
-                    observer.observe(loginModal, { attributes: true });
-                }
             }
 
             function hideLoadingState() {
@@ -553,92 +456,26 @@
             }
 
             function showErrorState(message) {
-                // 先隐藏loading状态
                 hideLoadingState();
 
                 const errorOverlay = document.createElement('div');
                 errorOverlay.id = 'global-error-overlay';
-                errorOverlay.style.cssText = `
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: rgba(255, 255, 255, 0.95);
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    z-index: 10001;
-                `;
+                errorOverlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.95);display:flex;justify-content:center;align-items:center;z-index:10001;';
                 errorOverlay.innerHTML = `
-                    <div style="text-align: center; max-width: 400px; padding: 30px;">
-                        <div style="
-                            width: 60px;
-                            height: 60px;
-                            background: #dc3545;
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            margin: 0 auto 20px;
-                            color: white;
-                            font-size: 24px;
-                        ">
+                    <div style="text-align:center;max-width:400px;padding:30px;">
+                        <div style="width:60px;height:60px;background:#dc3545;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;color:white;font-size:24px;">
                             <i class="fas fa-exclamation-triangle"></i>
                         </div>
-                        <h4 style="color: #dc3545; margin-bottom: 15px;">初始化失败</h4>
-                        <p style="color: #666; margin-bottom: 20px;">${message}</p>
-                        <button 
-                            onclick="window.location.reload()" 
-                            style="
-                                background: #007bff;
-                                color: white;
-                                border: none;
-                                padding: 10px 20px;
-                                border-radius: 5px;
-                                cursor: pointer;
-                                font-size: 14px;
-                            "
-                        >
+                        <h4 style="color:#dc3545;margin-bottom:15px;">初始化失败</h4>
+                        <p style="color:#666;margin-bottom:20px;">${message}</p>
+                        <button onclick="window.location.reload()" style="background:#007bff;color:white;border:none;padding:10px 20px;border-radius:5px;cursor:pointer;font-size:14px;">
                             <i class="fas fa-redo me-2"></i>重新加载
                         </button>
                     </div>
                 `;
-
                 document.body.appendChild(errorOverlay);
             }
 
-            // 添加数据源切换按钮（用于调试和测试）
-            if (window.location.search.includes('debug=true')) {
-                document.addEventListener('DOMContentLoaded', function () {
-                    const debugPanel = document.createElement('div');
-                    debugPanel.style.cssText = `
-                    position: fixed;
-                    top: 10px;
-                    left: 10px;
-                    z-index: 10000;
-                    background: rgba(0,0,0,0.9);
-                    color: white;
-                    padding: 15px;
-                    border-radius: 8px;
-                    font-size: 12px;
-                    font-family: monospace;
-                    max-width: 300px;
-                    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-                `;
-                    debugPanel.innerHTML = `
-                    <div style="font-weight: bold; margin-bottom: 10px;">🔧 数据源调试面板</div>
-                    <div style="margin-bottom: 8px;">
-                        <button onclick="switchDataSource(true)" style="margin: 2px; padding: 4px 8px;">本地API</button>
-                    </div>
-                    <div style="font-size: 10px; color: #ccc;">
-                        打开控制台查看详细日志
-                    </div>
-                `;
-
-                    document.body.appendChild(debugPanel);
-                });
-            }
         </script>
         <script>
             // 筛选条件折叠功能
@@ -647,81 +484,186 @@
                 const filterChevron = document.getElementById('filter-chevron');
                 const filterCollapse = document.getElementById('filterCollapse');
 
+                function updateChevron(isExpanded) {
+                    if (filterChevron) {
+                        filterChevron.style.transform = isExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+                        filterChevron.style.transition = 'transform 0.3s ease';
+                    }
+                    if (filterHeader) {
+                        filterHeader.setAttribute('aria-expanded', isExpanded);
+                    }
+                }
+
                 // 初始化Bootstrap折叠组件
                 if (filterCollapse && typeof bootstrap !== 'undefined') {
-                    const bsCollapse = new bootstrap.Collapse(filterCollapse, {
-                        toggle: false
-                    });
+                    const bsCollapse = new bootstrap.Collapse(filterCollapse, { toggle: false });
 
-                    // 监听折叠状态变化
-                    filterCollapse.addEventListener('shown.bs.collapse', function () {
-                        console.log('筛选条件展开');
-                        if (filterChevron) {
-                            filterChevron.style.transform = 'rotate(180deg)';
-                            filterChevron.style.transition = 'transform 0.3s ease';
-                        }
-                        if (filterHeader) {
-                            filterHeader.setAttribute('aria-expanded', 'true');
-                        }
-                    });
+                    filterCollapse.addEventListener('shown.bs.collapse', () => updateChevron(true));
+                    filterCollapse.addEventListener('hidden.bs.collapse', () => updateChevron(false));
 
-                    filterCollapse.addEventListener('hidden.bs.collapse', function () {
-                        console.log('筛选条件折叠');
-                        if (filterChevron) {
-                            filterChevron.style.transform = 'rotate(0deg)';
-                            filterChevron.style.transition = 'transform 0.3s ease';
-                        }
-                        if (filterHeader) {
-                            filterHeader.setAttribute('aria-expanded', 'false');
-                        }
-                    });
-
-                    // 手动处理点击事件，避免冲突
                     if (filterHeader) {
-                        filterHeader.addEventListener('click', function (e) {
+                        filterHeader.addEventListener('click', (e) => {
                             e.preventDefault();
                             bsCollapse.toggle();
                         });
                     }
-                } else {
-                    // 如果Bootstrap不可用，使用简单的显示/隐藏
-                    if (filterHeader && filterCollapse) {
-                        filterHeader.addEventListener('click', function (e) {
-                            e.preventDefault();
-                            const isExpanded = filterCollapse.classList.contains('show');
-
-                            if (isExpanded) {
-                                filterCollapse.classList.remove('show');
-                                if (filterChevron) {
-                                    filterChevron.style.transform = 'rotate(0deg)';
-                                }
-                                filterHeader.setAttribute('aria-expanded', 'false');
-                                console.log('筛选条件折叠');
-                            } else {
-                                filterCollapse.classList.add('show');
-                                if (filterChevron) {
-                                    filterChevron.style.transform = 'rotate(180deg)';
-                                }
-                                filterHeader.setAttribute('aria-expanded', 'true');
-                                console.log('筛选条件展开');
-                            }
-                        });
-                    }
+                } else if (filterHeader && filterCollapse) {
+                    // Bootstrap不可用时的简单实现
+                    filterHeader.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const isExpanded = filterCollapse.classList.contains('show');
+                        filterCollapse.classList.toggle('show');
+                        updateChevron(!isExpanded);
+                    });
                 }
 
-                // 加载客服人员选项
                 loadStaffFilterOptions();
+
+                // 设置结束时间输入框的最大日期为今天
+                setEndTimeMaxDate();
+
+                // 初始化开始时间和结束时间的动态限制
+                updateStartTimeMaxDate();
+                updateEndTimeMinDate();
+
+                // 绑定开始时间和结束时间输入框的 change 事件
+                const startTimeInput = document.getElementById('filter-start-time');
+                const endTimeInput = document.getElementById('filter-end-time');
+                if (startTimeInput) {
+                    startTimeInput.addEventListener('change', function() {
+                        updateEndTimeMinDate();
+                        // 如果开始时间超过结束时间，自动调整结束时间
+                        if (endTimeInput && endTimeInput.value && startTimeInput.value > endTimeInput.value) {
+                            endTimeInput.value = startTimeInput.value;
+                            console.log('⚠️ 开始时间超过结束时间，已自动调整结束时间');
+                        }
+                    });
+                }
+                if (endTimeInput) {
+                    endTimeInput.addEventListener('change', function() {
+                        updateStartTimeMaxDate();
+                        // 如果结束时间早于开始时间，自动调整开始时间
+                        if (startTimeInput && startTimeInput.value && endTimeInput.value < startTimeInput.value) {
+                            startTimeInput.value = endTimeInput.value;
+                            console.log('⚠️ 结束时间早于开始时间，已自动调整开始时间');
+                        }
+                    });
+                }
+
+                // 初始化默认时间筛选条件（近一个月，包括今天）
+                initializeDefaultDateRange();
 
                 // 确保随访任务导航项被选中
                 const taskNav = document.querySelector('.nav-pill[href="/followup-tasks"]');
                 if (taskNav) {
                     taskNav.classList.add('active');
-                    const icon = taskNav.querySelector('i');
-                    if (icon) {
-                        icon.style.color = 'white';
-                    }
                 }
             });
+
+            /**
+             * 设置结束时间输入框的最大日期为今天
+             */
+            function setEndTimeMaxDate() {
+                const endTimeInput = document.getElementById('filter-end-time');
+                if (endTimeInput) {
+                    // 获取今天的日期时间（格式：YYYY-MM-DDTHH:mm）
+                    const today = new Date();
+                    const maxDate = today.toISOString().slice(0, 16);
+                    endTimeInput.setAttribute('max', maxDate);
+                    console.log('✅ 已设置结束时间最大日期为今天:', maxDate);
+                }
+            }
+
+            /**
+             * 更新开始时间的最大日期（不能超过结束时间）
+             */
+            function updateStartTimeMaxDate() {
+                const startTimeInput = document.getElementById('filter-start-time');
+                const endTimeInput = document.getElementById('filter-end-time');
+                if (startTimeInput && endTimeInput) {
+                    if (endTimeInput.value) {
+                        // 如果结束时间已设置，开始时间不能超过结束时间
+                        startTimeInput.setAttribute('max', endTimeInput.value);
+                        console.log('✅ 已设置开始时间最大日期为结束时间:', endTimeInput.value);
+                    } else {
+                        // 如果结束时间未设置，开始时间不能超过今天
+                        const today = new Date();
+                        const maxDate = today.toISOString().slice(0, 16);
+                        startTimeInput.setAttribute('max', maxDate);
+                        console.log('✅ 已设置开始时间最大日期为今天:', maxDate);
+                    }
+                }
+            }
+
+            /**
+             * 更新结束时间的最小日期（不能早于开始时间）
+             */
+            function updateEndTimeMinDate() {
+                const startTimeInput = document.getElementById('filter-start-time');
+                const endTimeInput = document.getElementById('filter-end-time');
+                if (startTimeInput && endTimeInput) {
+                    if (startTimeInput.value) {
+                        // 如果开始时间已设置，结束时间不能早于开始时间
+                        endTimeInput.setAttribute('min', startTimeInput.value);
+                        console.log('✅ 已设置结束时间最小日期为开始时间:', startTimeInput.value);
+                    } else {
+                        // 如果开始时间未设置，清除最小日期限制
+                        endTimeInput.removeAttribute('min');
+                    }
+                }
+            }
+
+            /**
+             * 初始化默认时间筛选条件（近一个月，包括今天）
+             */
+            function initializeDefaultDateRange() {
+                // 检查是否已有保存的状态
+                const savedState = sessionStorage.getItem('followupTaskState');
+                if (savedState) {
+                    try {
+                        const state = JSON.parse(savedState);
+                        // 如果有保存的筛选条件，使用保存的时间
+                        if (state.filters && (state.filters.startDateTime || state.filters.endDateTime)) {
+                            const startTimeInput = document.getElementById('filter-start-time');
+                            const endTimeInput = document.getElementById('filter-end-time');
+                            
+                            if (state.filters.startDateTime && startTimeInput) {
+                                const startDate = new Date(state.filters.startDateTime);
+                                startTimeInput.value = startDate.toISOString().slice(0, 16);
+                            }
+                            
+                            if (state.filters.endDateTime && endTimeInput) {
+                                const endDate = new Date(state.filters.endDateTime);
+                                endTimeInput.value = endDate.toISOString().slice(0, 16);
+                            }
+                            // 更新开始时间和结束时间的动态限制
+                            updateStartTimeMaxDate();
+                            updateEndTimeMinDate();
+                            return; // 使用保存的状态，不设置默认值
+                        }
+                    } catch (error) {
+                        console.error('解析保存的状态失败:', error);
+                    }
+                }
+
+                // 如果没有保存的状态，设置默认时间（近一个月，包括今天）
+                if (typeof getDefaultDateRange === 'function') {
+                    const defaultRange = getDefaultDateRange();
+                    const startTimeInput = document.getElementById('filter-start-time');
+                    const endTimeInput = document.getElementById('filter-end-time');
+                    
+                    if (startTimeInput && defaultRange.startDateTime) {
+                        startTimeInput.value = defaultRange.startDateTime.toISOString().slice(0, 16);
+                    }
+                    
+                    if (endTimeInput && defaultRange.endDateTime) {
+                        endTimeInput.value = defaultRange.endDateTime.toISOString().slice(0, 16);
+                    }
+                    // 更新开始时间和结束时间的动态限制
+                    updateStartTimeMaxDate();
+                    updateEndTimeMinDate();
+                }
+            }
 
             // 加载健管师筛选选项
             async function loadStaffFilterOptions() {
@@ -762,80 +704,6 @@
                 }
             }
 
-            // 快速日期范围设置函数
-            function setDateRangeAndUpdateButton(button, range) {
-                // 移除其他按钮的active类
-                document.querySelectorAll('.btn-outline-primary').forEach(btn => {
-                    btn.classList.remove('active');
-                });
-
-                // 给当前按钮添加active类
-                button.classList.add('active');
-
-                const startTimeInput = document.getElementById('filter-start-time');
-                const endTimeInput = document.getElementById('filter-end-time');
-
-                const now = new Date();
-                let startTime = new Date();
-                let endTime = new Date();
-
-                switch (range) {
-                    case 'today':
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'yesterday':
-                        startTime.setDate(now.getDate() - 1);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setDate(now.getDate() - 1);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'recent3':
-                        startTime.setDate(now.getDate() - 2);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'recent30':
-                        startTime.setDate(now.getDate() - 29);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'week':
-                        const dayOfWeek = now.getDay();
-                        const startOfWeek = now.getDate() - dayOfWeek;
-                        startTime.setDate(startOfWeek);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                    case 'month':
-                        startTime.setDate(1);
-                        startTime.setHours(0, 0, 0, 0);
-                        endTime = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-                        endTime.setHours(23, 59, 59, 999);
-                        break;
-                }
-
-                // 格式化为datetime-local格式
-                if (startTimeInput) {
-                    startTimeInput.value = formatDateTimeLocal(startTime);
-                }
-                if (endTimeInput) {
-                    endTimeInput.value = formatDateTimeLocal(endTime);
-                }
-
-                console.log(`设置日期范围: ${range}, 开始时间: ${startTime}, 结束时间: ${endTime}`);
-            }
-
-            // 格式化日期为datetime-local格式
-            function formatDateTimeLocal(date) {
-                const year = date.getFullYear();
-                const month = String(date.getMonth() + 1).padStart(2, '0');
-                const day = String(date.getDate()).padStart(2, '0');
-                const hours = String(date.getHours()).padStart(2, '0');
-                const minutes = String(date.getMinutes()).padStart(2, '0');
-                return `${year}-${month}-${day}T${hours}:${minutes}`;
-            }
-
             // 初始化客户更新监听器
             function initializeCustomerUpdateListener() {
                 console.log('🔔 初始化客户更新监听器...');
@@ -870,43 +738,11 @@
                     }
                 });
 
-                // 监听同页面内的storage事件（用于同一标签页内的通信）
-                window.addEventListener('storage', function (event) {
-                    if (event.key === 'customer_update_event' && event.newValue) {
-                        try {
-                            const updateEvent = JSON.parse(event.newValue);
-                            console.log('📢 收到同页面客户更新事件:', updateEvent);
-
-                            if (updateEvent.type === 'customer_updated') {
-                                handleCustomerUpdate(updateEvent);
-                            }
-                        } catch (error) {
-                            console.error('解析同页面客户更新事件失败:', error);
-                        }
-                    }
-
-                    // 监听同页面内的随访任务事件
-                    if (event.key === 'followup_task_update_event' && event.newValue) {
-                        try {
-                            const taskEvent = JSON.parse(event.newValue);
-                            console.log('📢 收到同页面随访任务事件:', taskEvent);
-
-                            if (taskEvent.type === 'followup_task_updated' || taskEvent.type === 'followup_task_deleted') {
-                                handleFollowupTaskUpdate(taskEvent);
-                            }
-                        } catch (error) {
-                            console.error('解析同页面随访任务事件失败:', error);
-                        }
-                    }
-                });
-
                 console.log('✅ 客户更新监听器初始化完成');
             }
 
             // 防止重复处理的标志
             let isProcessingTaskUpdate = false;
-            // 标记是否有待处理的刷新操作（页面不可见时）
-            let pendingTaskRefresh = false;
 
             // 处理随访任务更新事件
             function handleFollowupTaskUpdate(taskEvent) {
@@ -915,16 +751,6 @@
                 // 防止重复处理
                 if (isProcessingTaskUpdate) {
                     console.log('⚠️ 正在处理任务更新，跳过重复请求');
-                    return;
-                }
-
-                // 检查页面可见性
-                const isPageVisible = document.visibilityState === 'visible';
-                console.log(`📊 页面可见性状态: ${document.visibilityState}`);
-
-                if (!isPageVisible) {
-                    console.log('⏸️ 页面处于后台，标记待刷新，等页面可见时再执行');
-                    pendingTaskRefresh = true;
                     return;
                 }
 
@@ -939,15 +765,7 @@
                     try {
                         console.log('🔄 开始刷新随访任务数据...');
 
-                        // 再次检查页面可见性（延迟期间可能页面状态改变）
-                        if (document.visibilityState !== 'visible') {
-                            console.log('⏸️ 刷新前页面变为后台，标记待刷新');
-                            pendingTaskRefresh = true;
-                            isProcessingTaskUpdate = false;
-                            return;
-                        }
-
-                        // 调用刷新函数
+                        // 调用刷新函数（移除可见性检查，允许后台刷新）
                         refreshFollowupData();
                         console.log('✅ 随访任务数据刷新完成');
                     } catch (error) {
@@ -960,31 +778,6 @@
                     }
                 }, 1000);
             }
-
-            // 页面可见性变化监听器，处理待刷新的任务
-            function setupVisibilityChangeListener() {
-                document.addEventListener('visibilitychange', function() {
-                    if (document.visibilityState === 'visible' && pendingTaskRefresh) {
-                        console.log('👁️ 页面变为可见，执行待处理的刷新操作');
-                        pendingTaskRefresh = false;
-                        
-                        // 延迟一小段时间，确保页面完全可见后再刷新
-                        setTimeout(() => {
-                            if (!isProcessingTaskUpdate) {
-                                isProcessingTaskUpdate = true;
-                                refreshFollowupData();
-                                setTimeout(() => {
-                                    isProcessingTaskUpdate = false;
-                                }, 2000);
-                            }
-                        }, 300);
-                    }
-                });
-                console.log('✅ 页面可见性监听器已设置');
-            }
-
-            // 初始化页面可见性监听器
-            setupVisibilityChangeListener();
 
             // 处理客户更新事件
             function handleCustomerUpdate(updateEvent) {
@@ -1595,31 +1388,29 @@
                 isRefreshing = true;
 
                 try {
-                    // 查找页面上的刷新按钮
-                    const refreshButtons = [
-                        document.querySelector('.btn-refresh[title*="刷新"]'),
-                        document.querySelector('.btn-refresh'),
-                        document.querySelector('[onclick*="refreshTasks"]'),
-                        document.querySelector('[onclick*="loadTaskCategories"]')
-                    ].filter(btn => btn !== null);
-
-                    if (refreshButtons.length > 0) {
-                        console.log('🎯 找到刷新按钮，模拟点击');
-                        refreshButtons[0].click();
-                        return;
-                    }
-
-                    // 如果找不到刷新按钮，尝试调用其他刷新函数
+                    // 🔥 关键修复：直接调用刷新函数，而不是模拟点击按钮
+                    // 这样可以确保刷新逻辑正确执行，并且不会重复触发
                     if (typeof refreshTasks === 'function') {
-                        console.log('🎯 调用任务刷新函数');
-                        refreshTasks();
+                        console.log('🎯 直接调用任务刷新函数');
+                        // 使用 await 确保刷新完成
+                        refreshTasks().then(() => {
+                            console.log('✅ 随访任务刷新完成');
+                        }).catch((error) => {
+                            console.error('❌ 随访任务刷新失败:', error);
+                        });
                     } else if (typeof loadTaskCategories === 'function') {
                         console.log('🎯 调用任务分类加载函数');
-                        loadTaskCategories();
+                        loadTaskCategories().then(() => {
+                            console.log('✅ 任务分类加载完成');
+                        }).catch((error) => {
+                            console.error('❌ 任务分类加载失败:', error);
+                        });
                     } else {
                         console.log('⚠️ 未找到可用的刷新函数，尝试重新加载页面');
                         window.location.reload();
                     }
+                } catch (error) {
+                    console.error('❌ 刷新随访数据时出错:', error);
                 } finally {
                     // 重置刷新标志
                     setTimeout(() => {
