@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Exam } from './entities/exam.entity';
 import { ExamDetails } from './entities/exam-details.entity';
@@ -12,7 +12,7 @@ import { DifyModule } from '../dify/dify.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([Exam, ExamDetails, OrderExam]),
-    OrderModule,
+    forwardRef(() => OrderModule),
     PhysicalExamModule,
     DifyModule,
   ],

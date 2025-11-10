@@ -9,6 +9,7 @@ import { DifyApiService } from '../dify/dify-api.service';
 import { HealthRecordService } from '../health-record/health-record.service';
 import { OrderService } from '../order/order.service';
 import { AiScriptService } from '../ai-script/services/ai-script.service';
+import { ExamService } from '../exam/exam.service';
 import { SummaryAiDify } from '../order/entities/summary_aidify.entity';
 import { SummaryRecheck } from '../summary/entities/summary_recheck.entity';
 import { AiScriptRecord } from '../ai-script/entities/ai-script-record.entity';
@@ -23,6 +24,7 @@ export class WorkflowService {
   constructor(
     private readonly difyApiService: DifyApiService,
     private readonly healthRecordService: HealthRecordService,
+    private readonly examService: ExamService,
     @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
     @Inject(forwardRef(() => AiScriptService))
@@ -48,13 +50,19 @@ export class WorkflowService {
       // 1. 获取健康档案数据
       const healthRecordData = await this.getHealthRecordData(params);
       
-      // 2. 构造工作流输入参数
+      // 2. 获取体检对比数据并整合到健康档案中
+      const examComparisonData = await this.getExamComparisonData(params);
+      if (examComparisonData) {
+        healthRecordData.examComparisonData = examComparisonData;
+      }
+      
+      // 3. 构造工作流输入参数
       const workflowInputs = await this.buildWorkflowInputs(params, healthRecordData);
       
-      // 3. 调用统一工作流
+      // 4. 调用统一工作流
       const workflowResponse = await this.callUnifiedWorkflow(workflowInputs);
       
-      // 4. 处理工作流结果
+      // 5. 处理工作流结果
       const processResult = await this.processWorkflowResults(
         workflowResponse, 
         params.orderId, 
@@ -91,7 +99,7 @@ export class WorkflowService {
       includeLifestyle: true,
       includePhysicalExam: true,
       includeExam: true,
-      includeSurvey: true,
+      includeSurvey: false, // 统一工作流不包含问卷数据
       includeSummaries: true,
       includeSummariesAiDify: true,
     };
@@ -109,24 +117,57 @@ export class WorkflowService {
   }
 
   /**
+   * 获取体检对比数据
+   * 包含客户的所有历史体检记录，用于纵向对比分析
+   */
+  private async getExamComparisonData(params: UnifiedWorkflowParams): Promise<any> {
+    try {
+      // 从订单获取客户ID
+      const customerId = params.customerId || await this.getCustomerIdFromOrder(params.orderId);
+      
+      this.logger.log(`获取客户 ${customerId} 的体检对比数据`);
+      
+      // 调用ExamService的getCustomerExamComparisonData方法
+      const examComparisonData = await this.examService.getCustomerExamComparisonData(customerId);
+      
+      if (!examComparisonData) {
+        this.logger.warn(`客户 ${customerId} 没有体检对比数据`);
+        return null;
+      }
+
+      this.logger.log(`成功获取客户 ${customerId} 的体检对比数据，包含 ${examComparisonData.orders.length} 次体检记录`);
+      
+      return examComparisonData;
+    } catch (error) {
+      this.logger.error(`获取体检对比数据失败: ${error.message}`, error.stack);
+      // 体检对比数据获取失败不应该中断整个流程，返回null继续执行
+      return null;
+    }
+  }
+
+  /**
    * 构造工作流输入参数
    */
   private async buildWorkflowInputs(
     params: UnifiedWorkflowParams, 
     healthRecordData: any
   ): Promise<Record<string, any>> {
-    // 上传健康记录数据文件
     const unifiedApiKey = this.getUnifiedApiKey();
-    const fileId = await this.difyApiService.uploadFile(
+    
+    // 上传整合后的健康记录数据文件（包含体检对比数据）
+    const healthRecordFileId = await this.difyApiService.uploadFile(
       healthRecordData,
       `health-record-${params.orderId}.json`,
       unifiedApiKey
     );
 
+    this.logger.log(`健康档案数据已上传，文件ID: ${healthRecordFileId}，包含体检对比数据: ${!!healthRecordData.examComparisonData}`);
+
+    // 构建输入参数
     return {
       customerFileJson: {
         transfer_method: "local_file",
-        upload_file_id: fileId,
+        upload_file_id: healthRecordFileId,
         type: "custom",
       },
       order_id: params.orderId.toString(),

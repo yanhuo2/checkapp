@@ -9,6 +9,7 @@ import { DifyModule } from '../dify/dify.module';
 import { HealthRecordModule } from '../health-record/health-record.module';
 import { OrderModule } from '../order/order.module';
 import { AiScriptModule } from '../ai-script/ai-script.module';
+import { ExamModule } from '../exam/exam.module';
 
 /**
  * 统一工作流模块
@@ -22,6 +23,7 @@ import { AiScriptModule } from '../ai-script/ai-script.module';
     ]),
     DifyModule,
     HealthRecordModule,
+    ExamModule,
     forwardRef(() => OrderModule),
     forwardRef(() => AiScriptModule),
   ],
