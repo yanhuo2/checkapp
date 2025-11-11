@@ -1354,10 +1354,38 @@
                 <%- include('customer-health/partials/followup-modals') %>
                     <!-- 呼叫确认模态框已删除 -->
                     <!-- 任务管理脚本已删除 -->
+                    
+                    <!-- 预约体检模态框 -->
+                    <div class="modal fade" id="appointmentModal" tabindex="-1" aria-labelledby="appointmentModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-xl modal-dialog-centered">
+                            <div class="modal-content" style="height: 90vh;">
+                                <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                    <h5 class="modal-title" id="appointmentModalLabel" style="color: white;">
+                                        <i class="fas fa-calendar-check me-2"></i>预约体检
+                                    </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="关闭"></button>
+                                </div>
+                                <div class="modal-body p-0" style="height: calc(90vh - 60px);">
+                                    <div id="appointmentIframeContainer" style="width: 100%; height: 100%; position: relative;">
+                                        <div id="appointmentLoadingOverlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center; z-index: 10;">
+                                            <div class="text-center">
+                                                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+                                                    <span class="visually-hidden">加载中...</span>
+                                                </div>
+                                                <p class="text-muted">正在加载预约页面...</p>
+                                            </div>
+                                        </div>
+                                        <iframe id="appointmentIframe" style="width: 100%; height: 100%; border: none; display: none;"></iframe>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- 浮动操作按钮 -->
-                    <button class="floating-action-btn" id="floating-action-btn" title="更多操作">
+                    <button class="floating-action-btn" id="floating-action-btn" title="页面设置">
                         <i class="fas fa-cog"></i>
+                        <span class="floating-btn-text">页面设置</span>
                     </button>
 
                     <!-- 浮动菜单 -->
@@ -1367,6 +1395,12 @@
                             <span>还原页面宽度</span>
                         </div>
                     </div>
+
+                    <!-- 预约体检浮动按钮 -->
+                    <button class="floating-action-btn appointment-btn" id="appointment-btn" title="预约体检" onclick="openAppointmentModal()">
+                        <i class="fas fa-calendar-check"></i>
+                        <span class="floating-btn-text">预约体检</span>
+                    </button>
 
                     <!-- JavaScript库 -->
                     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
@@ -1428,6 +1462,137 @@
                     <script>
                         // 添加调试语句，帮助排查白屏问题
                         console.log('页面初始化开始...');
+
+                        /**
+                         * 打开预约体检模态框 - 提前定义为全局函数
+                         */
+                        window.openAppointmentModal = async function() {
+                            try {
+                                // 关闭浮动菜单
+                                const floatingMenu = document.getElementById('floating-menu');
+                                if (floatingMenu) {
+                                    floatingMenu.classList.remove('show');
+                                }
+
+                                // 获取当前客户ID
+                                const urlParams = new URLSearchParams(window.location.search);
+                                const customerId = parseInt(urlParams.get('customerId')) || window.currentCustomerId;
+                                
+                                if (!customerId) {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: '错误',
+                                        text: '无法获取客户ID，请刷新页面重试',
+                                        confirmButtonText: '确定'
+                                    });
+                                    return;
+                                }
+
+                                // 从API获取客户数据
+                                let customer = window.currentCustomer;
+                                if (!customer || !customer.Name) {
+                                    console.log('从API加载客户数据...');
+                                    const response = await fetch(`/api/customer/${customerId}`);
+                                    if (!response.ok) {
+                                        throw new Error('获取客户信息失败');
+                                    }
+                                    customer = await response.json();
+                                    console.log('客户数据加载成功:', customer);
+                                }
+
+                                // 验证必要参数
+                                const missingParams = [];
+                                // 兼容不同的字段名格式
+                                const customerName = customer.Name || customer.name;
+                                const customerIdNumber = customer.IDNumber || customer.customerNumber || customer.Customer_Number;
+                                
+                                if (!customerName) missingParams.push('姓名');
+                                if (!customerIdNumber) missingParams.push('身份证号码');
+                                
+                                // 获取标签为"本人"的手机号码
+                                let phone = '';
+                                if (window.customerPhones && window.customerPhones.length > 0) {
+                                    const selfPhone = window.customerPhones.find(p => p.label === '本人');
+                                    if (selfPhone) {
+                                        phone = selfPhone.phone;
+                                    } else {
+                                        // 如果没有"本人"标签，尝试使用主要号码
+                                        const primaryPhone = window.customerPhones.find(p => p.isPrimary === 1);
+                                        if (primaryPhone) {
+                                            phone = primaryPhone.phone;
+                                        }
+                                    }
+                                }
+                                
+                                if (!phone) missingParams.push('手机号码（标签为"本人"）');
+
+                                if (missingParams.length > 0) {
+                                    Swal.fire({
+                                        icon: 'warning',
+                                        title: '信息不完整',
+                                        html: `<p>以下信息缺失，无法进行预约：</p><ul style="text-align: left; margin: 10px 0;">${missingParams.map(p => '<li>' + p + '</li>').join('')}</ul><p class="text-muted" style="font-size: 0.9em;">请先完善客户信息后再进行预约</p>`,
+                                        confirmButtonText: '确定'
+                                    });
+                                    return;
+                                }
+
+                                // 获取预约体检配置URL
+                                const response = await fetch('/system-config/key/appointment.iframe_url');
+                                if (!response.ok) {
+                                    throw new Error('获取预约配置失败');
+                                }
+                                
+                                const config = await response.json();
+                                let baseUrl = config.configValue || 'http://152.136.43.67:57030/HealthCareLink/Manager/index.html#/post-exam-order/create';
+
+                                // 移除baseUrl末尾可能存在的参数
+                                if (baseUrl.includes('?')) {
+                                    baseUrl = baseUrl.split('?')[0];
+                                }
+
+                                // 构造完整URL
+                                const fullUrl = `${baseUrl}?name=${encodeURIComponent(customerName)}&type=${encodeURIComponent('身份证')}&number=${encodeURIComponent(customerIdNumber)}&phone=${encodeURIComponent(phone)}`;
+
+                                console.log('预约体检URL:', fullUrl);
+
+                                // 设置iframe的src
+                                const iframe = document.getElementById('appointmentIframe');
+                                const loadingOverlay = document.getElementById('appointmentLoadingOverlay');
+                                
+                                // 显示加载状态
+                                loadingOverlay.style.display = 'flex';
+                                iframe.style.display = 'none';
+                                
+                                // 设置iframe加载完成事件
+                                iframe.onload = function() {
+                                    setTimeout(() => {
+                                        loadingOverlay.style.display = 'none';
+                                        iframe.style.display = 'block';
+                                    }, 500);
+                                };
+
+                                // 设置iframe的src
+                                iframe.src = fullUrl;
+
+                                // 显示模态框
+                                const modal = new bootstrap.Modal(document.getElementById('appointmentModal'));
+                                modal.show();
+
+                                // 模态框关闭时清空iframe
+                                document.getElementById('appointmentModal').addEventListener('hidden.bs.modal', function () {
+                                    iframe.src = 'about:blank';
+                                }, { once: true });
+
+                            } catch (error) {
+                                console.error('打开预约体检模态框失败:', error);
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: '错误',
+                                    text: '打开预约页面失败：' + error.message,
+                                    confirmButtonText: '确定'
+                                });
+                            }
+                        };
 
                         // 直接显示主内容，不等待DOMContentLoaded
                         (function () {
