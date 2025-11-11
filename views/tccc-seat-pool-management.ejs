@@ -314,7 +314,7 @@
                     <button class="btn btn-warning btn-sm me-2" onclick="cleanupSeats()">
                         <i class="fas fa-broom me-1"></i>清理长时间占用
                     </button>
-                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addSeatModal">
+                    <button class="btn btn-primary btn-sm" id="add-seat-button">
                         <i class="fas fa-plus me-1"></i>添加座席
                     </button>
                 </div>
@@ -436,6 +436,93 @@
         $(document).ready(function() {
             loadStatistics();
             loadSeats();
+            
+            // 页面加载时清理可能残留的遮罩层（仅在页面初始化时）
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            if (backdrops.length > 0) {
+                backdrops.forEach(backdrop => backdrop.remove());
+                document.body.classList.remove('modal-open');
+                document.body.style.overflow = '';
+                document.body.style.paddingRight = '';
+            }
+            
+            // 监听模态框关闭事件，仅在关闭后清理可能残留的状态
+            const addSeatModal = document.getElementById('addSeatModal');
+            const editSeatModal = document.getElementById('editSeatModal');
+            
+            // 阻止表单默认提交行为
+            const addSeatForm = document.getElementById('add-seat-form');
+            if (addSeatForm) {
+                addSeatForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    submitAddSeat();
+                });
+            }
+            
+            // 为添加座席按钮添加点击事件，确保模态框正确打开
+            const addSeatButton = document.getElementById('add-seat-button');
+            if (addSeatButton && addSeatModal) {
+                addSeatButton.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // 确保模态框 DOM 状态正确（重置为关闭状态）
+                    addSeatModal.classList.remove('show');
+                    addSeatModal.style.display = 'none';
+                    addSeatModal.setAttribute('aria-hidden', 'true');
+                    addSeatModal.removeAttribute('aria-modal');
+                    
+                    // 清理可能残留的遮罩层和 body 样式
+                    const backdrops = document.querySelectorAll('.modal-backdrop');
+                    backdrops.forEach(backdrop => backdrop.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.overflow = '';
+                    document.body.style.paddingRight = '';
+                    
+                    // 获取或创建 Bootstrap Modal 实例并打开
+                    let modal = bootstrap.Modal.getInstance(addSeatModal);
+                    if (!modal) {
+                        modal = new bootstrap.Modal(addSeatModal);
+                    }
+                    modal.show();
+                });
+            }
+            
+            if (addSeatModal) {
+                // 监听关闭完成事件，延迟检查是否有残留遮罩层
+                addSeatModal.addEventListener('hidden.bs.modal', function() {
+                    // 延迟检查，确保 Bootstrap 完成自己的清理工作
+                    setTimeout(function() {
+                        // 只有在没有打开的模态框但存在遮罩层时才清理
+                        const openModals = document.querySelectorAll('.modal.show');
+                        const backdrops = document.querySelectorAll('.modal-backdrop');
+                        if (openModals.length === 0 && backdrops.length > 0) {
+                            backdrops.forEach(backdrop => backdrop.remove());
+                            document.body.classList.remove('modal-open');
+                            document.body.style.overflow = '';
+                            document.body.style.paddingRight = '';
+                        }
+                    }, 300);
+                });
+            }
+            
+            if (editSeatModal) {
+                // 监听关闭完成事件，延迟检查是否有残留遮罩层
+                editSeatModal.addEventListener('hidden.bs.modal', function() {
+                    // 延迟检查，确保 Bootstrap 完成自己的清理工作
+                    setTimeout(function() {
+                        // 只有在没有打开的模态框但存在遮罩层时才清理
+                        const openModals = document.querySelectorAll('.modal.show');
+                        const backdrops = document.querySelectorAll('.modal-backdrop');
+                        if (openModals.length === 0 && backdrops.length > 0) {
+                            backdrops.forEach(backdrop => backdrop.remove());
+                            document.body.classList.remove('modal-open');
+                            document.body.style.overflow = '';
+                            document.body.style.paddingRight = '';
+                        }
+                    }, 300);
+                });
+            }
         });
 
         // 加载统计数据
@@ -551,7 +638,14 @@
 
                 if (result.success) {
                     showMessage({ type: 'success', message: '座席添加成功' });
-                    $('#addSeatModal').modal('hide');
+                    // 关闭模态框（使用 Bootstrap 5 原生 API）
+                    const modalElement = document.getElementById('addSeatModal');
+                    if (modalElement) {
+                        const modal = bootstrap.Modal.getInstance(modalElement);
+                        if (modal) {
+                            modal.hide();
+                        }
+                    }
                     $('#add-seat-form')[0].reset();
                     loadStatistics();
                     loadSeats();
@@ -575,7 +669,9 @@
             $('#edit-seat-status').val(seat.isActive.toString());
             $('#edit-seat-notes').val(seat.notes || '');
 
-            $('#editSeatModal').modal('show');
+            const modalElement = document.getElementById('editSeatModal');
+            const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+            modal.show();
         }
 
         // 提交编辑座席
@@ -596,7 +692,9 @@
 
                 if (result.success) {
                     showMessage({ type: 'success', message: '座席更新成功' });
-                    $('#editSeatModal').modal('hide');
+                    const modalElement = document.getElementById('editSeatModal');
+                    const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+                    modal.hide();
                     loadStatistics();
                     loadSeats();
                 } else {
