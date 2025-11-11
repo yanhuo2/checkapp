@@ -175,6 +175,91 @@ export class AutoCalloutTaskService {
   }
 
   /**
+   * 获取任务的统计信息
+   * @param taskId - 腾讯云任务ID
+   * @returns 统计信息对象
+   */
+  async getTaskStatistics(taskId: number): Promise<{
+    total: number;
+    initial: number;
+    connected: number;
+    notConnected: number;
+    calling: number;
+    retry: number;
+    connectRate: string;
+  }> {
+    try {
+      // 从腾讯API获取任务详情
+      const tcccTaskDetail = await this.tcccService.describeAutoCalloutTask(taskId);
+
+      // 统计各状态数量
+      const stats = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+      tcccTaskDetail.Callees.forEach(callee => {
+        stats[callee.State] = (stats[callee.State] || 0) + 1;
+      });
+
+      const total = tcccTaskDetail.Callees.length;
+      const connected = stats[1]; // 已接听
+      const notConnected = stats[2]; // 未接听
+      const connectRate = total > 0 ? ((connected / total) * 100).toFixed(2) : '0.00';
+
+      return {
+        total,
+        initial: stats[0], // 初始
+        connected, // 已接听
+        notConnected, // 未接听
+        calling: stats[3], // 呼叫中
+        retry: stats[4], // 待重试
+        connectRate,
+      };
+    } catch (error) {
+      this.logger.error(`获取任务 ${taskId} 统计信息失败: ${error.message}`);
+      // 如果获取失败，返回空统计信息
+      return {
+        total: 0,
+        initial: 0,
+        connected: 0,
+        notConnected: 0,
+        calling: 0,
+        retry: 0,
+        connectRate: '0.00',
+      };
+    }
+  }
+
+  /**
+   * 批量获取多个任务的统计信息
+   * @param tasks - 任务列表
+   * @returns 包含统计信息的任务列表
+   */
+  async getTasksWithStatistics(tasks: AutoCalloutTask[]): Promise<Array<AutoCalloutTask & { statistics?: any }>> {
+    const tasksWithStats = await Promise.all(
+      tasks.map(async (task) => {
+        try {
+          const statistics = await this.getTaskStatistics(task.taskId);
+          return { ...task, statistics };
+        } catch (error) {
+          this.logger.warn(`获取任务 ${task.taskId} 统计信息失败: ${error.message}`);
+          return { 
+            ...task, 
+            statistics: {
+              total: 0,
+              initial: 0,
+              connected: 0,
+              notConnected: 0,
+              calling: 0,
+              retry: 0,
+              connectRate: '0.00',
+            }
+          };
+        }
+      })
+    );
+
+    return tasksWithStats;
+  }
+
+  /**
    * 根据ID查询自动外呼任务
    */
   async findOne(id: number): Promise<AutoCalloutTask> {

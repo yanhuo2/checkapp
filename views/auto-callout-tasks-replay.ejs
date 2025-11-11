@@ -280,45 +280,80 @@
         .column-select-item {
             display: flex;
             align-items: center;
-            padding: 12px;
-            margin-bottom: 8px;
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            transition: all 0.2s ease;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
         }
 
         .column-select-item:hover {
-            background: #e9ecef;
-            border-color: #007bff;
+            background: linear-gradient(135deg, #eef0ff 0%, #e6e9ff 100%);
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.15);
         }
 
         .column-select-item.required {
-            background: #e8f5e9;
-            border-color: #28a745;
+            background: linear-gradient(135deg, #d1fae5 0%, #c6f6d5 100%);
+            border-color: #10b981;
+        }
+
+        .column-select-item.required:hover {
+            background: linear-gradient(135deg, #a7f3d0 0%, #a7f3d0 100%);
+            border-color: #059669;
         }
 
         .column-select-item.required .form-check-input {
-            border-color: #28a745;
+            border-color: #10b981;
+            width: 20px;
+            height: 20px;
         }
 
         .column-select-item.required .form-check-input:checked {
-            background-color: #28a745;
+            background-color: #10b981;
+            border-color: #059669;
         }
 
         .column-select-item .form-check {
             margin: 0;
             flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .column-select-item .form-check-input {
+            width: 18px;
+            height: 18px;
+            margin-right: 12px;
+            border: 2px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .column-select-item .form-check-input:checked {
+            background-color: #667eea;
+            border-color: #764ba2;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
         }
 
         .column-select-item .form-check-label {
-            font-weight: 500;
-            margin-left: 8px;
+            font-weight: 600;
+            color: #2c3e50;
             cursor: pointer;
+            flex: 1;
         }
 
         .column-select-item .badge {
             margin-left: auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
         }
 
         /* 配置区域样式 */
@@ -1233,15 +1268,151 @@
             }
         }
 
+        /* 源任务选择表格样式优化 */
+        .table-responsive {
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .table-responsive .table {
+            margin-bottom: 0;
+        }
+
+        .table-responsive thead th {
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+            border: none;
+            color: #2c3e50;
+            font-weight: 700;
+            padding: 16px 20px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .table-responsive tbody tr {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+        }
+
+        .table-responsive tbody tr:hover {
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.15);
+        }
+
+        .table-responsive tbody tr.table-active {
+            background: linear-gradient(135deg, #d1fae5 0%, #c6f6d5 100%);
+        }
+
+        .table-responsive tbody tr.table-active:hover {
+            background: linear-gradient(135deg, #a7f3d0 0%, #a7f3d0 100%);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25);
+        }
+
+        .table-responsive tbody td {
+            border: none;
+            padding: 16px 20px;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .table-responsive input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .table-responsive input[type="checkbox"]:checked {
+            background-color: #667eea;
+            border-color: #764ba2;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .table-responsive .task-name {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 15px;
+        }
+
+        .table-responsive .task-id {
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-weight: 600;
+            font-size: 13px;
+            background: #f8f9ff;
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .table-responsive .ai-agent {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .table-responsive .call-count {
+            color: #f59e0b;
+            font-weight: 700;
+        }
+
+        .table-responsive .create-time {
+            color: #6c757d;
+            font-size: 13px;
+        }
+
+        /* 源任务选择区域的按钮样式 */
+        #clearSourceTaskSelection {
+            background: white;
+            border: 2px solid #ef4444;
+            color: #ef4444;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        #clearSourceTaskSelection:hover {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.3);
+        }
+
+        #confirmSourceTasksBtn {
+            border-radius: 12px;
+            font-weight: 700;
+            padding: 12px 32px;
+            transition: all 0.3s ease;
+        }
+
+        #confirmSourceTasksBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(245, 87, 108, 0.4);
+        }
+
+        /* 已选择任务数量徽章 */
+        .badge.bg-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+
         /* 主叫号码选择样式 */
         .callers-selection {
             min-height: 120px;
-            max-height: 240px;
-            border: 1px solid #ced4da;
-            border-radius: 6px;
-            padding: 12px;
-            background: #f8f9fa;
+            max-height: 320px;
+            border: 2px solid #e9ecef;
+            border-radius: 16px;
+            padding: 16px;
+            background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%);
             overflow-y: auto;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
         }
 
         .loading-state, .error-state {
@@ -1249,41 +1420,64 @@
             align-items: center;
             justify-content: center;
             min-height: 100px;
-            color: #6c757d;
+            color: #667eea;
             font-size: 14px;
+            font-weight: 600;
+        }
+
+        .loading-state i, .error-state i {
+            color: #667eea;
         }
 
         .callers-list {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 12px;
         }
 
         .caller-item {
             display: flex;
             align-items: center;
-            padding: 10px 12px;
+            padding: 16px 20px;
             background: white;
-            border: 1px solid #e9ecef;
-            border-radius: 6px;
-            transition: all 0.2s ease;
-            min-height: 42px;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 60px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
         }
 
         .caller-item:hover {
-            background: #e3f2fd;
-            border-color: #2196f3;
+            background: linear-gradient(135deg, #eef0ff 0%, #e6e9ff 100%);
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.15);
         }
 
         .caller-item.selected {
-            background: #e8f5e8;
-            border-color: #28a745;
+            background: linear-gradient(135deg, #d1fae5 0%, #c6f6d5 100%);
+            border-color: #10b981;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .caller-item.selected:hover {
+            background: linear-gradient(135deg, #a7f3d0 0%, #a7f3d0 100%);
+            border-color: #059669;
         }
 
         .caller-item input[type="checkbox"] {
-            margin-right: 12px;
-            transform: scale(1.1);
+            width: 20px;
+            height: 20px;
+            margin-right: 16px;
+            border: 2px solid #667eea;
             cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .caller-item input[type="checkbox"]:checked {
+            background-color: #10b981;
+            border-color: #059669;
         }
 
         .caller-number {
@@ -5813,11 +6007,11 @@
                                     ${isSelected ? 'checked' : ''}
                                     onclick="event.stopPropagation(); taskManager.toggleSourceTaskSelection(${task.id})">
                             </td>
-                            <td><div style="font-weight: 500;">${this.escapeHtml(task.name)}</div></td>
-                            <td><span class="badge bg-secondary">${task.taskId}</span></td>
-                            <td><small class="text-muted">${task.aiAgentId ? `AI智能体 #${task.aiAgentId}` : '-'}</small></td>
-                            <td><span class="badge bg-info">${task.callCount || 0}</span></td>
-                            <td><small class="text-muted">${date}</small></td>
+                            <td><div class="task-name">${this.escapeHtml(task.name)}</div></td>
+                            <td><span class="task-id">${task.taskId}</span></td>
+                            <td><div class="ai-agent">${task.aiAgentId ? `AI智能体 #${task.aiAgentId}` : '-'}</div></td>
+                            <td><span class="call-count">${task.callCount || 0}</span></td>
+                            <td><div class="create-time">${date}</div></td>
                         </tr>
                     `;
                 }).join('');
