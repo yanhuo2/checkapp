@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>转诊单 - 黄冈中医院</title>
-    
+
+    <!-- 引入Font Awesome图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
     <!-- 引入PDF生成库 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    
+
     <style>
         /* 打印专用样式 */
         body {
@@ -51,6 +55,16 @@
         .document-info {
             font-size: 14px;
             color: #666;
+        }
+
+        .preview-badge {
+            background: #ff9800;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 14px;
         }
 
         .section {
@@ -173,14 +187,18 @@
                 margin: 0;
                 padding: 10px;
             }
-            
+
             .referral-document {
                 border: none;
                 box-shadow: none;
                 padding: 20px;
             }
-            
+
             .no-print {
+                display: none !important;
+            }
+
+            .preview-badge {
                 display: none !important;
             }
         }
@@ -232,8 +250,33 @@
             font-size: 10px;
             color: #666;
         }
+
+        /* 加载和错误状态样式 */
+        #loading-container,
+        #error-container {
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fa-spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
     </style>
 </head>
+
 <body>
     <!-- 打印控制按钮 -->
     <div class="print-controls no-print">
@@ -248,16 +291,32 @@
         </button>
     </div>
 
+    <!-- 加载中提示 -->
+    <div id="loading-container" style="text-align: center; padding: 100px 20px;">
+        <div style="font-size: 24px; color: #666; margin-bottom: 20px;">
+            <i class="fas fa-spinner fa-spin"></i> 加载转诊单数据中...
+        </div>
+    </div>
+
+    <!-- 错误提示 -->
+    <div id="error-container" style="display: none; text-align: center; padding: 100px 20px;">
+        <div style="font-size: 24px; color: #dc3545; margin-bottom: 20px;">
+            <i class="fas fa-exclamation-circle"></i> 加载失败
+        </div>
+        <p id="error-message" style="color: #666;"></p>
+        <button class="btn btn-primary" onclick="location.reload()">重新加载</button>
+    </div>
+
     <!-- 转诊单主体 -->
-    <div class="referral-document" id="referral-document">
+    <div class="referral-document" id="referral-document" style="display: none;">
         <!-- 头部信息 -->
         <div class="header">
             <div class="hospital-name">黄冈中医院</div>
             <div class="document-title">转 诊 单</div>
             <div class="document-info">
-                转诊单号：<strong>REF1703500000001</strong> | 
-                打印日期：<strong id="print-date">2024年12月25日</strong> | 
-                健康管理师：<strong>李医生</strong>
+                转诊单号：<strong id="referral-no">-</strong> |
+                打印日期：<strong id="print-date">-</strong> |
+                健康管理师：<strong id="health-manager">-</strong>
             </div>
         </div>
 
@@ -267,21 +326,21 @@
             <table class="info-table">
                 <tr>
                     <td class="label">姓名</td>
-                    <td>王建华</td>
+                    <td id="patient-name">-</td>
                     <td class="label">性别</td>
-                    <td>男</td>
+                    <td id="patient-gender">-</td>
                     <td class="label">年龄</td>
-                    <td>52岁</td>
+                    <td id="patient-age">-</td>
                 </tr>
                 <tr>
                     <td class="label">身份证号</td>
-                    <td>421182197201151234</td>
+                    <td id="patient-id-card">-</td>
                     <td class="label">联系电话</td>
-                    <td>138****8002</td>
+                    <td id="patient-phone">-</td>
                 </tr>
                 <tr>
                     <td class="label">联系地址</td>
-                    <td colspan="5">湖北省黄冈市黄州区赤壁大道168号</td>
+                    <td colspan="5" id="patient-address">-</td>
                 </tr>
             </table>
         </div>
@@ -292,21 +351,21 @@
             <table class="info-table">
                 <tr>
                     <td class="label">转出科室</td>
-                    <td>健康管理中心</td>
+                    <td id="from-department">-</td>
                     <td class="label">转入科室</td>
-                    <td><strong style="color: #dc3545;">心内科</strong></td>
+                    <td><strong style="color: #dc3545;" id="to-department">-</strong></td>
                 </tr>
                 <tr>
                     <td class="label">转诊日期</td>
-                    <td>2024年12月25日</td>
+                    <td id="referral-date">-</td>
                     <td class="label">期望就诊时间</td>
-                    <td><strong>2024年12月26日</strong></td>
+                    <td><strong id="expected-visit-date">-</strong></td>
                 </tr>
                 <tr>
                     <td class="label">优先级</td>
-                    <td><strong style="color: #dc3545;">紧急</strong></td>
+                    <td id="priority-level">-</td>
                     <td class="label">经治医师</td>
-                    <td>李医生</td>
+                    <td id="doctor-name">-</td>
                 </tr>
             </table>
         </div>
@@ -314,34 +373,8 @@
         <!-- 体检异常发现 -->
         <div class="section">
             <div class="section-title">体检异常发现</div>
-            <div class="clinical-findings">
-                <div class="finding-item severe">
-                    <strong>血压异常</strong>
-                    <span class="severity-badge severity-severe">重度异常</span>
-                    <div style="margin-top: 5px;">
-                        <strong>检查结果：</strong>180/110mmHg<br>
-                        <strong>参考范围：</strong>&lt;140/90mmHg<br>
-                        <strong>临床意义：</strong>血压显著升高，属于高血压3级，存在心血管事件高风险
-                    </div>
-                </div>
-                
-                <div class="finding-item moderate">
-                    <strong>血脂异常</strong>
-                    <span class="severity-badge severity-moderate">中度异常</span>
-                    <div style="margin-top: 5px;">
-                        <strong>检查结果：</strong>总胆固醇 6.8mmol/L<br>
-                        <strong>参考范围：</strong>&lt;5.2mmol/L<br>
-                        <strong>临床意义：</strong>血脂水平明显升高，增加动脉粥样硬化风险
-                    </div>
-                </div>
-                
-                <div class="finding-item">
-                    <strong>肝脏超声异常</strong>
-                    <div style="margin-top: 5px;">
-                        <strong>检查结果：</strong>轻度脂肪肝<br>
-                        <strong>临床意义：</strong>肝脏脂肪沉积，可能与代谢异常相关
-                    </div>
-                </div>
+            <div class="clinical-findings" id="findings-container">
+                <!-- 动态插入 -->
             </div>
         </div>
 
@@ -350,19 +383,14 @@
             <div class="section-title">转诊原因及建议</div>
             <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
                 <p><strong>转诊原因：</strong></p>
-                <p>患者王建华，男性，52岁，健康体检发现血压显著升高（180/110mmHg），达到高血压3级标准，同时伴有血脂异常（总胆固醇6.8mmol/L）和轻度脂肪肝，存在多项心血管危险因素，心血管事件风险评估为高风险。</p>
-                
+                <p id="referral-reason-text">-</p>
+
                 <p><strong>临床建议：</strong></p>
             </div>
-            
+
             <div class="recommendations">
-                <ul>
-                    <li><strong>紧急评估：</strong>建议24小时内完成心血管疾病风险评估</li>
-                    <li><strong>完善检查：</strong>建议完善心电图、心脏彩超、24小时动态血压监测</li>
-                    <li><strong>治疗方案：</strong>制定个体化降压治疗方案，考虑联合用药</li>
-                    <li><strong>血脂管理：</strong>评估他汀类药物治疗指征，制定血脂管理计划</li>
-                    <li><strong>生活方式：</strong>指导低盐低脂饮食，适量运动，控制体重</li>
-                    <li><strong>随访管理：</strong>建立规范的血压、血脂监测随访计划</li>
+                <ul id="recommendations-list">
+                    <!-- 动态插入 -->
                 </ul>
             </div>
         </div>
@@ -373,19 +401,19 @@
             <table class="info-table">
                 <tr>
                     <td class="label">既往病史</td>
-                    <td>2型糖尿病前期（2020年诊断），轻度脂肪肝</td>
+                    <td id="medical-history">-</td>
                 </tr>
                 <tr>
                     <td class="label">家族史</td>
-                    <td>父亲有高血压、冠心病史；母亲有糖尿病史</td>
+                    <td id="family-history">-</td>
                 </tr>
                 <tr>
                     <td class="label">过敏史</td>
-                    <td>无已知药物过敏史</td>
+                    <td id="allergy-history">-</td>
                 </tr>
                 <tr>
                     <td class="label">目前用药</td>
-                    <td>无定期服药</td>
+                    <td id="current-medication">-</td>
                 </tr>
             </table>
         </div>
@@ -393,10 +421,8 @@
         <!-- 附加信息 -->
         <div class="section">
             <div class="section-title">附加信息</div>
-            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px;">
-                <p><strong>患者状态：</strong>患者对血压升高较为担心，表现出轻度焦虑，请医生耐心解释病情，给予心理支持。</p>
-                <p><strong>生活习惯：</strong>工作压力较大，经常加班，饮食不规律，偏爱咸味食物，缺乏规律运动。</p>
-                <p><strong>依从性评估：</strong>患者文化程度较高，理解能力强，预期治疗依从性良好。</p>
+            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px;" id="additional-info">
+                <p><strong>备注：</strong><span id="notes-text">无</span></p>
             </div>
         </div>
 
@@ -407,7 +433,7 @@
                     <td class="label">转诊医师签名</td>
                     <td width="150px" style="text-align: center;">
                         <div class="signature-line"></div>
-                        李医生
+                        <span id="referral-doctor-signature">-</span>
                     </td>
                     <td class="label">科室主任签名</td>
                     <td width="150px" style="text-align: center;">
@@ -443,37 +469,373 @@
     </div>
 
     <script>
-        // 设置打印日期
-        document.getElementById('print-date').textContent = new Date().toLocaleDateString('zh-CN', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
+        // 全局变量
+        let referralId = null;
+        let referralData = null;
 
-        // 获取URL参数中的转诊单ID
-        const urlParams = new URLSearchParams(window.location.search);
-        const referralId = urlParams.get('id');
-        
-        if (referralId) {
-            // 在实际应用中，这里会根据ID从数据库获取具体的转诊单信息
-            console.log('转诊单ID:', referralId);
+        /**
+         * 格式化日期
+         */
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('zh-CN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
         }
 
-        // PDF下载功能
+        /**
+         * 格式化性别
+         */
+        function formatGender(gender) {
+            const genderMap = {
+                'male': '男',
+                'female': '女',
+                'other': '其他'
+            };
+            return genderMap[gender] || gender || '-';
+        }
+
+        /**
+         * 计算年龄
+         */
+        function calculateAge(birthDate) {
+            if (!birthDate) return '-';
+            const birth = new Date(birthDate);
+            const today = new Date();
+            let age = today.getFullYear() - birth.getFullYear();
+            const monthDiff = today.getMonth() - birth.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+                age--;
+            }
+            return age + '岁';
+        }
+
+        /**
+         * 格式化优先级
+         */
+        function formatPriority(priority) {
+            const priorityMap = {
+                'urgent': { text: '紧急', color: '#dc3545' },
+                'high': { text: '高', color: '#fd7e14' },
+                'normal': { text: '普通', color: '#28a745' },
+                'low': { text: '低', color: '#6c757d' }
+            };
+            const p = priorityMap[priority] || { text: priority || '-', color: '#333' };
+            return `<strong style="color: ${p.color};">${p.text}</strong>`;
+        }
+
+        /**
+         * 格式化严重程度
+         */
+        function formatSeverity(severity) {
+            const severityMap = {
+                'high': { text: '重度异常', class: 'severe', badgeClass: 'severity-severe' },
+                'medium': { text: '中度异常', class: 'moderate', badgeClass: 'severity-moderate' },
+                'low': { text: '轻度异常', class: '', badgeClass: '' }
+            };
+            return severityMap[severity] || { text: '异常', class: '', badgeClass: '' };
+        }
+
+        /**
+         * 显示错误信息
+         */
+        function showError(message) {
+            console.error('❌ 错误:', message);
+            document.getElementById('loading-container').style.display = 'none';
+            document.getElementById('error-container').style.display = 'block';
+            document.getElementById('error-message').textContent = message;
+        }
+
+        /**
+         * 统一的数据加载入口
+         * 负责协调数据获取和页面渲染流程
+         */
+        async function loadReferralData() {
+            try {
+                // 1. 获取数据（根据不同模式从不同来源获取）
+                const data = await fetchReferralData();
+
+                // 2. 保存到全局变量
+                referralData = data;
+
+                // 3. 处理预览模式的UI（添加预览徽章）
+                handlePreviewMode();
+
+                // 4. 统一渲染页面（唯一的渲染入口）
+                renderReferralDocument(referralData);
+
+            } catch (error) {
+                console.error('❌ 加载转诊数据失败:', error);
+                showError(`加载转诊单数据失败: ${error.message}`);
+            }
+        }
+
+        /**
+         * 获取转诊单数据
+         * 根据URL参数判断数据来源：
+         * - ?preview=true → 从 sessionStorage 获取
+         * - ?id=xxx → 从 API 获取
+         * @returns {Promise<Object>} 转诊单数据
+         */
+        async function fetchReferralData() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const isPreview = urlParams.get('preview') === 'true';
+            const id = urlParams.get('id');
+
+            // 模式1：预览模式
+            if (isPreview) {
+                console.log('👁️ 预览模式：从 sessionStorage 加载数据');
+                return fetchPreviewData();
+            }
+
+            // 模式2：从API加载
+            if (id) {
+                console.log('📋 加载转诊单数据, ID:', id);
+                referralId = id;
+                return fetchApiData(id);
+            }
+
+            // 无效的URL参数
+            throw new Error('缺少必要的URL参数（id 或 preview）');
+        }
+
+        /**
+         * 从 sessionStorage 获取预览数据
+         * @returns {Object} 转诊单数据
+         */
+        function fetchPreviewData() {
+            const previewDataStr = sessionStorage.getItem('referralPreviewData');
+
+            if (!previewDataStr) {
+                throw new Error('预览数据不存在，请重新生成预览');
+            }
+
+            const data = JSON.parse(previewDataStr);
+            console.log('✅ 获取到预览数据:', data);
+            return data;
+        }
+
+        /**
+         * 从 API 获取转诊单数据
+         * @param {string} id - 转诊单ID
+         * @returns {Promise<Object>} 转诊单数据
+         */
+        async function fetchApiData(id) {
+            const response = await fetch(`/api/referral/print-data/${id}`);
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            console.log('✅ 获取到转诊数据:', data);
+            return data;
+        }
+
+        /**
+         * 处理预览模式的UI
+         * 如果是预览模式，添加预览徽章
+         */
+        function handlePreviewMode() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const isPreview = urlParams.get('preview') === 'true';
+
+            if (!isPreview) {
+                return;
+            }
+
+            // 添加预览标记
+            const header = document.querySelector('.header');
+            if (header) {
+                const previewBadge = document.createElement('div');
+                previewBadge.className = 'preview-badge no-print';
+                previewBadge.innerHTML = '<i class="fas fa-eye"></i> 预览模式';
+                header.appendChild(previewBadge);
+            }
+        }
+
+        /**
+         * 渲染转诊单文档
+         */
+        function renderReferralDocument(data) {
+            console.log('🎨 开始渲染转诊单...');
+
+            // 设置打印日期
+            document.getElementById('print-date').textContent = formatDate(new Date());
+
+            // 渲染头部信息
+            document.getElementById('referral-no').textContent = data.referral.referralNo || '-';
+            document.getElementById('health-manager').textContent = data.referral.healthManagerName || '-';
+
+            // 渲染患者基本信息
+            document.getElementById('patient-name').textContent = data.customer.name || '-';
+            document.getElementById('patient-gender').textContent = formatGender(data.customer.gender);
+            document.getElementById('patient-age').textContent = calculateAge(data.customer.birthDate);
+            document.getElementById('patient-id-card').textContent = data.customer.idCard || '-';
+            document.getElementById('patient-phone').textContent = data.customer.phone || '-';
+            document.getElementById('patient-address').textContent = data.customer.address || '-';
+
+            // 渲染转诊信息
+            document.getElementById('from-department').textContent = '健康管理中心';
+            document.getElementById('to-department').textContent = data.department.name || '-';
+            document.getElementById('referral-date').textContent = formatDate(data.referral.referralDate);
+            document.getElementById('expected-visit-date').textContent = formatDate(data.referral.expectedVisitDate);
+            document.getElementById('priority-level').innerHTML = formatPriority(data.referral.priority);
+            document.getElementById('doctor-name').textContent = data.referral.healthManagerName || '-';
+
+            // 渲染体检异常发现
+            renderFindings(data.reasons);
+
+            // 渲染转诊原因
+            renderReferralReason(data);
+
+            // 渲染临床建议
+            renderRecommendations(data.reasons);
+
+            // 渲染既往病史
+            renderMedicalHistory(data.customer);
+
+            // 渲染附加信息
+            renderAdditionalInfo(data.referral);
+
+            // 渲染签名
+            document.getElementById('referral-doctor-signature').textContent = data.referral.healthManagerName || '-';
+
+            // 隐藏加载提示，显示文档
+            document.getElementById('loading-container').style.display = 'none';
+            document.getElementById('referral-document').style.display = 'block';
+
+            console.log('✅ 转诊单渲染完成');
+        }
+
+        /**
+         * 渲染体检异常发现
+         */
+        function renderFindings(reasons) {
+            const container = document.getElementById('findings-container');
+            container.innerHTML = '';
+
+            if (!reasons || reasons.length === 0) {
+                container.innerHTML = '<p style="color: #666;">暂无异常发现记录</p>';
+                return;
+            }
+
+            reasons.forEach(reason => {
+                const severity = formatSeverity(reason.severity);
+                const findingItem = document.createElement('div');
+                findingItem.className = `finding-item ${severity.class}`;
+                findingItem.innerHTML = `
+                    <strong>${reason.healthIndicatorType || '健康指标'}异常</strong>
+                    ${severity.badgeClass ? `<span class="severity-badge ${severity.badgeClass}">${severity.text}</span>` : ''}
+                    <div style="margin-top: 5px;">
+                        <strong>检查结果：</strong>${reason.healthIndicatorValue || '-'}<br>
+                        ${reason.referenceRange ? `<strong>参考范围：</strong>${reason.referenceRange}<br>` : ''}
+                        <strong>描述：</strong>${reason.reasonDescription || '-'}
+                    </div>
+                `;
+                container.appendChild(findingItem);
+            });
+        }
+
+        /**
+         * 渲染转诊原因
+         */
+        function renderReferralReason(data) {
+            const reasonText = document.getElementById('referral-reason-text');
+
+            // 构建转诊原因描述
+            const customerName = data.customer.name || '患者';
+            const gender = formatGender(data.customer.gender);
+            const age = calculateAge(data.customer.birthDate);
+            const department = data.department.name || '专科';
+
+            let reasonDescription = `患者${customerName}，${gender}，${age}，`;
+
+            if (data.reasons && data.reasons.length > 0) {
+                const findings = data.reasons.map(r =>
+                    `${r.healthIndicatorType}异常（${r.healthIndicatorValue}）`
+                ).join('、');
+                reasonDescription += `健康体检发现${findings}，`;
+            }
+
+            reasonDescription += `建议转诊至${department}进一步诊治。`;
+
+            // 如果有备注，添加备注信息
+            if (data.referral.notes) {
+                reasonDescription += ` ${data.referral.notes}`;
+            }
+
+            reasonText.textContent = reasonDescription;
+        }
+
+        /**
+         * 渲染临床建议
+         */
+        function renderRecommendations(reasons) {
+            const list = document.getElementById('recommendations-list');
+            list.innerHTML = '';
+
+            // 默认建议
+            const defaultRecommendations = [
+                '<strong>完善检查：</strong>建议完善相关专科检查，明确诊断',
+                '<strong>专科评估：</strong>建议由专科医师进行全面评估',
+                '<strong>治疗方案：</strong>根据检查结果制定个体化治疗方案',
+                '<strong>随访管理：</strong>建立规范的随访监测计划'
+            ];
+
+            // 根据异常发现生成针对性建议
+            if (reasons && reasons.length > 0) {
+                reasons.forEach(reason => {
+                    if (reason.severity === 'high') {
+                        list.innerHTML += `<li><strong>紧急处理：</strong>针对${reason.healthIndicatorType}异常，建议尽快处理</li>`;
+                    }
+                });
+            }
+
+            // 添加默认建议
+            defaultRecommendations.forEach(rec => {
+                list.innerHTML += `<li>${rec}</li>`;
+            });
+        }
+
+        /**
+         * 渲染既往病史
+         */
+        function renderMedicalHistory(customer) {
+            document.getElementById('medical-history').textContent = customer.medicalHistory || '无特殊病史';
+            document.getElementById('family-history').textContent = customer.familyHistory || '无特殊家族史';
+            document.getElementById('allergy-history').textContent = customer.allergyHistory || '无已知药物过敏史';
+            document.getElementById('current-medication').textContent = customer.currentMedication || '无定期服药';
+        }
+
+        /**
+         * 渲染附加信息
+         */
+        function renderAdditionalInfo(referral) {
+            const notesText = document.getElementById('notes-text');
+            notesText.textContent = referral.notes || '无';
+        }
+
+        /**
+         * PDF下载功能
+         */
         function downloadPDF() {
             const element = document.getElementById('referral-document');
             const options = {
                 margin: 0.5,
-                filename: `转诊单_${referralId || new Date().getTime()}.pdf`,
+                filename: `转诊单_${referralData?.referral?.referralNo || referralId || new Date().getTime()}.pdf`,
                 image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { 
+                html2canvas: {
                     scale: 2,
                     useCORS: true,
                     letterRendering: true
                 },
-                jsPDF: { 
-                    unit: 'in', 
-                    format: 'a4', 
+                jsPDF: {
+                    unit: 'in',
+                    format: 'a4',
                     orientation: 'portrait'
                 }
             };
@@ -492,11 +854,14 @@
             });
         }
 
-        // 页面加载完成后自动聚焦到打印按钮
-        window.onload = function() {
-            // 可以在这里添加自动打印功能
-            // window.print();
+        /**
+         * 页面加载完成后执行
+         */
+        window.onload = function () {
+            console.log('📄 转诊单打印页面加载完成');
+            loadReferralData();
         };
     </script>
 </body>
+
 </html>

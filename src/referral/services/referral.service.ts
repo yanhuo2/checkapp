@@ -312,4 +312,20 @@ export class ReferralService {
     }
     return department;
   }
+
+  /**
+   * 获取客户电话
+   */
+  async getCustomerPhone(customerId: number): Promise<any> {
+    try {
+      const result = await this.referralRepository.query(
+        `SELECT Phone FROM Customer_Phone WHERE Customer_ID = ? LIMIT 1`,
+        [customerId]
+      );
+      return result && result.length > 0 ? result[0] : null;
+    } catch (error) {
+      this.logger.error("获取客户电话失败", { error, customerId });
+      return null;
+    }
+  }
 }

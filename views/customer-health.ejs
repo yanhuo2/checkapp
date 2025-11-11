@@ -2690,23 +2690,30 @@
                         window._initializeReferralFormLegacy = function () {
                             // 设置默认转诊医生（从用户信息获取真实姓名）
                             const referralDoctorInput = document.getElementById('referral-doctor');
-                            if (referralDoctorInput && window.user && window.user.name) {
-                                // 获取真实医生姓名
-                                const doctorRealName = getDoctorRealName(window.user.name);
-                                referralDoctorInput.value = doctorRealName;
+                            if (referralDoctorInput && window.user) {
+                                // window.user.name 已经是中文姓名（如"管理员"），直接使用
+                                let doctorRealName = window.user.name;
+
+                                // 如果 name 不存在，尝试使用 username 并通过 getDoctorRealName 映射
+                                if (!doctorRealName && window.user.username && typeof window.getDoctorRealName === 'function') {
+                                    doctorRealName = window.getDoctorRealName(window.user.username);
+                                }
+
+                                if (doctorRealName) {
+                                    referralDoctorInput.value = doctorRealName;
+                                }
                             }
 
-                            // 设置默认日期为明天
+                            // 设置默认日期为今天（与新实现保持一致）
                             const referralDateInput = document.getElementById('referral-date');
                             if (referralDateInput) {
-                                const tomorrow = new Date();
-                                tomorrow.setDate(tomorrow.getDate() + 1);
-                                referralDateInput.value = tomorrow.toISOString().split('T')[0];
+                                const today = new Date();
+                                referralDateInput.value = today.toISOString().split('T')[0];
                             }
                         };
 
-                        // 获取医生真实姓名的映射函数
-                        function getDoctorRealName(username) {
+                        // 获取医生真实姓名的映射函数（暴露到全局作用域）
+                        window.getDoctorRealName = function (username) {
                             // 用户名到真实姓名的映射表（可以根据实际情况配置）
                             const doctorNameMapping = {
                                 'dahong': '陈大宏',
@@ -2722,7 +2729,7 @@
 
                             // 如果在映射表中找到，返回真实姓名，否则返回原用户名
                             return doctorNameMapping[username] || username || '医生';
-                        }
+                        };
 
 
                         // 打印转诊单

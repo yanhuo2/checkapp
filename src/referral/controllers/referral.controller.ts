@@ -260,38 +260,77 @@ export class ReferralController {
   @ApiResponse({ status: 404, description: "记录不存在" })
   async getPrintData(@Param("id", ParseIntPipe) id: number) {
     const referral = await this.referralService.findOne(id);
+
+    // 获取客户电话（从 Customer_Phone 表）
+    let customerPhone = "";
+    if (referral.customerId) {
+      try {
+        const phoneResult = await this.referralService.getCustomerPhone(
+          referral.customerId
+        );
+        customerPhone = phoneResult?.Phone || "";
+      } catch (error) {
+        console.warn("获取客户电话失败:", error);
+      }
+    }
+
     return {
       referral: {
+        id: referral.id,
         referralNo: referral.referralNo,
         createdAt: referral.createdAt,
         referralDate: referral.referralDate,
+        expectedVisitDate: referral.referralDate, // 使用 referralDate 作为期望就诊时间
+        priority: "normal", // 默认优先级（如果数据库没有此字段）
         appointmentPhone: referral.appointmentPhone,
         aiSuggestion: referral.aiSuggestion,
         notes: referral.notes,
+        healthManagerName: referral.doctor?.name || "健康管理师",
       },
       customer: {
-        name: referral.customer?.name,
-        gender: referral.customer?.gender,
-        birthday: referral.customer?.birthday,
-        customerNumber: referral.customer?.customerNumber,
+        name: referral.customer?.name || "",
+        gender: referral.customer?.gender || "",
+        birthDate: referral.customer?.birthday || null,
+        birthday: referral.customer?.birthday || null, // 兼容字段
+        customerNumber: referral.customer?.customerNumber || "",
+        phone: customerPhone,
+        idCard: "", // Customer 表中没有身份证字段，返回空
+        address: referral.customer?.address || "",
+        email: referral.customer?.email || "",
+        occupation: referral.customer?.occupation || "",
+        bloodType: referral.customer?.blood_type || "",
+        emergencyContact: referral.customer?.emergency_contact || "",
+        emergencyPhone: referral.customer?.emergency_phone || "",
+        // 病史信息（Customer 表中没有，返回空或默认值）
+        medicalHistory: "",
+        familyHistory: "",
+        allergyHistory: "",
+        currentMedication: "",
       },
       department: {
-        deptName: referral.department?.deptName,
-        description: referral.department?.description,
+        id: referral.department?.id,
+        name: referral.department?.deptName || "",
+        deptName: referral.department?.deptName || "", // 兼容字段
+        description: referral.department?.description || "",
       },
       recommendedDepartment: referral.recommendedDepartment
         ? {
-            deptName: referral.recommendedDepartment?.deptName,
+            id: referral.recommendedDepartment?.id,
+            name: referral.recommendedDepartment?.deptName || "",
+            deptName: referral.recommendedDepartment?.deptName || "",
           }
         : null,
       doctor: {
-        name: referral.doctor?.name,
+        id: referral.doctor?.ID,
+        name: referral.doctor?.name || "",
       },
       reasons: (referral.reasons || []).map((reason) => ({
-        reasonDescription: reason.reasonDescription,
-        severity: reason.severity,
-        healthIndicatorType: reason.healthIndicatorType,
-        healthIndicatorValue: reason.healthIndicatorValue,
+        id: reason.id,
+        reasonDescription: reason.reasonDescription || "",
+        severity: reason.severity || "low",
+        healthIndicatorType: reason.healthIndicatorType || "",
+        healthIndicatorValue: reason.healthIndicatorValue || "",
+        referenceRange: "", // ReferralReasonAnalysis 实体中没有此字段
       })),
     };
   }

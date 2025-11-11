@@ -335,14 +335,25 @@ class ReferralUI {
         reasonElements.forEach((item, index) => {
             // 提取原因信息
             const strongElement = item.querySelector('strong');
-            const valueElement = item.querySelector('.small.text-muted:nth-of-type(1)');
-            const referenceElement = item.querySelector('.small.text-muted:nth-of-type(2)');
+
+            // 获取所有 .small.text-muted 元素，使用更精确的方式提取数据
+            const textMutedElements = item.querySelectorAll('.small.text-muted');
+
+            // 遍历找到包含"检查结果："和"参考范围："的元素
+            let value = '';
+            let reference = '';
+
+            textMutedElements.forEach((el) => {
+                const text = el.textContent || '';
+                if (text.includes('检查结果：')) {
+                    value = text.replace('检查结果：', '').trim();
+                } else if (text.includes('参考范围：')) {
+                    reference = text.replace('参考范围：', '').trim();
+                }
+            });
 
             if (strongElement) {
                 const itemName = strongElement.textContent?.replace('异常', '').trim() || '';
-                const value = valueElement ? valueElement.textContent?.replace('检查结果：', '').trim() : '';
-                const reference = referenceElement ? referenceElement.textContent?.replace('参考范围：', '').trim() : '';
-
                 const description = `${itemName}：${value}（参考范围：${reference || '未提供'}）`;
 
                 // 从 class 中提取严重程度
@@ -355,7 +366,7 @@ class ReferralUI {
                     severity = 'mild';
                 }
 
-                console.log(`  - 原因 ${index + 1}: ${description}`);
+                console.log(`  - 原因 ${index + 1}: ${description} (严重程度: ${severity})`);
                 reasons.push({
                     reasonDescription: description,
                     severity: severity,
@@ -373,7 +384,7 @@ class ReferralUI {
      * 预览转诊单
      * 支持两种模式：
      * 1. 如果有 currentReferralId，则预览已保存的转诊记录
-     * 2. 如果没有，则从模态框表单数据生成预览
+     * 2. 如果没有，则从模态框表单数据生成预览（使用统一的预览页面）
      */
     async previewReferral() {
         console.log('🔍 预览转诊单');
@@ -399,20 +410,27 @@ class ReferralUI {
             return;
         }
 
-        // 模式2: 从模态框表单数据生成预览
+        // 模式2: 从模态框表单数据生成预览（使用统一的预览页面）
         console.log('📋 从模态框表单数据生成预览');
         try {
             const formData = await this.collectFormData();
             console.log('📋 收集到的表单数据:', formData);
 
-            // 生成预览HTML
-            const previewHTML = this.generatePreviewHTML(formData);
+            // 转换表单数据为预览页面所需的格式
+            const previewData = this.convertFormDataToPreviewFormat(formData);
+            console.log('📋 转换后的预览数据:', previewData);
 
-            // 打开新窗口并显示预览
-            const printWindow = window.open('', 'referral-preview', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+            // 将预览数据存储到 sessionStorage
+            sessionStorage.setItem('referralPreviewData', JSON.stringify(previewData));
+
+            // 打开统一的预览页面
+            const referralUrl = `/referral-print?preview=true`;
+            const printWindow = window.open(
+                referralUrl,
+                'referral-preview',
+                'width=1200,height=800,scrollbars=yes,resizable=yes',
+            );
             if (printWindow) {
-                printWindow.document.write(previewHTML);
-                printWindow.document.close();
                 printWindow.focus();
             } else {
                 if (typeof showMessage === 'function') {
@@ -439,8 +457,8 @@ class ReferralUI {
 
         const customerId = new URLSearchParams(window.location.search).get('customerId');
         const selectedDeptInput = document.getElementById('selected-department');
-        const referralDateInput = document.getElementById('referral-date');
-        const expectedVisitDateInput = document.getElementById('expected-visit-date');
+        const expectedVisitDateInput = document.getElementById('referral-date'); // 期望就诊时间（模态框中的日期字段）
+        const referralDoctorInput = document.getElementById('referral-doctor'); // 转诊医生
         const priorityInput = document.getElementById('referral-priority');
         const referralNotesInput = document.getElementById('referral-notes');
         const customerNameElement = document.getElementById('customer-name');
@@ -449,8 +467,8 @@ class ReferralUI {
         console.log('  - 客户姓名元素:', customerNameElement);
         console.log('  - 客户姓名值:', customerNameElement?.textContent?.trim());
         console.log('  - 转诊科室:', selectedDeptInput?.value);
-        console.log('  - 转诊日期:', referralDateInput?.value);
         console.log('  - 期望就诊时间:', expectedVisitDateInput?.value);
+        console.log('  - 转诊医生:', referralDoctorInput?.value);
         console.log('  - 优先级:', priorityInput?.value);
         console.log('  - 备注:', referralNotesInput?.value);
 
@@ -464,24 +482,49 @@ class ReferralUI {
             // 尝试从全局变量获取
             if (window.customerData) {
                 customerInfo = window.customerData;
+                console.log('  ✅ 从 window.customerData 获取客户信息:', customerInfo);
             } else {
-                // 从页面DOM元素获取
-                const genderElement = document.querySelector('[data-customer-gender]');
-                const ageElement = document.querySelector('[data-customer-age]');
-                const phoneElement = document.querySelector('[data-customer-phone]');
-                const idCardElement = document.querySelector('[data-customer-idcard]');
-                const addressElement = document.querySelector('[data-customer-address]');
+                // 从页面DOM元素获取（使用ID选择器，因为页面主体的客户信息卡片使用ID）
+                const genderElement = document.getElementById('customer-gender');
+                const birthdayElement = document.getElementById('customer-birthday'); // 获取生日而不是年龄
+                const idCardElement = document.getElementById('customer-idcard'); // 修正：使用 customer-idcard
+                const addressElement = document.getElementById('customer-address');
+
+                // 手机号码：尝试从多个可能的位置获取
+                let phoneValue = '';
+                // 1. 尝试从手机号码列表获取第一个
+                const phonesListElement = document.getElementById('customer-phones-list');
+                if (phonesListElement) {
+                    const firstPhoneSpan = phonesListElement.querySelector('.phone-number');
+                    if (firstPhoneSpan) {
+                        phoneValue = firstPhoneSpan.textContent?.trim() || '';
+                    }
+                }
+                // 2. 如果列表中没有，尝试从单个手机号元素获取（兼容其他页面）
+                if (!phoneValue) {
+                    const phoneElement = document.getElementById('customer-phone');
+                    phoneValue = phoneElement?.textContent?.trim() || '';
+                }
+
+                console.log('  📍 从页面DOM元素获取客户信息:');
+                console.log('    - 性别元素:', genderElement, '值:', genderElement?.textContent?.trim());
+                console.log('    - 生日元素:', birthdayElement, '值:', birthdayElement?.textContent?.trim());
+                console.log('    - 电话值:', phoneValue);
+                console.log('    - 身份证元素:', idCardElement, '值:', idCardElement?.textContent?.trim());
+                console.log('    - 地址元素:', addressElement, '值:', addressElement?.textContent?.trim());
 
                 customerInfo = {
-                    gender: genderElement?.textContent?.trim() || genderElement?.dataset?.customerGender || '',
-                    age: ageElement?.textContent?.trim() || ageElement?.dataset?.customerAge || '',
-                    phone: phoneElement?.textContent?.trim() || phoneElement?.dataset?.customerPhone || '',
-                    idCard: idCardElement?.textContent?.trim() || idCardElement?.dataset?.customerIdcard || '',
-                    address: addressElement?.textContent?.trim() || addressElement?.dataset?.customerAddress || ''
+                    gender: genderElement?.textContent?.trim() || '',
+                    birthDate: birthdayElement?.textContent?.trim() || '', // 使用 birthDate 字段
+                    phone: phoneValue,
+                    idCard: idCardElement?.textContent?.trim() || '',
+                    address: addressElement?.textContent?.trim() || ''
                 };
+
+                console.log('  ✅ 提取的客户信息:', customerInfo);
             }
         } catch (e) {
-            console.warn('获取客户详细信息失败:', e);
+            console.error('❌ 获取客户详细信息失败:', e);
         }
 
         // 获取转诊原因（直接从DOM收集，使用新的类名）
@@ -490,15 +533,37 @@ class ReferralUI {
         console.log(`🔍 预览：找到 ${reasonElements.length} 条转诊原因`);
 
         reasonElements.forEach((item, index) => {
-            // 提取原因信息
+            console.log(`\n📋 处理第 ${index + 1} 条转诊原因:`);
+            console.log('  - DOM 元素:', item);
+            console.log('  - HTML:', item.innerHTML.substring(0, 200) + '...');
+
+            // 提取原因信息 - 使用更精确的选择器
             const strongElement = item.querySelector('strong');
-            const valueElement = item.querySelector('.small.text-muted:nth-of-type(1)');
-            const referenceElement = item.querySelector('.small.text-muted:nth-of-type(2)');
+
+            // 获取所有 .small.text-muted 元素
+            const textMutedElements = item.querySelectorAll('.small.text-muted');
+            console.log(`  - 找到 ${textMutedElements.length} 个 .small.text-muted 元素`);
+
+            // 遍历找到包含"检查结果："和"参考范围："的元素
+            let value = '';
+            let reference = '';
+
+            textMutedElements.forEach((el, idx) => {
+                const text = el.textContent || '';
+                console.log(`    [${idx}] ${text}`);
+
+                if (text.includes('检查结果：')) {
+                    value = text.replace('检查结果：', '').trim();
+                } else if (text.includes('参考范围：')) {
+                    reference = text.replace('参考范围：', '').trim();
+                }
+            });
 
             if (strongElement) {
                 const itemName = strongElement.textContent?.replace('异常', '').trim() || '';
-                const value = valueElement ? valueElement.textContent?.replace('检查结果：', '').trim() : '';
-                const reference = referenceElement ? referenceElement.textContent?.replace('参考范围：', '').trim() : '';
+                console.log(`  - 项目名称: ${itemName}`);
+                console.log(`  - 检查结果: ${value}`);
+                console.log(`  - 参考范围: ${reference}`);
 
                 const description = `${itemName}：${value}（参考范围：${reference || '未提供'}）`;
 
@@ -512,7 +577,9 @@ class ReferralUI {
                     severity = 'low';
                 }
 
-                console.log(`  - 预览原因 ${index + 1}: ${description} (严重程度: ${severity})`);
+                console.log(`  - 严重程度: ${severity}`);
+                console.log(`  - 描述: ${description}`);
+
                 reasons.push({
                     description: description,
                     category: '其他',
@@ -522,6 +589,8 @@ class ReferralUI {
                     value: value,
                     reference: reference
                 });
+            } else {
+                console.warn(`  ⚠️ 未找到 strong 元素`);
             }
         });
 
@@ -535,10 +604,10 @@ class ReferralUI {
             customerInfo: customerInfo,
             department: selectedDeptInput.value,
             departmentId: selectedDeptInput.dataset.deptId,
-            referralDate: referralDateInput?.value || new Date().toISOString().split('T')[0],
-            expectedVisitDate: expectedVisitDateInput?.value || '',
+            referralDate: new Date().toISOString().split('T')[0], // 转诊日期：今天
+            expectedVisitDate: expectedVisitDateInput?.value || '', // 期望就诊时间：用户填写的日期
             priority: priorityInput?.value || 'normal',
-            doctorName: window.user?.name || '健康管理师',
+            doctorName: referralDoctorInput?.value || window.user?.name || '健康管理师', // 转诊医生：优先使用表单填写的值
             notes: referralNotesInput?.value || '',
             reasons: reasons,
             referralNo: 'PREVIEW-' + Date.now() // 临时预览单号
@@ -549,601 +618,103 @@ class ReferralUI {
     }
 
     /**
-     * 生成预览HTML（使用旧版样式）
+     * 将表单数据转换为预览页面所需的格式
+     * 将 collectFormData 返回的格式转换为 API 返回的格式
      */
-    generatePreviewHTML(formData) {
-        console.log('🎨 生成预览HTML，表单数据：', formData);
+    convertFormDataToPreviewFormat(formData) {
+        console.log('🔄 转换表单数据为预览格式...');
 
-        // 辅助函数：获取医疗历史文本
+        // 获取医疗历史数据
         const getMedicalHistoryText = (typeCode) => {
             try {
-                // 从 window.customerData 或全局变量获取健康档案数据
                 const healthData = window.customerData || window.currentCustomer;
                 if (!healthData || !healthData.medicalHistory) {
                     return '';
                 }
-
-                // medicalHistory 是一个数组，过滤出指定类型的记录
                 const records = healthData.medicalHistory.filter(item => item.typeCode === typeCode);
-                if (records.length === 0) {
-                    return '';
-                }
-
-                // 将所有记录的内容合并，用中文分号分隔
                 return records.map(r => r.content).join('；');
             } catch (e) {
-                console.warn('获取医疗历史失败:', e);
                 return '';
             }
         };
 
-        // 辅助函数：获取用药信息文本
+        // 获取用药信息
         const getMedicationText = (typeCode) => {
             try {
-                // 从 window.customerData 或全局变量获取健康档案数据
                 const healthData = window.customerData || window.currentCustomer;
                 if (!healthData || !healthData.medication) {
                     return '';
                 }
-
-                // medication 是一个数组，过滤出指定类型的记录
                 const records = healthData.medication.filter(item => item.typeCode === typeCode);
-                if (records.length === 0) {
-                    return '';
-                }
-
-                // 将所有记录的内容合并，用中文分号分隔
                 return records.map(r => r.content).join('；');
             } catch (e) {
-                console.warn('获取用药信息失败:', e);
                 return '';
             }
         };
 
-        // 生成体检异常发现HTML（旧版格式）
-        const findingsHTML = formData.reasons.map((reason, index) => {
-            console.log(`  - 处理异常发现 ${index + 1}:`, reason);
-
-            // 映射严重程度（从high/medium/low转换为severe/moderate/mild）
-            let severityClass = '';
-            let severityBadge = '';
-
-            if (reason.severity === 'high' || reason.severity === 'severe') {
-                severityClass = 'severe';
-                severityBadge = '<span class="severity-badge severity-severe">重度异常</span>';
-            } else if (reason.severity === 'medium' || reason.severity === 'moderate') {
-                severityClass = 'moderate';
-                severityBadge = '<span class="severity-badge severity-moderate">中度异常</span>';
-            }
-
-            // 使用详细的格式显示
-            const itemName = reason.itemName || '异常发现';
-            const value = reason.value || '';
-            const reference = reason.reference || '';
-
-            console.log(`    项目名: ${itemName}, 检查结果: ${value}, 参考范围: ${reference}, 严重程度: ${severityClass || '无'}`);
-
-            return `
-                <div class="finding-item ${severityClass}">
-                    <strong>${itemName}异常</strong>
-                    ${severityBadge}
-                    <div style="margin-top: 5px;">
-                        <strong>检查结果：</strong>${value}<br>
-                        <strong>参考范围：</strong>${reference || '未提供'}
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        // 获取当前日期
-        const currentDate = new Date().toLocaleDateString('zh-CN', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-
-        // 格式化日期（YYYY-MM-DD 转为 中文格式）
-        const formatDate = (dateStr) => {
-            if (!dateStr) return '';
-            try {
-                const date = new Date(dateStr);
-                return date.toLocaleDateString('zh-CN', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                });
-            } catch (e) {
-                return dateStr;
-            }
+        // 转换为 API 格式
+        const previewData = {
+            referral: {
+                id: null,
+                referralNo: formData.referralNo,
+                referralDate: formData.referralDate,
+                expectedVisitDate: formData.expectedVisitDate,
+                priority: formData.priority,
+                healthManagerName: formData.doctorName,
+                notes: formData.notes
+            },
+            customer: {
+                name: formData.customerName,
+                gender: formData.customerInfo?.gender || '',
+                birthDate: formData.customerInfo?.birthDate || '',
+                birthday: formData.customerInfo?.birthDate || '', // 兼容字段
+                phone: formData.customerInfo?.phone || '',
+                idCard: formData.customerInfo?.idCard || '',
+                address: formData.customerInfo?.address || '',
+                email: formData.customerInfo?.email || '',
+                occupation: formData.customerInfo?.occupation || '',
+                bloodType: formData.customerInfo?.bloodType || '',
+                emergencyContact: formData.customerInfo?.emergencyContact || '',
+                emergencyPhone: formData.customerInfo?.emergencyPhone || '',
+                medicalHistory: getMedicalHistoryText('CHRONIC'),
+                familyHistory: getMedicalHistoryText('GENETIC'),
+                allergyHistory: getMedicalHistoryText('ALLERGY'),
+                currentMedication: getMedicationText('LONG_TERM')
+            },
+            department: {
+                id: formData.departmentId,
+                name: formData.department,
+                deptName: formData.department // 兼容字段
+            },
+            reasons: formData.reasons.map(reason => ({
+                id: null,
+                healthIndicatorType: reason.itemName || '健康指标',
+                healthIndicatorValue: reason.value || '',
+                severity: reason.severity,
+                reasonDescription: reason.description || `${reason.itemName}：${reason.value}（参考范围：${reason.reference || '未提供'}）`,
+                referenceRange: reason.reference || ''
+            }))
         };
 
-        // 优先级映射
-        const priorityMap = {
-            'urgent': '紧急',
-            'high': '高',
-            'normal': '普通',
-            'low': '低'
-        };
-        const priorityText = priorityMap[formData.priority] || '普通';
-        const priorityColor = formData.priority === 'urgent' || formData.priority === 'high' ? '#dc3545' : '#333';
-
-        return `
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>转诊单预览 - ${formData.referralNo}</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    
-    <style>
-        /* 打印专用样式 */
-        body {
-            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
-            margin: 0;
-            padding: 20px;
-            background: white;
-            color: #333;
-            line-height: 1.6;
-        }
-
-        .referral-document {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 40px;
-            border: 2px solid #333;
-            background: white;
-        }
-
-        .header {
-            text-align: center;
-            border-bottom: 3px solid #333;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
-
-        .hospital-name {
-            font-size: 32px;
-            font-weight: bold;
-            color: #2c5aa0;
-            margin-bottom: 10px;
-        }
-
-        .document-title {
-            font-size: 24px;
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 15px;
-        }
-
-        .document-info {
-            font-size: 14px;
-            color: #666;
-        }
-        
-        .preview-badge {
-            background: #ff9800;
-            color: white;
-            padding: 5px 15px;
-            border-radius: 5px;
-            display: inline-block;
-            margin-top: 10px;
-            font-size: 14px;
-        }
-
-        .section {
-            margin-bottom: 25px;
-        }
-
-        .section-title {
-            font-size: 16px;
-            font-weight: bold;
-            color: #333;
-            border-bottom: 1px solid #ddd;
-            padding-bottom: 5px;
-            margin-bottom: 15px;
-        }
-
-        .info-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 15px;
-        }
-
-        .info-table td {
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            vertical-align: top;
-        }
-
-        .info-table .label {
-            background-color: #f8f9fa;
-            font-weight: bold;
-            width: 120px;
-        }
-
-        .clinical-findings {
-            background-color: #fff3cd;
-            border: 1px solid #ffeaa7;
-            border-radius: 5px;
-            padding: 15px;
-            margin-bottom: 15px;
-        }
-
-        .finding-item {
-            margin-bottom: 10px;
-            padding: 8px;
-            border-left: 3px solid #fd7e14;
-            background-color: #fff;
-        }
-
-        .finding-item.severe {
-            border-left-color: #dc3545;
-            background-color: #f8d7da;
-        }
-
-        .finding-item.moderate {
-            border-left-color: #fd7e14;
-            background-color: #fff3cd;
-        }
-
-        .severity-badge {
-            display: inline-block;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-size: 11px;
-            font-weight: bold;
-            margin-left: 8px;
-        }
-
-        .severity-severe {
-            background-color: #dc3545;
-            color: white;
-        }
-
-        .severity-moderate {
-            background-color: #fd7e14;
-            color: white;
-        }
-
-        .recommendations {
-            background-color: #d1ecf1;
-            border: 1px solid #bee5eb;
-            border-radius: 5px;
-            padding: 15px;
-        }
-
-        .recommendations ul {
-            margin: 0;
-            padding-left: 20px;
-        }
-
-        .recommendations li {
-            margin-bottom: 5px;
-        }
-
-        .footer {
-            margin-top: 40px;
-            border-top: 1px solid #ddd;
-            padding-top: 20px;
-        }
-
-        .signature-area {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 30px;
-        }
-
-        .signature-box {
-            text-align: center;
-            width: 200px;
-        }
-
-        .signature-line {
-            border-bottom: 1px solid #333;
-            height: 40px;
-            margin-bottom: 5px;
-        }
-
-        /* 打印样式 */
-        @media print {
-            body {
-                margin: 0;
-                padding: 10px;
-            }
-            
-            .referral-document {
-                border: none;
-                box-shadow: none;
-                padding: 20px;
-            }
-            
-            .no-print {
-                display: none !important;
-            }
-            
-            .preview-badge {
-                display: none !important;
-            }
-        }
-
-        .print-controls {
-            text-align: center;
-            margin: 20px 0;
-            padding: 10px;
-            background-color: #f8f9fa;
-            border-radius: 5px;
-        }
-
-        .btn {
-            padding: 8px 16px;
-            margin: 0 5px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .btn-primary {
-            background-color: #007bff;
-            color: white;
-        }
-
-        .btn-secondary {
-            background-color: #6c757d;
-            color: white;
-        }
-
-        .btn-success {
-            background-color: #28a745;
-            color: white;
-        }
-
-        .btn:hover {
-            opacity: 0.8;
-        }
-
-        .qr-code {
-            float: right;
-            width: 80px;
-            height: 80px;
-            border: 1px solid #ddd;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 10px;
-            color: #666;
-        }
-    </style>
-</head>
-<body>
-    <!-- 打印控制按钮 -->
-    <div class="print-controls no-print">
-        <button class="btn btn-primary" onclick="window.print()">
-            <i class="fas fa-print"></i> 打印转诊单
-        </button>
-        <button class="btn btn-success" onclick="downloadPDF()">
-            <i class="fas fa-download"></i> 下载PDF
-        </button>
-        <button class="btn btn-secondary" onclick="window.close()">
-            <i class="fas fa-times"></i> 关闭
-        </button>
-    </div>
-
-    <!-- 转诊单主体 -->
-    <div class="referral-document" id="referral-document">
-        <!-- 头部信息 -->
-        <div class="header">
-            <div class="hospital-name">黄冈中医院</div>
-            <div class="document-title">转 诊 单</div>
-            <div class="preview-badge no-print">
-                <i class="fas fa-eye"></i> 预览模式
-            </div>
-            <div class="document-info">
-                转诊单号：<strong>${formData.referralNo}</strong> | 
-                预览日期：<strong>${currentDate}</strong>
-            </div>
-        </div>
-
-        <!-- 患者基本信息 -->
-        <div class="section">
-            <div class="section-title">患者基本信息</div>
-            <table class="info-table">
-                <tr>
-                    <td class="label">姓名</td>
-                    <td>${formData.customerName}</td>
-                    <td class="label">性别</td>
-                    <td>${formData.customerInfo?.gender || '未知'}</td>
-                    <td class="label">年龄</td>
-                    <td>${formData.customerInfo?.age || '未知'}</td>
-                </tr>
-                <tr>
-                    <td class="label">身份证号</td>
-                    <td>${formData.customerInfo?.idCard || '未提供'}</td>
-                    <td class="label">联系电话</td>
-                    <td>${formData.customerInfo?.phone || '未提供'}</td>
-                </tr>
-                <tr>
-                    <td class="label">联系地址</td>
-                    <td colspan="5">${formData.customerInfo?.address || '未提供'}</td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- 转诊信息 -->
-        <div class="section">
-            <div class="section-title">转诊信息</div>
-            <table class="info-table">
-                <tr>
-                    <td class="label">转出科室</td>
-                    <td>健康管理中心</td>
-                    <td class="label">转入科室</td>
-                    <td><strong style="color: #dc3545;">${formData.department}</strong></td>
-                </tr>
-                <tr>
-                    <td class="label">转诊日期</td>
-                    <td>${formatDate(formData.referralDate)}</td>
-                    <td class="label">期望就诊时间</td>
-                    <td><strong>${formData.expectedVisitDate ? formatDate(formData.expectedVisitDate) : '未指定'}</strong></td>
-                </tr>
-                <tr>
-                    <td class="label">优先级</td>
-                    <td><strong style="color: ${priorityColor};">${priorityText}</strong></td>
-                    <td class="label">经治医师</td>
-                    <td>${formData.doctorName}</td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- 体检异常发现 -->
-        <div class="section">
-            <div class="section-title">体检异常发现</div>
-            <div class="clinical-findings">
-                ${findingsHTML}
-            </div>
-        </div>
-
-        <!-- 转诊原因及建议 -->
-        <div class="section">
-            <div class="section-title">转诊原因及建议</div>
-            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
-                <p><strong>转诊原因：</strong></p>
-                <p>患者${formData.customerName}，健康体检发现${formData.reasons.length}项异常指标，需要进一步专科诊疗。主要异常包括：${formData.reasons.map(r => r.itemName).join('、')}等，建议转诊至${formData.department}进行专业评估和治疗。</p>
-                
-                ${formData.notes ? `
-                <p><strong>备注说明：</strong></p>
-                <p>${formData.notes}</p>
-                ` : ''}
-            </div>
-            
-            <div class="recommendations">
-                <p><strong>临床建议：</strong></p>
-                <ul>
-                    <li><strong>专科评估：</strong>建议尽快完成专科评估，明确诊断</li>
-                    <li><strong>完善检查：</strong>根据病情需要完善相关辅助检查</li>
-                    <li><strong>治疗方案：</strong>制定个体化治疗方案</li>
-                    <li><strong>健康管理：</strong>建立规范的随访管理计划</li>
-                    <li><strong>生活方式：</strong>指导健康生活方式，配合治疗</li>
-                </ul>
-            </div>
-        </div>
-
-        <!-- 既往病史及用药情况 -->
-        <div class="section">
-            <div class="section-title">既往病史及用药情况</div>
-            <table class="info-table">
-                <tr>
-                    <td class="label">手术史</td>
-                    <td>${getMedicalHistoryText('SURGERY')}</td>
-                </tr>
-                <tr>
-                    <td class="label">慢性病史</td>
-                    <td>${getMedicalHistoryText('CHRONIC')}</td>
-                </tr>
-                <tr>
-                    <td class="label">家族史</td>
-                    <td>${getMedicalHistoryText('GENETIC')}</td>
-                </tr>
-                <tr>
-                    <td class="label">过敏史</td>
-                    <td>${getMedicalHistoryText('ALLERGY')}</td>
-                </tr>
-                <tr>
-                    <td class="label">目前用药</td>
-                    <td>${getMedicationText('LONG_TERM')}</td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- 附加信息 -->
-        <div class="section">
-            <div class="section-title">附加信息</div>
-            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px;">
-                <p><strong>健康档案：</strong>患者完整健康档案及体检报告请查阅健康管理系统。</p>
-                <p><strong>联系方式：</strong>如需了解更多信息，请联系健康管理中心。</p>
-                <p><strong>随访计划：</strong>转诊后请及时反馈诊疗结果，以便制定后续健康管理方案。</p>
-            </div>
-        </div>
-
-        <!-- 页脚信息 -->
-        <div class="footer">
-            <table class="info-table">
-                <tr>
-                    <td class="label">转诊医师签名</td>
-                    <td width="150px" style="text-align: center;">
-                        <div class="signature-line"></div>
-                        ${formData.doctorName}
-                    </td>
-                    <td class="label">科室主任签名</td>
-                    <td width="150px" style="text-align: center;">
-                        <div class="signature-line"></div>
-                    </td>
-                </tr>
-                <tr>
-                    <td class="label">接诊医师签名</td>
-                    <td style="text-align: center;">
-                        <div class="signature-line"></div>
-                    </td>
-                    <td class="label">接诊日期</td>
-                    <td style="text-align: center;">
-                        <div class="signature-line"></div>
-                    </td>
-                </tr>
-            </table>
-
-            <div style="margin-top: 20px; text-align: center; font-size: 12px; color: #666;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div style="text-align: left; flex: 1;">
-                        <strong>黄冈中医院健康管理中心</strong><br>
-                        地址：湖北省黄冈市黄州区考棚街11号 | 咨询电话：0713-8888888<br>
-                        本转诊单仅供医疗参考，具体诊疗方案请遵循接诊医师医嘱
-                    </div>
-                    <div class="qr-code">
-                        转诊单<br>
-                        验证码
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // PDF下载功能
-        function downloadPDF() {
-            const element = document.getElementById('referral-document');
-            const options = {
-                margin: 0.5,
-                filename: '转诊单_${formData.referralNo}.pdf',
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { 
-                    scale: 2,
-                    useCORS: true,
-                    letterRendering: true
-                },
-                jsPDF: { 
-                    unit: 'in', 
-                    format: 'a4', 
-                    orientation: 'portrait'
-                }
-            };
-
-            const printControls = document.querySelector('.print-controls');
-            if (printControls) {
-                printControls.style.display = 'none';
-            }
-
-            html2pdf().set(options).from(element).save().then(() => {
-                if (printControls) {
-                    printControls.style.display = 'block';
-                }
-            });
-        }
-    </script>
-</body>
-</html>
-        `;
+        console.log('✅ 数据转换完成');
+        return previewData;
     }
+
+    // ========================================
+    // 已废弃的方法（已由 EJS 模板替代）
+    // ========================================
+    //
+    // 以下方法已经不再使用，现在使用统一的 referral-print.ejs 模板
+    // 通过 previewReferral() → convertFormDataToPreviewFormat() → sessionStorage → EJS 渲染
+    // 
+    // 删除原因：
+    // 1. ❌ 在 JS 中维护大量 HTML 字符串不符合最佳实践
+    // 2. ❌ 造成两套模板（JS HTML 字符串 + EJS 模板）维护困难
+    // 3. ❌ 样式不统一，容易出现不一致
+    // 4. ✅ 现在统一使用 EJS 服务端渲染，代码更清晰
+    //
+    // 如需查看历史代码，请查看 Git 历史记录
+    // ========================================
 
     /**
      * 打印转诊单
@@ -1233,6 +804,60 @@ class ReferralUI {
         return [...reasons].sort((a, b) => {
             return this.getSeverityPriority(a.severity) - this.getSeverityPriority(b.severity);
         });
+    }
+
+    /**
+     * 根据转诊原因的最高严重程度自动设置全局优先级
+     */
+    updatePriorityBasedOnReasons() {
+        console.log('🔄 根据转诊原因更新全局优先级...');
+
+        // 获取所有转诊原因
+        const reasonElements = document.querySelectorAll('.clinical-finding-item');
+        if (reasonElements.length === 0) {
+            console.log('  - 没有找到转诊原因，保持默认优先级');
+            return;
+        }
+
+        // 提取所有严重程度
+        const severities = [];
+        reasonElements.forEach(item => {
+            if (item.classList.contains('severe') || item.classList.contains('critical')) {
+                severities.push('severe');
+            } else if (item.classList.contains('moderate')) {
+                severities.push('moderate');
+            } else if (item.classList.contains('mild')) {
+                severities.push('mild');
+            }
+        });
+
+        console.log('  - 找到的严重程度:', severities);
+
+        // 根据最高严重程度设置全局优先级
+        // 严重程度 -> 全局优先级映射：
+        // severe/critical -> urgent (紧急)
+        // moderate -> high (高)
+        // mild -> normal (正常)
+        let priority = 'normal';
+
+        if (severities.includes('severe') || severities.includes('critical')) {
+            priority = 'urgent';
+        } else if (severities.includes('moderate')) {
+            priority = 'high';
+        } else if (severities.includes('mild')) {
+            priority = 'normal';
+        }
+
+        console.log('  - 计算出的优先级:', priority);
+
+        // 设置优先级下拉框
+        const priorityInput = document.getElementById('referral-priority');
+        if (priorityInput) {
+            priorityInput.value = priority;
+            console.log('  ✅ 已自动设置优先级为:', priority);
+        } else {
+            console.warn('  ⚠️ 未找到优先级下拉框');
+        }
     }
 
     /**
@@ -1345,6 +970,9 @@ class ReferralUI {
         if (descTextarea) {
             descTextarea.value = '根据客户血压显著升高、血脂异常等检查结果，结合高血压、糖尿病等危险因素，建议转诊至心内科进行进一步检查和治疗。';
         }
+
+        // 根据最高严重程度自动设置全局优先级
+        this.updatePriorityBasedOnReasons();
     }
 
     /**
@@ -1512,17 +1140,50 @@ class ReferralUI {
 
     /**
      * 加载右侧表单字段
+     * 初始化期望就诊时间和转诊医生的默认值
      */
     async loadReferralFormFields() {
+        console.log('🔧 loadReferralFormFields 开始执行');
+        console.log('  - window.user:', window.user);
+
+        // 期望就诊时间：默认为今天
         const today = new Date().toISOString().split('T')[0];
         const dateInput = document.getElementById('referral-date');
+        console.log('  - dateInput 元素:', dateInput);
+        console.log('  - dateInput.value:', dateInput?.value);
+
         if (dateInput && !dateInput.value) {
             dateInput.value = today;
+            console.log('  ✅ 已设置期望就诊时间为今天:', today);
         }
 
+        // 转诊医生：默认为当前登录用户
         const doctorInput = document.getElementById('referral-doctor');
-        if (doctorInput && window.user && window.user.name) {
-            doctorInput.value = window.user.name;
+        console.log('  - doctorInput 元素:', doctorInput);
+        console.log('  - doctorInput.value:', doctorInput?.value);
+
+        if (doctorInput && !doctorInput.value && window.user) {
+            // window.user.name 已经是中文姓名（如"管理员"），直接使用
+            // 如果需要使用英文用户名映射，可以使用 window.user.username
+            let doctorName = window.user.name;
+
+            // 如果 name 不存在，尝试使用 username 并通过 getDoctorRealName 映射
+            if (!doctorName && window.user.username && typeof window.getDoctorRealName === 'function') {
+                doctorName = window.getDoctorRealName(window.user.username);
+                console.log('  - 使用 getDoctorRealName 映射:', window.user.username, '->', doctorName);
+            }
+
+            if (doctorName) {
+                doctorInput.value = doctorName;
+                console.log('  ✅ 已设置默认转诊医生:', doctorName);
+            }
+        } else {
+            console.log('  ⚠️ 未设置转诊医生，原因:');
+            console.log('    - doctorInput 存在?', !!doctorInput);
+            console.log('    - doctorInput.value 为空?', !doctorInput?.value);
+            console.log('    - window.user 存在?', !!window.user);
+            console.log('    - window.user.name:', window.user?.name);
+            console.log('    - window.user.username:', window.user?.username);
         }
     }
 
@@ -1597,6 +1258,8 @@ class ReferralUI {
      * 渲染转诊历史
      */
     renderReferralHistory(referrals) {
+        console.log('📋 渲染转诊历史，记录数:', referrals.length);
+
         // 尝试两个可能的容器ID
         let container = document.getElementById('referral-history-list');
         if (!container) {
@@ -1621,9 +1284,21 @@ class ReferralUI {
         // 只显示最近3条
         const recentReferrals = referrals.slice(0, 3);
 
+        // 打印每条记录的详细信息
+        recentReferrals.forEach((referral, index) => {
+            console.log(`  记录 ${index + 1}:`, {
+                id: referral.id,
+                idType: typeof referral.id,
+                referralNo: referral.referralNo,
+                department: referral.department?.deptName,
+                createdAt: referral.createdAt
+            });
+        });
+
         const html = recentReferrals
             .map((referral) => {
                 const createdDate = this.manager.formatDate(referral.createdAt);
+                console.log(`  - 渲染记录: ID=${referral.id}, 单号=${referral.referralNo}`);
                 return `
                 <div class="referral-history-item">
                     <div class="history-item-header">
@@ -1647,17 +1322,52 @@ class ReferralUI {
             })
             .join('');
         container.innerHTML = html;
+
+        console.log('✅ 转诊历史渲染完成');
+
+        // 验证渲染后的HTML
+        const buttons = container.querySelectorAll('.referral-history-item button');
+        console.log(`📍 验证: 找到 ${buttons.length} 个查看详情按钮`);
+        buttons.forEach((btn, index) => {
+            const onclick = btn.getAttribute('onclick');
+            console.log(`  按钮 ${index + 1}: ${onclick}`);
+        });
     }
 
     /**
      * 查看转诊详情
      */
     viewReferralDetail(id) {
-        console.log('👁️ 查看转诊详情:', id);
-        console.log('📍 设置 currentReferralId 为:', id);
+        console.log('👁️ 查看转诊详情 - 传入参数:', id, '类型:', typeof id);
+
+        // 验证ID
+        if (!id || id === 'undefined' || id === 'null') {
+            console.error('❌ 无效的转诊记录ID:', id);
+            if (typeof showMessage === 'function') {
+                showMessage('转诊记录ID无效，无法查看详情', 'error');
+            }
+            return;
+        }
+
+        // 确保ID是数字类型
+        const numericId = Number(id);
+        if (isNaN(numericId)) {
+            console.error('❌ 转诊记录ID不是有效的数字:', id);
+            if (typeof showMessage === 'function') {
+                showMessage('转诊记录ID格式错误', 'error');
+            }
+            return;
+        }
+
+        console.log('📍 设置前 currentReferralId:', this.currentReferralId);
+        console.log('📍 设置 currentReferralId 为:', numericId);
+
         // 设置当前转诊ID，以便预览和打印使用
-        this.currentReferralId = id;
-        console.log('📍 当前 currentReferralId 值:', this.currentReferralId);
+        this.currentReferralId = numericId;
+
+        console.log('📍 设置后 currentReferralId:', this.currentReferralId);
+        console.log('📍 即将调用 previewReferral()');
+
         // 直接调用预览功能
         this.previewReferral();
     }
