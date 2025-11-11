@@ -66,9 +66,13 @@ export class AutoCalloutTaskController {
   async getTaskList(@Query(ValidationPipe) queryDto: QueryAutoCalloutTaskDto): Promise<any> {
     try {
       const result = await this.autoCalloutTaskService.findAll(queryDto);
+      
+      // 获取包含统计信息的任务列表
+      const tasksWithStats = await this.autoCalloutTaskService.getTasksWithStatistics(result.data);
+      
       return {
         success: true,
-        data: result.data,
+        data: tasksWithStats,
         total: result.total,
         page: queryDto.page || 1,
         pageSize: queryDto.pageSize || 10,

@@ -239,35 +239,109 @@
         }
 
         .pagination-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 20px 28px;
+            margin-top: 30px;
+            margin-bottom: 32px;
+        }
+
+        .pagination-wrapper {
             display: flex;
             justify-content: center;
-            margin-top: 40px;
+            align-items: center;
         }
 
         .pagination {
-            background: white;
-            border-radius: 12px;
-            padding: 8px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin: 0;
+            gap: 4px;
+        }
+
+        .page-item {
+            margin: 0;
+            list-style: none;
         }
 
         .page-link {
-            border: none;
+            border: 1px solid #dee2e6;
             color: #667eea;
             font-weight: 600;
             border-radius: 8px;
-            margin: 0 4px;
+            padding: 6px 12px;
+            min-width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             transition: all 0.3s ease;
+            background: white;
+            text-decoration: none;
+            font-size: 14px;
+            line-height: 1;
+            box-sizing: border-box;
+            cursor: pointer;
         }
 
         .page-link:hover {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+            color: white !important;
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
         }
 
         .page-item.active .page-link {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
+            color: white !important;
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .page-item.disabled .page-link {
+            color: #cbd5e0;
+            background: #f8f9fc;
+            border-color: #e9ecef;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .page-item.disabled .page-link:hover {
+            transform: none;
+            box-shadow: none;
+            color: #cbd5e0 !important;
+            background: #f8f9fc;
+            border-color: #e9ecef;
+        }
+
+        .page-link i {
+            font-size: 12px;
+        }
+
+        .pagination-info {
+            color: #6c757d;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .pagination-ellipsis {
+            cursor: default !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+            color: #8e9aaf !important;
+            font-weight: 700;
+            font-size: 16px;
+            padding: 6px 8px;
+        }
+
+        .pagination-ellipsis:hover {
+            transform: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            color: #8e9aaf !important;
         }
 
         .empty-state {
@@ -319,6 +393,23 @@
             font-size: 16px;
             margin-bottom: 30px;
         }
+
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto;
+            border: 6px solid #f0f2ff;
+            border-top: 6px solid #667eea;
+            border-right: 6px solid #764ba2;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
@@ -334,6 +425,9 @@
                         <p class="mb-0">管理和查看所有自动外呼任务</p>
                     </div>
                     <div class="d-flex gap-2">
+                        <button onclick="loadTasks(currentPage)" class="btn" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 600; box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);">
+                            <i class="fas fa-sync-alt me-2"></i>刷新统计
+                        </button>
                         <a href="/auto-callout-tasks/replay" class="btn" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 600; box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);">
                             <i class="fas fa-redo me-2"></i>重播任务
                         </a>
@@ -394,6 +488,16 @@
             currentPage = page;
 
             try {
+                // 显示加载状态
+                const container = document.getElementById('tasksList');
+                container.innerHTML = `
+                    <div class="text-center py-5" style="background: white; border-radius: 20px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); padding: 80px 20px;">
+                        <div class="loading-spinner mb-4"></div>
+                        <h4 style="color: #2c3e50; margin-bottom: 16px; font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">正在加载任务统计信息</h4>
+                        <p style="color: #667eea; font-size: 16px; font-weight: 600; margin: 0;">正在从腾讯云获取最新数据，请稍候...</p>
+                    </div>
+                `;
+
                 const params = new URLSearchParams({
                     page: page,
                     pageSize: pageSize,
@@ -479,6 +583,44 @@
                                 </div>
                             </div>
 
+                            ${task.statistics ? `
+                                <div class="meta-item" style="background: linear-gradient(135deg, #d1fae5 0%, #c6f6d5 100%);">
+                                    <i class="fas fa-check-circle" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);"></i>
+                                    <div>
+                                        <div class="meta-label">已接听</div>
+                                        <div class="meta-value">${task.statistics.connected} 个</div>
+                                    </div>
+                                </div>
+                                <div class="meta-item" style="background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);">
+                                    <i class="fas fa-times-circle" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);"></i>
+                                    <div>
+                                        <div class="meta-label">未接听</div>
+                                        <div class="meta-value">${task.statistics.notConnected} 个</div>
+                                    </div>
+                                </div>
+                                <div class="meta-item" style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);">
+                                    <i class="fas fa-phone-volume" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);"></i>
+                                    <div>
+                                        <div class="meta-label">呼叫中</div>
+                                        <div class="meta-value">${task.statistics.calling} 个</div>
+                                    </div>
+                                </div>
+                                <div class="meta-item" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);">
+                                    <i class="fas fa-redo-alt" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);"></i>
+                                    <div>
+                                        <div class="meta-label">待重试</div>
+                                        <div class="meta-value">${task.statistics.retry} 个</div>
+                                    </div>
+                                </div>
+                                <div class="meta-item" style="background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);">
+                                    <i class="fas fa-percentage" style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);"></i>
+                                    <div>
+                                        <div class="meta-label">接通率</div>
+                                        <div class="meta-value" style="font-size: 18px;">${task.statistics.connectRate}%</div>
+                                    </div>
+                                </div>
+                            ` : ''}
+
                             ${task.aiAgentId ? `
                                 <div class="meta-item">
                                     <i class="fas fa-robot"></i>
@@ -558,40 +700,90 @@
                 return;
             }
 
-            let html = '<nav><ul class="pagination">';
+            // 计算显示范围
+            const start = (currentPage - 1) * pageSize + 1;
+            const end = Math.min(currentPage * pageSize, total);
+
+            // 分页信息
+            let html = `<div class="pagination-info">显示第 ${start} 到 ${end} 条记录，共 ${total} 条记录</div>`;
+            
+            // 分页按钮容器
+            html += '<div class="pagination-wrapper"><nav><ul class="pagination pagination-sm justify-content-center mb-0">';
 
             // 上一页
+            const prevDisabled = currentPage === 1;
             html += `
-                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
-                    <a class="page-link" href="#" onclick="loadTasks(${currentPage - 1}); return false;">上一页</a>
+                <li class="page-item ${prevDisabled ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="${prevDisabled ? 'return false;' : `loadTasks(${currentPage - 1}); return false;`}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
                 </li>
             `;
 
-            // 页码
-            const showPages = 5;
-            let startPage = Math.max(1, currentPage - Math.floor(showPages / 2));
-            let endPage = Math.min(totalPages, startPage + showPages - 1);
+            // 页码显示逻辑
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
 
-            if (endPage - startPage < showPages - 1) {
-                startPage = Math.max(1, endPage - showPages + 1);
+            // 调整开始页
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
             }
 
-            for (let i = startPage; i <= endPage; i++) {
+            // 如果不是从第1页开始，显示第1页和省略号
+            if (startPage > 1) {
                 html += `
-                    <li class="page-item ${i === currentPage ? 'active' : ''}">
-                        <a class="page-link" href="#" onclick="loadTasks(${i}); return false;">${i}</a>
+                    <li class="page-item">
+                        <a class="page-link" href="#" onclick="loadTasks(1); return false;">1</a>
+                    </li>
+                `;
+                if (startPage > 2) {
+                    html += `
+                        <li class="page-item disabled">
+                            <span class="page-link pagination-ellipsis">...</span>
+                        </li>
+                    `;
+                }
+            }
+
+            // 显示页码
+            for (let i = startPage; i <= endPage; i++) {
+                const isActive = i === currentPage;
+                html += `
+                    <li class="page-item ${isActive ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="${isActive ? 'return false;' : `loadTasks(${i}); return false;`}">${i}</a>
+                    </li>
+                `;
+            }
+
+            // 如果不是到最后一页，显示省略号和最后一页
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    html += `
+                        <li class="page-item disabled">
+                            <span class="page-link pagination-ellipsis">...</span>
+                        </li>
+                    `;
+                }
+                html += `
+                    <li class="page-item">
+                        <a class="page-link" href="#" onclick="loadTasks(${totalPages}); return false;">${totalPages}</a>
                     </li>
                 `;
             }
 
             // 下一页
+            const nextDisabled = currentPage === totalPages;
             html += `
-                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
-                    <a class="page-link" href="#" onclick="loadTasks(${currentPage + 1}); return false;">下一页</a>
+                <li class="page-item ${nextDisabled ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="${nextDisabled ? 'return false;' : `loadTasks(${currentPage + 1}); return false;`}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
                 </li>
             `;
 
-            html += '</ul></nav>';
+            html += '</ul></nav></div>';
+            
             container.innerHTML = html;
         }
     </script>
