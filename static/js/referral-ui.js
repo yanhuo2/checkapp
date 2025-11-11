@@ -90,51 +90,13 @@ class ReferralUI {
 
             const userId = window.currentUserId || window.user?.userId || 1;
 
-            const reasons = [];
-
-            // 优先使用暂存的转诊原因
-            if (this.pendingReasons && this.pendingReasons.length > 0) {
-                this.pendingReasons.forEach((reason, index) => {
-                    reasons.push({
-                        reasonDescription: reason.description,
-                        severity: reason.severity || 'medium',
-                        sortOrder: index + 1
-                    });
-                });
-            } else {
-                // 如果没有暂存的原因，从DOM中提取（兼容旧逻辑）
-                const aiAnalysisContainer = document.getElementById('referral-analysis');
-                if (aiAnalysisContainer) {
-                    const reasonItems = aiAnalysisContainer.querySelectorAll('.list-group-item p');
-                    reasonItems.forEach((item, index) => {
-                        if (item.textContent.trim()) {
-                            reasons.push({
-                                reasonDescription: item.textContent.trim(),
-                                severity: 'medium',
-                                sortOrder: index + 1
-                            });
-                        }
-                    });
-                }
-            }
-
-            // 如果还是没有原因，使用转诊描述
-            if (reasons.length === 0) {
-                reasons.push({
-                    reasonDescription: descriptionInput.value.trim(),
-                    severity: 'medium',
-                    sortOrder: 1
-                });
-            }
-
             const referralData = {
                 orderId: this.manager.currentOrderId,
                 customerId: this.manager.currentCustomerId,
                 departmentId: parseInt(deptId),
                 doctorId: userId,
                 referralDate: referralDateInput ? referralDateInput.value : null,
-                notes: notesInput ? notesInput.value : null,
-                reasons: reasons,
+                notes: notesInput ? notesInput.value : null
             };
 
             console.log('📤 提交转诊数据:', referralData);
@@ -527,75 +489,31 @@ class ReferralUI {
             console.error('❌ 获取客户详细信息失败:', e);
         }
 
-        // 获取转诊原因（直接从DOM收集，使用新的类名）
+        // 获取转诊原因（来自后端AI建议，而不是DOM）
         const reasons = [];
-        const reasonElements = document.querySelectorAll('.clinical-finding-item');
-        console.log(`🔍 预览：找到 ${reasonElements.length} 条转诊原因`);
-
-        reasonElements.forEach((item, index) => {
-            console.log(`\n📋 处理第 ${index + 1} 条转诊原因:`);
-            console.log('  - DOM 元素:', item);
-            console.log('  - HTML:', item.innerHTML.substring(0, 200) + '...');
-
-            // 提取原因信息 - 使用更精确的选择器
-            const strongElement = item.querySelector('strong');
-
-            // 获取所有 .small.text-muted 元素
-            const textMutedElements = item.querySelectorAll('.small.text-muted');
-            console.log(`  - 找到 ${textMutedElements.length} 个 .small.text-muted 元素`);
-
-            // 遍历找到包含"检查结果："和"参考范围："的元素
-            let value = '';
-            let reference = '';
-
-            textMutedElements.forEach((el, idx) => {
-                const text = el.textContent || '';
-                console.log(`    [${idx}] ${text}`);
-
-                if (text.includes('检查结果：')) {
-                    value = text.replace('检查结果：', '').trim();
-                } else if (text.includes('参考范围：')) {
-                    reference = text.replace('参考范围：', '').trim();
-                }
-            });
-
-            if (strongElement) {
-                const itemName = strongElement.textContent?.replace('异常', '').trim() || '';
-                console.log(`  - 项目名称: ${itemName}`);
-                console.log(`  - 检查结果: ${value}`);
-                console.log(`  - 参考范围: ${reference}`);
-
-                const description = `${itemName}：${value}（参考范围：${reference || '未提供'}）`;
-
-                // 从 class 中提取严重程度
-                let severity = 'medium';
-                if (item.classList.contains('severe') || item.classList.contains('critical')) {
-                    severity = 'high';
-                } else if (item.classList.contains('moderate')) {
-                    severity = 'medium';
-                } else if (item.classList.contains('mild')) {
-                    severity = 'low';
-                }
-
-                console.log(`  - 严重程度: ${severity}`);
-                console.log(`  - 描述: ${description}`);
-
-                reasons.push({
-                    description: description,
-                    category: '其他',
-                    symptom: '',
-                    severity: severity,
-                    itemName: itemName,
-                    value: value,
-                    reference: reference
+        try {
+            if (this.manager.currentOrderId) {
+                const aiData = await this.manager.getAiSuggestionsByOrder(this.manager.currentOrderId);
+                // 兼容返回结构：数组或带data字段
+                const suggestions = Array.isArray(aiData) ? aiData : (Array.isArray(aiData?.data) ? aiData.data : []);
+                // 基于建议文本无法精确到指标与数值时，保留为描述型原因
+                suggestions.forEach((sug, idx) => {
+                    const text = sug.suggestionText || '';
+                    if (text) {
+                        reasons.push({
+                            description: text,
+                            category: 'AI',
+                            symptom: '',
+                            severity: sug.riskLevel === 'critical' ? 'high' : (sug.riskLevel || 'medium'),
+                            itemName: 'AI建议',
+                            value: '',
+                            reference: ''
+                        });
+                    }
                 });
-            } else {
-                console.warn(`  ⚠️ 未找到 strong 元素`);
             }
-        });
-
-        if (reasons.length === 0) {
-            throw new Error('请添加至少一条转诊原因');
+        } catch (e) {
+            console.warn('获取AI建议失败，预览将不包含原因：', e);
         }
 
         const formData = {
@@ -870,109 +788,78 @@ class ReferralUI {
             return;
         }
 
-        container.innerHTML = '<div class="text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>分析中...</div>';
+        container.innerHTML = '<div class="text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>加载AI建议...</div>';
 
-        // 模拟异步加载延迟
-        await new Promise(resolve => setTimeout(resolve, 500));
+        try {
+            const orderId = this.manager.currentOrderId;
+            const aiData = orderId ? await this.manager.getAiSuggestionsByOrder(orderId) : null;
+            const suggestions = aiData ? (Array.isArray(aiData) ? aiData : (aiData.data || [])) : [];
 
-        // 使用模拟数据，与原型保持一致的结构
-        const mockReasons = [
-            {
-                item: '血压',
-                value: '180/110mmHg',
-                reference: '<140/90mmHg',
-                severity: 'severe'
-            },
-            {
-                item: '总胆固醇',
-                value: '6.8mmol/L',
-                reference: '<5.2mmol/L',
-                severity: 'moderate'
-            },
-            {
-                item: '血糖',
-                value: '8.2mmol/L',
-                reference: '3.9-6.1mmol/L',
-                severity: 'moderate'
-            }
-        ];
-
-        // 按严重程度排序（重度异常在上面）
-        const sortedReasons = this.sortReasonsBySeverity(mockReasons);
-
-        // 添加顶部操作栏（新增按钮）
-        let html = `
-            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                <span class="text-muted small">
-                    <i class="fas fa-clipboard-list me-1"></i>已识别 ${sortedReasons.length} 项异常指标
-                </span>
-                <button type="button" class="btn btn-sm btn-success" onclick="window.referralUI?.addReason()" style="font-size: 12px;">
-                    <i class="fas fa-plus me-1"></i>添加原因
-                </button>
-            </div>
-        `;
-
-        sortedReasons.forEach((reason, index) => {
-            const severityClass = reason.severity === 'severe' ? 'severe' : 'moderate';
-            const severityText = reason.severity === 'severe' ? '重度异常' : '中度异常';
-            const iconClass = reason.severity === 'severe' ? 'fa-exclamation-triangle text-danger' : 'fa-info-circle text-warning';
-
-            html += `
-                <div class="clinical-finding-item ${severityClass}" data-reason-id="${reason.id || index}">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div class="flex-grow-1">
-                            <strong>${reason.item}异常</strong>
-                            <div class="small text-muted">检查结果：${reason.value}</div>
-                            <div class="small text-muted">参考范围：${reason.reference}</div>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="severity-badge severity-${reason.severity}">${severityText}</span>
-                            <div class="dropdown">
-                                <button class="btn btn-link btn-sm text-secondary p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 16px; line-height: 1;">
-                                    <i class="fas fa-ellipsis-v"></i>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="min-width: 100px;">
-                                    <li>
-                                        <a class="dropdown-item py-1 px-2" href="javascript:void(0)" onclick="window.referralUI?.editReason(${reason.id || index})" style="font-size: 13px;">
-                                            <i class="fas fa-edit text-primary me-2"></i>编辑
-                                        </a>
-                                    </li>
-                                    <li><hr class="dropdown-divider my-1"></li>
-                                    <li>
-                                        <a class="dropdown-item text-danger py-1 px-2" href="javascript:void(0)" onclick="window.referralUI?.deleteReason(${reason.id || index})" style="font-size: 13px;">
-                                            <i class="fas fa-trash me-2"></i>删除
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="mt-2 small">
-                        <i class="fas ${iconClass} me-1"></i>
-                        ${this.getRecommendationText(reason.item, reason.severity)}
-                    </div>
+            let html = `
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <span class="text-muted small">
+                        <i class="fas fa-clipboard-list me-1"></i>AI建议（只读）
+                    </span>
+                    <button class="btn btn-sm btn-outline-primary" type="button" onclick="window.referralUI?.addReason()">
+                        <i class="fas fa-plus me-1"></i>新增转诊原因
+                    </button>
                 </div>
             `;
-        });
 
-        // 添加AI建议部分
-        html += `
-            <div class="alert alert-info small mb-0 mt-3">
-                <i class="fas fa-robot me-2"></i>
-                <strong>AI建议：</strong>根据检查结果分析，建议优先转诊心内科进行专业评估和治疗
-            </div>
-        `;
+            if (!suggestions || suggestions.length === 0) {
+                html += `<div class="text-muted small">暂无AI建议数据</div>`;
+            } else {
+                suggestions.forEach((sug, index) => {
+                    const level = sug.riskLevel || 'medium';
+                    const severityClass = (level === 'high' || level === 'critical') ? 'severe' : (level === 'medium' ? 'moderate' : 'mild');
+                    const badgeText = (level === 'high' || level === 'critical') ? '重度风险' : (level === 'medium' ? '中度风险' : '轻度风险');
+                    const iconClass = (level === 'high' || level === 'critical') ? 'fa-exclamation-triangle text-danger' : (level === 'medium' ? 'fa-info-circle text-warning' : 'fa-check-circle text-success');
+                    const text = sug.suggestionText || '——';
 
-        container.innerHTML = html;
+                    html += `
+                        <div class="clinical-finding-item ${severityClass}" data-reason-id="${sug.id || index}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <strong>AI建议</strong>
+                                    <div class="small text-muted">${text}</div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="severity-badge severity-${severityClass}">${badgeText}</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 small">
+                                <i class="fas ${iconClass} me-1"></i>
+                                该建议由后台程序生成并入库，界面不支持直接编辑
+                            </div>
+                        </div>
+                    `;
+                });
+            }
 
-        // 自动填充转诊描述
-        const descTextarea = document.getElementById('referral-description');
-        if (descTextarea) {
-            descTextarea.value = '根据客户血压显著升高、血脂异常等检查结果，结合高血压、糖尿病等危险因素，建议转诊至心内科进行进一步检查和治疗。';
+            container.innerHTML = html;
+
+            // 自动填充转诊描述（基于第一条AI建议）
+            const descTextarea = document.getElementById('referral-description');
+            if (descTextarea && suggestions && suggestions.length > 0) {
+                descTextarea.value = suggestions[0].suggestionText || descTextarea.value || '';
+            }
+
+            // 根据AI的最高风险等级设置优先级
+            const levels = suggestions.map(s => s.riskLevel);
+            let priority = 'normal';
+            if (levels.includes('critical') || levels.includes('high')) priority = 'urgent';
+            else if (levels.includes('medium')) priority = 'high';
+            const priorityInput = document.getElementById('referral-priority');
+            if (priorityInput) priorityInput.value = priority;
+        } catch (error) {
+            console.error('❌ 加载AI建议失败:', error);
+            container.innerHTML = `
+                <div class="alert alert-warning small mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    加载AI建议失败，建议照常完成转诊信息填写
+                </div>
+            `;
         }
-
-        // 根据最高严重程度自动设置全局优先级
-        this.updatePriorityBasedOnReasons();
     }
 
     /**
@@ -1464,6 +1351,12 @@ class ReferralUI {
         const value = document.getElementById('reason-value').value.trim();
         const reference = document.getElementById('reason-reference').value.trim();
         const severity = document.getElementById('reason-severity').value;
+        const mapSeverityForApi = (val) => {
+            if (val === 'severe' || val === 'critical') return 'high';
+            if (val === 'moderate') return 'medium';
+            if (val === 'mild') return 'low';
+            return val || 'medium';
+        };
 
         // 验证必填字段
         if (!item || !value) {
@@ -1485,7 +1378,7 @@ class ReferralUI {
                     },
                     body: JSON.stringify({
                         reasonDescription: `${item}：${value}（参考范围：${reference || '未提供'}）`,
-                        severity: severity,
+                        severity: mapSeverityForApi(severity),
                         source: 'manual',
                         healthIndicatorType: item,
                         healthIndicatorValue: value

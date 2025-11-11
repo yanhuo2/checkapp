@@ -269,6 +269,27 @@ class ReferralManager {
     }
 
     /**
+     * 根据订单获取AI转诊建议
+     */
+    async getAiSuggestionsByOrder(orderId) {
+        try {
+            if (!orderId) {
+                throw new Error('缺少订单ID');
+            }
+            const response = await fetch(`${this.baseUrl}/ai-suggestion/order/${orderId}`, {
+                credentials: 'same-origin'
+            });
+            if (!response.ok) {
+                throw new Error(`获取AI建议失败: ${response.status}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('获取AI建议失败:', error);
+            throw error;
+        }
+    }
+
+    /**
      * 格式化日期
      */
     formatDate(date) {
