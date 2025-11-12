@@ -2911,32 +2911,122 @@
 
 /* 转诊原因分析相关样式 - 与原型保持一致 */
 .clinical-finding-item {
-    background: #f8f9fa;
+    background: #ffffff;
     border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 8px;
-    border-left: 4px solid #dee2e6;
+    padding: 16px;
+    margin-bottom: 12px;
+    border: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     transition: all 0.3s ease;
+    position: relative;
+}
+
+/* 标题样式 */
+.clinical-finding-item strong {
+    font-size: 16px;
+    font-weight: 600;
+    color: #212529;
+}
+
+/* 检查结果和描述文本样式 */
+.clinical-finding-item .text-muted {
+    font-size: 13px;
+    color: #6c757d;
+    line-height: 1.5;
 }
 
 .clinical-finding-item:hover {
-    transform: translateX(2px);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
+/* 重度异常 - 浅红/粉色渐变背景 */
 .clinical-finding-item.severe {
-    border-left-color: #dc3545;
-    background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
 }
 
+.clinical-finding-item.severe .badge {
+    background-color: #dc3545 !important;
+    color: white !important;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 中度异常 - 浅黄/橙色渐变背景 */
 .clinical-finding-item.moderate {
-    border-left-color: #fd7e14;
-    background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
 }
 
+.clinical-finding-item.moderate .badge {
+    background-color: #ff9800 !important;
+    color: white !important;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 轻度异常 - 浅黄色背景 */
 .clinical-finding-item.mild {
-    border-left-color: #ffc107;
-    background: linear-gradient(135deg, #fff3cd, #fcf4a3);
+    background: linear-gradient(135deg, #fff3cd 0%, #fcf4a3 100%);
+}
+
+.clinical-finding-item.mild .badge {
+    background-color: #ffc107 !important;
+    color: #212529 !important;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 建议文本样式 */
+.clinical-finding-item .suggestion-text {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    font-size: 14px;
+    line-height: 1.6;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.clinical-finding-item.severe .suggestion-text {
+    color: #dc3545;
+    border-top-color: rgba(220, 53, 69, 0.2);
+}
+
+.clinical-finding-item.moderate .suggestion-text {
+    color: #ff9800;
+    border-top-color: rgba(255, 152, 0, 0.2);
+}
+
+.clinical-finding-item.mild .suggestion-text {
+    color: #856404;
+    border-top-color: rgba(255, 193, 7, 0.2);
+}
+
+/* 图标样式调整 */
+.clinical-finding-item.severe .suggestion-text .fas.fa-exclamation-triangle {
+    color: #dc3545;
+    font-size: 16px;
+    margin-top: 2px;
+}
+
+.clinical-finding-item.moderate .suggestion-text .fas.fa-info-circle,
+.clinical-finding-item.mild .suggestion-text .fas.fa-info-circle {
+    font-size: 16px;
+    margin-top: 2px;
+}
+
+.clinical-finding-item.moderate .suggestion-text .fas.fa-info-circle {
+    color: #ff9800;
+}
+
+.clinical-finding-item.mild .suggestion-text .fas.fa-info-circle {
+    color: #ffc107;
 }
 
 /* 严重程度徽章样式 */

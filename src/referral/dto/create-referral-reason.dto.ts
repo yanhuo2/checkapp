@@ -69,6 +69,15 @@ export class CreateReferralReasonDto {
   @IsString()
   @IsOptional()
   healthIndicatorValue?: string;
+
+  @ApiProperty({
+    description: "建议/提示文本",
+    example: "血压显著升高，存在心血管事件风险，建议立即专科评估",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  suggestion?: string;
 }
 
 /**
@@ -122,4 +131,13 @@ export class UpdateReferralReasonDto {
   @IsString()
   @IsOptional()
   healthIndicatorValue?: string;
+
+  @ApiProperty({
+    description: "建议/提示文本",
+    example: "血压显著升高，存在心血管事件风险，建议立即专科评估",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  suggestion?: string;
 }

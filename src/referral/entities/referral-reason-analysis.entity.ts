@@ -129,6 +129,16 @@ export class ReferralReasonAnalysis {
   healthIndicatorValue: string;
 
   /**
+   * 建议/提示文本
+   */
+  @Column({
+    type: "text",
+    nullable: true,
+    comment: "建议/提示文本，显示在转诊原因下方",
+  })
+  suggestion: string;
+
+  /**
    * 创建人ID
    */
   @Column({

@@ -852,32 +852,44 @@ class ReferralUI {
                 const desc = r.reasonDescription || '——';
                 const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
 
+                // 根据严重程度选择图标（颜色由CSS控制）
+                const suggestionIcon = r.severity === 'high'
+                    ? '<i class="fas fa-exclamation-triangle me-1"></i>'
+                    : r.severity === 'medium'
+                        ? '<i class="fas fa-info-circle me-1"></i>'
+                        : '<i class="fas fa-info-circle me-1"></i>';
+
+                // 健康指标类型作为标题
+                const healthType = r.healthIndicatorType || '转诊原因';
+                const healthValue = r.healthIndicatorValue || '';
+
+                // 建议文本
+                const suggestion = r.suggestion || '';
+
                 html += `
                     <div class="clinical-finding-item saved-reason ${sevClass}" data-reason-id="${r.id}">
-                        <div class="d-flex align-items-start">
-                            <div class="me-3 mt-1">
-                                <i class="fas fa-stethoscope text-primary" style="font-size: 20px;"></i>
-                            </div>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
                             <div class="flex-grow-1">
-                                <div class="d-flex justify-content-between align-items-start mb-1">
-                                    <div>
-                                        <strong class="text-dark">转诊原因</strong>
-                                        <span class="badge ${badgeClass} ms-2">${badgeText}</span>
-                                        ${sourceBadge}
-                                    </div>
-                                    <div class="ms-2">
-                                        <button class="btn btn-sm btn-link text-primary p-0 me-2" onclick="window.referralUI?.editReason(${r.id})" title="编辑">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link text-danger p-0" onclick="window.referralUI?.deleteReason(${r.id})" title="删除">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="text-muted">${desc}</div>
-                                ${r.healthIndicatorValue ? `<div class="text-muted small mt-1">检查结果：${r.healthIndicatorValue}</div>` : ''}
+                                <strong class="text-dark">${this.escapeHtml(healthType)}异常</strong>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge ${badgeClass}">${badgeText}</span>
+                                <button class="btn btn-sm btn-link text-primary p-0" onclick="window.referralUI?.editReason(${r.id})" title="编辑">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-link text-danger p-0" onclick="window.referralUI?.deleteReason(${r.id})" title="删除">
+                                    <i class="fas fa-trash"></i>
+                                </button>
                             </div>
                         </div>
+                        ${healthValue ? `<div class="text-muted small mb-1">检查结果: ${this.escapeHtml(healthValue)}</div>` : ''}
+                        ${desc && desc !== healthType ? `<div class="text-muted small mb-1">${this.escapeHtml(desc)}</div>` : ''}
+                        ${suggestion ? `
+                            <div class="suggestion-text">
+                                ${suggestionIcon}
+                                <span>${this.escapeHtml(suggestion)}</span>
+                            </div>
+                        ` : ''}
                     </div>
                 `;
             });
@@ -1165,7 +1177,7 @@ class ReferralUI {
             const result = await this.manager.getReferralList({
                 customerId: this.manager.currentCustomerId,
                 page: 1,
-                pageSize: 10,
+                pageSize: 1000, // 设置较大的值以获取所有记录
             });
             this.renderReferralHistory(result.data || []);
 
@@ -1203,11 +1215,8 @@ class ReferralUI {
             return;
         }
 
-        // 只显示最近3条
-        const recentReferrals = referrals.slice(0, 3);
-
         // 打印每条记录的详细信息
-        recentReferrals.forEach((referral, index) => {
+        referrals.forEach((referral, index) => {
             console.log(`  记录 ${index + 1}:`, {
                 id: referral.id,
                 idType: typeof referral.id,
@@ -1217,7 +1226,7 @@ class ReferralUI {
             });
         });
 
-        const html = recentReferrals
+        const html = referrals
             .map((referral) => {
                 const createdDate = this.manager.formatDate(referral.createdAt);
                 console.log(`  - 渲染记录: ID=${referral.id}, 单号=${referral.referralNo}`);
@@ -1368,6 +1377,11 @@ class ReferralUI {
                                     <option value="severe">重度异常</option>
                                 </select>
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label">建议/提示</label>
+                                <textarea class="form-control" id="reason-suggestion" rows="2" 
+                                          placeholder="例如：血压显著升高，存在心血管事件风险，建议立即专科评估"></textarea>
+                            </div>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
@@ -1426,6 +1440,7 @@ class ReferralUI {
         const value = document.getElementById('reason-value').value.trim();
         const reference = document.getElementById('reason-reference').value.trim();
         const severity = document.getElementById('reason-severity').value;
+        const suggestion = document.getElementById('reason-suggestion').value.trim();
         const mapSeverityForApi = (val) => {
             if (val === 'severe' || val === 'critical') return 'high';
             if (val === 'moderate') return 'medium';
@@ -1448,7 +1463,8 @@ class ReferralUI {
                 severity: mapSeverityForApi(severity),
                 source: 'manual',
                 healthIndicatorType: item,
-                healthIndicatorValue: value
+                healthIndicatorValue: value,
+                suggestion: suggestion || undefined
             });
 
             if (typeof showMessage === 'function') showMessage('转诊原因添加成功', 'success');
@@ -1489,6 +1505,7 @@ class ReferralUI {
             const currentSev = currentReason.severity || 'medium';
             const currentHealthType = currentReason.healthIndicatorType || '';
             const currentHealthValue = currentReason.healthIndicatorValue || '';
+            const currentSuggestion = currentReason.suggestion || '';
 
             // 映射严重程度到选择框值
             const currentSevClass = (currentSev === 'high' ? 'high' :
@@ -1527,6 +1544,11 @@ class ReferralUI {
                                         <option value="high" ${currentSevClass === 'high' ? 'selected' : ''}>重度异常</option>
                                     </select>
                                 </div>
+                                <div class="mb-3">
+                                    <label class="form-label">建议/提示</label>
+                                    <textarea class="form-control" id="edit-reason-suggestion" rows="2" 
+                                              placeholder="例如：血压显著升高，存在心血管事件风险，建议立即专科评估">${this.escapeHtml(currentSuggestion)}</textarea>
+                                </div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
@@ -1561,6 +1583,7 @@ class ReferralUI {
                     const newHealthValue = document.getElementById('edit-reason-health-value').value.trim();
                     const newDesc = document.getElementById('edit-reason-desc').value.trim();
                     const newSev = document.getElementById('edit-reason-severity').value;
+                    const newSuggestion = document.getElementById('edit-reason-suggestion').value.trim();
 
                     // 验证必填字段
                     if (!newHealthType) {
@@ -1576,7 +1599,8 @@ class ReferralUI {
                         healthIndicatorType: newHealthType,
                         healthIndicatorValue: newHealthValue,
                         reasonDescription: newDesc || currentDesc,
-                        severity: newSev
+                        severity: newSev,
+                        suggestion: newSuggestion || undefined
                     });
 
                     if (typeof showMessage === 'function') showMessage('转诊原因已更新', 'success');
@@ -1847,22 +1871,36 @@ class ReferralUI {
                 const desc = r.reasonDescription || '——';
                 const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
 
+                // 根据严重程度选择图标（颜色由CSS控制）
+                const suggestionIcon = r.severity === 'high'
+                    ? '<i class="fas fa-exclamation-triangle me-1"></i>'
+                    : r.severity === 'medium'
+                        ? '<i class="fas fa-info-circle me-1"></i>'
+                        : '<i class="fas fa-info-circle me-1"></i>';
+
+                // 健康指标类型作为标题
+                const healthType = r.healthIndicatorType || '转诊原因';
+                const healthValue = r.healthIndicatorValue || '';
+                const suggestion = r.suggestion || '';
+
                 html += `
                     <div class="clinical-finding-item saved-reason ${sevClass}" data-reason-id="${r.id}">
-                        <div class="d-flex align-items-start">
-                            <div class="me-3 mt-1">
-                                <i class="fas fa-stethoscope text-primary" style="font-size: 20px;"></i>
-                            </div>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
                             <div class="flex-grow-1">
-                                <div class="mb-1">
-                                    <strong class="text-dark">转诊原因</strong>
-                                    <span class="badge ${badgeClass} ms-2">${badgeText}</span>
-                                    ${sourceBadge}
-                                </div>
-                                <div class="text-muted">${desc}</div>
-                                ${r.healthIndicatorValue ? `<div class="text-muted small mt-1">检查结果：${r.healthIndicatorValue}</div>` : ''}
+                                <strong class="text-dark">${this.escapeHtml(healthType)}异常</strong>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge ${badgeClass}">${badgeText}</span>
                             </div>
                         </div>
+                        ${healthValue ? `<div class="text-muted small mb-1">检查结果: ${this.escapeHtml(healthValue)}</div>` : ''}
+                        ${desc && desc !== healthType ? `<div class="text-muted small mb-1">${this.escapeHtml(desc)}</div>` : ''}
+                        ${suggestion ? `
+                            <div class="suggestion-text">
+                                ${suggestionIcon}
+                                <span>${this.escapeHtml(suggestion)}</span>
+                            </div>
+                        ` : ''}
                     </div>
                 `;
             });
@@ -1898,4 +1936,5 @@ document.addEventListener('DOMContentLoaded', function () {
     window.referralUI = new ReferralUI(window.referralManager);
     console.log('✅ 转诊UI模块已初始化');
 });
+
 
