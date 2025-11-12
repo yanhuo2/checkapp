@@ -843,35 +843,40 @@ class ReferralUI {
                 savedReasons = await this.manager.getReasonsByOrder(orderId);
             }
 
-            // 统一渲染“原因卡片”，提供编辑/删除
+            // 统一渲染"原因卡片"，提供编辑/删除
             const toClass = (sev) => (sev === 'high' ? 'severe' : sev === 'medium' ? 'moderate' : 'mild');
             (savedReasons || []).forEach((r) => {
                 const sevClass = toClass(r.severity || 'medium');
                 const badgeText = (r.severity === 'high' ? '重度异常' : r.severity === 'medium' ? '中度异常' : '轻度异常');
-                const iconClass = (r.severity === 'high' ? 'fa-exclamation-triangle text-danger' : r.severity === 'medium' ? 'fa-info-circle text-warning' : 'fa-check-circle text-success');
+                const badgeClass = (r.severity === 'high' ? 'bg-danger' : r.severity === 'medium' ? 'bg-warning' : 'bg-success');
                 const desc = r.reasonDescription || '——';
                 const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
 
                 html += `
                     <div class="clinical-finding-item saved-reason ${sevClass}" data-reason-id="${r.id}">
-                        <div class="d-flex justify-content-between align-items-start">
+                        <div class="d-flex align-items-start">
+                            <div class="me-3 mt-1">
+                                <i class="fas fa-stethoscope text-primary" style="font-size: 20px;"></i>
+                            </div>
                             <div class="flex-grow-1">
-                                <strong>${r.healthIndicatorType || '临床提示'}</strong>
-                                <div class="small text-muted">${desc}${sourceBadge}</div>
-                                ${r.healthIndicatorValue ? `<div class="small text-muted">检查结果：${r.healthIndicatorValue}</div>` : ''}
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <div>
+                                        <strong class="text-dark">转诊原因</strong>
+                                        <span class="badge ${badgeClass} ms-2">${badgeText}</span>
+                                        ${sourceBadge}
+                                    </div>
+                                    <div class="ms-2">
+                                        <button class="btn btn-sm btn-link text-primary p-0 me-2" onclick="window.referralUI?.editReason(${r.id})" title="编辑">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-link text-danger p-0" onclick="window.referralUI?.deleteReason(${r.id})" title="删除">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="text-muted">${desc}</div>
+                                ${r.healthIndicatorValue ? `<div class="text-muted small mt-1">检查结果：${r.healthIndicatorValue}</div>` : ''}
                             </div>
-                            <div class="ms-2 dropdown">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button">
-                                    操作
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="dropdown-item" href="javascript:void(0)" onclick="window.referralUI?.editReason(${r.id})">编辑</a></li>
-                                    <li><a class="dropdown-item text-danger" href="javascript:void(0)" onclick="window.referralUI?.deleteReason(${r.id})">删除</a></li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="mt-2 small">
-                            <i class="fas ${iconClass} me-1"></i>${badgeText}
                         </div>
                     </div>
                 `;
@@ -1838,21 +1843,25 @@ class ReferralUI {
             savedReasons.forEach((r) => {
                 const sevClass = toClass(r.severity || 'medium');
                 const badgeText = (r.severity === 'high' ? '重度异常' : r.severity === 'medium' ? '中度异常' : '轻度异常');
-                const iconClass = (r.severity === 'high' ? 'fa-exclamation-triangle text-danger' : r.severity === 'medium' ? 'fa-info-circle text-warning' : 'fa-check-circle text-success');
+                const badgeClass = (r.severity === 'high' ? 'bg-danger' : r.severity === 'medium' ? 'bg-warning' : 'bg-success');
                 const desc = r.reasonDescription || '——';
                 const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
 
                 html += `
                     <div class="clinical-finding-item saved-reason ${sevClass}" data-reason-id="${r.id}">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div class="flex-grow-1">
-                                <strong>${r.healthIndicatorType || '临床提示'}</strong>
-                                <div class="small text-muted">${desc}${sourceBadge}</div>
-                                ${r.healthIndicatorValue ? `<div class="small text-muted">检查结果：${r.healthIndicatorValue}</div>` : ''}
+                        <div class="d-flex align-items-start">
+                            <div class="me-3 mt-1">
+                                <i class="fas fa-stethoscope text-primary" style="font-size: 20px;"></i>
                             </div>
-                        </div>
-                        <div class="mt-2 small">
-                            <i class="fas ${iconClass} me-1"></i>${badgeText}
+                            <div class="flex-grow-1">
+                                <div class="mb-1">
+                                    <strong class="text-dark">转诊原因</strong>
+                                    <span class="badge ${badgeClass} ms-2">${badgeText}</span>
+                                    ${sourceBadge}
+                                </div>
+                                <div class="text-muted">${desc}</div>
+                                ${r.healthIndicatorValue ? `<div class="text-muted small mt-1">检查结果：${r.healthIndicatorValue}</div>` : ''}
+                            </div>
                         </div>
                     </div>
                 `;
