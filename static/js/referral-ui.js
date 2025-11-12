@@ -880,6 +880,9 @@ class ReferralUI {
             container.innerHTML = html;
             this.updateReasonsCount();
             this.updatePriorityBasedOnReasons();
+
+            // 同时更新转诊异常概览
+            await this.loadReferralReasonsToAbnormalOverview();
         } catch (e) {
             console.error('加载转诊原因失败:', e);
             container.innerHTML = '<div class="text-center text-danger"><i class="fas fa-times-circle me-2"></i>加载失败</div>';
@@ -1160,6 +1163,9 @@ class ReferralUI {
                 pageSize: 10,
             });
             this.renderReferralHistory(result.data || []);
+
+            // 同时加载转诊异常概览
+            await this.loadReferralReasonsToAbnormalOverview();
         } catch (error) {
             console.error('❌ 加载转诊历史失败:', error);
         }
@@ -1313,6 +1319,8 @@ class ReferralUI {
 
             if (typeof showMessage === 'function') showMessage('已采纳AI建议并保存为可编辑的转诊原因', 'success');
             await this.loadReferralAnalysis();
+            // 同时更新转诊异常概览
+            await this.loadReferralReasonsToAbnormalOverview();
 
             if (created?.id) setTimeout(() => this.editReason(created.id), 200);
         } catch (error) {
@@ -1440,6 +1448,8 @@ class ReferralUI {
 
             if (typeof showMessage === 'function') showMessage('转诊原因添加成功', 'success');
             await this.loadReferralAnalysis();
+            // 同时更新转诊异常概览
+            await this.loadReferralReasonsToAbnormalOverview();
 
             if (this.addReasonModal) this.addReasonModal.hide();
         } catch (error) {
@@ -1567,6 +1577,8 @@ class ReferralUI {
                     if (typeof showMessage === 'function') showMessage('转诊原因已更新', 'success');
                     modalInstance.hide();
                     await this.loadReferralAnalysis();
+                    // 同时更新转诊异常概览
+                    await this.loadReferralReasonsToAbnormalOverview();
                 } catch (err) {
                     console.error('❌ 更新转诊原因失败:', err);
                     if (typeof showMessage === 'function') showMessage('更新失败: ' + err.message, 'error');
@@ -1604,6 +1616,8 @@ class ReferralUI {
             await this.manager.deleteOrderReason(orderId, reasonId);
             if (typeof showMessage === 'function') showMessage('转诊原因已删除', 'success');
             await this.loadReferralAnalysis();
+            // 同时更新转诊异常概览
+            await this.loadReferralReasonsToAbnormalOverview();
         } catch (error) {
             console.error('❌ 删除转诊原因失败:', error);
             if (typeof showMessage === 'function') showMessage('删除转诊原因失败: ' + error.message, 'error');
@@ -1763,11 +1777,109 @@ class ReferralUI {
         const container = document.getElementById('referral-analysis');
         if (!container) return;
 
-        // 只统计已保存的转诊原因数量，避免影响“AI建议（只读）”标题样式
+        // 只统计已保存的转诊原因数量，避免影响"AI建议（只读）"标题样式
         const countElement = container.querySelector('.reason-count'); // 如果有专用计数节点则更新
         const savedReasons = container.querySelectorAll('.clinical-finding-item.saved-reason');
         if (countElement) {
             countElement.innerHTML = `<i class="fas fa-clipboard-list me-1"></i>已保存 ${savedReasons.length} 条转诊原因`;
+        }
+    }
+
+    /**
+     * 加载转诊原因到转诊异常概览
+     * 在转诊管理-转诊异常部分展示转诊原因，样式与一键转诊模态框保持一致
+     */
+    async loadReferralReasonsToAbnormalOverview() {
+        const container = document.getElementById('abnormal-items-overview');
+        if (!container) {
+            console.warn('找不到转诊异常容器');
+            return;
+        }
+
+        try {
+            const orderId = this.manager.currentOrderId;
+            if (!orderId) {
+                container.innerHTML = `
+                    <div class="empty-state-mini">
+                        <i class="fas fa-check-circle text-success"></i>
+                        <span>暂无异常项目</span>
+                    </div>
+                `;
+                // 更新异常数量徽章
+                const badge = document.getElementById('abnormal-count-badge');
+                if (badge) {
+                    badge.textContent = '0';
+                }
+                return;
+            }
+
+            // 获取转诊原因
+            const savedReasons = await this.manager.getReasonsByOrder(orderId);
+
+            if (!savedReasons || savedReasons.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state-mini">
+                        <i class="fas fa-check-circle text-success"></i>
+                        <span>暂无异常项目</span>
+                    </div>
+                `;
+                // 更新异常数量徽章
+                const badge = document.getElementById('abnormal-count-badge');
+                if (badge) {
+                    badge.textContent = '0';
+                }
+                return;
+            }
+
+            // 使用与一键转诊模态框相同的样式渲染转诊原因
+            const toClass = (sev) => (sev === 'high' ? 'severe' : sev === 'medium' ? 'moderate' : 'mild');
+            let html = '';
+
+            savedReasons.forEach((r) => {
+                const sevClass = toClass(r.severity || 'medium');
+                const badgeText = (r.severity === 'high' ? '重度异常' : r.severity === 'medium' ? '中度异常' : '轻度异常');
+                const iconClass = (r.severity === 'high' ? 'fa-exclamation-triangle text-danger' : r.severity === 'medium' ? 'fa-info-circle text-warning' : 'fa-check-circle text-success');
+                const desc = r.reasonDescription || '——';
+                const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
+
+                html += `
+                    <div class="clinical-finding-item saved-reason ${sevClass}" data-reason-id="${r.id}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <strong>${r.healthIndicatorType || '临床提示'}</strong>
+                                <div class="small text-muted">${desc}${sourceBadge}</div>
+                                ${r.healthIndicatorValue ? `<div class="small text-muted">检查结果：${r.healthIndicatorValue}</div>` : ''}
+                            </div>
+                        </div>
+                        <div class="mt-2 small">
+                            <i class="fas ${iconClass} me-1"></i>${badgeText}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            // 更新异常数量徽章
+            const badge = document.getElementById('abnormal-count-badge');
+            if (badge) {
+                badge.textContent = savedReasons.length.toString();
+            }
+
+            console.log('✅ 转诊异常概览已更新，共', savedReasons.length, '条转诊原因');
+        } catch (error) {
+            console.error('❌ 加载转诊异常概览失败:', error);
+            container.innerHTML = `
+                <div class="empty-state-mini">
+                    <i class="fas fa-exclamation-circle text-danger"></i>
+                    <span>加载失败</span>
+                </div>
+            `;
+            // 更新异常数量徽章
+            const badge = document.getElementById('abnormal-count-badge');
+            if (badge) {
+                badge.textContent = '0';
+            }
         }
     }
 }
