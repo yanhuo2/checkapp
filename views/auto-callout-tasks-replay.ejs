@@ -26,6 +26,12 @@
 
         body {
             background-color: #f5f7fa !important;
+            overflow-x: hidden; /* 防止横向滚动 */
+            overflow-y: auto; /* 确保可以垂直滚动 */
+        }
+        
+        html {
+            overflow-y: auto; /* 确保可以垂直滚动 */
         }
 
         /* 基础布局 */
@@ -33,6 +39,7 @@
             min-height: calc(100vh - 99px);
             background-color: #f5f7fa;
             padding: 20px;
+            padding-bottom: 150px; /* 为悬浮按钮留出足够空间，确保内容可以滚动到底部 */
         }
 
         /* 任务卡片样式 */
@@ -1243,9 +1250,9 @@
             z-index: 1;
         }
 
-        /* 为悬浮按钮提供空间 */
+        /* 为悬浮按钮提供空间 - 已在基础样式中设置，这里确保覆盖 */
         .main-content {
-            padding-bottom: 80px; /* 为悬浮按钮留出空间 */
+            padding-bottom: 150px !important; /* 为悬浮按钮留出足够空间，确保内容可以滚动到底部 */
         }
 
         /* 移动端悬浮按钮调整 */
@@ -1264,7 +1271,7 @@
             }
 
             .main-content {
-                padding-bottom: 80px; /* 移动端减少底部空间 */
+                padding-bottom: 120px !important; /* 移动端为悬浮按钮留出足够空间 */
             }
         }
 
