@@ -129,7 +129,7 @@ export class ReferralAiService {
    */
   async markAsAdopted(
     suggestionId: number,
-    adoptedReferralId: number
+    adoptedReferralId?: number
   ): Promise<ReferralAiSuggestion> {
     const suggestion = await this.aiSuggestionRepository.findOne({
       where: { id: suggestionId },
@@ -138,7 +138,7 @@ export class ReferralAiService {
       throw new Error(`AI建议不存在（ID: ${suggestionId}）`);
     }
     suggestion.isAdopted = true;
-    suggestion.adoptedReferralId = adoptedReferralId;
+    suggestion.adoptedReferralId = adoptedReferralId ?? null;
     return this.aiSuggestionRepository.save(suggestion);
   }
 

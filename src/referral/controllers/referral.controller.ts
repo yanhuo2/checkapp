@@ -38,7 +38,7 @@ import {
  * 处理转诊相关的HTTP请求
  */
 @ApiTags("转诊管理")
-@Controller("api/referral")
+@Controller('api/referral')
 @UseGuards(AuthGuard)
 @ApiBearerAuth()
 export class ReferralController {
@@ -345,5 +345,65 @@ export class ReferralController {
       message: "转诊模块运行正常",
       timestamp: new Date().toISOString(),
     };
+  }
+
+  @Get("order/:orderId/reasons")
+  @ApiOperation({ summary: "查询订单的转诊原因" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  async findReasonsByOrder(@Param("orderId", ParseIntPipe) orderId: number) {
+      return this.reasonService.findAllByOrderId(orderId);
+  }
+
+  @Post("order/:orderId/reasons")
+  @ApiOperation({ summary: "为订单添加转诊原因" })
+  @ApiResponse({ status: 201, description: "添加成功" })
+  async addOrderReason(
+      @Param("orderId", ParseIntPipe) orderId: number,
+      @Body() createDto: CreateReferralReasonDto,
+      @Req() req: Request
+  ) {
+      const { operatorId } = this.getOperatorInfo(req);
+      return this.reasonService.createReasonForOrder(orderId, createDto, operatorId);
+  }
+
+  @Put("order/:orderId/reasons")
+  @ApiOperation({ summary: "替换订单的转诊原因（批量）" })
+  @ApiResponse({ status: 200, description: "替换成功" })
+  async replaceOrderReasons(
+      @Param("orderId", ParseIntPipe) orderId: number,
+      @Body() reasons: CreateReferralReasonDto[],
+      @Req() req: Request
+  ) {
+      const { operatorId } = this.getOperatorInfo(req);
+      return this.reasonService.replaceReasonsByOrderId(orderId, reasons, operatorId);
+  }
+
+  @Put("order/:orderId/reasons/:reasonId")
+  @ApiOperation({ summary: "更新订单的某个转诊原因" })
+  @ApiResponse({ status: 200, description: "更新成功" })
+  @ApiResponse({ status: 404, description: "原因不存在" })
+  async updateOrderReason(
+      @Param("reasonId", ParseIntPipe) reasonId: number,
+      @Body() updateDto: UpdateReferralReasonDto
+  ) {
+      return this.reasonService.updateReason(reasonId, updateDto);
+  }
+
+  @Delete("order/:orderId/reasons/:reasonId")
+  @ApiOperation({ summary: "删除订单的某个转诊原因" })
+  @ApiResponse({ status: 200, description: "删除成功" })
+  @ApiResponse({ status: 404, description: "原因不存在" })
+  async removeOrderReason(@Param("reasonId", ParseIntPipe) reasonId: number) {
+      return this.reasonService.removeReason(reasonId);
+  }
+  
+  @Put("ai-suggestion/:suggestionId/adopt")
+  @ApiOperation({ summary: "标记AI建议为已采纳" })
+  @ApiResponse({ status: 200, description: "标记成功" })
+  async adoptAiSuggestion(
+    @Param("suggestionId", ParseIntPipe) suggestionId: number,
+    @Body() body?: { adoptedReferralId?: number }
+  ) {
+    return this.aiService.markAsAdopted(suggestionId, body?.adoptedReferralId);
   }
 }

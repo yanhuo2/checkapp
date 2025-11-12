@@ -344,6 +344,60 @@ class ReferralManager {
         };
         return map[severity] || 'secondary';
     }
+
+    async getReasonsByOrder(orderId) {
+        const response = await fetch(`${this.baseUrl}/order/${orderId}/reasons`, { credentials: 'same-origin' });
+        if (!response.ok) throw new Error(`获取订单原因失败: ${response.status}`);
+        return await response.json();
+    }
+
+    async addOrderReason(orderId, reasonData) {
+        const response = await fetch(`${this.baseUrl}/order/${orderId}/reasons`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(reasonData),
+        });
+        if (!response.ok) throw new Error(`添加订单原因失败: ${response.status}`);
+        return await response.json();
+    }
+
+    async updateOrderReason(orderId, reasonId, reasonData) {
+        const response = await fetch(`${this.baseUrl}/order/${orderId}/reasons/${reasonId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(reasonData),
+        });
+        if (!response.ok) throw new Error(`更新订单原因失败: ${response.status}`);
+        return await response.json();
+    }
+
+    async deleteOrderReason(orderId, reasonId) {
+        const response = await fetch(`${this.baseUrl}/order/${orderId}/reasons/${reasonId}`, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+        });
+        if (!response.ok) throw new Error(`删除订单原因失败: ${response.status}`);
+        return await response.json();
+    }
+    async markAiSuggestionAdopted(suggestionId, adoptedReferralId) {
+        try {
+            const response = await fetch(`${this.baseUrl}/ai-suggestion/${suggestionId}/adopt`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ adoptedReferralId }),
+                credentials: 'same-origin'
+            });
+            if (!response.ok) {
+                throw new Error(`标记AI建议采纳失败: ${response.status}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('标记AI建议采纳失败:', error);
+            throw error;
+        }
+    }
 }
 
 // 创建全局实例

@@ -16,6 +16,7 @@ import { ReferralRecord } from "./referral-record.entity";
  */
 @Entity("referral_reason_analysis")
 @Index(["referralId"])
+@Index(["orderId"])
 @Index(["severity"])
 @Index(["source"])
 @Index(["sortOrder"])
@@ -35,9 +36,21 @@ export class ReferralReasonAnalysis {
   @Column({
     name: "referral_id",
     type: "int",
-    comment: "转诊记录ID（关联 referral_records）",
+    nullable: true,
+    comment: "转诊记录ID（关联 referral_records），允许为空以支持按订单维护",
   })
   referralId: number;
+
+  /**
+   * 订单ID
+   */
+  @Column({
+    name: "order_id",
+    type: "int",
+    nullable: true,
+    comment: "订单ID（体检订单），用于实现同一订单的原因批量维护",
+  })
+  orderId: number;
 
   /**
    * 转诊记录实体

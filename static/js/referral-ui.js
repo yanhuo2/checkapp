@@ -779,26 +779,20 @@ class ReferralUI {
     }
 
     /**
-     * 加载转诊原因分析（使用模拟数据）
+     * 加载转诊原因分析（统一渲染订单原因，并自动合并未采纳AI建议）
      */
     async loadReferralAnalysis() {
         const container = document.getElementById('referral-analysis');
-        if (!container) {
-            console.warn('找不到转诊原因分析容器');
-            return;
-        }
-
-        container.innerHTML = '<div class="text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>加载AI建议...</div>';
+        if (!container) return;
+        container.innerHTML = '<div class="text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>加载转诊原因...</div>';
 
         try {
             const orderId = this.manager.currentOrderId;
-            const aiData = orderId ? await this.manager.getAiSuggestionsByOrder(orderId) : null;
-            const suggestions = aiData ? (Array.isArray(aiData) ? aiData : (aiData.data || [])) : [];
 
             let html = `
                 <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                     <span class="text-muted small">
-                        <i class="fas fa-clipboard-list me-1"></i>AI建议（只读）
+                        <i class="fas fa-clipboard-list me-1"></i>转诊原因
                     </span>
                     <button class="btn btn-sm btn-outline-primary" type="button" onclick="window.referralUI?.addReason()">
                         <i class="fas fa-plus me-1"></i>新增转诊原因
@@ -806,59 +800,89 @@ class ReferralUI {
                 </div>
             `;
 
-            if (!suggestions || suggestions.length === 0) {
-                html += `<div class="text-muted small">暂无AI建议数据</div>`;
-            } else {
-                suggestions.forEach((sug, index) => {
-                    const level = sug.riskLevel || 'medium';
-                    const severityClass = (level === 'high' || level === 'critical') ? 'severe' : (level === 'medium' ? 'moderate' : 'mild');
-                    const badgeText = (level === 'high' || level === 'critical') ? '重度风险' : (level === 'medium' ? '中度风险' : '轻度风险');
-                    const iconClass = (level === 'high' || level === 'critical') ? 'fa-exclamation-triangle text-danger' : (level === 'medium' ? 'fa-info-circle text-warning' : 'fa-check-circle text-success');
-                    const text = sug.suggestionText || '——';
+            let savedReasons = orderId ? await this.manager.getReasonsByOrder(orderId) : [];
 
-                    html += `
-                        <div class="clinical-finding-item ${severityClass}" data-reason-id="${sug.id || index}">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div class="flex-grow-1">
-                                    <strong>AI建议</strong>
-                                    <div class="small text-muted">${text}</div>
-                                </div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="severity-badge severity-${severityClass}">${badgeText}</span>
-                                </div>
+            // 合并“未采纳”的 AI 建议到订单原因（去重，避免重复插入）
+            if (orderId) {
+                const aiData = await this.manager.getAiSuggestionsByOrder(orderId);
+                const suggestions = Array.isArray(aiData) ? aiData : (aiData?.data || []);
+                const existingSet = new Set((savedReasons || []).map(r => (r.reasonDescription || '').trim()));
+
+                for (const sug of suggestions) {
+                    const text = (sug?.suggestionText || '').trim();
+                    if (!text) continue;
+                    if (sug?.isAdopted) continue; // 跳过已采纳的建议
+                    if (existingSet.has(text)) continue;
+
+                    try {
+                        // 保存为订单原因（source: 'ai'）
+                        await this.manager.addOrderReason(orderId, {
+                            reasonDescription: text,
+                            severity: (sug?.riskLevel === 'critical' ? 'high' : (sug?.riskLevel || 'medium')),
+                            source: 'ai',
+                            healthIndicatorType: 'AI建议',
+                            healthIndicatorValue: ''
+                        });
+
+                        // 标记该建议为已采纳，防止重复自动合并
+                        if (sug?.id && typeof this.manager.markAiSuggestionAdopted === 'function') {
+                            try {
+                                await this.manager.markAiSuggestionAdopted(sug.id);
+                            } catch (markErr) {
+                                console.warn('标记AI建议已采纳失败，不影响显示：', markErr);
+                            }
+                        }
+                    } catch (mergeErr) {
+                        console.warn('合并AI建议到订单原因失败：', mergeErr);
+                    }
+
+                    existingSet.add(text);
+                }
+
+                // 重新拉取最新原因
+                savedReasons = await this.manager.getReasonsByOrder(orderId);
+            }
+
+            // 统一渲染“原因卡片”，提供编辑/删除
+            const toClass = (sev) => (sev === 'high' ? 'severe' : sev === 'medium' ? 'moderate' : 'mild');
+            (savedReasons || []).forEach((r) => {
+                const sevClass = toClass(r.severity || 'medium');
+                const badgeText = (r.severity === 'high' ? '重度异常' : r.severity === 'medium' ? '中度异常' : '轻度异常');
+                const iconClass = (r.severity === 'high' ? 'fa-exclamation-triangle text-danger' : r.severity === 'medium' ? 'fa-info-circle text-warning' : 'fa-check-circle text-success');
+                const desc = r.reasonDescription || '——';
+                const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
+
+                html += `
+                    <div class="clinical-finding-item saved-reason ${sevClass}" data-reason-id="${r.id}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <strong>${r.healthIndicatorType || '临床提示'}</strong>
+                                <div class="small text-muted">${desc}${sourceBadge}</div>
+                                ${r.healthIndicatorValue ? `<div class="small text-muted">检查结果：${r.healthIndicatorValue}</div>` : ''}
                             </div>
-                            <div class="mt-2 small">
-                                <i class="fas ${iconClass} me-1"></i>
-                                该建议由后台程序生成并入库，界面不支持直接编辑
+                            <div class="ms-2 dropdown">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button">
+                                    操作
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="javascript:void(0)" onclick="window.referralUI?.editReason(${r.id})">编辑</a></li>
+                                    <li><a class="dropdown-item text-danger" href="javascript:void(0)" onclick="window.referralUI?.deleteReason(${r.id})">删除</a></li>
+                                </ul>
                             </div>
                         </div>
-                    `;
-                });
-            }
+                        <div class="mt-2 small">
+                            <i class="fas ${iconClass} me-1"></i>${badgeText}
+                        </div>
+                    </div>
+                `;
+            });
 
             container.innerHTML = html;
-
-            // 自动填充转诊描述（基于第一条AI建议）
-            const descTextarea = document.getElementById('referral-description');
-            if (descTextarea && suggestions && suggestions.length > 0) {
-                descTextarea.value = suggestions[0].suggestionText || descTextarea.value || '';
-            }
-
-            // 根据AI的最高风险等级设置优先级
-            const levels = suggestions.map(s => s.riskLevel);
-            let priority = 'normal';
-            if (levels.includes('critical') || levels.includes('high')) priority = 'urgent';
-            else if (levels.includes('medium')) priority = 'high';
-            const priorityInput = document.getElementById('referral-priority');
-            if (priorityInput) priorityInput.value = priority;
-        } catch (error) {
-            console.error('❌ 加载AI建议失败:', error);
-            container.innerHTML = `
-                <div class="alert alert-warning small mb-0">
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    加载AI建议失败，建议照常完成转诊信息填写
-                </div>
-            `;
+            this.updateReasonsCount();
+            this.updatePriorityBasedOnReasons();
+        } catch (e) {
+            console.error('加载转诊原因失败:', e);
+            container.innerHTML = '<div class="text-center text-danger"><i class="fas fa-times-circle me-2"></i>加载失败</div>';
         }
     }
 
@@ -1261,6 +1285,44 @@ class ReferralUI {
 
 
     /**
+     * 采纳AI建议为转诊原因并打开编辑
+     */
+    async adoptAiSuggestion(suggestionId, encodedText, riskLevel) {
+        try {
+            const orderId = this.manager.currentOrderId;
+            if (!orderId) {
+                if (typeof showMessage === 'function') showMessage('缺少订单信息，请刷新页面重试', 'warning');
+                else alert('缺少订单信息，请刷新页面重试');
+                return;
+            }
+
+            const text = decodeURIComponent(encodedText || '');
+            const mapRiskToSeverity = (lvl) => {
+                if (lvl === 'high' || lvl === 'critical') return 'high';
+                if (lvl === 'medium') return 'medium';
+                return 'low';
+            };
+
+            const created = await this.manager.addOrderReason(orderId, {
+                reasonDescription: text || 'AI建议',
+                severity: mapRiskToSeverity(riskLevel || 'medium'),
+                source: 'ai',
+                healthIndicatorType: 'AI建议',
+                healthIndicatorValue: ''
+            });
+
+            if (typeof showMessage === 'function') showMessage('已采纳AI建议并保存为可编辑的转诊原因', 'success');
+            await this.loadReferralAnalysis();
+
+            if (created?.id) setTimeout(() => this.editReason(created.id), 200);
+        } catch (error) {
+            console.error('❌ 采纳AI建议失败:', error);
+            if (typeof showMessage === 'function') showMessage('采纳AI建议失败: ' + error.message, 'error');
+            else alert('采纳AI建议失败: ' + error.message);
+        }
+    }
+
+    /**
      * 新增转诊原因
      */
     async addReason() {
@@ -1358,76 +1420,32 @@ class ReferralUI {
             return val || 'medium';
         };
 
-        // 验证必填字段
         if (!item || !value) {
-            if (typeof showMessage === 'function') {
-                showMessage('请填写健康指标类型和检查结果', 'error');
-            } else {
-                alert('请填写健康指标类型和检查结果');
-            }
+            if (typeof showMessage === 'function') showMessage('请填写健康指标类型和检查结果', 'error');
+            else alert('请填写健康指标类型和检查结果');
             return;
         }
 
         try {
-            // 如果有 referralId，调用后端API保存
-            if (this.currentReferralId) {
-                const response = await fetch(`/api/referral/${this.currentReferralId}/reasons`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        reasonDescription: `${item}：${value}（参考范围：${reference || '未提供'}）`,
-                        severity: mapSeverityForApi(severity),
-                        source: 'manual',
-                        healthIndicatorType: item,
-                        healthIndicatorValue: value
-                    })
-                });
+            const orderId = this.manager.currentOrderId;
+            if (!orderId) throw new Error('缺少订单信息，请刷新页面重试');
 
-                if (!response.ok) {
-                    throw new Error('保存失败');
-                }
+            await this.manager.addOrderReason(orderId, {
+                reasonDescription: `${item}：${value}（参考范围：${reference || '未提供'}）`,
+                severity: mapSeverityForApi(severity),
+                source: 'manual',
+                healthIndicatorType: item,
+                healthIndicatorValue: value
+            });
 
-                if (typeof showMessage === 'function') {
-                    showMessage('转诊原因添加成功', 'success');
-                }
-                // 重新加载转诊原因列表
-                await this.loadReferralAnalysis();
-            } else {
-                // 如果还没有 referralId（新建转诊），暂存到本地
-                const newReason = {
-                    item: item,
-                    value: value,
-                    reference: reference || '未提供',
-                    severity: severity,
-                    description: `${item}：${value}（参考范围：${reference || '未提供'}）`,
-                    source: 'manual'
-                };
+            if (typeof showMessage === 'function') showMessage('转诊原因添加成功', 'success');
+            await this.loadReferralAnalysis();
 
-                // 添加到暂存数组
-                this.pendingReasons.push(newReason);
-
-                // 立即在界面上显示
-                this.renderPendingReason(newReason);
-
-                if (typeof showMessage === 'function') {
-                    showMessage('转诊原因已添加，将在保存转诊记录时一起提交', 'success');
-                }
-            }
-
-            // 关闭模态框
-            if (this.addReasonModal) {
-                this.addReasonModal.hide();
-            }
-
+            if (this.addReasonModal) this.addReasonModal.hide();
         } catch (error) {
             console.error('❌ 保存转诊原因失败:', error);
-            if (typeof showMessage === 'function') {
-                showMessage('保存转诊原因失败: ' + error.message, 'error');
-            } else {
-                alert('保存转诊原因失败: ' + error.message);
-            }
+            if (typeof showMessage === 'function') showMessage('保存转诊原因失败: ' + error.message, 'error');
+            else alert('保存转诊原因失败: ' + error.message);
         }
     }
 
@@ -1437,12 +1455,140 @@ class ReferralUI {
     async editReason(reasonId) {
         console.log('编辑转诊原因:', reasonId);
 
-        // TODO: 从后端获取转诊原因详情
-        // 目前使用模拟数据
-        if (typeof showMessage === 'function') {
-            showMessage('编辑功能开发中，将在后续版本支持', 'info');
-        } else {
-            alert('编辑功能开发中');
+        try {
+            // 从后端获取完整的转诊原因数据
+            const orderId = this.manager.currentOrderId;
+            if (!orderId) {
+                throw new Error('缺少订单信息，无法获取转诊原因详情');
+            }
+
+            const reasons = await this.manager.getReasonsByOrder(orderId);
+            const currentReason = reasons.find(r => r.id === reasonId);
+
+            if (!currentReason) {
+                throw new Error('未找到转诊原因，可能已被删除');
+            }
+
+            // 提取当前值
+            const currentDesc = currentReason.reasonDescription || '';
+            const currentSev = currentReason.severity || 'medium';
+            const currentHealthType = currentReason.healthIndicatorType || '';
+            const currentHealthValue = currentReason.healthIndicatorValue || '';
+
+            // 映射严重程度到选择框值
+            const currentSevClass = (currentSev === 'high' ? 'high' :
+                currentSev === 'medium' ? 'medium' :
+                    currentSev === 'low' ? 'low' : 'medium');
+
+            const modalHtml = `
+                <div class="modal fade" id="editReasonModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>编辑转诊原因</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">健康指标类型 <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="edit-reason-health-type" 
+                                           placeholder="例如：血压、血糖、血脂等" value="${this.escapeHtml(currentHealthType)}">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">检查结果</label>
+                                    <input type="text" class="form-control" id="edit-reason-health-value" 
+                                           placeholder="例如：180/110mmHg" value="${this.escapeHtml(currentHealthValue)}">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">原因描述</label>
+                                    <textarea class="form-control" id="edit-reason-desc" rows="3" 
+                                              placeholder="请输入原因描述">${this.escapeHtml(currentDesc)}</textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">严重程度 <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="edit-reason-severity">
+                                        <option value="low" ${currentSevClass === 'low' ? 'selected' : ''}>轻度异常</option>
+                                        <option value="medium" ${currentSevClass === 'medium' ? 'selected' : ''}>中度异常</option>
+                                        <option value="high" ${currentSevClass === 'high' ? 'selected' : ''}>重度异常</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                <button type="button" class="btn btn-primary" id="edit-reason-save-btn">
+                                    <i class="fas fa-save me-1"></i>保存
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // 清理旧模态框
+            const existing = document.getElementById('editReasonModal');
+            if (existing) {
+                const inst = bootstrap.Modal.getInstance(existing);
+                if (inst) inst.dispose();
+                existing.remove();
+            }
+            document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            const modalElement = document.getElementById('editReasonModal');
+            const modalInstance = new bootstrap.Modal(modalElement);
+
+            const saveBtn = document.getElementById('edit-reason-save-btn');
+            saveBtn.onclick = async () => {
+                try {
+                    if (!orderId || !reasonId) throw new Error('缺少必要的ID，无法保存');
+
+                    const newHealthType = document.getElementById('edit-reason-health-type').value.trim();
+                    const newHealthValue = document.getElementById('edit-reason-health-value').value.trim();
+                    const newDesc = document.getElementById('edit-reason-desc').value.trim();
+                    const newSev = document.getElementById('edit-reason-severity').value;
+
+                    // 验证必填字段
+                    if (!newHealthType) {
+                        if (typeof showMessage === 'function') {
+                            showMessage('请填写健康指标类型', 'warning');
+                        } else {
+                            alert('请填写健康指标类型');
+                        }
+                        return;
+                    }
+
+                    await this.manager.updateOrderReason(orderId, reasonId, {
+                        healthIndicatorType: newHealthType,
+                        healthIndicatorValue: newHealthValue,
+                        reasonDescription: newDesc || currentDesc,
+                        severity: newSev
+                    });
+
+                    if (typeof showMessage === 'function') showMessage('转诊原因已更新', 'success');
+                    modalInstance.hide();
+                    await this.loadReferralAnalysis();
+                } catch (err) {
+                    console.error('❌ 更新转诊原因失败:', err);
+                    if (typeof showMessage === 'function') showMessage('更新失败: ' + err.message, 'error');
+                    else alert('更新失败: ' + err.message);
+                }
+            };
+
+            modalElement.addEventListener('hidden.bs.modal', () => {
+                const inst = bootstrap.Modal.getInstance(modalElement);
+                if (inst) inst.dispose();
+                modalElement.remove();
+                document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+            }, { once: true });
+
+            modalInstance.show();
+        } catch (error) {
+            console.error('❌ 加载转诊原因详情失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('加载转诊原因详情失败: ' + error.message, 'error');
+            } else {
+                alert('加载转诊原因详情失败: ' + error.message);
+            }
         }
     }
 
@@ -1450,52 +1596,18 @@ class ReferralUI {
      * 删除转诊原因
      */
     async deleteReason(reasonId) {
-        // 确认删除
-        if (!confirm('确定要删除这条转诊原因吗？')) {
-            return;
-        }
-
+        if (!confirm('确定要删除这条转诊原因吗？')) return;
         try {
-            // 如果有 referralId，调用后端API删除
-            if (this.currentReferralId && reasonId) {
-                const response = await fetch(`/api/referral/${this.currentReferralId}/reasons/${reasonId}`, {
-                    method: 'DELETE'
-                });
+            const orderId = this.manager.currentOrderId;
+            if (!orderId || !reasonId) throw new Error('缺少必要的ID，无法删除');
 
-                if (!response.ok) {
-                    throw new Error('删除失败');
-                }
-
-                if (typeof showMessage === 'function') {
-                    showMessage('转诊原因已删除', 'success');
-                }
-
-                // 重新加载转诊原因列表
-                await this.loadReferralAnalysis();
-            } else {
-                // 删除暂存的原因
-                const index = this.pendingReasons.findIndex(r => r.item === reasonId);
-                if (index !== -1) {
-                    this.pendingReasons.splice(index, 1);
-                    // 重新渲染列表
-                    this.renderPendingReasons();
-                    if (typeof showMessage === 'function') {
-                        showMessage('转诊原因已删除', 'success');
-                    }
-                } else {
-                    if (typeof showMessage === 'function') {
-                        showMessage('未找到要删除的转诊原因', 'warning');
-                    }
-                }
-            }
-
+            await this.manager.deleteOrderReason(orderId, reasonId);
+            if (typeof showMessage === 'function') showMessage('转诊原因已删除', 'success');
+            await this.loadReferralAnalysis();
         } catch (error) {
             console.error('❌ 删除转诊原因失败:', error);
-            if (typeof showMessage === 'function') {
-                showMessage('删除转诊原因失败: ' + error.message, 'error');
-            } else {
-                alert('删除转诊原因失败: ' + error.message);
-            }
+            if (typeof showMessage === 'function') showMessage('删除转诊原因失败: ' + error.message, 'error');
+            else alert('删除转诊原因失败: ' + error.message);
         }
     }
 
@@ -1651,10 +1763,11 @@ class ReferralUI {
         const container = document.getElementById('referral-analysis');
         if (!container) return;
 
-        const countElement = container.querySelector('.d-flex.justify-content-between .text-muted');
+        // 只统计已保存的转诊原因数量，避免影响“AI建议（只读）”标题样式
+        const countElement = container.querySelector('.reason-count'); // 如果有专用计数节点则更新
+        const savedReasons = container.querySelectorAll('.clinical-finding-item.saved-reason');
         if (countElement) {
-            const count = this.pendingReasons.length;
-            countElement.innerHTML = `<i class="fas fa-clipboard-list me-1"></i>已识别 ${count} 项异常指标`;
+            countElement.innerHTML = `<i class="fas fa-clipboard-list me-1"></i>已保存 ${savedReasons.length} 条转诊原因`;
         }
     }
 }
