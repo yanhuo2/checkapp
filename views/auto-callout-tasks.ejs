@@ -733,22 +733,6 @@
                 return;
             }
 
-            // 批量检查任务是否有子任务
-            const taskHasChildTasksMap = new Map();
-            const checkChildTasksPromises = tasks.map(async (task) => {
-                try {
-                    const response = await fetch(`/auto-callout-tasks/api/${task.id}/has-child-tasks`);
-                    const result = await response.json();
-                    if (result.success) {
-                        taskHasChildTasksMap.set(task.id, result.data.hasChildTasks);
-                    }
-                } catch (error) {
-                    console.warn(`检查任务 ${task.id} 是否有子任务失败:`, error);
-                    taskHasChildTasksMap.set(task.id, false);
-                }
-            });
-            await Promise.all(checkChildTasksPromises);
-
             const html = tasks.map(task => {
                 const createdAt = new Date(task.createdAt).toLocaleString('zh-CN');
                 const notBefore = new Date(task.notBefore * 1000).toLocaleString('zh-CN');
@@ -766,7 +750,7 @@
                         return false;
                     }
                 })();
-                const hasChildTasks = taskHasChildTasksMap.get(task.id) || false;
+                const hasChildTasks = Boolean(task.hasChildTasks);
                 const showReplayChainBtn = hasSourceTasks || hasChildTasks;
                 
                 return `
@@ -1273,586 +1257,289 @@
 
         // 渲染重播链路
         function renderReplayChain(data) {
-            // 如果没有父任务链路，但有子任务，显示子任务信息
-            if ((!data.chains || data.chains.length === 0) && (!data.childTasks || data.childTasks.length === 0)) {
+            if (!data || !Array.isArray(data.paths) || data.paths.length === 0) {
                 document.getElementById('replayChainContent').innerHTML = `
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle me-2"></i>
-                        此任务没有重播链路（可能是原始任务，不是重播任务，也没有子任务）
+                        此任务暂无可展示的链路（可能为独立任务）
                     </div>
                 `;
                 return;
             }
-
-            // 如果只有子任务链路，没有父任务链路
-            if ((!data.chains || data.chains.length === 0) && data.childChains && data.childChains.length > 0) {
-                let html = `
-                    <div class="mb-3">
-                        <h5>子任务完整链路（基于此任务创建的重播任务）</h5>
-                        <p class="text-muted small mb-0">此任务作为原始任务，以下显示所有基于此任务创建的重播任务完整链路</p>
-                    </div>
-                `;
-
-                // 显示每个子任务链路
-                data.childChains.forEach((childChainData, chainIndex) => {
-                    html += `
-                        <div class="mb-4 p-3" style="background: #f8f9fa; border-radius: 12px; border: 2px solid #3b82f6;">
-                            <h6 class="mb-3">
-                                <i class="fas fa-sitemap text-info me-2"></i>
-                                子任务链路 ${chainIndex + 1}（共 ${childChainData.totalCalls} 次拨打）
-                            </h6>
-                            <div class="replay-chain-container">
-                                ${childChainData.chain.map((task, index) => `
-                                    <div class="replay-chain-item ${index === 0 ? 'current' : ''}" style="
-                                        margin-bottom: 20px;
-                                        padding: 20px;
-                                        background: white;
-                                        border-radius: 12px;
-                                        border: 2px solid ${index === 0 ? '#667eea' : '#e9ecef'};
-                                        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-                                    ">
-                                        <div class="d-flex justify-content-between align-items-start mb-3">
-                                            <div>
-                                                <h6 class="mb-1">
-                                                    ${index === 0 ? '<i class="fas fa-flag-checkered text-primary me-2"></i>第1次拨打（当前任务）' : 
-                                                      index === childChainData.chain.length - 1 ? '<i class="fas fa-redo text-info me-2"></i>第' + task.callOrder + '次拨打（最后重播）' : 
-                                                      `<i class="fas fa-redo text-info me-2"></i>第${task.callOrder}次拨打（重播任务）`}
-                                                </h6>
-                                                <div class="text-muted small">
-                                                    ${index === 0 ? '当前查看的任务' : 
-                                                      '基于第' + (task.callOrder - 1) + '次拨打的非接通号码创建'}
-                                                </div>
-                                            </div>
-                                            <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm btn-outline-primary">
-                                                查看详情
-                                            </a>
-                                        </div>
-                                        <div class="mb-2">
-                                            <strong>任务名称:</strong> ${escapeHtml(task.name)}
-                                        </div>
-                                        <div class="mb-2">
-                                            <strong>TCCC任务ID:</strong> ${task.taskId}
-                                        </div>
-                                        <div class="mb-2">
-                                            <strong>创建时间:</strong> ${new Date(task.createdAt).toLocaleString('zh-CN')}
-                                        </div>
-                                        <div class="row g-2 mt-2">
-                                            ${index === 0 ? `
-                                                <!-- 当前任务：显示完整任务统计 -->
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-light rounded">
-                                                        <div class="small text-muted">总号码</div>
-                                                        <div class="fw-bold">${task.statistics.total}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-success bg-opacity-10 rounded">
-                                                        <div class="small text-muted">已接听</div>
-                                                        <div class="fw-bold text-success">${task.statistics.connected}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
-                                                        <div class="small text-muted">未接听</div>
-                                                        <div class="fw-bold text-danger">${task.statistics.notConnected}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
-                                                        <div class="small text-muted">第${task.callOrder}次拨打接通率</div>
-                                                        <div class="fw-bold text-primary" style="font-size: 20px;">${task.connectRate}%</div>
-                                                    </div>
-                                                </div>
-                                            ` : `
-                                                <!-- 子任务：显示基于号码过滤的统计 -->
-                                                <div class="col-md-12 mb-2">
-                                                    <div class="alert alert-info mb-2" style="padding: 8px 12px; font-size: 13px;">
-                                                        <i class="fas fa-info-circle me-1"></i>
-                                                        基于第${task.callOrder - 1}次拨打的 <strong>${task.filteredStatistics.totalPhones}</strong> 个非接通号码进行统计
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-light rounded">
-                                                        <div class="small text-muted">继承号码数</div>
-                                                        <div class="fw-bold">${task.filteredStatistics.totalPhones}</div>
-                                                        <div class="small text-muted mt-1" style="font-size: 11px;">（来自第${task.callOrder - 1}次）</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-success bg-opacity-10 rounded">
-                                                        <div class="small text-muted">本次接通</div>
-                                                        <div class="fw-bold text-success">${task.filteredStatistics.connected}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
-                                                        <div class="small text-muted">本次未接通</div>
-                                                        <div class="fw-bold text-danger">${task.filteredStatistics.notConnected}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
-                                                        <div class="small text-muted">第${task.callOrder}次拨打接通率</div>
-                                                        <div class="fw-bold text-primary" style="font-size: 20px;">${task.filteredStatistics.connectRate}%</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-12 mt-2">
-                                                    <div class="text-muted small">
-                                                        <i class="fas fa-chart-bar me-1"></i>
-                                                        完整任务统计：总号码 ${task.statistics.total}，已接听 ${task.statistics.connected}，未接听 ${task.statistics.notConnected}，接通率 ${task.connectRate}%
-                                                    </div>
-                                                </div>
-                                            `}
-                                        </div>
-                                        ${index < childChainData.chain.length - 1 ? `
-                                            <div class="text-center mt-3">
-                                                <i class="fas fa-arrow-down text-muted" style="font-size: 24px;"></i>
-                                                <div class="text-muted small mt-1">基于非接通号码创建重播任务</div>
-                                            </div>
-                                        ` : ''}
-                                    </div>
-                                `).join('')}
-                            </div>
-                            <div class="mt-3 p-3 bg-white rounded" style="border: 1px solid #e9ecef;">
-                                <h6 class="mb-2">链路 ${chainIndex + 1} 统计摘要</h6>
-                                <div class="row g-2">
-                                    <div class="col-md-3">
-                                        <div class="text-center">
-                                            <div class="small text-muted">第1次拨打接通率</div>
-                                            <div class="fw-bold text-primary" style="font-size: 18px;">${childChainData.chain[0].connectRate}%</div>
-                                            <div class="small text-muted mt-1">（完整任务）</div>
-                                        </div>
-                                    </div>
-                                    ${childChainData.chain.length > 1 ? `
-                                        <div class="col-md-3">
-                                            <div class="text-center">
-                                                <div class="small text-muted">第${childChainData.chain.length}次拨打接通率</div>
-                                                <div class="fw-bold text-primary" style="font-size: 18px;">${childChainData.chain[childChainData.chain.length - 1].filteredStatistics.connectRate}%</div>
-                                                <div class="small text-muted mt-1">（基于号码过滤）</div>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <div class="text-center">
-                                                <div class="small text-muted">链路总接通率</div>
-                                                <div class="fw-bold text-success" style="font-size: 18px;">
-                                                    ${(() => {
-                                                        const originalTotal = childChainData.chain[0].statistics.total;
-                                                        const originalConnected = childChainData.chain[0].statistics.connected;
-                                                        const replayConnected = childChainData.chain.slice(1).reduce((sum, t) => sum + t.filteredStatistics.connected, 0);
-                                                        const totalConnected = originalConnected + replayConnected;
-                                                        return originalTotal > 0 ? ((totalConnected / originalTotal) * 100).toFixed(2) : '0.00';
-                                                    })()}%
-                                                </div>
-                                                <div class="small text-muted mt-1">
-                                                    ${(() => {
-                                                        const originalTotal = childChainData.chain[0].statistics.total;
-                                                        const originalConnected = childChainData.chain[0].statistics.connected;
-                                                        const replayConnected = childChainData.chain.slice(1).reduce((sum, t) => sum + t.filteredStatistics.connected, 0);
-                                                        const totalConnected = originalConnected + replayConnected;
-                                                        return `(${totalConnected}/${originalTotal})`;
-                                                    })()}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ` : ''}
-                                    <div class="col-md-3">
-                                        <div class="text-center">
-                                            <div class="small text-muted">重播平均接通率</div>
-                                            <div class="fw-bold text-primary" style="font-size: 18px;">
-                                                ${childChainData.chain.length > 1 ? 
-                                                    (childChainData.chain.slice(1).reduce((sum, t) => sum + parseFloat(t.filteredStatistics.connectRate), 0) / (childChainData.chain.length - 1)).toFixed(2) : 
-                                                    '0.00'}%
-                                            </div>
-                                            <div class="small text-muted mt-1">（基于号码过滤）</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-
-                document.getElementById('replayChainContent').innerHTML = html;
-                return;
-            }
-
-            let html = `
+            const headerHtml = `
                 <div class="mb-3">
-                    <h5>重播链路溯源 (基于 ${data.chains.length} 个来源任务)</h5>
-                    <p class="text-muted small mb-0">从当前任务向上溯源，每个来源任务显示独立的链路和统计</p>
+                    <h5>任务链路溯源 (共 ${data.totalPaths || data.paths.length} 条链路)</h5>
+                    <p class="text-muted small mb-0">展示当前任务上下游的完整链路，包含所有关联的历史与后续重播任务</p>
                 </div>
             `;
+            const bodyHtml = data.paths.map((path, index) => renderChain(path, index)).join('');
+            document.getElementById('replayChainContent').innerHTML = `
+                ${headerHtml}
+                <div class="d-flex flex-column gap-4">
+                    ${bodyHtml}
+                </div>
+            `;
+        }
 
-            // 渲染每个来源任务的链路
-            data.chains.forEach((chainData, chainIndex) => {
-                html += `
-                    <div class="mb-4" style="border: 2px solid #667eea; border-radius: 12px; padding: 20px; background: #f8f9ff;">
-                        <div class="mb-3">
-                            <h6 class="mb-1">
-                                <i class="fas fa-link text-primary me-2"></i>
-                                链路 ${chainIndex + 1}：基于任务 "${escapeHtml(chainData.sourceTaskName)}" (ID: ${chainData.sourceTaskId})
-                            </h6>
-                            <p class="text-muted small mb-0">共 ${chainData.totalCalls} 次拨打</p>
+        function renderChain(path, index) {
+            if (!path || !Array.isArray(path.tasks) || path.tasks.length === 0) {
+                return '';
+            }
+            const currentIndex = path.tasks.findIndex(item => item && item.isCurrent);
+            const safeCurrentIndex = currentIndex >= 0 ? currentIndex : 0;
+            const cardsHtml = path.tasks.map((task, taskIndex) => createChainTaskCard(task, taskIndex, safeCurrentIndex, path.tasks.length)).join('');
+            const currentHint = currentIndex >= 0 ? `第 ${safeCurrentIndex + 1} 次拨打为当前任务` : '当前任务未在链路中定位';
+            const displayIndex = index + 1;
+            const summaryHtml = createChainSummary(path, displayIndex);
+            return `
+                <div class="p-3" style="border: 2px solid #667eea; border-radius: 12px; background: #f8f9ff;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6 class="mb-1"><i class="fas fa-link text-primary me-2"></i>链路 ${displayIndex}</h6>
+                            <p class="text-muted small mb-0">共 ${path.tasks.length} 次拨打，${currentHint}</p>
                         </div>
-                        <div class="replay-chain-container">
-                            ${chainData.chain.map((task, index) => `
-                        <div class="replay-chain-item ${index === chainData.chain.length - 1 ? 'current' : ''}" style="
-                            margin-bottom: 20px;
-                            padding: 20px;
-                            background: white;
-                            border-radius: 12px;
-                            border: 2px solid ${index === chainData.chain.length - 1 ? '#667eea' : '#e9ecef'};
-                            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-                        ">
-                            <div class="d-flex justify-content-between align-items-start mb-3">
-                                <div>
-                                    <h6 class="mb-1">
-                                        ${index === 0 ? '<i class="fas fa-seedling text-success me-2"></i>第1次拨打（原始任务）' : 
-                                          index === chainData.chain.length - 1 ? '<i class="fas fa-flag-checkered text-primary me-2"></i>第' + task.callOrder + '次拨打（当前任务）' : 
-                                          `<i class="fas fa-redo text-info me-2"></i>第${task.callOrder}次拨打（重播任务）`}
-                                    </h6>
-                                    <div class="text-muted small">
-                                        ${index === 0 ? '原始任务，首次拨打' : 
-                                          index === chainData.chain.length - 1 ? '当前查看的任务' : 
-                                          '基于第' + (task.callOrder - 1) + '次拨打的非接通号码创建'}
-                                    </div>
-                                </div>
-                                <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm btn-outline-primary">
-                                    查看详情
-                                </a>
-                            </div>
-                            <div class="mb-2">
-                                <strong>任务名称:</strong> ${escapeHtml(task.name)}
-                            </div>
-                            <div class="mb-2">
-                                <strong>TCCC任务ID:</strong> ${task.taskId}
-                            </div>
-                            <div class="mb-2">
-                                <strong>创建时间:</strong> ${new Date(task.createdAt).toLocaleString('zh-CN')}
-                            </div>
-                            <div class="row g-2 mt-2">
-                                ${index === 0 ? `
-                                    <!-- 原始任务：显示完整任务统计 -->
-                                    <div class="col-md-3">
-                                        <div class="text-center p-2 bg-light rounded">
-                                            <div class="small text-muted">总号码</div>
-                                            <div class="fw-bold">${task.statistics.total}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-2 bg-success bg-opacity-10 rounded">
-                                            <div class="small text-muted">已接听</div>
-                                            <div class="fw-bold text-success">${task.statistics.connected}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
-                                            <div class="small text-muted">未接听</div>
-                                            <div class="fw-bold text-danger">${task.statistics.notConnected}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
-                                            <div class="small text-muted">第${task.callOrder}次拨打接通率</div>
-                                            <div class="fw-bold text-primary" style="font-size: 20px;">${task.connectRate}%</div>
-                                        </div>
-                                    </div>
-                                ` : `
-                                    <!-- 重播任务：显示基于号码过滤的统计 -->
-                                    <div class="col-md-12 mb-2">
-                                        <div class="alert alert-info mb-2" style="padding: 8px 12px; font-size: 13px;">
-                                            <i class="fas fa-info-circle me-1"></i>
-                                            基于第${task.callOrder - 1}次拨打的 <strong>${task.filteredStatistics.totalPhones}</strong> 个非接通号码进行统计
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-2 bg-light rounded">
-                                            <div class="small text-muted">继承号码数</div>
-                                            <div class="fw-bold">${task.filteredStatistics.totalPhones}</div>
-                                            <div class="small text-muted mt-1" style="font-size: 11px;">（来自第${task.callOrder - 1}次）</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-2 bg-success bg-opacity-10 rounded">
-                                            <div class="small text-muted">本次接通</div>
-                                            <div class="fw-bold text-success">${task.filteredStatistics.connected}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
-                                            <div class="small text-muted">本次未接通</div>
-                                            <div class="fw-bold text-danger">${task.filteredStatistics.notConnected}</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
-                                            <div class="small text-muted">第${task.callOrder}次拨打接通率</div>
-                                            <div class="fw-bold text-primary" style="font-size: 20px;">${task.filteredStatistics.connectRate}%</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-12 mt-2">
-                                        <div class="text-muted small">
-                                            <i class="fas fa-chart-bar me-1"></i>
-                                            完整任务统计：总号码 ${task.statistics.total}，已接听 ${task.statistics.connected}，未接听 ${task.statistics.notConnected}，接通率 ${task.connectRate}%
-                                        </div>
-                                    </div>
-                                `}
-                            </div>
-                            ${index < chainData.chain.length - 1 ? `
-                                <div class="text-center mt-3">
-                                    <i class="fas fa-arrow-down text-muted" style="font-size: 24px;"></i>
-                                    <div class="text-muted small mt-1">基于非接通号码创建重播任务</div>
-                                </div>
-                            ` : ''}
+                        <span class="badge bg-light text-primary">任务数：${path.tasks.length}</span>
+                    </div>
+                    <div class="replay-chain-container">
+                        ${cardsHtml}
+                    </div>
+                    ${summaryHtml}
+                </div>
+            `;
+        }
+
+        function createChainTaskCard(task, index, currentIndex, totalLength) {
+            if (!task) {
+                return '';
+            }
+            const isCurrent = index === currentIndex;
+            const isHistory = index < currentIndex;
+            const relationIcon = isCurrent ? '<i class="fas fa-flag-checkered text-primary me-2"></i>' : isHistory ? '<i class="fas fa-history text-warning me-2"></i>' : '<i class="fas fa-redo text-info me-2"></i>';
+            const relationLabel = isCurrent ? `第${task.callOrder}次拨打（当前任务）` : isHistory ? `第${task.callOrder}次拨打（历史重播）` : `第${task.callOrder}次拨打（后续重播）`;
+            let relationDesc = '原始任务，首次拨打';
+            if (isHistory && index > 0) {
+                relationDesc = '基于上一节点未接通号码生成的历史重播任务';
+            } else if (isCurrent) {
+                relationDesc = '当前正在查看的任务';
+            } else if (!isHistory && !isCurrent && index > 0) {
+                relationDesc = '基于上一节点未接通号码生成的后续重播任务';
+            }
+            const statisticsHtml = index === 0 ? createFullStatisticsSection(task.statistics, task.callOrder) : createFilteredStatisticsSection(task.filteredStatistics, task.statistics, task.callOrder);
+            const arrowHtml = index < totalLength - 1 ? `
+                <div class="text-center mt-3">
+                    <i class="fas fa-arrow-down text-muted" style="font-size: 24px;"></i>
+                    <div class="text-muted small mt-1">基于非接通号码创建重播任务</div>
+                </div>
+            ` : '';
+            return `
+                <div class="replay-chain-item ${isCurrent ? 'current' : ''}" style="
+                    margin-bottom: 20px;
+                    padding: 20px;
+                    background: white;
+                    border-radius: 12px;
+                    border: 2px solid ${isCurrent ? '#667eea' : '#e9ecef'};
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                ">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h6 class="mb-1">${relationIcon}${relationLabel}</h6>
+                            <div class="text-muted small">${relationDesc}</div>
                         </div>
-                    `).join('')}
+                        <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm btn-outline-primary">查看详情</a>
+                    </div>
+                    <div class="mb-2"><strong>任务名称:</strong> ${escapeHtml(task.name || '')}</div>
+                    <div class="mb-2"><strong>TCCC任务ID:</strong> ${task.taskId || '-'}</div>
+                    <div class="mb-2"><strong>创建时间:</strong> ${formatDateValue(task.createdAt)}</div>
+                    <div class="row g-2 mt-2">
+                        ${statisticsHtml}
+                    </div>
+                    ${arrowHtml}
+                </div>
+            `;
+        }
+
+        function createFullStatisticsSection(statistics, callOrder) {
+            if (!statistics) {
+                return '<div class="col-12 text-muted small">暂无统计信息</div>';
+            }
+            return `
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-light rounded">
+                        <div class="small text-muted">总号码</div>
+                        <div class="fw-bold">${statistics.total}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-success bg-opacity-10 rounded">
+                        <div class="small text-muted">已接听</div>
+                        <div class="fw-bold text-success">${statistics.connected}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
+                        <div class="small text-muted">未接听</div>
+                        <div class="fw-bold text-danger">${statistics.notConnected}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
+                        <div class="small text-muted">第${callOrder}次拨打接通率</div>
+                        <div class="fw-bold text-primary" style="font-size: 20px;">${statistics.connectRate}%</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createFilteredStatisticsSection(filteredStatistics, statistics, callOrder) {
+            if (!filteredStatistics) {
+                return createFullStatisticsSection(statistics, callOrder);
+            }
+            const totalPhones = filteredStatistics.totalPhones ?? 0;
+            const connected = filteredStatistics.connected ?? 0;
+            const notConnected = filteredStatistics.notConnected ?? 0;
+            const connectRate = filteredStatistics.connectRate ?? '0.00';
+            const summaryTotal = statistics && typeof statistics.total === 'number' ? statistics.total : 0;
+            const summaryConnected = statistics && typeof statistics.connected === 'number' ? statistics.connected : 0;
+            const summaryNotConnected = statistics && typeof statistics.notConnected === 'number' ? statistics.notConnected : 0;
+            const summaryRate = statistics && statistics.connectRate ? statistics.connectRate : '0.00';
+            return `
+                <div class="col-md-12 mb-2">
+                    <div class="alert alert-info mb-2" style="padding: 8px 12px; font-size: 13px;">
+                        <i class="fas fa-info-circle me-1"></i>
+                        基于上一节点的 <strong>${totalPhones}</strong> 个非接通号码统计
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-light rounded">
+                        <div class="small text-muted">继承号码数</div>
+                        <div class="fw-bold">${totalPhones}</div>
+                        <div class="small text-muted mt-1" style="font-size: 11px;">（来自第${callOrder - 1}次）</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-success bg-opacity-10 rounded">
+                        <div class="small text-muted">本次接通</div>
+                        <div class="fw-bold text-success">${connected}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
+                        <div class="small text-muted">本次未接听</div>
+                        <div class="fw-bold text-danger">${notConnected}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
+                        <div class="small text-muted">第${callOrder}次拨打接通率</div>
+                        <div class="fw-bold text-primary" style="font-size: 20px;">${connectRate}%</div>
+                    </div>
+                </div>
+                <div class="col-md-12 mt-2">
+                    <div class="text-muted small">
+                        <i class="fas fa-chart-bar me-1"></i>
+                        完整任务统计：总号码 ${summaryTotal}，已接听 ${summaryConnected}，未接听 ${summaryNotConnected}，接通率 ${summaryRate}%
+                    </div>
+                </div>
+            `;
+        }
+
+        function formatDateValue(value) {
+            if (!value) {
+                return '-';
+            }
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) {
+                return '-';
+            }
+            return date.toLocaleString('zh-CN');
+        }
+
+        function createChainSummary(path, displayIndex) {
+            const tasks = Array.isArray(path && path.tasks) ? path.tasks.filter(item => !!item) : [];
+            if (tasks.length === 0) {
+                return '';
+            }
+            const firstTask = tasks[0];
+            const firstRate = normalizeRate(firstTask && firstTask.statistics ? firstTask.statistics.connectRate : '0.00');
+            const lastTask = tasks[tasks.length - 1];
+            const lastRateValue = tasks.length > 1 ? normalizeRate(
+                lastTask && lastTask.filteredStatistics && lastTask.filteredStatistics.connectRate !== undefined
+                    ? lastTask.filteredStatistics.connectRate
+                    : lastTask && lastTask.statistics ? lastTask.statistics.connectRate : '0.00'
+            ) : null;
+            const lastCallOrder = lastTask && lastTask.callOrder ? lastTask.callOrder : tasks.length;
+            const totalPhones = Number(firstTask && firstTask.statistics ? firstTask.statistics.total : 0);
+            let totalConnected = Number(firstTask && firstTask.statistics ? firstTask.statistics.connected : 0);
+            const replayRates = [];
+            for (let i = 1; i < tasks.length; i += 1) {
+                const currentTask = tasks[i];
+                const filtered = currentTask && currentTask.filteredStatistics ? currentTask.filteredStatistics : null;
+                if (filtered) {
+                    totalConnected += Number(filtered.connected ?? 0);
+                    replayRates.push(normalizeRate(filtered.connectRate ?? '0.00'));
+                } else if (currentTask && currentTask.statistics) {
+                    totalConnected += Number(currentTask.statistics.connected ?? 0);
+                    replayRates.push(normalizeRate(currentTask.statistics.connectRate ?? '0.00'));
+                }
+            }
+            const chainRate = totalPhones > 0 ? ((totalConnected / totalPhones) * 100).toFixed(2) : '0.00';
+            const chainRatioText = totalPhones > 0 ? `(${totalConnected}/${totalPhones})` : '-';
+            const replayAverage = replayRates.length > 0
+                ? (replayRates.reduce((sum, rate) => sum + parseFloat(rate), 0) / replayRates.length).toFixed(2)
+                : '0.00';
+            const lastRateHtml = lastRateValue !== null ? `
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <div class="small text-muted">第${lastCallOrder}次拨打接通率</div>
+                        <div class="fw-bold text-primary" style="font-size: 18px;">${lastRateValue}%</div>
+                        <div class="small text-muted mt-1">（基于号码过滤）</div>
+                    </div>
+                </div>
+            ` : `
+                <div class="col-md-3">
+                    <div class="text-center text-muted small" style="padding: 16px 0;">暂无重播数据</div>
+                </div>
+            `;
+            return `
+                <div class="mt-3 p-3 bg-white rounded" style="border: 1px solid #e9ecef;">
+                    <h6 class="mb-2">链路 ${displayIndex} 统计摘要</h6>
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="small text-muted">第1次拨打接通率</div>
+                                <div class="fw-bold text-primary" style="font-size: 18px;">${firstRate}%</div>
+                                <div class="small text-muted mt-1">（完整任务）</div>
+                            </div>
                         </div>
-                        <div class="mt-3 p-3 bg-white rounded" style="border: 1px solid #e9ecef;">
-                            <h6 class="mb-2">链路 ${chainIndex + 1} 统计摘要</h6>
-                            <div class="row g-2">
-                                <div class="col-md-3">
-                                    <div class="text-center">
-                                        <div class="small text-muted">第1次拨打接通率</div>
-                                        <div class="fw-bold text-primary" style="font-size: 18px;">${chainData.chain[0].connectRate}%</div>
-                                        <div class="small text-muted mt-1">（完整任务）</div>
-                                    </div>
-                                </div>
-                                ${chainData.chain.length > 1 ? `
-                                    <div class="col-md-3">
-                                        <div class="text-center">
-                                            <div class="small text-muted">第${chainData.chain.length}次拨打接通率</div>
-                                            <div class="fw-bold text-primary" style="font-size: 18px;">${chainData.chain[chainData.chain.length - 1].filteredStatistics.connectRate}%</div>
-                                            <div class="small text-muted mt-1">（基于号码过滤）</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="text-center">
-                                            <div class="small text-muted">链路总接通率</div>
-                                            <div class="fw-bold text-success" style="font-size: 18px;">
-                                                ${(() => {
-                                                    const originalTotal = chainData.chain[0].statistics.total;
-                                                    const originalConnected = chainData.chain[0].statistics.connected;
-                                                    const replayConnected = chainData.chain.slice(1).reduce((sum, t) => sum + t.filteredStatistics.connected, 0);
-                                                    const totalConnected = originalConnected + replayConnected;
-                                                    return originalTotal > 0 ? ((totalConnected / originalTotal) * 100).toFixed(2) : '0.00';
-                                                })()}%
-                                            </div>
-                                            <div class="small text-muted mt-1">
-                                                ${(() => {
-                                                    const originalTotal = chainData.chain[0].statistics.total;
-                                                    const originalConnected = chainData.chain[0].statistics.connected;
-                                                    const replayConnected = chainData.chain.slice(1).reduce((sum, t) => sum + t.filteredStatistics.connected, 0);
-                                                    const totalConnected = originalConnected + replayConnected;
-                                                    return `(${totalConnected}/${originalTotal})`;
-                                                })()}
-                                            </div>
-                                        </div>
-                                    </div>
-                                ` : ''}
-                                <div class="col-md-3">
-                                    <div class="text-center">
-                                        <div class="small text-muted">重播平均接通率</div>
-                                        <div class="fw-bold text-primary" style="font-size: 18px;">
-                                            ${chainData.chain.length > 1 ? 
-                                                (chainData.chain.slice(1).reduce((sum, t) => sum + parseFloat(t.filteredStatistics.connectRate), 0) / (chainData.chain.length - 1)).toFixed(2) : 
-                                                '0.00'}%
-                                        </div>
-                                        <div class="small text-muted mt-1">（基于号码过滤）</div>
-                                    </div>
-                                </div>
+                        ${lastRateHtml}
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="small text-muted">链路总接通率</div>
+                                <div class="fw-bold text-success" style="font-size: 18px;">${chainRate}%</div>
+                                <div class="small text-muted mt-1">${chainRatioText}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="small text-muted">重播平均接通率</div>
+                                <div class="fw-bold text-primary" style="font-size: 18px;">${replayAverage}%</div>
+                                <div class="small text-muted mt-1">（基于号码过滤）</div>
                             </div>
                         </div>
                     </div>
-                `;
-            });
+                </div>
+            `;
+        }
 
-            // 显示新号码统计
-            if (data.newPhonesStatistics && data.newPhonesStatistics.total > 0) {
-                html += `
-                    <div class="mt-4 p-3 bg-warning bg-opacity-10 rounded" style="border: 2px solid #f59e0b;">
-                        <h6 class="mb-2">
-                            <i class="fas fa-plus-circle text-warning me-2"></i>
-                            新号码统计（不在任何来源任务中的号码）
-                        </h6>
-                        <div class="row g-2">
-                            <div class="col-md-3">
-                                <div class="text-center">
-                                    <div class="small text-muted">新号码总数</div>
-                                    <div class="fw-bold" style="font-size: 18px;">${data.newPhonesStatistics.total}</div>
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="text-center">
-                                    <div class="small text-muted">已接通</div>
-                                    <div class="fw-bold text-success" style="font-size: 18px;">${data.newPhonesStatistics.connected}</div>
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="text-center">
-                                    <div class="small text-muted">未接通</div>
-                                    <div class="fw-bold text-danger" style="font-size: 18px;">${data.newPhonesStatistics.notConnected}</div>
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="text-center">
-                                    <div class="small text-muted">接通率</div>
-                                    <div class="fw-bold text-primary" style="font-size: 18px;">${data.newPhonesStatistics.connectRate}%</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
+        function normalizeRate(rate) {
+            if (typeof rate === 'number' && !Number.isNaN(rate)) {
+                return rate.toFixed(2);
             }
-
-            // 显示子任务完整链路（如果有）
-            if (data.childChains && data.childChains.length > 0) {
-                html += `
-                    <div class="mt-4 p-3 bg-info bg-opacity-10 rounded" style="border: 2px solid #3b82f6;">
-                        <h6 class="mb-3">
-                            <i class="fas fa-sitemap text-info me-2"></i>
-                            子任务完整链路（基于此任务创建的重播任务，共 ${data.childChains.length} 条链路）
-                        </h6>
-                `;
-
-                // 显示每个子任务链路
-                data.childChains.forEach((childChainData, chainIndex) => {
-                    html += `
-                        <div class="mb-4 p-3" style="background: white; border-radius: 12px; border: 1px solid #3b82f6;">
-                            <h6 class="mb-3">
-                                <i class="fas fa-link text-info me-2"></i>
-                                子任务链路 ${chainIndex + 1}（共 ${childChainData.totalCalls} 次拨打）
-                            </h6>
-                            <div class="replay-chain-container">
-                                ${childChainData.chain.map((task, index) => `
-                                    <div class="replay-chain-item ${index === 0 ? 'current' : ''}" style="
-                                        margin-bottom: 15px;
-                                        padding: 15px;
-                                        background: ${index === 0 ? '#f0f4ff' : '#f8f9fa'};
-                                        border-radius: 8px;
-                                        border: 1px solid ${index === 0 ? '#667eea' : '#dee2e6'};
-                                    ">
-                                        <div class="d-flex justify-content-between align-items-start mb-2">
-                                            <div>
-                                                <h6 class="mb-1" style="font-size: 14px;">
-                                                    ${index === 0 ? '<i class="fas fa-flag-checkered text-primary me-2"></i>第1次拨打（当前任务）' : 
-                                                      index === childChainData.chain.length - 1 ? '<i class="fas fa-redo text-info me-2"></i>第' + task.callOrder + '次拨打（最后重播）' : 
-                                                      `<i class="fas fa-redo text-info me-2"></i>第${task.callOrder}次拨打（重播任务）`}
-                                                </h6>
-                                                <div class="text-muted small">
-                                                    ${index === 0 ? '当前查看的任务' : 
-                                                      '基于第' + (task.callOrder - 1) + '次拨打的非接通号码创建'}
-                                                </div>
-                                            </div>
-                                            <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm btn-outline-primary">
-                                                查看详情
-                                            </a>
-                                        </div>
-                                        <div class="mb-1 small">
-                                            <strong>任务名称:</strong> ${escapeHtml(task.name)}
-                                        </div>
-                                        <div class="row g-2 mt-2">
-                                            ${index === 0 ? `
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-light rounded">
-                                                        <div class="small text-muted">总号码</div>
-                                                        <div class="fw-bold">${task.statistics.total}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-success bg-opacity-10 rounded">
-                                                        <div class="small text-muted">已接听</div>
-                                                        <div class="fw-bold text-success">${task.statistics.connected}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
-                                                        <div class="small text-muted">未接听</div>
-                                                        <div class="fw-bold text-danger">${task.statistics.notConnected}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
-                                                        <div class="small text-muted">接通率</div>
-                                                        <div class="fw-bold text-primary">${task.connectRate}%</div>
-                                                    </div>
-                                                </div>
-                                            ` : `
-                                                <div class="col-md-12 mb-2">
-                                                    <div class="alert alert-info mb-2" style="padding: 6px 10px; font-size: 12px;">
-                                                        <i class="fas fa-info-circle me-1"></i>
-                                                        基于第${task.callOrder - 1}次拨打的 <strong>${task.filteredStatistics.totalPhones}</strong> 个非接通号码进行统计
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-light rounded">
-                                                        <div class="small text-muted">继承号码数</div>
-                                                        <div class="fw-bold">${task.filteredStatistics.totalPhones}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-success bg-opacity-10 rounded">
-                                                        <div class="small text-muted">本次接通</div>
-                                                        <div class="fw-bold text-success">${task.filteredStatistics.connected}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
-                                                        <div class="small text-muted">本次未接通</div>
-                                                        <div class="fw-bold text-danger">${task.filteredStatistics.notConnected}</div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
-                                                        <div class="small text-muted">接通率</div>
-                                                        <div class="fw-bold text-primary">${task.filteredStatistics.connectRate}%</div>
-                                                    </div>
-                                                </div>
-                                            `}
-                                        </div>
-                                        ${index < childChainData.chain.length - 1 ? `
-                                            <div class="text-center mt-2">
-                                                <i class="fas fa-arrow-down text-muted" style="font-size: 20px;"></i>
-                                            </div>
-                                        ` : ''}
-                                    </div>
-                                `).join('')}
-                            </div>
-                            <div class="mt-2 p-2 bg-light rounded">
-                                <div class="row g-2">
-                                    <div class="col-md-3">
-                                        <div class="text-center">
-                                            <div class="small text-muted">第1次拨打接通率</div>
-                                            <div class="fw-bold text-primary">${childChainData.chain[0].connectRate}%</div>
-                                        </div>
-                                    </div>
-                                    ${childChainData.chain.length > 1 ? `
-                                        <div class="col-md-3">
-                                            <div class="text-center">
-                                                <div class="small text-muted">链路总接通率</div>
-                                                <div class="fw-bold text-success">
-                                                    ${(() => {
-                                                        const originalTotal = childChainData.chain[0].statistics.total;
-                                                        const originalConnected = childChainData.chain[0].statistics.connected;
-                                                        const replayConnected = childChainData.chain.slice(1).reduce((sum, t) => sum + t.filteredStatistics.connected, 0);
-                                                        const totalConnected = originalConnected + replayConnected;
-                                                        return originalTotal > 0 ? ((totalConnected / originalTotal) * 100).toFixed(2) : '0.00';
-                                                    })}%
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ` : ''}
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-
-                html += `</div>`;
+            if (typeof rate === 'string') {
+                const numeric = parseFloat(rate);
+                return Number.isNaN(numeric) ? '0.00' : numeric.toFixed(2);
             }
-
-            html += `</div>`;
-
-            document.getElementById('replayChainContent').innerHTML = html;
+            return '0.00';
         }
     </script>
 

@@ -7,6 +7,60 @@ import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
 import { TcccService } from '../../tccc/tccc.service';
 import { AiAgentConfigService } from '../../ai-agent-config/ai-agent-config.service';
 
+interface TaskStatisticsInfo {
+  total: number;
+  initial: number;
+  connected: number;
+  notConnected: number;
+  calling: number;
+  retry: number;
+  connectRate: string;
+}
+
+interface FilteredStatisticsInfo {
+  totalPhones: number;
+  connected: number;
+  notConnected: number;
+  connectRate: string;
+}
+
+interface ReplayChainTaskInfo {
+  id: number;
+  taskId: number;
+  name: string;
+  createdAt: Date;
+  sourceTaskIds: number[];
+  statistics: TaskStatisticsInfo;
+  filteredStatistics: FilteredStatisticsInfo;
+  callOrder: number;
+  isCurrent: boolean;
+}
+
+interface ReplayChainPathInfo {
+  pathId: string;
+  tasks: ReplayChainTaskInfo[];
+}
+
+interface ReplayChainResultInfo {
+  currentTaskId: number;
+  currentTaskName: string;
+  paths: ReplayChainPathInfo[];
+  totalPaths: number;
+  totalTasks: number;
+}
+
+interface ReplayNodeInfo {
+  id: number;
+  entity: AutoCalloutTask;
+  statistics: TaskStatisticsInfo;
+  parents: number[];
+  children: number[];
+}
+
+type AutoCalloutTaskWithRelations = AutoCalloutTask & {
+  hasChildTasks: boolean;
+};
+
 /**
  * 自动外呼任务服务
  * 负责管理自动外呼任务的创建和查询
@@ -144,7 +198,7 @@ export class AutoCalloutTaskService {
   /**
    * 查询自动外呼任务列表
    */
-  async findAll(queryDto: QueryAutoCalloutTaskDto): Promise<{ data: AutoCalloutTask[]; total: number }> {
+  async findAll(queryDto: QueryAutoCalloutTaskDto): Promise<{ data: AutoCalloutTaskWithRelations[]; total: number }> {
     const { name, taskId, aiAgentId, page = 1, pageSize = 10 } = queryDto;
 
     const queryBuilder = this.autoCalloutTaskRepository.createQueryBuilder('task');
@@ -170,8 +224,8 @@ export class AutoCalloutTaskService {
     queryBuilder.skip(skip).take(pageSize);
 
     const [data, total] = await queryBuilder.getManyAndCount();
-
-    return { data, total };
+    const dataWithRelations = await this.appendChildTaskFlag(data);
+    return { data: dataWithRelations, total };
   }
 
   /**
@@ -284,6 +338,25 @@ export class AutoCalloutTaskService {
    * @param taskId - 任务ID
    * @returns 是否有子任务
    */
+  /**
+   * 为任务列表附加子任务标记
+   * @param tasks 任务列表
+   * @returns 带有子任务标记的任务列表
+   */
+  private async appendChildTaskFlag(tasks: AutoCalloutTask[]): Promise<AutoCalloutTaskWithRelations[]> {
+    if (!tasks || tasks.length === 0) {
+      return [];
+    }
+    const results: AutoCalloutTaskWithRelations[] = [];
+    for (const task of tasks) {
+      const hasChild = await this.hasChildTasks(task.id);
+      const taskWithFlag = task as AutoCalloutTaskWithRelations;
+      taskWithFlag.hasChildTasks = hasChild;
+      results.push(taskWithFlag);
+    }
+    return results;
+  }
+
   async hasChildTasks(taskId: number): Promise<boolean> {
     try {
       // 使用数据库查询查找包含该任务ID作为来源任务的所有任务
@@ -1035,503 +1108,269 @@ export class AutoCalloutTaskService {
    * @param taskId - 任务ID
    * @returns 多个任务链路（每个来源任务一个链路），包含基于号码过滤的统计信息，以及新号码统计和子任务信息
    */
-  async getTaskReplayChain(taskId: number): Promise<{
-    chains: Array<{
-      sourceTaskId: number; // 来源任务ID
-      sourceTaskName: string; // 来源任务名称
-      chain: Array<{
-        id: number;
-        taskId: number;
-        name: string;
-        createdAt: Date;
-        sourceTaskIds: number[];
-        statistics: any; // 完整任务统计
-        filteredStatistics: { // 基于号码过滤的统计
-          totalPhones: number; // 从来源任务继承的号码数
-          connected: number; // 这些号码中接通的数量
-          notConnected: number; // 这些号码中未接通的数量
-          connectRate: string; // 基于号码过滤的接通率
-        };
-        callOrder: number; // 第几次拨打（1=第一次，2=第二次，以此类推）
-        connectRate: string; // 本次拨打接通率（完整任务）
-      }>;
-      totalCalls: number; // 该链路的总拨打次数
-    }>;
-    newPhonesStatistics: { // 新号码统计（不在任何来源任务中的号码）
-      total: number;
-      connected: number;
-      notConnected: number;
-      connectRate: string;
-    };
-    childChains: Array<{ // 子任务完整链路（递归显示所有子任务）
-      chain: Array<{
-        id: number;
-        taskId: number;
-        name: string;
-        createdAt: Date;
-        sourceTaskIds: number[];
-        statistics: any;
-        filteredStatistics: {
-          totalPhones: number;
-          connected: number;
-          notConnected: number;
-          connectRate: string;
-        };
-        callOrder: number; // 从当前任务开始的拨打顺序（当前任务为1，第一个子任务为2，以此类推）
-        connectRate: string;
-      }>;
-      totalCalls: number;
-    }>;
-    childTasks: Array<{ // 子任务列表（基于当前任务创建的重播任务）- 保留用于兼容
-      id: number;
-      taskId: number;
-      name: string;
-      createdAt: Date;
-      statistics: any;
-    }>;
-  }> {
+  async getTaskReplayChain(taskId: number): Promise<ReplayChainResultInfo> {
     try {
       this.logger.log(`开始获取任务 ${taskId} 的重播链路（支持多个来源任务和子任务）`);
-
-      const currentTask = await this.findOne(taskId);
-      const currentTaskStatistics = await this.getTaskStatistics(currentTask.taskId);
-      const sourceTaskIds: number[] = currentTask.sourceTaskIds 
-        ? JSON.parse(currentTask.sourceTaskIds) 
-        : [];
-
-      // 查找子任务（基于当前任务创建的重播任务）
-      const childTasks: Array<{
-        id: number;
-        taskId: number;
-        name: string;
-        createdAt: Date;
-        statistics: any;
-      }> = [];
-
-      try {
-        const allTasks = await this.autoCalloutTaskRepository
-          .createQueryBuilder('task')
-          .where('task.sourceTaskIds IS NOT NULL')
-          .andWhere('task.sourceTaskIds LIKE :taskId', { taskId: `%${taskId}%` })
-          .getMany();
-
-        for (const task of allTasks) {
-          if (task.sourceTaskIds) {
-            try {
-              const taskSourceIds: number[] = JSON.parse(task.sourceTaskIds);
-              if (taskSourceIds.includes(taskId)) {
-                const statistics = await this.getTaskStatistics(task.taskId);
-                childTasks.push({
-                  id: task.id,
-                  taskId: task.taskId,
-                  name: task.name,
-                  createdAt: task.createdAt,
-                  statistics,
-                });
-              }
-            } catch (error) {
-              // 忽略解析错误
-            }
-          }
+      const parseSourceTaskIds = (value: string | null): number[] => {
+        if (!value) {
+          return [];
         }
-      } catch (error) {
-        this.logger.warn(`查找任务 ${taskId} 的子任务失败: ${error.message}`);
-      }
-
-      // 获取当前任务的所有被叫号码及其状态（提前获取，供子任务链路使用）
-      const tcccTaskDetail = await this.tcccService.describeAutoCalloutTask(currentTask.taskId);
-      const currentTaskPhones = new Map<string, number>(); // phone -> state
-      for (const callee of tcccTaskDetail.Callees || []) {
-        const normalizedPhone = this.normalizePhoneNumber(callee.Callee);
-        currentTaskPhones.set(normalizedPhone, callee.State);
-      }
-
-      // 递归构建子任务完整链路
-      const buildChildChains = async (parentTaskId: number, parentTaskPhones: Set<string>, callOrder: number, parentChain: Array<any> = []): Promise<Array<{
-        chain: Array<any>;
-        totalCalls: number;
-      }>> => {
-        const childChains: Array<{
-          chain: Array<any>;
-          totalCalls: number;
-        }> = [];
-
-        // 查找所有直接子任务
-        const directChildTasks = await this.autoCalloutTaskRepository
-          .createQueryBuilder('task')
-          .where('task.sourceTaskIds IS NOT NULL')
-          .andWhere('task.sourceTaskIds LIKE :taskId', { taskId: `%${parentTaskId}%` })
-          .getMany();
-
-        for (const childTask of directChildTasks) {
-          if (!childTask.sourceTaskIds) continue;
-          
-          try {
-            const childSourceTaskIds: number[] = JSON.parse(childTask.sourceTaskIds);
-            if (!childSourceTaskIds.includes(parentTaskId)) continue;
-
-            const childStatistics = await this.getTaskStatistics(childTask.taskId);
-            
-            // 获取子任务的号码列表
-            const childTcccDetail = await this.tcccService.describeAutoCalloutTask(childTask.taskId);
-            const childTaskPhones = new Map<string, number>();
-            for (const callee of childTcccDetail.Callees || []) {
-              const normalizedPhone = this.normalizePhoneNumber(callee.Callee);
-              childTaskPhones.set(normalizedPhone, callee.State);
-            }
-
-            // 计算基于父任务非接通号码的过滤统计
-            const parentUnconnectedCallees = await this.getUnconnectedCallees(parentTaskId);
-            const parentUnconnectedPhones = new Set(
-              parentUnconnectedCallees.callees.map(c => this.normalizePhoneNumber(c.phone))
-            );
-
-            let matchedConnected = 0;
-            let matchedNotConnected = 0;
-            let matchedTotal = 0;
-
-            for (const phone of parentUnconnectedPhones) {
-              if (childTaskPhones.has(phone)) {
-                matchedTotal++;
-                const state = childTaskPhones.get(phone);
-                if (state === 1) {
-                  matchedConnected++;
-                } else {
-                  matchedNotConnected++;
-                }
-              }
-            }
-
-            const filteredStatistics = {
-              totalPhones: parentUnconnectedPhones.size,
-              connected: matchedConnected,
-              notConnected: matchedNotConnected,
-              connectRate: matchedTotal > 0 
-                ? ((matchedConnected / matchedTotal) * 100).toFixed(2) 
-                : '0.00',
-            };
-
-            // 构建当前链路（包含父链路 + 当前子任务）
-            const chain = [...parentChain];
-            
-            // 添加子任务
-            chain.push({
-              id: childTask.id,
-              taskId: childTask.taskId,
-              name: childTask.name,
-              createdAt: childTask.createdAt,
-              sourceTaskIds: childSourceTaskIds,
-              statistics: childStatistics,
-              filteredStatistics,
-              callOrder: callOrder,
-              connectRate: childStatistics.connectRate,
-            });
-
-            // 递归查找子任务的子任务
-            const childUnconnectedPhones = new Set<string>();
-            for (const [phone, state] of childTaskPhones.entries()) {
-              if (state !== 1) {
-                childUnconnectedPhones.add(phone);
-              }
-            }
-
-            const grandChildChains = await buildChildChains(childTask.id, childUnconnectedPhones, callOrder + 1, chain);
-            
-            if (grandChildChains.length > 0) {
-              // 如果有子任务的子任务，使用递归返回的链路
-              childChains.push(...grandChildChains);
-            } else {
-              // 如果没有子任务的子任务，直接添加当前链路
-              childChains.push({
-                chain,
-                totalCalls: chain.length,
-              });
-            }
-          } catch (error) {
-            this.logger.warn(`构建子任务 ${childTask.id} 的链路失败: ${error.message}`);
-          }
+        try {
+          const parsed = JSON.parse(value);
+          return Array.isArray(parsed) ? parsed.filter((id: unknown) => typeof id === 'number') : [];
+        } catch (error) {
+          this.logger.warn(`解析来源任务失败: ${(error as Error).message}`);
+          return [];
         }
-
-        return childChains;
       };
-
-      // 构建子任务完整链路（从当前任务开始）
-      const currentTaskUnconnectedPhones = new Set<string>();
-      for (const [phone, state] of currentTaskPhones.entries()) {
-        if (state !== 1) {
-          currentTaskUnconnectedPhones.add(phone);
+      const statisticsCache = new Map<number, TaskStatisticsInfo>();
+      const entityCache = new Map<number, AutoCalloutTask>();
+      const phoneStateCache = new Map<number, Map<string, number>>();
+      const unconnectedCache = new Map<number, Set<string>>();
+      const filteredCache = new Map<string, FilteredStatisticsInfo>();
+      const childCache = new Map<number, number[]>();
+      const nodes = new Map<number, ReplayNodeInfo>();
+      const loadEntity = async (id: number): Promise<AutoCalloutTask> => {
+        if (entityCache.has(id)) {
+          return entityCache.get(id) as AutoCalloutTask;
         }
-      }
-      
-      // 构建初始链路（包含当前任务）
-      const initialChain: Array<any> = [{
-        id: currentTask.id,
-        taskId: currentTask.taskId,
-        name: currentTask.name,
-        createdAt: currentTask.createdAt,
-        sourceTaskIds: sourceTaskIds,
-        statistics: currentTaskStatistics,
-        filteredStatistics: {
-          totalPhones: currentTaskStatistics.total,
-          connected: currentTaskStatistics.connected,
-          notConnected: currentTaskStatistics.notConnected,
-          connectRate: currentTaskStatistics.connectRate,
-        },
-        callOrder: 1,
-        connectRate: currentTaskStatistics.connectRate,
-      }];
-      
-      const childChains = await buildChildChains(taskId, currentTaskUnconnectedPhones, 2, initialChain);
-
-      // 如果没有来源任务，但有子任务，返回子任务链路信息
-      if (sourceTaskIds.length === 0) {
+        const entity = await this.findOne(id);
+        entityCache.set(id, entity);
+        return entity;
+      };
+      const loadStatistics = async (id: number): Promise<TaskStatisticsInfo> => {
+        if (statisticsCache.has(id)) {
+          return statisticsCache.get(id) as TaskStatisticsInfo;
+        }
+        const entity = await loadEntity(id);
+        const stats = await this.getTaskStatistics(entity.taskId);
+        statisticsCache.set(id, stats as TaskStatisticsInfo);
+        return stats as TaskStatisticsInfo;
+      };
+      const loadChildIds = async (id: number): Promise<number[]> => {
+        if (childCache.has(id)) {
+          return childCache.get(id) as number[];
+        }
+        const candidates = await this.autoCalloutTaskRepository.createQueryBuilder('task').where('task.sourceTaskIds IS NOT NULL').andWhere('task.sourceTaskIds LIKE :taskId', { taskId: `%${id}%` }).getMany();
+        const childIds: number[] = [];
+        for (const candidate of candidates) {
+          const sources = parseSourceTaskIds(candidate.sourceTaskIds);
+          if (sources.includes(id)) {
+            childIds.push(candidate.id);
+          }
+        }
+        childCache.set(id, childIds);
+        return childIds;
+      };
+      const loadPhones = async (id: number): Promise<Map<string, number>> => {
+        if (phoneStateCache.has(id)) {
+          return phoneStateCache.get(id) as Map<string, number>;
+        }
+        const entity = await loadEntity(id);
+        const detail = await this.tcccService.describeAutoCalloutTask(entity.taskId);
+        const phoneStates = new Map<string, number>();
+        for (const callee of detail.Callees || []) {
+          const normalized = this.normalizePhoneNumber(callee.Callee);
+          phoneStates.set(normalized, callee.State);
+        }
+        phoneStateCache.set(id, phoneStates);
+        return phoneStates;
+      };
+      const loadUnconnectedPhones = async (id: number): Promise<Set<string>> => {
+        if (unconnectedCache.has(id)) {
+          return unconnectedCache.get(id) as Set<string>;
+        }
+        const result = await this.getUnconnectedCallees(id);
+        const phones = new Set<string>(result.callees.map(item => this.normalizePhoneNumber(item.phone)));
+        unconnectedCache.set(id, phones);
+        return phones;
+      };
+      const convertStatistics = (statistics: TaskStatisticsInfo): FilteredStatisticsInfo => {
         return {
-          chains: [],
-          newPhonesStatistics: {
-            total: currentTaskStatistics.total,
-            connected: currentTaskStatistics.connected,
-            notConnected: currentTaskStatistics.notConnected,
-            connectRate: currentTaskStatistics.connectRate,
-          },
-          childChains,
-          childTasks,
+          totalPhones: statistics.total,
+          connected: statistics.connected,
+          notConnected: statistics.notConnected,
+          connectRate: statistics.connectRate,
         };
-      }
-
-
-      // 为每个来源任务构建独立的链路
-      const chains: Array<{
-        sourceTaskId: number;
-        sourceTaskName: string;
-        chain: Array<any>;
-        totalCalls: number;
-      }> = [];
-
-      // 收集所有来源任务的号码（用于识别新号码）
-      const allSourcePhones = new Set<string>();
-
-      for (const sourceTaskId of sourceTaskIds) {
-        const chain: Array<{
-          id: number;
-          taskId: number;
-          name: string;
-          createdAt: Date;
-          sourceTaskIds: number[];
-          statistics: any;
-          filteredStatistics: {
-            totalPhones: number;
-            connected: number;
-            notConnected: number;
-            connectRate: string;
-          };
-          callOrder: number;
-          connectRate: string;
-        }> = [];
-
-        // 递归构建该来源任务的链路
-        const visited = new Set<number>();
-        const buildChain = async (taskId: number) => {
-          if (visited.has(taskId)) {
-            this.logger.warn(`检测到循环引用，任务ID: ${taskId}`);
-            return;
-          }
-          visited.add(taskId);
-
-          const task = await this.findOne(taskId);
-          const statistics = await this.getTaskStatistics(task.taskId);
-          const taskSourceTaskIds: number[] = task.sourceTaskIds 
-            ? JSON.parse(task.sourceTaskIds) 
-            : [];
-
-          // 先递归查找来源任务
-          if (taskSourceTaskIds.length > 0) {
-            await buildChain(taskSourceTaskIds[0]);
-          }
-
-          // 计算基于号码过滤的统计信息
-          let filteredStatistics = {
-            totalPhones: 0,
-            connected: 0,
-            notConnected: 0,
-            connectRate: '0.00',
-          };
-
-          if (taskSourceTaskIds.length > 0) {
-            try {
-              // 获取第一个来源任务的非接通号码列表
-              const sourceUnconnectedCallees = await this.getUnconnectedCallees(taskSourceTaskIds[0]);
-              const sourcePhones = new Set(
-                sourceUnconnectedCallees.callees.map(c => this.normalizePhoneNumber(c.phone))
-              );
-
-              // 注意：buildChain从sourceTaskId开始递归，不会包含currentTask
-              // 获取该任务的任务详情进行匹配
-              const taskTcccDetail = await this.tcccService.describeAutoCalloutTask(task.taskId);
-              const taskPhones = new Map<string, number>();
-              for (const callee of taskTcccDetail.Callees || []) {
-                const normalizedPhone = this.normalizePhoneNumber(callee.Callee);
-                taskPhones.set(normalizedPhone, callee.State);
-              }
-
-              let matchedConnected = 0;
-              let matchedNotConnected = 0;
-              let matchedTotal = 0;
-
-              for (const phone of sourcePhones) {
-                if (taskPhones.has(phone)) {
-                  matchedTotal++;
-                  const state = taskPhones.get(phone);
-                  if (state === 1) {
-                    matchedConnected++;
-                  } else {
-                    matchedNotConnected++;
-                  }
-                }
-              }
-
-              filteredStatistics = {
-                totalPhones: sourcePhones.size,
-                connected: matchedConnected,
-                notConnected: matchedNotConnected,
-                connectRate: matchedTotal > 0 
-                  ? ((matchedConnected / matchedTotal) * 100).toFixed(2) 
-                  : '0.00',
-              };
-            } catch (error) {
-              this.logger.warn(`获取任务 ${task.id} 的过滤统计失败: ${error.message}`);
-              filteredStatistics = {
-                totalPhones: statistics.total,
-                connected: statistics.connected,
-                notConnected: statistics.notConnected,
-                connectRate: statistics.connectRate,
-              };
-            }
-          } else {
-            // 原始任务
-            filteredStatistics = {
-              totalPhones: statistics.total,
-              connected: statistics.connected,
-              notConnected: statistics.notConnected,
-              connectRate: statistics.connectRate,
-            };
-          }
-
-          chain.push({
-            id: task.id,
-            taskId: task.taskId,
-            name: task.name,
-            createdAt: task.createdAt,
-            sourceTaskIds: taskSourceTaskIds,
-            statistics,
-            filteredStatistics,
-            callOrder: 0,
-            connectRate: statistics.connectRate,
-          });
-        };
-
-        await buildChain(sourceTaskId);
-
-        // 获取来源任务的非接通号码列表，用于计算当前任务的过滤统计
-        const sourceTask = await this.findOne(sourceTaskId);
-        const sourceUnconnectedCallees = await this.getUnconnectedCallees(sourceTaskId);
-        const sourcePhones = new Set(
-          sourceUnconnectedCallees.callees.map(c => this.normalizePhoneNumber(c.phone))
-        );
-        
-        // 添加到所有来源号码集合
-        sourcePhones.forEach(phone => allSourcePhones.add(phone));
-
-        // 计算当前任务基于该来源任务的过滤统计
-        let currentTaskFilteredStats = {
-          totalPhones: 0,
-          connected: 0,
-          notConnected: 0,
-          connectRate: '0.00',
-        };
-
-        if (sourcePhones.size > 0) {
-          let matchedConnected = 0;
-          let matchedNotConnected = 0;
-          let matchedTotal = 0;
-
-          for (const phone of sourcePhones) {
-            if (currentTaskPhones.has(phone)) {
-              matchedTotal++;
-              const state = currentTaskPhones.get(phone);
-              if (state === 1) {
-                matchedConnected++;
-              } else {
-                matchedNotConnected++;
-              }
-            }
-          }
-
-          currentTaskFilteredStats = {
-            totalPhones: sourcePhones.size,
-            connected: matchedConnected,
-            notConnected: matchedNotConnected,
-            connectRate: matchedTotal > 0 
-              ? ((matchedConnected / matchedTotal) * 100).toFixed(2) 
-              : '0.00',
-          };
-        }
-
-        // 将当前任务添加到链路的末尾
-        chain.push({
-          id: currentTask.id,
-          taskId: currentTask.taskId,
-          name: currentTask.name,
-          createdAt: currentTask.createdAt,
-          sourceTaskIds: sourceTaskIds,
-          statistics: currentTaskStatistics,
-          filteredStatistics: currentTaskFilteredStats,
-          callOrder: 0, // 稍后设置
-          connectRate: currentTaskStatistics.connectRate,
-        });
-
-        // 设置拨打顺序
-        chain.forEach((task, index) => {
-          task.callOrder = index + 1;
-        });
-
-        chains.push({
-          sourceTaskId: sourceTask.id,
-          sourceTaskName: sourceTask.name,
-          chain,
-          totalCalls: chain.length,
-        });
-      }
-
-      // 统计新号码（不在任何来源任务中的号码）
-      let newPhonesTotal = 0;
-      let newPhonesConnected = 0;
-      let newPhonesNotConnected = 0;
-
-      for (const [phone, state] of currentTaskPhones.entries()) {
-        if (!allSourcePhones.has(phone)) {
-          newPhonesTotal++;
-          if (state === 1) {
-            newPhonesConnected++;
-          } else {
-            newPhonesNotConnected++;
-          }
-        }
-      }
-
-      const newPhonesStatistics = {
-        total: newPhonesTotal,
-        connected: newPhonesConnected,
-        notConnected: newPhonesNotConnected,
-        connectRate: newPhonesTotal > 0 
-          ? ((newPhonesConnected / newPhonesTotal) * 100).toFixed(2) 
-          : '0.00',
       };
-
+      const computeFilteredStatistics = async (parentId: number, childId: number): Promise<FilteredStatisticsInfo> => {
+        const cacheKey = `${parentId}-${childId}`;
+        if (filteredCache.has(cacheKey)) {
+          return filteredCache.get(cacheKey) as FilteredStatisticsInfo;
+        }
+        const parentPhones = await loadUnconnectedPhones(parentId);
+        const childPhones = await loadPhones(childId);
+        let matchedTotal = 0;
+        let matchedConnected = 0;
+        let matchedNotConnected = 0;
+        parentPhones.forEach(phone => {
+          if (childPhones.has(phone)) {
+            matchedTotal += 1;
+            const state = childPhones.get(phone);
+            if (state === 1) {
+              matchedConnected += 1;
+            } else {
+              matchedNotConnected += 1;
+            }
+          }
+        });
+        const filtered: FilteredStatisticsInfo = {
+          totalPhones: parentPhones.size,
+          connected: matchedConnected,
+          notConnected: matchedNotConnected,
+          connectRate: matchedTotal > 0 ? ((matchedConnected / matchedTotal) * 100).toFixed(2) : '0.00',
+        };
+        filteredCache.set(cacheKey, filtered);
+        return filtered;
+      };
+      const visited = new Set<number>();
+      const traverse = async (id: number): Promise<void> => {
+        if (visited.has(id)) {
+          return;
+        }
+        visited.add(id);
+        const entity = await loadEntity(id);
+        const statistics = await loadStatistics(id);
+        const parents = parseSourceTaskIds(entity.sourceTaskIds);
+        const node: ReplayNodeInfo = {
+          id,
+          entity,
+          statistics,
+          parents,
+          children: [],
+        };
+        nodes.set(id, node);
+        for (const parentId of parents) {
+          await traverse(parentId);
+        }
+        const children = await loadChildIds(id);
+        node.children = children;
+        for (const childId of children) {
+          await traverse(childId);
+        }
+      };
+      await traverse(taskId);
+      const currentNode = nodes.get(taskId);
+      if (!currentNode) {
+        throw new NotFoundException(`自动外呼任务ID ${taskId} 不存在`);
+      }
+      let rootIds = Array.from(nodes.values()).filter(node => node.parents.length === 0 || node.parents.every(parentId => !nodes.has(parentId))).map(node => node.id);
+      if (rootIds.length === 0) {
+        rootIds = [taskId];
+      }
+      const rawPaths: number[][] = [];
+      const seenPaths = new Set<string>();
+      const dfs = (id: number, path: number[], seen: Set<number>): void => {
+        if (seen.has(id)) {
+          return;
+        }
+        const nextPath = [...path, id];
+        const nextSeen = new Set<number>(seen);
+        nextSeen.add(id);
+        const node = nodes.get(id);
+        if (!node) {
+          return;
+        }
+        if (node.children.length === 0) {
+          if (nextPath.includes(taskId)) {
+            const key = nextPath.join('-');
+            if (!seenPaths.has(key)) {
+              rawPaths.push(nextPath);
+              seenPaths.add(key);
+            }
+          }
+          return;
+        }
+        let extended = false;
+        for (const childId of node.children) {
+          if (!nodes.has(childId)) {
+            continue;
+          }
+          extended = true;
+          dfs(childId, nextPath, nextSeen);
+        }
+        if (!extended && nextPath.includes(taskId)) {
+          const key = nextPath.join('-');
+          if (!seenPaths.has(key)) {
+            rawPaths.push(nextPath);
+            seenPaths.add(key);
+          }
+        }
+      };
+      for (const rootId of rootIds) {
+        dfs(rootId, [], new Set<number>());
+      }
+      if (rawPaths.length === 0) {
+        rawPaths.push([taskId]);
+      }
+      const buildPath = async (sequence: number[], index: number): Promise<ReplayChainPathInfo> => {
+        const tasks: ReplayChainTaskInfo[] = [];
+        for (let i = 0; i < sequence.length; i += 1) {
+          const nodeId = sequence[i];
+          const node = nodes.get(nodeId);
+          if (!node) {
+            continue;
+          }
+          const filteredStatistics = i === 0 ? convertStatistics(node.statistics) : await computeFilteredStatistics(sequence[i - 1], nodeId);
+          tasks.push({
+            id: node.entity.id,
+            taskId: node.entity.taskId,
+            name: node.entity.name,
+            createdAt: node.entity.createdAt,
+            sourceTaskIds: node.parents,
+            statistics: node.statistics,
+            filteredStatistics,
+            callOrder: i + 1,
+            isCurrent: nodeId === taskId,
+          });
+        }
+        return {
+          pathId: `${index + 1}`,
+          tasks,
+        };
+      };
+      const paths = await Promise.all(rawPaths.map((sequence, index) => buildPath(sequence, index)));
+      const validPaths = paths.filter(path => path.tasks.some(task => task.id === currentNode.id));
+      const uniquePathMap = new Map<string, ReplayChainPathInfo>();
+      for (const path of validPaths) {
+        const key = path.tasks.map(item => item.id).join('-');
+        if (!uniquePathMap.has(key)) {
+          uniquePathMap.set(key, path);
+        }
+      }
+      const normalizedPaths = Array.from(uniquePathMap.values()).map(path => {
+        const currentIndex = path.tasks.findIndex(task => task.id === currentNode.id);
+        if (currentIndex < 0) {
+          return path;
+        }
+        for (let i = 0; i < path.tasks.length; i += 1) {
+          path.tasks[i].callOrder = i + 1;
+        }
+        return path;
+      });
+      normalizedPaths.sort((a, b) => {
+        if (a.tasks.length === 0 || b.tasks.length === 0) {
+          return a.tasks.length - b.tasks.length;
+        }
+        const aCreated = a.tasks[0].createdAt.getTime();
+        const bCreated = b.tasks[0].createdAt.getTime();
+        if (aCreated === bCreated) {
+          return a.tasks.length - b.tasks.length;
+        }
+        return aCreated - bCreated;
+      });
+      const relatedTaskIds = new Set<number>();
+      normalizedPaths.forEach(path => {
+        path.tasks.forEach(task => {
+          relatedTaskIds.add(task.id);
+        });
+      });
       return {
-        chains,
-        newPhonesStatistics,
-        childChains,
-        childTasks,
+        currentTaskId: currentNode.id,
+        currentTaskName: currentNode.entity.name,
+        paths: normalizedPaths,
+        totalPaths: normalizedPaths.length,
+        totalTasks: relatedTaskIds.size,
       };
     } catch (error) {
       this.logger.error(`获取任务重播链路失败: ${error.message}`, error.stack);
