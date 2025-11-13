@@ -280,6 +280,39 @@ export class AutoCalloutTaskService {
   }
 
   /**
+   * 检查任务是否有子任务（即是否有其他任务基于这个任务创建）
+   * @param taskId - 任务ID
+   * @returns 是否有子任务
+   */
+  async hasChildTasks(taskId: number): Promise<boolean> {
+    try {
+      // 使用数据库查询查找包含该任务ID作为来源任务的所有任务
+      const tasks = await this.autoCalloutTaskRepository
+        .createQueryBuilder('task')
+        .where('task.sourceTaskIds IS NOT NULL')
+        .andWhere('task.sourceTaskIds LIKE :taskId', { taskId: `%${taskId}%` })
+        .getMany();
+
+      for (const task of tasks) {
+        if (task.sourceTaskIds) {
+          try {
+            const sourceTaskIds: number[] = JSON.parse(task.sourceTaskIds);
+            if (sourceTaskIds.includes(taskId)) {
+              return true;
+            }
+          } catch (error) {
+            // 忽略解析错误
+          }
+        }
+      }
+      return false;
+    } catch (error) {
+      this.logger.error(`检查任务 ${taskId} 是否有子任务失败: ${error.message}`);
+      return false;
+    }
+  }
+
+  /**
    * 获取任务的详情数据（包括手机号和姓名映射）
    * @param id - 任务主键ID
    * @returns 手机号和姓名的映射对象
@@ -869,6 +902,639 @@ export class AutoCalloutTaskService {
       return result;
     } catch (error) {
       this.logger.error(`生成子表数据时发生错误: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 合并多个任务的统计数据
+   * @param taskIds - 任务ID数组
+   * @returns 合并后的统计数据
+   */
+  async getMergedTaskStatistics(taskIds: number[]): Promise<{
+    totalTasks: number;
+    totalCallees: number;
+    totalConnected: number;
+    totalNotConnected: number;
+    totalCalling: number;
+    totalRetry: number;
+    totalInitial: number;
+    overallConnectRate: string;
+    morningConnectRate: string;
+    afternoonConnectRate: string;
+    tasks: Array<{
+      id: number;
+      taskId: number;
+      name: string;
+      createdAt: Date;
+      statistics: any;
+    }>;
+  }> {
+    try {
+      this.logger.log(`开始合并 ${taskIds.length} 个任务的统计数据`);
+
+      const tasks = await Promise.all(
+        taskIds.map(async (id) => {
+          const task = await this.findOne(id);
+          const statistics = await this.getTaskStatistics(task.taskId);
+          return {
+            id: task.id,
+            taskId: task.taskId,
+            name: task.name,
+            createdAt: task.createdAt,
+            statistics,
+          };
+        })
+      );
+
+      // 合并统计数据
+      let totalCallees = 0;
+      let totalConnected = 0;
+      let totalNotConnected = 0;
+      let totalCalling = 0;
+      let totalRetry = 0;
+      let totalInitial = 0;
+
+      // 按时间段统计（上午：6:00-12:00，下午：12:00-18:00）
+      let morningConnected = 0;
+      let morningTotal = 0;
+      let afternoonConnected = 0;
+      let afternoonTotal = 0;
+
+      for (const task of tasks) {
+        const stats = task.statistics;
+        totalCallees += stats.total;
+        totalConnected += stats.connected;
+        totalNotConnected += stats.notConnected;
+        totalCalling += stats.calling;
+        totalRetry += stats.retry;
+        totalInitial += stats.initial;
+
+        // 获取任务详情以进行时间段统计
+        // 注意：时间段统计基于任务创建时间，如需更精确的统计需要查询通话记录表
+        try {
+          const tcccTaskDetail = await this.tcccService.describeAutoCalloutTask(task.taskId);
+          const taskCreatedAt = new Date(task.createdAt);
+          const taskHour = taskCreatedAt.getHours();
+
+          for (const callee of tcccTaskDetail.Callees) {
+            // 根据任务创建时间判断时间段（上午：6:00-12:00，下午：12:00-18:00）
+            // 注意：这里使用任务创建时间作为时间段判断依据
+            // 如需更精确的统计，应该查询通话记录表，根据实际通话时间进行统计
+            if (taskHour >= 6 && taskHour < 12) {
+              morningTotal++;
+              if (callee.State === 1) {
+                morningConnected++;
+              }
+            } else if (taskHour >= 12 && taskHour < 18) {
+              afternoonTotal++;
+              if (callee.State === 1) {
+                afternoonConnected++;
+              }
+            }
+          }
+        } catch (error) {
+          this.logger.warn(`获取任务 ${task.taskId} 详情失败，跳过时间段统计: ${error.message}`);
+        }
+      }
+
+      const overallConnectRate = totalCallees > 0 
+        ? ((totalConnected / totalCallees) * 100).toFixed(2) 
+        : '0.00';
+      
+      const morningConnectRate = morningTotal > 0 
+        ? ((morningConnected / morningTotal) * 100).toFixed(2) 
+        : '0.00';
+      
+      const afternoonConnectRate = afternoonTotal > 0 
+        ? ((afternoonConnected / afternoonTotal) * 100).toFixed(2) 
+        : '0.00';
+
+      return {
+        totalTasks: tasks.length,
+        totalCallees,
+        totalConnected,
+        totalNotConnected,
+        totalCalling,
+        totalRetry,
+        totalInitial,
+        overallConnectRate,
+        morningConnectRate,
+        afternoonConnectRate,
+        tasks,
+      };
+    } catch (error) {
+      this.logger.error(`合并任务统计数据失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取重播任务的完整溯源链路（支持多个来源任务和子任务）
+   * 从当前任务向上溯源（父任务）或向下溯源（子任务），为每个来源任务构建独立的链路，基于号码进行过滤统计
+   * @param taskId - 任务ID
+   * @returns 多个任务链路（每个来源任务一个链路），包含基于号码过滤的统计信息，以及新号码统计和子任务信息
+   */
+  async getTaskReplayChain(taskId: number): Promise<{
+    chains: Array<{
+      sourceTaskId: number; // 来源任务ID
+      sourceTaskName: string; // 来源任务名称
+      chain: Array<{
+        id: number;
+        taskId: number;
+        name: string;
+        createdAt: Date;
+        sourceTaskIds: number[];
+        statistics: any; // 完整任务统计
+        filteredStatistics: { // 基于号码过滤的统计
+          totalPhones: number; // 从来源任务继承的号码数
+          connected: number; // 这些号码中接通的数量
+          notConnected: number; // 这些号码中未接通的数量
+          connectRate: string; // 基于号码过滤的接通率
+        };
+        callOrder: number; // 第几次拨打（1=第一次，2=第二次，以此类推）
+        connectRate: string; // 本次拨打接通率（完整任务）
+      }>;
+      totalCalls: number; // 该链路的总拨打次数
+    }>;
+    newPhonesStatistics: { // 新号码统计（不在任何来源任务中的号码）
+      total: number;
+      connected: number;
+      notConnected: number;
+      connectRate: string;
+    };
+    childChains: Array<{ // 子任务完整链路（递归显示所有子任务）
+      chain: Array<{
+        id: number;
+        taskId: number;
+        name: string;
+        createdAt: Date;
+        sourceTaskIds: number[];
+        statistics: any;
+        filteredStatistics: {
+          totalPhones: number;
+          connected: number;
+          notConnected: number;
+          connectRate: string;
+        };
+        callOrder: number; // 从当前任务开始的拨打顺序（当前任务为1，第一个子任务为2，以此类推）
+        connectRate: string;
+      }>;
+      totalCalls: number;
+    }>;
+    childTasks: Array<{ // 子任务列表（基于当前任务创建的重播任务）- 保留用于兼容
+      id: number;
+      taskId: number;
+      name: string;
+      createdAt: Date;
+      statistics: any;
+    }>;
+  }> {
+    try {
+      this.logger.log(`开始获取任务 ${taskId} 的重播链路（支持多个来源任务和子任务）`);
+
+      const currentTask = await this.findOne(taskId);
+      const currentTaskStatistics = await this.getTaskStatistics(currentTask.taskId);
+      const sourceTaskIds: number[] = currentTask.sourceTaskIds 
+        ? JSON.parse(currentTask.sourceTaskIds) 
+        : [];
+
+      // 查找子任务（基于当前任务创建的重播任务）
+      const childTasks: Array<{
+        id: number;
+        taskId: number;
+        name: string;
+        createdAt: Date;
+        statistics: any;
+      }> = [];
+
+      try {
+        const allTasks = await this.autoCalloutTaskRepository
+          .createQueryBuilder('task')
+          .where('task.sourceTaskIds IS NOT NULL')
+          .andWhere('task.sourceTaskIds LIKE :taskId', { taskId: `%${taskId}%` })
+          .getMany();
+
+        for (const task of allTasks) {
+          if (task.sourceTaskIds) {
+            try {
+              const taskSourceIds: number[] = JSON.parse(task.sourceTaskIds);
+              if (taskSourceIds.includes(taskId)) {
+                const statistics = await this.getTaskStatistics(task.taskId);
+                childTasks.push({
+                  id: task.id,
+                  taskId: task.taskId,
+                  name: task.name,
+                  createdAt: task.createdAt,
+                  statistics,
+                });
+              }
+            } catch (error) {
+              // 忽略解析错误
+            }
+          }
+        }
+      } catch (error) {
+        this.logger.warn(`查找任务 ${taskId} 的子任务失败: ${error.message}`);
+      }
+
+      // 获取当前任务的所有被叫号码及其状态（提前获取，供子任务链路使用）
+      const tcccTaskDetail = await this.tcccService.describeAutoCalloutTask(currentTask.taskId);
+      const currentTaskPhones = new Map<string, number>(); // phone -> state
+      for (const callee of tcccTaskDetail.Callees || []) {
+        const normalizedPhone = this.normalizePhoneNumber(callee.Callee);
+        currentTaskPhones.set(normalizedPhone, callee.State);
+      }
+
+      // 递归构建子任务完整链路
+      const buildChildChains = async (parentTaskId: number, parentTaskPhones: Set<string>, callOrder: number, parentChain: Array<any> = []): Promise<Array<{
+        chain: Array<any>;
+        totalCalls: number;
+      }>> => {
+        const childChains: Array<{
+          chain: Array<any>;
+          totalCalls: number;
+        }> = [];
+
+        // 查找所有直接子任务
+        const directChildTasks = await this.autoCalloutTaskRepository
+          .createQueryBuilder('task')
+          .where('task.sourceTaskIds IS NOT NULL')
+          .andWhere('task.sourceTaskIds LIKE :taskId', { taskId: `%${parentTaskId}%` })
+          .getMany();
+
+        for (const childTask of directChildTasks) {
+          if (!childTask.sourceTaskIds) continue;
+          
+          try {
+            const childSourceTaskIds: number[] = JSON.parse(childTask.sourceTaskIds);
+            if (!childSourceTaskIds.includes(parentTaskId)) continue;
+
+            const childStatistics = await this.getTaskStatistics(childTask.taskId);
+            
+            // 获取子任务的号码列表
+            const childTcccDetail = await this.tcccService.describeAutoCalloutTask(childTask.taskId);
+            const childTaskPhones = new Map<string, number>();
+            for (const callee of childTcccDetail.Callees || []) {
+              const normalizedPhone = this.normalizePhoneNumber(callee.Callee);
+              childTaskPhones.set(normalizedPhone, callee.State);
+            }
+
+            // 计算基于父任务非接通号码的过滤统计
+            const parentUnconnectedCallees = await this.getUnconnectedCallees(parentTaskId);
+            const parentUnconnectedPhones = new Set(
+              parentUnconnectedCallees.callees.map(c => this.normalizePhoneNumber(c.phone))
+            );
+
+            let matchedConnected = 0;
+            let matchedNotConnected = 0;
+            let matchedTotal = 0;
+
+            for (const phone of parentUnconnectedPhones) {
+              if (childTaskPhones.has(phone)) {
+                matchedTotal++;
+                const state = childTaskPhones.get(phone);
+                if (state === 1) {
+                  matchedConnected++;
+                } else {
+                  matchedNotConnected++;
+                }
+              }
+            }
+
+            const filteredStatistics = {
+              totalPhones: parentUnconnectedPhones.size,
+              connected: matchedConnected,
+              notConnected: matchedNotConnected,
+              connectRate: matchedTotal > 0 
+                ? ((matchedConnected / matchedTotal) * 100).toFixed(2) 
+                : '0.00',
+            };
+
+            // 构建当前链路（包含父链路 + 当前子任务）
+            const chain = [...parentChain];
+            
+            // 添加子任务
+            chain.push({
+              id: childTask.id,
+              taskId: childTask.taskId,
+              name: childTask.name,
+              createdAt: childTask.createdAt,
+              sourceTaskIds: childSourceTaskIds,
+              statistics: childStatistics,
+              filteredStatistics,
+              callOrder: callOrder,
+              connectRate: childStatistics.connectRate,
+            });
+
+            // 递归查找子任务的子任务
+            const childUnconnectedPhones = new Set<string>();
+            for (const [phone, state] of childTaskPhones.entries()) {
+              if (state !== 1) {
+                childUnconnectedPhones.add(phone);
+              }
+            }
+
+            const grandChildChains = await buildChildChains(childTask.id, childUnconnectedPhones, callOrder + 1, chain);
+            
+            if (grandChildChains.length > 0) {
+              // 如果有子任务的子任务，使用递归返回的链路
+              childChains.push(...grandChildChains);
+            } else {
+              // 如果没有子任务的子任务，直接添加当前链路
+              childChains.push({
+                chain,
+                totalCalls: chain.length,
+              });
+            }
+          } catch (error) {
+            this.logger.warn(`构建子任务 ${childTask.id} 的链路失败: ${error.message}`);
+          }
+        }
+
+        return childChains;
+      };
+
+      // 构建子任务完整链路（从当前任务开始）
+      const currentTaskUnconnectedPhones = new Set<string>();
+      for (const [phone, state] of currentTaskPhones.entries()) {
+        if (state !== 1) {
+          currentTaskUnconnectedPhones.add(phone);
+        }
+      }
+      
+      // 构建初始链路（包含当前任务）
+      const initialChain: Array<any> = [{
+        id: currentTask.id,
+        taskId: currentTask.taskId,
+        name: currentTask.name,
+        createdAt: currentTask.createdAt,
+        sourceTaskIds: sourceTaskIds,
+        statistics: currentTaskStatistics,
+        filteredStatistics: {
+          totalPhones: currentTaskStatistics.total,
+          connected: currentTaskStatistics.connected,
+          notConnected: currentTaskStatistics.notConnected,
+          connectRate: currentTaskStatistics.connectRate,
+        },
+        callOrder: 1,
+        connectRate: currentTaskStatistics.connectRate,
+      }];
+      
+      const childChains = await buildChildChains(taskId, currentTaskUnconnectedPhones, 2, initialChain);
+
+      // 如果没有来源任务，但有子任务，返回子任务链路信息
+      if (sourceTaskIds.length === 0) {
+        return {
+          chains: [],
+          newPhonesStatistics: {
+            total: currentTaskStatistics.total,
+            connected: currentTaskStatistics.connected,
+            notConnected: currentTaskStatistics.notConnected,
+            connectRate: currentTaskStatistics.connectRate,
+          },
+          childChains,
+          childTasks,
+        };
+      }
+
+
+      // 为每个来源任务构建独立的链路
+      const chains: Array<{
+        sourceTaskId: number;
+        sourceTaskName: string;
+        chain: Array<any>;
+        totalCalls: number;
+      }> = [];
+
+      // 收集所有来源任务的号码（用于识别新号码）
+      const allSourcePhones = new Set<string>();
+
+      for (const sourceTaskId of sourceTaskIds) {
+        const chain: Array<{
+          id: number;
+          taskId: number;
+          name: string;
+          createdAt: Date;
+          sourceTaskIds: number[];
+          statistics: any;
+          filteredStatistics: {
+            totalPhones: number;
+            connected: number;
+            notConnected: number;
+            connectRate: string;
+          };
+          callOrder: number;
+          connectRate: string;
+        }> = [];
+
+        // 递归构建该来源任务的链路
+        const visited = new Set<number>();
+        const buildChain = async (taskId: number) => {
+          if (visited.has(taskId)) {
+            this.logger.warn(`检测到循环引用，任务ID: ${taskId}`);
+            return;
+          }
+          visited.add(taskId);
+
+          const task = await this.findOne(taskId);
+          const statistics = await this.getTaskStatistics(task.taskId);
+          const taskSourceTaskIds: number[] = task.sourceTaskIds 
+            ? JSON.parse(task.sourceTaskIds) 
+            : [];
+
+          // 先递归查找来源任务
+          if (taskSourceTaskIds.length > 0) {
+            await buildChain(taskSourceTaskIds[0]);
+          }
+
+          // 计算基于号码过滤的统计信息
+          let filteredStatistics = {
+            totalPhones: 0,
+            connected: 0,
+            notConnected: 0,
+            connectRate: '0.00',
+          };
+
+          if (taskSourceTaskIds.length > 0) {
+            try {
+              // 获取第一个来源任务的非接通号码列表
+              const sourceUnconnectedCallees = await this.getUnconnectedCallees(taskSourceTaskIds[0]);
+              const sourcePhones = new Set(
+                sourceUnconnectedCallees.callees.map(c => this.normalizePhoneNumber(c.phone))
+              );
+
+              // 注意：buildChain从sourceTaskId开始递归，不会包含currentTask
+              // 获取该任务的任务详情进行匹配
+              const taskTcccDetail = await this.tcccService.describeAutoCalloutTask(task.taskId);
+              const taskPhones = new Map<string, number>();
+              for (const callee of taskTcccDetail.Callees || []) {
+                const normalizedPhone = this.normalizePhoneNumber(callee.Callee);
+                taskPhones.set(normalizedPhone, callee.State);
+              }
+
+              let matchedConnected = 0;
+              let matchedNotConnected = 0;
+              let matchedTotal = 0;
+
+              for (const phone of sourcePhones) {
+                if (taskPhones.has(phone)) {
+                  matchedTotal++;
+                  const state = taskPhones.get(phone);
+                  if (state === 1) {
+                    matchedConnected++;
+                  } else {
+                    matchedNotConnected++;
+                  }
+                }
+              }
+
+              filteredStatistics = {
+                totalPhones: sourcePhones.size,
+                connected: matchedConnected,
+                notConnected: matchedNotConnected,
+                connectRate: matchedTotal > 0 
+                  ? ((matchedConnected / matchedTotal) * 100).toFixed(2) 
+                  : '0.00',
+              };
+            } catch (error) {
+              this.logger.warn(`获取任务 ${task.id} 的过滤统计失败: ${error.message}`);
+              filteredStatistics = {
+                totalPhones: statistics.total,
+                connected: statistics.connected,
+                notConnected: statistics.notConnected,
+                connectRate: statistics.connectRate,
+              };
+            }
+          } else {
+            // 原始任务
+            filteredStatistics = {
+              totalPhones: statistics.total,
+              connected: statistics.connected,
+              notConnected: statistics.notConnected,
+              connectRate: statistics.connectRate,
+            };
+          }
+
+          chain.push({
+            id: task.id,
+            taskId: task.taskId,
+            name: task.name,
+            createdAt: task.createdAt,
+            sourceTaskIds: taskSourceTaskIds,
+            statistics,
+            filteredStatistics,
+            callOrder: 0,
+            connectRate: statistics.connectRate,
+          });
+        };
+
+        await buildChain(sourceTaskId);
+
+        // 获取来源任务的非接通号码列表，用于计算当前任务的过滤统计
+        const sourceTask = await this.findOne(sourceTaskId);
+        const sourceUnconnectedCallees = await this.getUnconnectedCallees(sourceTaskId);
+        const sourcePhones = new Set(
+          sourceUnconnectedCallees.callees.map(c => this.normalizePhoneNumber(c.phone))
+        );
+        
+        // 添加到所有来源号码集合
+        sourcePhones.forEach(phone => allSourcePhones.add(phone));
+
+        // 计算当前任务基于该来源任务的过滤统计
+        let currentTaskFilteredStats = {
+          totalPhones: 0,
+          connected: 0,
+          notConnected: 0,
+          connectRate: '0.00',
+        };
+
+        if (sourcePhones.size > 0) {
+          let matchedConnected = 0;
+          let matchedNotConnected = 0;
+          let matchedTotal = 0;
+
+          for (const phone of sourcePhones) {
+            if (currentTaskPhones.has(phone)) {
+              matchedTotal++;
+              const state = currentTaskPhones.get(phone);
+              if (state === 1) {
+                matchedConnected++;
+              } else {
+                matchedNotConnected++;
+              }
+            }
+          }
+
+          currentTaskFilteredStats = {
+            totalPhones: sourcePhones.size,
+            connected: matchedConnected,
+            notConnected: matchedNotConnected,
+            connectRate: matchedTotal > 0 
+              ? ((matchedConnected / matchedTotal) * 100).toFixed(2) 
+              : '0.00',
+          };
+        }
+
+        // 将当前任务添加到链路的末尾
+        chain.push({
+          id: currentTask.id,
+          taskId: currentTask.taskId,
+          name: currentTask.name,
+          createdAt: currentTask.createdAt,
+          sourceTaskIds: sourceTaskIds,
+          statistics: currentTaskStatistics,
+          filteredStatistics: currentTaskFilteredStats,
+          callOrder: 0, // 稍后设置
+          connectRate: currentTaskStatistics.connectRate,
+        });
+
+        // 设置拨打顺序
+        chain.forEach((task, index) => {
+          task.callOrder = index + 1;
+        });
+
+        chains.push({
+          sourceTaskId: sourceTask.id,
+          sourceTaskName: sourceTask.name,
+          chain,
+          totalCalls: chain.length,
+        });
+      }
+
+      // 统计新号码（不在任何来源任务中的号码）
+      let newPhonesTotal = 0;
+      let newPhonesConnected = 0;
+      let newPhonesNotConnected = 0;
+
+      for (const [phone, state] of currentTaskPhones.entries()) {
+        if (!allSourcePhones.has(phone)) {
+          newPhonesTotal++;
+          if (state === 1) {
+            newPhonesConnected++;
+          } else {
+            newPhonesNotConnected++;
+          }
+        }
+      }
+
+      const newPhonesStatistics = {
+        total: newPhonesTotal,
+        connected: newPhonesConnected,
+        notConnected: newPhonesNotConnected,
+        connectRate: newPhonesTotal > 0 
+          ? ((newPhonesConnected / newPhonesTotal) * 100).toFixed(2) 
+          : '0.00',
+      };
+
+      return {
+        chains,
+        newPhonesStatistics,
+        childChains,
+        childTasks,
+      };
+    } catch (error) {
+      this.logger.error(`获取任务重播链路失败: ${error.message}`, error.stack);
       throw error;
     }
   }
