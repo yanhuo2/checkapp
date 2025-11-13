@@ -7,6 +7,7 @@ import {
   IsArray,
   ValidateNested,
   IsEnum,
+  MaxLength,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty } from "@nestjs/swagger";
@@ -96,21 +97,13 @@ export class CreateReferralDto {
   customerId: number;
 
   @ApiProperty({
-    description: "推荐科室ID",
-    example: 1,
-    required: false,
+    description: "转诊科室名称",
+    example: "心内科",
   })
-  @IsNumber()
-  @IsOptional()
-  recommendedDeptId?: number;
-
-  @ApiProperty({
-    description: "转诊科室ID",
-    example: 2,
-  })
-  @IsNumber()
-  @IsNotEmpty({ message: "转诊科室ID不能为空" })
-  departmentId: number;
+  @IsString()
+  @IsNotEmpty({ message: "转诊科室名称不能为空" })
+  @MaxLength(255, { message: "转诊科室名称不能超过255个字符" })
+  departmentName: string;
 
   @ApiProperty({
     description: "申请医生ID",
@@ -121,13 +114,22 @@ export class CreateReferralDto {
   doctorId: number;
 
   @ApiProperty({
-    description: "建议就诊日期",
+    description: "转诊日期",
     example: "2025-01-10",
     required: false,
   })
-  @IsDateString({}, { message: "建议就诊日期格式不正确，请使用YYYY-MM-DD格式" })
+  @IsDateString({}, { message: "转诊日期格式不正确，请使用YYYY-MM-DD格式" })
   @IsOptional()
   referralDate?: string;
+
+  @ApiProperty({
+    description: "期望就诊日期",
+    example: "2025-01-15",
+    required: false,
+  })
+  @IsDateString({}, { message: "期望就诊日期格式不正确，请使用YYYY-MM-DD格式" })
+  @IsOptional()
+  expectedVisitDate?: string;
 
   @ApiProperty({
     description: "预约电话",

@@ -909,12 +909,17 @@ function populateReferralModal() {
         descTextarea.value = `根据客户${analysisData.symptoms.join('、')}等症状，结合${analysisData.riskFactors.join('、')}等危险因素，建议转诊至${analysisData.recommendedDept}进行进一步检查和治疗。`;
     }
 
-    // 设置默认期望就诊时间为明天
+    // 设置默认转诊日期为今天，期望就诊日期为明天
     const referralDateInput = document.getElementById('referral-date');
     if (referralDateInput) {
+        const today = new Date();
+        referralDateInput.value = today.toISOString().split('T')[0];
+    }
+    const expectedVisitDateInput = document.getElementById('expected-visit-date');
+    if (expectedVisitDateInput) {
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
-        referralDateInput.value = tomorrow.toISOString().split('T')[0];
+        expectedVisitDateInput.value = tomorrow.toISOString().split('T')[0];
     }
 }
 
@@ -955,7 +960,6 @@ function selectDepartment(deptId, deptName) {
     const selectedDeptInput = document.getElementById('selected-department');
     if (selectedDeptInput) {
         selectedDeptInput.value = deptName;
-        selectedDeptInput.dataset.deptId = deptId; // 存储科室ID用于提交
     }
 }
 

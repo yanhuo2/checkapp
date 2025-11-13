@@ -33,14 +33,13 @@ export class QueryReferralDto {
   customerId?: number;
 
   @ApiProperty({
-    description: "转诊科室ID",
-    example: 2,
+    description: "转诊科室名称",
+    example: "心内科",
     required: false,
   })
-  @IsNumber()
-  @Type(() => Number)
+  @IsString()
   @IsOptional()
-  departmentId?: number;
+  departmentName?: string;
 
   @ApiProperty({
     description: "转诊单号",

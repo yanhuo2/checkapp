@@ -285,7 +285,7 @@ export class ReferralController {
         referralNo: referral.referralNo,
         createdAt: referral.createdAt,
         referralDate: referral.referralDate,
-        expectedVisitDate: referral.referralDate, // 使用 referralDate 作为期望就诊时间
+        expectedVisitDate: referral.expectedVisitDate,
         priority: "normal", // 默认优先级（如果数据库没有此字段）
         appointmentPhone: referral.appointmentPhone,
         aiSuggestion: referral.aiSuggestion,
@@ -313,18 +313,12 @@ export class ReferralController {
         currentMedication: "",
       },
       department: {
-        id: referral.department?.id,
-        name: referral.department?.deptName || "",
-        deptName: referral.department?.deptName || "", // 兼容字段
-        description: referral.department?.description || "",
+        id: null,
+        name: referral.departmentName || "",
+        deptName: referral.departmentName || "", // 兼容字段
+        description: "",
       },
-      recommendedDepartment: referral.recommendedDepartment
-        ? {
-            id: referral.recommendedDepartment?.id,
-            name: referral.recommendedDepartment?.deptName || "",
-            deptName: referral.recommendedDepartment?.deptName || "",
-          }
-        : null,
+      recommendedDepartment: null,
       doctor: {
         id: referral.doctor?.ID,
         name: referral.doctor?.name || "",

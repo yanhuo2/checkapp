@@ -12,7 +12,6 @@ import {
 import { Customer } from "../../customer/entities/customer.entity";
 import { Order } from "../../order/entities/order.entity";
 import { User } from "../../user/entities/user.entity";
-import { ReferralDepartment } from "./referral-department.entity";
 import { ReferralReasonAnalysis } from "./referral-reason-analysis.entity";
 import { ReferralOperationLog } from "./referral-operation-log.entity";
 
@@ -25,10 +24,7 @@ import { ReferralOperationLog } from "./referral-operation-log.entity";
 @Index(["customerId"])
 @Index(["createdAt"])
 @Index(["referralNo"])
-@Index(["departmentId"])
 @Index(["doctorId"])
-@Index(["recommendedDeptId"])
-@Index(["orderId", "recommendedDeptId"], { unique: true })
 export class ReferralRecord {
   /**
    * 主键ID
@@ -86,39 +82,16 @@ export class ReferralRecord {
   customer: Customer;
 
   /**
-   * 推荐科室ID
+   * 转诊科室名称
    */
   @Column({
-    name: "recommended_dept_id",
-    type: "int",
+    name: "department_name",
+    type: "varchar",
+    length: 255,
     nullable: true,
-    comment: "推荐科室ID（关联 referral_departments）",
+    comment: "转诊科室名称",
   })
-  recommendedDeptId: number;
-
-  /**
-   * 推荐科室实体
-   */
-  @ManyToOne(() => ReferralDepartment, (dept) => dept.recommendedRecords)
-  @JoinColumn({ name: "recommended_dept_id" })
-  recommendedDepartment: ReferralDepartment;
-
-  /**
-   * 转诊科室ID
-   */
-  @Column({
-    name: "department_id",
-    type: "int",
-    comment: "转诊科室ID（关联 referral_departments）",
-  })
-  departmentId: number;
-
-  /**
-   * 转诊科室实体
-   */
-  @ManyToOne(() => ReferralDepartment, (dept) => dept.referralRecords)
-  @JoinColumn({ name: "department_id" })
-  department: ReferralDepartment;
+  departmentName: string;
 
   /**
    * 申请医生ID
@@ -138,15 +111,26 @@ export class ReferralRecord {
   doctor: User;
 
   /**
-   * 建议就诊日期
+   * 转诊日期
    */
   @Column({
     name: "referral_date",
     type: "date",
     nullable: true,
-    comment: "建议就诊日期",
+    comment: "转诊日期",
   })
   referralDate: Date;
+
+  /**
+   * 期望就诊日期
+   */
+  @Column({
+    name: "expected_visit_date",
+    type: "date",
+    nullable: true,
+    comment: "期望就诊日期",
+  })
+  expectedVisitDate: Date;
 
   /**
    * 预约电话

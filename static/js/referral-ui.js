@@ -67,6 +67,7 @@ class ReferralUI {
             const selectedDeptInput = document.getElementById('selected-department');
             const descriptionInput = document.getElementById('referral-description');
             const referralDateInput = document.getElementById('referral-date');
+            const expectedVisitDateInput = document.getElementById('expected-visit-date');
             const notesInput = document.getElementById('referral-notes');
 
             if (!selectedDeptInput || !selectedDeptInput.value) {
@@ -74,11 +75,6 @@ class ReferralUI {
             }
             if (!descriptionInput || !descriptionInput.value.trim()) {
                 throw new Error('请填写转诊描述');
-            }
-
-            const deptId = selectedDeptInput.dataset.deptId;
-            if (!deptId) {
-                throw new Error('请从推荐科室中选择，或手动输入科室名称');
             }
 
             if (!this.manager.currentOrderId) {
@@ -93,9 +89,10 @@ class ReferralUI {
             const referralData = {
                 orderId: this.manager.currentOrderId,
                 customerId: this.manager.currentCustomerId,
-                departmentId: parseInt(deptId),
+                departmentName: selectedDeptInput.value.trim(),
                 doctorId: userId,
                 referralDate: referralDateInput ? referralDateInput.value : null,
+                expectedVisitDate: expectedVisitDateInput ? expectedVisitDateInput.value : null,
                 notes: notesInput ? notesInput.value : null
             };
 
@@ -114,7 +111,7 @@ class ReferralUI {
                 successReferralIdEl.textContent = result.referralNo;
             }
             if (successReferralDeptEl) {
-                successReferralDeptEl.textContent = result.department?.deptName || '未知科室';
+                successReferralDeptEl.textContent = result.departmentName || '未知科室';
             }
 
             // 关闭转诊模态框并显示成功模态框
@@ -419,7 +416,8 @@ class ReferralUI {
 
         const customerId = new URLSearchParams(window.location.search).get('customerId');
         const selectedDeptInput = document.getElementById('selected-department');
-        const expectedVisitDateInput = document.getElementById('referral-date'); // 期望就诊时间（模态框中的日期字段）
+        const referralDateInput = document.getElementById('referral-date'); // 转诊日期
+        const expectedVisitDateInput = document.getElementById('expected-visit-date'); // 期望就诊时间
         const referralDoctorInput = document.getElementById('referral-doctor'); // 转诊医生
         const priorityInput = document.getElementById('referral-priority');
         const referralNotesInput = document.getElementById('referral-notes');
@@ -429,6 +427,7 @@ class ReferralUI {
         console.log('  - 客户姓名元素:', customerNameElement);
         console.log('  - 客户姓名值:', customerNameElement?.textContent?.trim());
         console.log('  - 转诊科室:', selectedDeptInput?.value);
+        console.log('  - 转诊日期:', referralDateInput?.value);
         console.log('  - 期望就诊时间:', expectedVisitDateInput?.value);
         console.log('  - 转诊医生:', referralDoctorInput?.value);
         console.log('  - 优先级:', priorityInput?.value);
@@ -536,8 +535,7 @@ class ReferralUI {
             customerName: customerNameElement?.textContent?.trim() || '未知',
             customerInfo: customerInfo,
             department: selectedDeptInput.value,
-            departmentId: selectedDeptInput.dataset.deptId,
-            referralDate: new Date().toISOString().split('T')[0], // 转诊日期：今天
+            referralDate: referralDateInput?.value || '', // 转诊日期：用户填写的日期
             expectedVisitDate: expectedVisitDateInput?.value || '', // 期望就诊时间：用户填写的日期
             priority: priorityInput?.value || 'normal',
             doctorName: referralDoctorInput?.value || window.user?.name || '健康管理师', // 转诊医生：优先使用表单填写的值
@@ -615,7 +613,7 @@ class ReferralUI {
                 currentMedication: getMedicationText('LONG_TERM')
             },
             department: {
-                id: formData.departmentId,
+                id: null,
                 name: formData.department,
                 deptName: formData.department // 兼容字段
             },
@@ -847,7 +845,7 @@ class ReferralUI {
 
             let savedReasons = orderId ? await this.manager.getReasonsByOrder(orderId) : [];
 
-            // 合并“未采纳”的 AI 建议到订单原因（去重，避免重复插入）
+            // 合并"未采纳"的 AI 建议到订单原因（去重，避免重复插入）
             if (orderId) {
                 const aiData = await this.manager.getAiSuggestionsByOrder(orderId);
                 const suggestions = Array.isArray(aiData) ? aiData : (aiData?.data || []);
@@ -979,78 +977,25 @@ class ReferralUI {
             console.warn('找不到科室选择容器');
             return;
         }
-
         container.innerHTML = '<div class="col-12 text-center text-muted"><i class="fas fa-spinner fa-spin me-2"></i>加载科室...</div>';
-
         try {
-            // 从数据库获取所有科室
-            const response = await fetch('/api/referral/departments/all');
-            if (!response.ok) {
-                throw new Error('获取科室列表失败');
+            let recommendedDepartments = [];
+            if (this.manager.currentOrderId) {
+                const reasons = await this.manager.getReasonsByOrder(this.manager.currentOrderId);
+                recommendedDepartments = this.buildRecommendedDepartments(reasons || []);
+            } else {
+                console.warn('当前订单ID不存在，无法基于转诊原因为科室推荐');
             }
-
-            const allDepartments = await response.json();
-            console.log('📋 从数据库加载到的科室:', allDepartments);
-
-            // 定义推荐科室（根据当前病情智能推荐）
-            const recommendedDepts = ['心内科', '急诊科'];
-            const urgentDepts = ['心内科', '急诊科'];
-
-            // 为每个科室添加UI相关属性
-            const departments = allDepartments.map((dept, index) => {
-                const isRecommended = recommendedDepts.includes(dept.deptName);
-                const isUrgent = urgentDepts.includes(dept.deptName);
-                const recommendIndex = recommendedDepts.indexOf(dept.deptName);
-
-                return {
-                    id: dept.id,
-                    name: dept.deptName,
-                    icon: this.getDepartmentIcon(dept.deptName),
-                    color: this.getDepartmentColor(dept.deptName),
-                    description: dept.description || '专业医疗服务',
-                    isRecommended: isRecommended,
-                    badge: isRecommended ? (recommendIndex === 0 ? '首选' : '备选') : '可选',
-                    supportUrgent: isUrgent,
-                    sortOrder: isRecommended ? recommendIndex : 999 + index
-                };
-            });
-
-            // 排序：推荐的在前面
-            departments.sort((a, b) => a.sortOrder - b.sortOrder);
-
-            let html = '';
-            departments.forEach((dept, index) => {
-                const badgeClass = dept.isRecommended && dept.sortOrder === 0 ? 'bg-danger' :
-                    dept.isRecommended && dept.sortOrder === 1 ? 'bg-info' : 'bg-secondary';
-                const isFirstRecommended = dept.isRecommended && dept.sortOrder === 0;
-
-                html += `
-                    <div class="col-md-6 mb-2">
-                        <div class="dept-card card ${isFirstRecommended ? 'selected' : ''}" 
-                             onclick="window.selectDepartment(${dept.id}, '${dept.name}')" 
-                             data-department="${dept.name}">
-                            <div class="card-body text-center py-3">
-                                <i class="${dept.icon} text-${dept.color} fa-2x mb-2"></i>
-                                <h6 class="mb-1">${dept.name}</h6>
-                                <small class="text-muted">${dept.description}</small>
-                                <div class="mt-2">
-                                    <span class="badge ${badgeClass}">${dept.badge}</span>
-                                    ${dept.supportUrgent ? '<span class="badge bg-warning">紧急</span>' : ''}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-
-            container.innerHTML = html;
-
-            // 设置默认选中第一个推荐科室
-            const selectedDeptInput = document.getElementById('selected-department');
-            if (selectedDeptInput && departments.length > 0) {
-                selectedDeptInput.value = departments[0].name;
-                selectedDeptInput.dataset.deptId = departments[0].id; // 同时设置科室ID
+            if (recommendedDepartments.length > 0) {
+                this.renderDepartmentCards(container, recommendedDepartments);
+                return;
             }
+            container.innerHTML = `
+                <div class="col-12 text-center text-muted">
+                    <i class="fas fa-info-circle me-2"></i>
+                    暂无推荐科室
+                </div>
+            `;
         } catch (error) {
             console.error('❌ 加载科室列表失败:', error);
             container.innerHTML = `
@@ -1060,6 +1005,170 @@ class ReferralUI {
                 </div>
             `;
         }
+    }
+
+    buildRecommendedDepartments(reasons) {
+        const departmentMap = new Map();
+        reasons.forEach((reason) => {
+            const departmentName = (reason.recommendedDepartmentName || '').trim();
+            if (!departmentName) {
+                return;
+            }
+            const departmentKey = (reason.recommendedDepartmentKey || departmentName).trim();
+            const severityPriority = this.getReasonSeverityPriority(reason.severity);
+            const current = departmentMap.get(departmentKey);
+            if (current) {
+                if (severityPriority < current.severityPriority) {
+                    current.severityPriority = severityPriority;
+                    current.severity = reason.severity || current.severity;
+                }
+                if (!current.description && reason.recommendedDepartmentDescription) {
+                    current.description = reason.recommendedDepartmentDescription;
+                }
+                return;
+            }
+            departmentMap.set(departmentKey, {
+                key: departmentKey,
+                name: departmentName,
+                icon: reason.recommendedDepartmentIcon || this.getDepartmentIcon(departmentName),
+                iconColor: reason.recommendedDepartmentIconColor || this.getDepartmentColor(departmentName),
+                description: reason.recommendedDepartmentDescription || reason.suggestion || '建议转诊至相关专科进行进一步评估',
+                severity: reason.severity || 'medium',
+                severityPriority: severityPriority,
+                isUrgent: (reason.severity || '').toLowerCase() === 'high'
+            });
+        });
+        const departments = Array.from(departmentMap.values()).sort((a, b) => {
+            if (a.severityPriority !== b.severityPriority) {
+                return a.severityPriority - b.severityPriority;
+            }
+            return a.name.localeCompare(b.name);
+        });
+        return departments.map((dept, index) => {
+            const badgeConfig = this.getDepartmentBadgeConfig(index, dept.severityPriority);
+            return {
+                ...dept,
+                badgeText: badgeConfig.text,
+                badgeClass: badgeConfig.className,
+                isDefault: index === 0
+            };
+        });
+    }
+
+    renderDepartmentCards(container, departments) {
+        let html = '';
+        departments.forEach((dept, index) => {
+            const isDefault = dept.isDefault ?? index === 0;
+            const departmentKeyValue = dept.key != null ? dept.key : (dept.id != null ? dept.id : dept.name);
+            const departmentKey = String(departmentKeyValue || '');
+            const departmentName = dept.name || '未知科室';
+            const iconPresentation = this.getIconColorPresentation(dept.iconColor);
+            const iconClasses = `${dept.icon || 'fas fa-hospital'} ${iconPresentation.className} fa-2x mb-2`.trim();
+            const iconStyleAttr = iconPresentation.styleAttr ? ` style="${this.escapeAttribute(iconPresentation.styleAttr)}"` : '';
+            const badgeText = dept.badgeText || dept.badge || '推荐';
+            const badgeClass = dept.badgeClass || 'bg-secondary';
+            const urgentBadgeHtml = dept.isUrgent ? '<span class="badge bg-warning">紧急</span>' : '';
+            const description = dept.description ? this.escapeHtml(dept.description) : '专业医疗服务';
+            html += `
+                <div class="col-md-6 mb-2">
+                    <div class="dept-card card${isDefault ? ' selected' : ''}" data-department="${this.escapeAttribute(departmentName)}" data-department-key="${this.escapeAttribute(departmentKey)}">
+                        <div class="card-body text-center py-3">
+                            <i class="${this.escapeAttribute(iconClasses)}"${iconStyleAttr}></i>
+                            <h6 class="mb-1">${this.escapeHtml(departmentName)}</h6>
+                            <small class="text-muted">${description}</small>
+                            <div class="mt-2">
+                                <span class="badge ${this.escapeAttribute(badgeClass)}">${this.escapeHtml(badgeText)}</span>
+                                ${urgentBadgeHtml}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+        const cardElements = container.querySelectorAll('.dept-card');
+        cardElements.forEach((card) => {
+            card.addEventListener('click', (event) => {
+                const targetKey = card.dataset.departmentKey || '';
+                const targetName = card.dataset.department || card.dataset.departmentName || card.querySelector('h6')?.textContent?.trim() || '';
+                this.handleDepartmentSelection(targetKey, targetName, event);
+            });
+        });
+        const defaultDept = departments.find((dept) => dept.isDefault) || departments[0];
+        if (defaultDept) {
+            this.handleDepartmentSelection(String(defaultDept.key != null ? defaultDept.key : (defaultDept.id != null ? defaultDept.id : defaultDept.name)), defaultDept.name);
+        }
+    }
+
+    getReasonSeverityPriority(severity) {
+        const map = {
+            high: 0,
+            medium: 1,
+            low: 2
+        };
+        return map[(severity || '').toLowerCase()] ?? 99;
+    }
+
+    getDepartmentBadgeConfig(index, severityPriority) {
+        if (severityPriority === 0) {
+            return index === 0 ? { text: '首选', className: 'bg-danger' } : { text: '重点', className: 'bg-danger' };
+        }
+        if (severityPriority === 1) {
+            return { text: '推荐', className: 'bg-info' };
+        }
+        return { text: '备选', className: 'bg-secondary' };
+    }
+
+    getIconColorPresentation(iconColor) {
+        if (!iconColor) {
+            return { className: 'text-primary', styleAttr: '' };
+        }
+        const trimmed = iconColor.trim();
+        if (!trimmed) {
+            return { className: 'text-primary', styleAttr: '' };
+        }
+        if (trimmed.startsWith('text-')) {
+            return { className: trimmed, styleAttr: '' };
+        }
+        if (trimmed.startsWith('#') || trimmed.startsWith('rgb') || trimmed.startsWith('var(')) {
+            return { className: 'text-primary', styleAttr: `color: ${trimmed};` };
+        }
+        return { className: `text-${trimmed}`, styleAttr: '' };
+    }
+
+    handleDepartmentSelection(departmentKey, departmentName, event) {
+        if (event && typeof event.preventDefault === 'function') {
+            event.preventDefault();
+        }
+        const deptKey = departmentKey != null ? String(departmentKey) : '';
+        const deptName = departmentName || '';
+        this.updateDepartmentCardSelection(deptKey);
+        const selectedDeptInput = document.getElementById('selected-department');
+        if (typeof window.selectDepartment === 'function') {
+            window.selectDepartment(deptKey, deptName);
+        } else if (selectedDeptInput) {
+            selectedDeptInput.value = deptName;
+        }
+        if (selectedDeptInput) {
+            selectedDeptInput.dataset.recommendedDepartmentKey = deptKey;
+        }
+    }
+
+    /**
+     * 更新科室卡片选中样式
+     */
+    updateDepartmentCardSelection(departmentKey) {
+        const normalizedKey = departmentKey != null ? String(departmentKey) : '';
+        const cards = document.querySelectorAll('.dept-card');
+        cards.forEach((card) => {
+            const cardKey = card.dataset.departmentKey || '';
+            const fallbackKey = card.dataset.department || '';
+            if (normalizedKey && (cardKey === normalizedKey || (!cardKey && fallbackKey === normalizedKey))) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        });
     }
 
     /**
@@ -1194,6 +1303,17 @@ class ReferralUI {
         return div.innerHTML;
     }
 
+    escapeAttribute(value) {
+        if (value == null) {
+            return '';
+        }
+        return value.toString().replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
     /**
      * 显示推荐科室信息
      */
@@ -1266,7 +1386,7 @@ class ReferralUI {
                 id: referral.id,
                 idType: typeof referral.id,
                 referralNo: referral.referralNo,
-                department: referral.department?.deptName,
+                department: referral.departmentName,
                 createdAt: referral.createdAt
             });
         });
@@ -1283,7 +1403,7 @@ class ReferralUI {
                     <div class="history-item-info">
                         <div class="info-row">
                             <i class="fas fa-hospital text-primary"></i>
-                            <span>${referral.department?.deptName || '未知'}</span>
+                            <span>${referral.departmentName || '未知'}</span>
                         </div>
                         <div class="info-row text-muted">
                             <i class="fas fa-clock"></i>

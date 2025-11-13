@@ -115,7 +115,7 @@ export class ReferralService {
     const {
       orderId,
       customerId,
-      departmentId,
+      departmentName,
       referralNo,
       startDate,
       endDate,
@@ -124,11 +124,6 @@ export class ReferralService {
     } = queryDto;
     const queryBuilder = this.referralRepository
       .createQueryBuilder("referral")
-      .leftJoinAndSelect("referral.department", "department")
-      .leftJoinAndSelect(
-        "referral.recommendedDepartment",
-        "recommendedDepartment"
-      )
       .leftJoinAndSelect("referral.doctor", "doctor")
       .leftJoinAndSelect("referral.customer", "customer")
       .leftJoinAndSelect("referral.order", "order")
@@ -142,9 +137,9 @@ export class ReferralService {
         customerId,
       });
     }
-    if (departmentId) {
-      queryBuilder.andWhere("referral.departmentId = :departmentId", {
-        departmentId,
+    if (departmentName) {
+      queryBuilder.andWhere("referral.departmentName LIKE :departmentName", {
+        departmentName: `%${departmentName}%`,
       });
     }
     if (referralNo) {
@@ -180,14 +175,7 @@ export class ReferralService {
   async findOne(id: number): Promise<ReferralRecord> {
     const referral = await this.referralRepository.findOne({
       where: { id },
-      relations: [
-        "department",
-        "recommendedDepartment",
-        "doctor",
-        "customer",
-        "order",
-        "reasons",
-      ],
+      relations: ["doctor", "customer", "order", "reasons"],
     });
     if (!referral) {
       throw new NotFoundException(`转诊记录不存在（ID: ${id}）`);
@@ -201,14 +189,7 @@ export class ReferralService {
   async findByReferralNo(referralNo: string): Promise<ReferralRecord> {
     const referral = await this.referralRepository.findOne({
       where: { referralNo },
-      relations: [
-        "department",
-        "recommendedDepartment",
-        "doctor",
-        "customer",
-        "order",
-        "reasons",
-      ],
+      relations: ["doctor", "customer", "order", "reasons"],
     });
     if (!referral) {
       throw new NotFoundException(`转诊记录不存在（转诊单号: ${referralNo}）`);
@@ -268,27 +249,24 @@ export class ReferralService {
    */
   async findRecommendedDepartmentByOrder(orderId: number): Promise<{
     hasRecommended: boolean;
-    recommendedDeptId?: number;
     departmentName?: string;
   }> {
     const referral = await this.referralRepository.findOne({
       where: {
         orderId,
       },
-      relations: ["recommendedDepartment"],
       order: {
         createdAt: "DESC",
       },
     });
-    if (!referral || !referral.recommendedDeptId) {
+    if (!referral || !referral.departmentName) {
       return {
         hasRecommended: false,
       };
     }
     return {
       hasRecommended: true,
-      recommendedDeptId: referral.recommendedDeptId,
-      departmentName: referral.recommendedDepartment?.deptName,
+      departmentName: referral.departmentName,
     };
   }
 

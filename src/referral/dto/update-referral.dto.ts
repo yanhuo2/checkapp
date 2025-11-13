@@ -1,9 +1,9 @@
 import {
   IsString,
-  IsNumber,
   IsOptional,
   IsDateString,
   IsEnum,
+  MaxLength,
 } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
 
@@ -12,22 +12,32 @@ import { ApiProperty } from "@nestjs/swagger";
  */
 export class UpdateReferralDto {
   @ApiProperty({
-    description: "转诊科室ID",
-    example: 2,
+    description: "转诊科室名称",
+    example: "心内科",
     required: false,
   })
-  @IsNumber()
+  @IsString()
+  @MaxLength(255, { message: "转诊科室名称不能超过255个字符" })
   @IsOptional()
-  departmentId?: number;
+  departmentName?: string;
 
   @ApiProperty({
-    description: "建议就诊日期",
+    description: "转诊日期",
     example: "2025-01-10",
     required: false,
   })
-  @IsDateString({}, { message: "建议就诊日期格式不正确，请使用YYYY-MM-DD格式" })
+  @IsDateString({}, { message: "转诊日期格式不正确，请使用YYYY-MM-DD格式" })
   @IsOptional()
   referralDate?: string;
+
+  @ApiProperty({
+    description: "期望就诊日期",
+    example: "2025-01-15",
+    required: false,
+  })
+  @IsDateString({}, { message: "期望就诊日期格式不正确，请使用YYYY-MM-DD格式" })
+  @IsOptional()
+  expectedVisitDate?: string;
 
   @ApiProperty({
     description: "预约电话",

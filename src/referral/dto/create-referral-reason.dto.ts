@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsEnum,
   IsNumber,
+  MaxLength,
 } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
 
@@ -78,6 +79,55 @@ export class CreateReferralReasonDto {
   @IsString()
   @IsOptional()
   suggestion?: string;
+
+  @ApiProperty({
+    description: "推荐科室标识",
+    example: "cardiology",
+    required: false,
+  })
+  @IsString()
+  @MaxLength(100, { message: "推荐科室标识不能超过100个字符" })
+  @IsOptional()
+  recommendedDepartmentKey?: string;
+
+  @ApiProperty({
+    description: "推荐科室名称",
+    example: "心内科",
+    required: false,
+  })
+  @IsString()
+  @MaxLength(255, { message: "推荐科室名称不能超过255个字符" })
+  @IsOptional()
+  recommendedDepartmentName?: string;
+
+  @ApiProperty({
+    description: "推荐科室图标类名",
+    example: "fas fa-heartbeat",
+    required: false,
+  })
+  @IsString()
+  @MaxLength(100, { message: "推荐科室图标不能超过100个字符" })
+  @IsOptional()
+  recommendedDepartmentIcon?: string;
+
+  @ApiProperty({
+    description: "推荐科室描述",
+    example: "专注于心血管疾病诊疗",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  recommendedDepartmentDescription?: string;
+
+  @ApiProperty({
+    description: "推荐科室图标颜色",
+    example: "danger",
+    required: false,
+  })
+  @IsString()
+  @MaxLength(50, { message: "推荐科室图标颜色不能超过50个字符" })
+  @IsOptional()
+  recommendedDepartmentIconColor?: string;
 }
 
 /**
@@ -140,4 +190,53 @@ export class UpdateReferralReasonDto {
   @IsString()
   @IsOptional()
   suggestion?: string;
+
+  @ApiProperty({
+    description: "推荐科室标识",
+    example: "cardiology",
+    required: false,
+  })
+  @IsString()
+  @MaxLength(100, { message: "推荐科室标识不能超过100个字符" })
+  @IsOptional()
+  recommendedDepartmentKey?: string;
+
+  @ApiProperty({
+    description: "推荐科室名称",
+    example: "心内科",
+    required: false,
+  })
+  @IsString()
+  @MaxLength(255, { message: "推荐科室名称不能超过255个字符" })
+  @IsOptional()
+  recommendedDepartmentName?: string;
+
+  @ApiProperty({
+    description: "推荐科室图标类名",
+    example: "fas fa-heartbeat",
+    required: false,
+  })
+  @IsString()
+  @MaxLength(100, { message: "推荐科室图标不能超过100个字符" })
+  @IsOptional()
+  recommendedDepartmentIcon?: string;
+
+  @ApiProperty({
+    description: "推荐科室描述",
+    example: "专注于心血管疾病诊疗",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  recommendedDepartmentDescription?: string;
+
+  @ApiProperty({
+    description: "推荐科室图标颜色",
+    example: "danger",
+    required: false,
+  })
+  @IsString()
+  @MaxLength(50, { message: "推荐科室图标颜色不能超过50个字符" })
+  @IsOptional()
+  recommendedDepartmentIconColor?: string;
 }

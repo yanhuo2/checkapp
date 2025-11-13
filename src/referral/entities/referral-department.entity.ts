@@ -4,10 +4,8 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
-  OneToMany,
   Index,
 } from "typeorm";
-import { ReferralRecord } from "./referral-record.entity";
 
 /**
  * 转诊科室实体
@@ -88,16 +86,4 @@ export class ReferralDepartment {
     comment: "更新时间",
   })
   updatedAt: Date;
-
-  /**
-   * 关联的转诊记录（作为实际转诊科室）
-   */
-  @OneToMany(() => ReferralRecord, (record) => record.department)
-  referralRecords: ReferralRecord[];
-
-  /**
-   * 关联的转诊记录（作为推荐科室）
-   */
-  @OneToMany(() => ReferralRecord, (record) => record.recommendedDepartment)
-  recommendedRecords: ReferralRecord[];
 }

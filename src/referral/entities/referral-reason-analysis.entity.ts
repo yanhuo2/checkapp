@@ -139,6 +139,65 @@ export class ReferralReasonAnalysis {
   suggestion: string;
 
   /**
+   * 推荐科室标识
+   */
+  @Column({
+    name: "recommended_department_key",
+    type: "varchar",
+    length: 100,
+    nullable: true,
+    comment: "推荐科室标识",
+  })
+  recommendedDepartmentKey: string;
+
+  /**
+   * 推荐科室名称
+   */
+  @Column({
+    name: "recommended_department_name",
+    type: "varchar",
+    length: 255,
+    nullable: true,
+    comment: "推荐科室名称",
+  })
+  recommendedDepartmentName: string;
+
+  /**
+   * 推荐科室图标
+   */
+  @Column({
+    name: "recommended_department_icon",
+    type: "varchar",
+    length: 100,
+    nullable: true,
+    comment: "推荐科室图标类名",
+  })
+  recommendedDepartmentIcon: string;
+
+  /**
+   * 推荐科室描述
+   */
+  @Column({
+    name: "recommended_department_description",
+    type: "text",
+    nullable: true,
+    comment: "推荐科室描述",
+  })
+  recommendedDepartmentDescription: string;
+
+  /**
+   * 推荐科室图标颜色
+   */
+  @Column({
+    name: "recommended_department_icon_color",
+    type: "varchar",
+    length: 50,
+    nullable: true,
+    comment: "推荐科室图标颜色",
+  })
+  recommendedDepartmentIconColor: string;
+
+  /**
    * 创建人ID
    */
   @Column({
