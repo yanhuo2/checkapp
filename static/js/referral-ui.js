@@ -489,31 +489,46 @@ class ReferralUI {
             console.error('❌ 获取客户详细信息失败:', e);
         }
 
-        // 获取转诊原因（来自后端AI建议，而不是DOM）
-        const reasons = [];
+        // 获取转诊原因（优先从后端按订单查询，确保与正式打印一致）
+        let reasons = [];
         try {
             if (this.manager.currentOrderId) {
-                const aiData = await this.manager.getAiSuggestionsByOrder(this.manager.currentOrderId);
-                // 兼容返回结构：数组或带data字段
-                const suggestions = Array.isArray(aiData) ? aiData : (Array.isArray(aiData?.data) ? aiData.data : []);
-                // 基于建议文本无法精确到指标与数值时，保留为描述型原因
-                suggestions.forEach((sug, idx) => {
-                    const text = sug.suggestionText || '';
-                    if (text) {
-                        reasons.push({
-                            description: text,
-                            category: 'AI',
-                            symptom: '',
-                            severity: sug.riskLevel === 'critical' ? 'high' : (sug.riskLevel || 'medium'),
-                            itemName: 'AI建议',
-                            value: '',
-                            reference: ''
-                        });
-                    }
-                });
+                const orderReasons = await this.manager.getReasonsByOrder(this.manager.currentOrderId);
+                if (Array.isArray(orderReasons)) {
+                    reasons = orderReasons;
+                }
             }
         } catch (e) {
-            console.warn('获取AI建议失败，预览将不包含原因：', e);
+            console.warn('获取订单转诊原因失败，尝试使用备用数据：', e);
+        }
+
+        // 兜底：如果后端没有返回原因，则回退到 AI 建议列表
+        if (reasons.length === 0) {
+            try {
+                if (this.manager.currentOrderId) {
+                    const aiData = await this.manager.getAiSuggestionsByOrder(this.manager.currentOrderId);
+                    const suggestions = Array.isArray(aiData)
+                        ? aiData
+                        : (Array.isArray(aiData?.data) ? aiData.data : []);
+                    suggestions.forEach((sug, idx) => {
+                        const text = sug.suggestionText || '';
+                        if (!text) {
+                            return;
+                        }
+                        reasons.push({
+                            id: undefined,
+                            reasonDescription: text,
+                            severity: this.normalizeSeverityForPreview(sug.riskLevel),
+                            source: 'ai',
+                            healthIndicatorType: 'AI建议',
+                            healthIndicatorValue: '',
+                            sortOrder: idx,
+                        });
+                    });
+                }
+            } catch (fallbackError) {
+                console.warn('备用AI建议加载失败，预览将不包含原因：', fallbackError);
+            }
         }
 
         const formData = {
@@ -604,14 +619,24 @@ class ReferralUI {
                 name: formData.department,
                 deptName: formData.department // 兼容字段
             },
-            reasons: formData.reasons.map(reason => ({
-                id: null,
-                healthIndicatorType: reason.itemName || '健康指标',
-                healthIndicatorValue: reason.value || '',
-                severity: reason.severity,
-                reasonDescription: reason.description || `${reason.itemName}：${reason.value}（参考范围：${reason.reference || '未提供'}）`,
-                referenceRange: reason.reference || ''
-            }))
+            reasons: (formData.reasons || []).map((reason, index) => {
+                const severity = this.normalizeSeverityForPreview(reason.severity);
+                const healthIndicatorType = reason.healthIndicatorType || reason.itemName || '健康指标';
+                const healthIndicatorValue = reason.healthIndicatorValue || reason.value || '';
+                const referenceRange = reason.referenceRange || reason.reference || '';
+                const description =
+                    reason.reasonDescription ||
+                    reason.description ||
+                    `${healthIndicatorType}${healthIndicatorValue ? `：${healthIndicatorValue}` : ''}${referenceRange ? `（参考范围：${referenceRange}）` : ''}`;
+                return {
+                    id: reason.id ?? null,
+                    healthIndicatorType: healthIndicatorType,
+                    healthIndicatorValue: healthIndicatorValue,
+                    severity: severity,
+                    reasonDescription: description,
+                    referenceRange: referenceRange
+                };
+            })
         };
 
         console.log('✅ 数据转换完成');
@@ -713,6 +738,26 @@ class ReferralUI {
             'normal': 4
         };
         return priorities[severity] ?? 99;
+    }
+
+    /**
+     * 归一化严重程度，统一映射为 high/medium/low
+     */
+    normalizeSeverityForPreview(rawSeverity) {
+        const severity = (rawSeverity || '').toString().toLowerCase();
+        if (severity === 'critical' || severity === 'severe' || severity === 'high') {
+            return 'high';
+        }
+        if (severity === 'moderate' || severity === 'medium') {
+            return 'medium';
+        }
+        if (severity === 'mild' || severity === 'low') {
+            return 'low';
+        }
+        if (severity === 'normal') {
+            return 'normal';
+        }
+        return 'medium';
     }
 
     /**

@@ -78,29 +78,19 @@ export class ReferralService {
       referralNo,
     });
     const savedReferral = await this.referralRepository.save(referral);
-  
+    // 仅按订单维度保存转诊原因；不写入 referralId
     if (reasons && reasons.length > 0) {
       const reasonEntities = reasons.map((reason, index) =>
         this.reasonRepository.create({
           ...reason,
-          referralId: savedReferral.id,
+          orderId: referralData.orderId,
           sortOrder: reason.sortOrder ?? index,
           createdBy: operatorId,
         })
       );
       await this.reasonRepository.save(reasonEntities);
     }
-  
-    // 将该订单的原因批量挂接到新转诊记录（满足“一个订单就是一批原因”）
-    if (referralData.orderId) {
-        await this.reasonRepository
-            .createQueryBuilder()
-            .update()
-            .set({ referralId: savedReferral.id })
-            .where("orderId = :orderId", { orderId: referralData.orderId })
-            .execute();
-    }
-  
+
     await this.logOperation({
       referralId: savedReferral.id,
       operationType: "create",

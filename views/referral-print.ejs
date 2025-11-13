@@ -123,6 +123,16 @@
             background-color: #fff3cd;
         }
 
+        .finding-item.mild {
+            border-left-color: #28a745;
+            background-color: #d4edda;
+        }
+
+        .finding-item.normal {
+            border-left-color: #6c757d;
+            background-color: #f8f9fa;
+        }
+
         .severity-badge {
             display: inline-block;
             padding: 2px 6px;
@@ -139,6 +149,16 @@
 
         .severity-moderate {
             background-color: #fd7e14;
+            color: white;
+        }
+
+        .severity-low {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .severity-normal {
+            background-color: #6c757d;
             color: white;
         }
 
@@ -531,12 +551,20 @@
          * 格式化严重程度
          */
         function formatSeverity(severity) {
-            const severityMap = {
-                'high': { text: '重度异常', class: 'severe', badgeClass: 'severity-severe' },
-                'medium': { text: '中度异常', class: 'moderate', badgeClass: 'severity-moderate' },
-                'low': { text: '轻度异常', class: '', badgeClass: '' }
-            };
-            return severityMap[severity] || { text: '异常', class: '', badgeClass: '' };
+            const normalized = (severity || '').toString().toLowerCase();
+            if (normalized === 'critical' || normalized === 'severe' || normalized === 'high') {
+                return { text: '重度异常', class: 'severe', badgeClass: 'severity-severe' };
+            }
+            if (normalized === 'moderate' || normalized === 'medium') {
+                return { text: '中度异常', class: 'moderate', badgeClass: 'severity-moderate' };
+            }
+            if (normalized === 'mild' || normalized === 'low') {
+                return { text: '轻度异常', class: 'mild', badgeClass: 'severity-low' };
+            }
+            if (normalized === 'normal') {
+                return { text: '临床正常', class: 'normal', badgeClass: 'severity-normal' };
+            }
+            return { text: '异常', class: '', badgeClass: '' };
         }
 
         /**
