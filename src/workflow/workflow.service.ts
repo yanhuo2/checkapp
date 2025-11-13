@@ -4,7 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UnifiedWorkflowParams } from './dto/unified-workflow-params.dto';
 import { UnifiedWorkflowResult } from './dto/unified-workflow-result.dto';
-import { WorkflowResponse, ProcessResult } from './interfaces/workflow-response.interface';
+import { WorkflowResponse, ProcessResult, ReferralReason } from './interfaces/workflow-response.interface';
 import { DifyApiService } from '../dify/dify-api.service';
 import { HealthRecordService } from '../health-record/health-record.service';
 import { OrderService } from '../order/order.service';
@@ -13,6 +13,8 @@ import { ExamService } from '../exam/exam.service';
 import { SummaryAiDify } from '../order/entities/summary_aidify.entity';
 import { SummaryRecheck } from '../summary/entities/summary_recheck.entity';
 import { AiScriptRecord } from '../ai-script/entities/ai-script-record.entity';
+import { ReferralReasonService } from '../referral/services/referral-reason.service';
+import { CreateReferralReasonDto } from '../referral/dto';
 
 /**
  * 统一工作流处理服务
@@ -35,7 +37,8 @@ export class WorkflowService {
     @InjectRepository(SummaryRecheck)
     private readonly summaryRecheckRepository: Repository<SummaryRecheck>,
     @InjectRepository(AiScriptRecord)
-    private readonly aiScriptRecordRepository: Repository<AiScriptRecord>
+    private readonly aiScriptRecordRepository: Repository<AiScriptRecord>,
+    private readonly referralReasonService: ReferralReasonService
   ) {}
 
   /**
@@ -61,6 +64,11 @@ export class WorkflowService {
       
       // 4. 调用统一工作流
       const workflowResponse = await this.callUnifiedWorkflow(workflowInputs);
+
+      // 处理一建转诊
+      if (workflowResponse.referral_reasons) {
+        await this.processReferralWorkflowResult(workflowResponse.referral_reasons, params.orderId);
+      }
       
       // 5. 处理工作流结果
       const processResult = await this.processWorkflowResults(
@@ -189,7 +197,8 @@ export class WorkflowService {
     
     return {
       text: workflowResult?.text,
-      scriptText: workflowResult?.scriptText
+      scriptText: workflowResult?.scriptText,
+      referral_reasons: workflowResult?.referral_reasons
     };
   }
 
@@ -297,5 +306,38 @@ export class WorkflowService {
     }
     
     return apiKey;
+  }
+
+
+  /**
+   * 处理一建转诊结果
+   * 将转诊原因保存到数据库
+   */
+  private async processReferralWorkflowResult(
+    referralReasonsStr: string,
+    orderId: number
+  ): Promise<void> {
+    try {
+      const referralReasons = JSON.parse(referralReasonsStr);
+      this.logger.log(`处理一建转诊，订单ID: ${orderId}，原因数量: ${Array.isArray(referralReasons) ? referralReasons.length : 0}`);
+      this.logger.debug?.(`转诊原因: ${referralReasonsStr}`);
+      // 将 ReferralReason 转换为 CreateReferralReasonDto
+      const reasonDtos: CreateReferralReasonDto[] = referralReasons.map((reason) => ({
+        reasonDescription: reason.reason_description,
+        severity: reason.severity,
+        source: reason.source ?? "ai",
+        sortOrder: reason.sort_order,
+        healthIndicatorType: reason.health_indicator_type,
+        healthIndicatorValue: reason.health_indicator_value,
+        suggestion: reason.suggestion,
+      }));
+      // 先删除该订单下所有 AI 生成的原因，再进行保存，避免重复与相似堆叠
+      await this.referralReasonService.removeAiReasonsByOrderId(orderId);
+      await this.referralReasonService.createReasonsForOrder(orderId, reasonDtos, undefined);
+      this.logger.log(`成功保存 ${reasonDtos.length} 条转诊原因到订单 ${orderId}`);
+    } catch (error) {
+      this.logger.error(`保存转诊原因失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 }

@@ -94,67 +94,93 @@ export class ReferralReasonService {
    * 添加订单的转诊原因（未创建转诊记录也可）
    */
   async createReasonForOrder(
-      orderId: number,
-      createDto: CreateReferralReasonDto,
-      createdBy?: number
+    orderId: number,
+    createDto: CreateReferralReasonDto,
+    createdBy?: number
   ): Promise<ReferralReasonAnalysis> {
-      const maxSortOrder = await this.reasonRepository
-          .createQueryBuilder("reason")
-          .where("reason.orderId = :orderId", { orderId })
-          .select("MAX(reason.sortOrder)", "maxSort")
-          .getRawOne();
-      const sortOrder = createDto.sortOrder ?? (maxSortOrder?.maxSort ?? -1) + 1;
-      const reason = this.reasonRepository.create({
-          ...createDto,
-          orderId,
-          sortOrder,
-          createdBy,
-      });
-      return this.reasonRepository.save(reason);
+    const maxSortOrder = await this.reasonRepository
+      .createQueryBuilder("reason")
+      .where("reason.orderId = :orderId", { orderId })
+      .select("MAX(reason.sortOrder)", "maxSort")
+      .getRawOne();
+    const sortOrder = createDto.sortOrder ?? (maxSortOrder?.maxSort ?? -1) + 1;
+    const reason = this.reasonRepository.create({
+      ...createDto,
+      orderId,
+      sortOrder,
+      createdBy,
+    });
+    return this.reasonRepository.save(reason);
   }
 
   /**
    * 查询订单的所有转诊原因
    */
   async findAllByOrderId(orderId: number): Promise<ReferralReasonAnalysis[]> {
-      return this.reasonRepository.find({
-          where: { orderId },
-          order: { sortOrder: "ASC", createdAt: "ASC" },
-      });
+    return this.reasonRepository.find({
+      where: { orderId },
+      order: { sortOrder: "ASC", createdAt: "ASC" },
+    });
   }
 
   /**
    * 用整包替换订单的转诊原因（批量操作）
    */
   async replaceReasonsByOrderId(
-      orderId: number,
-      reasons: CreateReferralReasonDto[],
-      operatorId?: number
+    orderId: number,
+    reasons: CreateReferralReasonDto[],
+    operatorId?: number
   ): Promise<ReferralReasonAnalysis[]> {
-      await this.reasonRepository.delete({ orderId });
-      const entities = reasons.map((r, i) =>
-          this.reasonRepository.create({
-              ...r,
-              orderId,
-              sortOrder: r.sortOrder ?? i,
-              createdBy: operatorId,
-          }),
-      );
-      return this.reasonRepository.save(entities);
+    await this.reasonRepository.delete({ orderId });
+    const entities = reasons.map((r, i) =>
+      this.reasonRepository.create({
+        ...r,
+        orderId,
+        sortOrder: r.sortOrder ?? i,
+        createdBy: operatorId,
+      })
+    );
+    return this.reasonRepository.save(entities);
+  }
+
+  /**
+   * 仅删除订单下由 AI 生成的转诊原因
+   */
+  async removeAiReasonsByOrderId(orderId: number): Promise<void> {
+    await this.reasonRepository.delete({ orderId, source: "ai" });
+  }
+
+  /**
+   * 批量为订单创建转诊原因（不删除既有数据）
+   */
+  async createReasonsForOrder(
+    orderId: number,
+    reasons: CreateReferralReasonDto[],
+    operatorId?: number
+  ): Promise<ReferralReasonAnalysis[]> {
+    const entities = reasons.map((r, i) =>
+      this.reasonRepository.create({
+        ...r,
+        orderId,
+        sortOrder: r.sortOrder ?? i,
+        createdBy: operatorId,
+      })
+    );
+    return this.reasonRepository.save(entities);
   }
 
   /**
    * 将订单的原因挂接到某转诊记录（创建转诊后调用）
    */
   async attachOrderReasonsToReferral(
-      orderId: number,
-      referralId: number
+    orderId: number,
+    referralId: number
   ): Promise<void> {
-      await this.reasonRepository
-          .createQueryBuilder()
-          .update(ReferralReasonAnalysis)
-          .set({ referralId })
-          .where("orderId = :orderId", { orderId })
-          .execute();
+    await this.reasonRepository
+      .createQueryBuilder()
+      .update(ReferralReasonAnalysis)
+      .set({ referralId })
+      .where("orderId = :orderId", { orderId })
+      .execute();
   }
 }
