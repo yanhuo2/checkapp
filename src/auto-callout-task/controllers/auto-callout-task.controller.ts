@@ -48,15 +48,31 @@ export class AutoCalloutTaskController {
   }
 
   /**
+   * 渲染重播任务页面
+   */
+  @Get('replay')
+  @Render('auto-callout-tasks-replay')
+  async renderReplayPage(@Req() req: any): Promise<any> {
+    return {
+      session: req.session,
+      path: '/auto-callout-tasks/replay',
+    };
+  }
+
+  /**
    * 查询自动外呼任务列表（API）
    */
   @Get('api')
   async getTaskList(@Query(ValidationPipe) queryDto: QueryAutoCalloutTaskDto): Promise<any> {
     try {
       const result = await this.autoCalloutTaskService.findAll(queryDto);
+      
+      // 获取包含统计信息的任务列表
+      const tasksWithStats = await this.autoCalloutTaskService.getTasksWithStatistics(result.data);
+      
       return {
         success: true,
-        data: result.data,
+        data: tasksWithStats,
         total: result.total,
         page: queryDto.page || 1,
         pageSize: queryDto.pageSize || 10,
@@ -111,6 +127,82 @@ export class AutoCalloutTaskController {
         {
           success: false,
           message: error.message || '创建自动外呼任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 获取任务的详情映射（包括手机号和姓名）（API）
+   */
+  @Get('api/:id/details-map')
+  async getTaskDetailsMap(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      const detailsMap = await this.autoCalloutTaskService.getTaskDetailsMap(id);
+      return {
+        success: true,
+        data: detailsMap,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '获取任务详情映射失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 获取任务的非接通号码列表（API）
+   */
+  @Get('api/:id/unconnected-callees')
+  async getUnconnectedCallees(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      const result = await this.autoCalloutTaskService.getUnconnectedCallees(id);
+      return {
+        success: true,
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '获取非接通号码列表失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 批量获取多个任务的非接通号码列表（API）
+   */
+  @Post('api/unconnected-callees/batch')
+  async getUnconnectedCalleesFromMultipleTasks(@Body('taskIds') taskIds: number[]): Promise<any> {
+    try {
+      if (!taskIds || !Array.isArray(taskIds) || taskIds.length === 0) {
+        throw new HttpException(
+          {
+            success: false,
+            message: '任务ID列表不能为空',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const result = await this.autoCalloutTaskService.getUnconnectedCalleesFromMultipleTasks(taskIds);
+      return {
+        success: true,
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '批量获取非接通号码列表失败',
         },
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );

@@ -64,6 +64,12 @@ export class AutoCalloutTask {
   @Column({ name: 'request_id', type: 'varchar', length: 100, nullable: true, comment: '请求ID' })
   requestId: string;
 
+  @Column({ name: 'source_task_ids', type: 'text', nullable: true, comment: '基于哪些任务进行重播（JSON数组）' })
+  sourceTaskIds: string;
+
+  @Column({ name: 'import_source', type: 'varchar', length: 50, default: 'excel', comment: '导入来源：excel/task' })
+  importSource: string;
+
   @CreateDateColumn({ name: 'created_at', comment: '创建时间' })
   createdAt: Date;
 

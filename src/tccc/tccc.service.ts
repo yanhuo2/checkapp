@@ -9,6 +9,7 @@ import {
   NumberInfo,
   DescribeAutoCalloutTaskResponse,
 } from "./interfaces/tccc.interfaces";
+import { SystemConfigService } from '../system-config/system-config.service';
 
 /**
  * 腾讯云呼叫中心服务
@@ -17,6 +18,10 @@ import {
 @Injectable()
 export class TcccService {
   private readonly logger = new Logger(TcccService.name);
+
+  constructor(
+    private readonly systemConfigService: SystemConfigService,
+  ) {}
 
   private readonly config: TcccConfig = {
     // 从环境变量读取配置，如果没有则使用默认值
@@ -229,8 +234,57 @@ export class TcccService {
 
   /**
    * 获取所有可用的主叫号码
+   * 优先从系统配置读取（tccc.callers），失败时回退到TCCC API
    */
   async getAvailableCallers(): Promise<NumberInfo[]> {
+    try {
+      // 优先从系统配置获取号码列表
+      const configCallers = await this.getCallersFromSystemConfig();
+      if (configCallers && configCallers.length > 0) {
+        this.logger.log(`从系统配置获取到 ${configCallers.length} 个主叫号码`);
+        return configCallers;
+      }
+
+      // 如果系统配置中没有号码，回退到TCCC API
+      this.logger.warn('系统配置中未找到主叫号码，回退到TCCC API查询');
+      return await this.getCallersFromTcccApi();
+    } catch (error) {
+      this.logger.error(`获取可用号码失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 从系统配置获取主叫号码列表
+   */
+  private async getCallersFromSystemConfig(): Promise<NumberInfo[] | null> {
+    try {
+      const callers = await this.systemConfigService.getConfigValue('tccc.callers');
+      
+      if (!callers || !Array.isArray(callers) || callers.length === 0) {
+        this.logger.warn('系统配置tccc.callers为空或格式不正确');
+        return null;
+      }
+
+      // 将号码字符串数组转换为NumberInfo对象数组
+      const numberInfoList: NumberInfo[] = callers.map((number: string) => ({
+        Number: number,
+        State: 1, // 配置的号码默认为可用状态
+        CallOutSkillGroupIds: [], // 系统配置中的号码默认无技能组限制
+      }));
+
+      this.logger.log(`从系统配置解析到 ${numberInfoList.length} 个号码: ${callers.join(', ')}`);
+      return numberInfoList;
+    } catch (error) {
+      this.logger.warn(`从系统配置获取号码失败: ${error.message}`);
+      return null;
+    }
+  }
+
+  /**
+   * 从TCCC API获取主叫号码列表（原有方法）
+   */
+  private async getCallersFromTcccApi(): Promise<NumberInfo[]> {
     try {
       const response = await this.describeNumbers(0, 100);
 
@@ -239,10 +293,10 @@ export class TcccService {
         (number) => number.State === 1
       );
 
-      this.logger.log(`获取到 ${availableNumbers.length} 个可用号码`);
+      this.logger.log(`从TCCC API获取到 ${availableNumbers.length} 个可用号码`);
       return availableNumbers;
     } catch (error) {
-      this.logger.error(`获取可用号码失败: ${error.message}`, error.stack);
+      this.logger.error(`从TCCC API获取号码失败: ${error.message}`, error.stack);
       throw error;
     }
   }

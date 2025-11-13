@@ -1711,6 +1711,10 @@
                             <small class="text-muted">管理呼叫数据</small>
                         </div>
                         <div class="table-toolbar">
+                            <button type="button" class="btn-tool btn-tool-success" id="exportExcelBtn">
+                                <i class="fas fa-file-excel"></i>
+                                <span>导出Excel</span>
+                            </button>
                             <button type="button" class="btn-tool btn-tool-info" id="dataTransformBtn">
                                 <i class="fas fa-magic"></i>
                                 <span>数据转换</span>
@@ -2071,6 +2075,132 @@
         </div>
     </div>
 
+    <!-- 从任务导入模态框 -->
+    <div class="modal fade" id="importFromTaskModal" tabindex="-1" aria-labelledby="importFromTaskModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h5 class="modal-title" id="importFromTaskModalLabel">
+                        <i class="fas fa-tasks me-2"></i>从其他任务导入非接通号码
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>提示：</strong>可多选任务，但必须是同一个智能体的任务。将导入所有非接通状态的号码（包括初始、未接听、待重试）。
+                    </div>
+                    
+                    <!-- 搜索和筛选区域 -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white">
+                                    <i class="fas fa-search text-muted"></i>
+                                </span>
+                                <input type="text" class="form-control" id="taskSearchInput" placeholder="搜索任务名称或任务ID...">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <select class="form-select" id="aiAgentFilter">
+                                <option value="">全部智能体</option>
+                                <!-- 动态生成智能体选项 -->
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button" class="btn btn-outline-secondary w-100" id="clearTaskSelection">
+                                <i class="fas fa-times me-2"></i>清除选择
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 已选择任务信息 -->
+                    <div id="selectedTasksInfo" class="alert alert-success d-none mb-3">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <i class="fas fa-check-circle me-2"></i>
+                                <strong>已选择 <span id="selectedTaskCount">0</span> 个任务</strong>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="toggleSelectedList">
+                                <i class="fas fa-eye me-1"></i>查看详情
+                            </button>
+                        </div>
+                        <div id="selectedTasksList" class="mt-2" style="max-height: 100px; overflow-y: auto; display: none;">
+                            <!-- 动态生成已选任务列表 -->
+                        </div>
+                    </div>
+
+                    <!-- 任务列表表格 -->
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm" id="taskSelectionTable">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th style="width: 50px;">
+                                        <input type="checkbox" class="form-check-input" id="selectAllTasks">
+                                    </th>
+                                    <th style="width: 35%;">任务名称</th>
+                                    <th style="width: 15%;">TCCC任务ID</th>
+                                    <th style="width: 20%;">智能体</th>
+                                    <th style="width: 15%;">号码数量</th>
+                                    <th style="width: 15%;">创建时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="taskSelectionTableBody">
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-4">
+                                        <i class="fas fa-spinner fa-spin me-2"></i>加载中...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 分页 -->
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted">
+                            共 <strong id="totalTasksCount">0</strong> 个任务
+                        </div>
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0" id="taskPagination">
+                                <!-- 动态生成分页 -->
+                            </ul>
+                        </nav>
+                    </div>
+
+                    <!-- 导入模式 -->
+                    <div class="mt-4">
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-cog me-2"></i>导入模式
+                        </label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="importMode" id="importModeMerge" value="merge" checked>
+                            <label class="btn btn-outline-success" for="importModeMerge">
+                                <i class="fas fa-layer-group me-2"></i>
+                                <strong>合并数据</strong>
+                                <div style="font-size: 11px; font-weight: normal; margin-top: 4px;">将导入的数据添加到现有数据中</div>
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="importMode" id="importModeReplace" value="replace">
+                            <label class="btn btn-outline-warning" for="importModeReplace">
+                                <i class="fas fa-sync-alt me-2"></i>
+                                <strong>替换数据</strong>
+                                <div style="font-size: 11px; font-weight: normal; margin-top: 4px;">清空现有数据后再导入</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>取消
+                    </button>
+                    <button type="button" class="btn btn-primary" id="confirmImportFromTaskBtn" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+                        <i class="fas fa-download me-2"></i>开始导入
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- JavaScript库 -->
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/libs/xlsx/xlsx.full.min.js"></script>
@@ -2122,6 +2252,13 @@
                 this.pendingExcelData = null;
                 this.pendingWorkbook = null; // 临时存储工作簿对象
                 this.pendingImportMode = null; // 临时存储导入模式
+                
+                // 任务选择相关
+                this.allTasks = []; // 所有任务列表
+                this.filteredTasks = []; // 过滤后的任务列表
+                this.selectedTaskIds = new Set(); // 已选中的任务ID
+                this.taskSelectionPage = 1; // 当前页码
+                this.taskSelectionPageSize = 10; // 每页显示数量
                 
                 this.init();
             }
@@ -2276,6 +2413,11 @@
                 // Excel 导入按钮
                 document.getElementById('importExcelBtn')?.addEventListener('click', () => {
                     this.importExcel();
+                });
+
+                // Excel 导出按钮
+                document.getElementById('exportExcelBtn')?.addEventListener('click', () => {
+                    this.exportToExcel();
                 });
 
                 // 文件选择变化事件 - 显示文件名
@@ -3672,7 +3814,9 @@
                     const requestData = {
                         ...config,
                         callees: phoneData.map(row => row.phone),
-                        calleeAttributes: calleeAttributes
+                        calleeAttributes: calleeAttributes,
+                        sourceTaskIds: this.sourceTaskIds || null,
+                        importSource: this.importSource || 'excel'
                     };
 
                     console.log('创建外呼任务请求数据:', requestData);
@@ -4793,6 +4937,619 @@
             /**
              * 显示成功消息
              */
+            /**
+             * 显示从任务导入模态框
+             */
+            async showImportFromTaskModal() {
+                const modal = new bootstrap.Modal(document.getElementById('importFromTaskModal'));
+                
+                // 重置导入模式为合并（默认）
+                document.getElementById('importModeMerge').checked = true;
+                
+                // 重置搜索和筛选
+                document.getElementById('taskSearchInput').value = '';
+                document.getElementById('aiAgentFilter').value = '';
+                
+                // 清空已选任务
+                this.selectedTaskIds.clear();
+                this.taskSelectionPage = 1;
+                
+                modal.show();
+                
+                // 加载任务列表
+                await this.loadAvailableTasks();
+            }
+
+            /**
+             * 加载可用的任务列表
+             */
+            async loadAvailableTasks() {
+                try {
+                    const tbody = document.getElementById('taskSelectionTableBody');
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin me-2"></i>加载中...</td></tr>';
+                    
+                    const response = await fetch('/auto-callout-tasks/api?page=1&pageSize=1000');
+                    const result = await response.json();
+                    
+                    if (!result.success) {
+                        throw new Error(result.message || '加载任务列表失败');
+                    }
+                    
+                    this.allTasks = result.data || [];
+                    this.filteredTasks = [...this.allTasks];
+                    
+                    // 加载智能体列表
+                    await this.loadAiAgentOptions();
+                    
+                    // 渲染任务列表
+                    this.renderTaskSelectionTable();
+                    
+                } catch (error) {
+                    console.error('加载任务列表失败:', error);
+                    const tbody = document.getElementById('taskSelectionTableBody');
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4"><i class="fas fa-exclamation-triangle me-2"></i>加载失败: ${error.message}</td></tr>`;
+                    this.showError('加载任务列表失败: ' + error.message);
+                }
+            }
+
+            /**
+             * 加载智能体选项
+             */
+            async loadAiAgentOptions() {
+                try {
+                    const response = await fetch('/ai-agent-config/api');
+                    const result = await response.json();
+                    
+                    if (result.success && result.data) {
+                        const select = document.getElementById('aiAgentFilter');
+                        select.innerHTML = '<option value="">全部智能体</option>';
+                        
+                        result.data.forEach(agent => {
+                            const option = document.createElement('option');
+                            option.value = agent.aiAgentId;
+                            option.textContent = agent.name;
+                            select.appendChild(option);
+                        });
+                    }
+                } catch (error) {
+                    console.error('加载智能体列表失败:', error);
+                }
+            }
+
+            /**
+             * 过滤任务
+             */
+            filterTasks() {
+                const searchText = document.getElementById('taskSearchInput').value.toLowerCase();
+                const aiAgentId = document.getElementById('aiAgentFilter').value;
+                
+                this.filteredTasks = this.allTasks.filter(task => {
+                    // 搜索过滤
+                    const matchSearch = !searchText || 
+                        task.name.toLowerCase().includes(searchText) || 
+                        task.taskId.toString().includes(searchText);
+                    
+                    // 智能体过滤
+                    const matchAiAgent = !aiAgentId || task.aiAgentId == aiAgentId;
+                    
+                    return matchSearch && matchAiAgent;
+                });
+                
+                // 重置到第一页
+                this.taskSelectionPage = 1;
+                
+                // 重新渲染
+                this.renderTaskSelectionTable();
+            }
+
+            /**
+             * 渲染任务选择表格
+             */
+            renderTaskSelectionTable() {
+                const tbody = document.getElementById('taskSelectionTableBody');
+                
+                if (this.filteredTasks.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4"><i class="fas fa-inbox me-2"></i>暂无符合条件的任务</td></tr>';
+                    document.getElementById('totalTasksCount').textContent = '0';
+                    this.renderTaskPagination();
+                    return;
+                }
+                
+                // 分页计算
+                const start = (this.taskSelectionPage - 1) * this.taskSelectionPageSize;
+                const end = start + this.taskSelectionPageSize;
+                const pageTasks = this.filteredTasks.slice(start, end);
+                
+                // 渲染表格行
+                tbody.innerHTML = pageTasks.map(task => {
+                    const isSelected = this.selectedTaskIds.has(task.id);
+                    const date = new Date(task.createdAt).toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    
+                    return `
+                        <tr class="${isSelected ? 'table-active' : ''}" style="cursor: pointer;" onclick="taskManager.toggleTaskSelection(${task.id})">
+                            <td>
+                                <input type="checkbox" class="form-check-input task-checkbox" 
+                                    data-task-id="${task.id}" 
+                                    data-ai-agent-id="${task.aiAgentId || ''}"
+                                    ${isSelected ? 'checked' : ''}
+                                    onclick="event.stopPropagation(); taskManager.toggleTaskSelection(${task.id})">
+                            </td>
+                            <td>
+                                <div style="font-weight: 500;">${this.escapeHtml(task.name)}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">${task.taskId}</span>
+                            </td>
+                            <td>
+                                <small class="text-muted">${task.aiAgentId ? `AI智能体 #${task.aiAgentId}` : '-'}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">${task.callCount || 0}</span>
+                            </td>
+                            <td>
+                                <small class="text-muted">${date}</small>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                
+                // 更新总数
+                document.getElementById('totalTasksCount').textContent = this.filteredTasks.length;
+                
+                // 渲染分页
+                this.renderTaskPagination();
+                
+                // 更新全选复选框状态
+                this.updateSelectAllCheckbox();
+                
+                // 更新已选任务信息
+                this.updateSelectedTasksInfo();
+            }
+
+            /**
+             * 渲染分页
+             */
+            renderTaskPagination() {
+                const totalPages = Math.ceil(this.filteredTasks.length / this.taskSelectionPageSize);
+                const pagination = document.getElementById('taskPagination');
+                
+                if (totalPages <= 1) {
+                    pagination.innerHTML = '';
+                    return;
+                }
+                
+                let html = '';
+                
+                // 上一页
+                html += `
+                    <li class="page-item ${this.taskSelectionPage === 1 ? 'disabled' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="taskManager.goToTaskPage(${this.taskSelectionPage - 1})">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                `;
+                
+                // 页码
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === 1 || i === totalPages || (i >= this.taskSelectionPage - 2 && i <= this.taskSelectionPage + 2)) {
+                        html += `
+                            <li class="page-item ${i === this.taskSelectionPage ? 'active' : ''}">
+                                <a class="page-link" href="javascript:void(0)" onclick="taskManager.goToTaskPage(${i})">${i}</a>
+                            </li>
+                        `;
+                    } else if (i === this.taskSelectionPage - 3 || i === this.taskSelectionPage + 3) {
+                        html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                    }
+                }
+                
+                // 下一页
+                html += `
+                    <li class="page-item ${this.taskSelectionPage === totalPages ? 'disabled' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="taskManager.goToTaskPage(${this.taskSelectionPage + 1})">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                `;
+                
+                pagination.innerHTML = html;
+            }
+
+            /**
+             * 跳转到指定页
+             */
+            goToTaskPage(page) {
+                const totalPages = Math.ceil(this.filteredTasks.length / this.taskSelectionPageSize);
+                if (page < 1 || page > totalPages) return;
+                
+                this.taskSelectionPage = page;
+                this.renderTaskSelectionTable();
+            }
+
+            /**
+             * 切换任务选择
+             */
+            toggleTaskSelection(taskId) {
+                if (this.selectedTaskIds.has(taskId)) {
+                    this.selectedTaskIds.delete(taskId);
+                } else {
+                    this.selectedTaskIds.add(taskId);
+                }
+                
+                this.renderTaskSelectionTable();
+            }
+
+            /**
+             * 全选/取消全选当前页任务
+             */
+            toggleSelectAllTasks(checked) {
+                const start = (this.taskSelectionPage - 1) * this.taskSelectionPageSize;
+                const end = start + this.taskSelectionPageSize;
+                const pageTasks = this.filteredTasks.slice(start, end);
+                
+                pageTasks.forEach(task => {
+                    if (checked) {
+                        this.selectedTaskIds.add(task.id);
+                    } else {
+                        this.selectedTaskIds.delete(task.id);
+                    }
+                });
+                
+                this.renderTaskSelectionTable();
+            }
+
+            /**
+             * 更新全选复选框状态
+             */
+            updateSelectAllCheckbox() {
+                const start = (this.taskSelectionPage - 1) * this.taskSelectionPageSize;
+                const end = start + this.taskSelectionPageSize;
+                const pageTasks = this.filteredTasks.slice(start, end);
+                
+                const checkbox = document.getElementById('selectAllTasks');
+                if (pageTasks.length === 0) {
+                    checkbox.checked = false;
+                    checkbox.indeterminate = false;
+                    return;
+                }
+                
+                const selectedCount = pageTasks.filter(task => this.selectedTaskIds.has(task.id)).length;
+                
+                if (selectedCount === 0) {
+                    checkbox.checked = false;
+                    checkbox.indeterminate = false;
+                } else if (selectedCount === pageTasks.length) {
+                    checkbox.checked = true;
+                    checkbox.indeterminate = false;
+                } else {
+                    checkbox.checked = false;
+                    checkbox.indeterminate = true;
+                }
+            }
+
+            /**
+             * 清除所有选择
+             */
+            clearTaskSelection() {
+                this.selectedTaskIds.clear();
+                this.renderTaskSelectionTable();
+            }
+
+            /**
+             * 更新已选择任务的信息
+             */
+            updateSelectedTasksInfo() {
+                const infoDiv = document.getElementById('selectedTasksInfo');
+                const countSpan = document.getElementById('selectedTaskCount');
+                const listDiv = document.getElementById('selectedTasksList');
+                
+                if (this.selectedTaskIds.size === 0) {
+                    infoDiv.classList.add('d-none');
+                    return;
+                }
+                
+                infoDiv.classList.remove('d-none');
+                countSpan.textContent = this.selectedTaskIds.size;
+                
+                const selectedTasks = this.allTasks.filter(task => this.selectedTaskIds.has(task.id));
+                listDiv.innerHTML = selectedTasks.map((task, index) => `
+                    <div class="d-flex align-items-center justify-content-between mb-1 p-2" style="background: white; border-radius: 4px;">
+                        <div>
+                            <span class="badge bg-primary me-2">${index + 1}</span>
+                            <small><strong>${this.escapeHtml(task.name)}</strong> (ID: ${task.taskId})</small>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="taskManager.toggleTaskSelection(${task.id})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            /**
+             * 切换已选任务列表显示
+             */
+            toggleSelectedTasksList() {
+                const listDiv = document.getElementById('selectedTasksList');
+                const btn = document.getElementById('toggleSelectedList');
+                
+                if (listDiv.style.display === 'none') {
+                    listDiv.style.display = 'block';
+                    btn.innerHTML = '<i class="fas fa-eye-slash me-1"></i>隐藏详情';
+                } else {
+                    listDiv.style.display = 'none';
+                    btn.innerHTML = '<i class="fas fa-eye me-1"></i>查看详情';
+                }
+            }
+
+            /**
+             * HTML转义
+             */
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            /**
+             * 从其他任务导入非接通号码
+             */
+            async importFromTasks() {
+                try {
+                    if (this.selectedTaskIds.size === 0) {
+                        this.showError('请至少选择一个任务');
+                        return;
+                    }
+                    
+                    const taskIds = Array.from(this.selectedTaskIds);
+                    const selectedTasks = this.allTasks.filter(task => this.selectedTaskIds.has(task.id));
+                    
+                    // 验证是否是同一个智能体的任务
+                    const aiAgentIds = selectedTasks.map(task => task.aiAgentId).filter(id => id);
+                    const uniqueAiAgentIds = [...new Set(aiAgentIds)];
+                    
+                    if (uniqueAiAgentIds.length > 1) {
+                        this.showError('只能选择同一个智能体的任务');
+                        return;
+                    }
+                    
+                    // 获取导入模式
+                    const importMode = document.querySelector('input[name="importMode"]:checked').value;
+                    const isMergeMode = importMode === 'merge';
+                    
+                    // 关闭模态框
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('importFromTaskModal'));
+                    if (modal) {
+                        modal.hide();
+                    }
+                    
+                    this.setLoading(true);
+                    
+                    // 调用API获取非接通号码
+                    const response = await fetch('/auto-callout-tasks/api/unconnected-callees/batch', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ taskIds }),
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (!result.success) {
+                        throw new Error(result.message || '获取非接通号码失败');
+                    }
+                    
+                    const { tasks, callees } = result.data;
+                    
+                    if (!callees || callees.length === 0) {
+                        this.showWarning('选中的任务中没有非接通号码');
+                        return;
+                    }
+                    
+                    // 保存源任务信息（用于后续创建任务时记录）
+                    this.sourceTaskIds = taskIds;
+                    this.importSource = 'task';
+                    
+                    // 构建新导入数据的列配置
+                    const phoneColumn = {
+                        key: 'phone',
+                        name: '被叫号码',
+                        required: true,
+                        editable: false,
+                        width: 150
+                    };
+                    
+                    const nameColumn = {
+                        key: 'name',
+                        name: '姓名',
+                        required: false,
+                        editable: true,
+                        width: 120
+                    };
+                    
+                    const sourceTaskColumn = {
+                        key: 'sourceTask',
+                        name: '来源任务',
+                        required: false,
+                        editable: false,
+                        width: 180
+                    };
+                    
+                    // 收集所有额外属性的键
+                    const attributeKeys = new Set();
+                    callees.forEach(callee => {
+                        if (callee.attributes && Array.isArray(callee.attributes)) {
+                            callee.attributes.forEach(attr => {
+                                if (attr.Key) {
+                                    attributeKeys.add(attr.Key);
+                                }
+                            });
+                        }
+                    });
+                    
+                    // 为每个额外属性创建列
+                    const attributeColumns = Array.from(attributeKeys).map(key => ({
+                        key: `attr_${key}`,
+                        name: key,
+                        required: false,
+                        editable: true,
+                        width: 120
+                    }));
+                    
+                    const newColumns = [phoneColumn, nameColumn, sourceTaskColumn, ...attributeColumns];
+                    
+                    // 根据导入模式处理列配置和数据
+                    if (isMergeMode) {
+                        // 合并模式：合并列配置
+                        const existingColumnKeys = new Set(this.columns.map(col => col.key));
+                        
+                        // 添加新列（如果不存在）
+                        newColumns.forEach(newCol => {
+                            if (!existingColumnKeys.has(newCol.key)) {
+                                this.columns.push(newCol);
+                            }
+                        });
+                        
+                        // 合并模式：追加数据行
+                        callees.forEach(callee => {
+                            const rowData = {
+                                phone: callee.phone,
+                                name: callee.name || '',
+                                sourceTask: callee.sourceTaskName || ''
+                            };
+                            
+                            // 添加额外属性
+                            if (callee.attributes && Array.isArray(callee.attributes)) {
+                                callee.attributes.forEach(attr => {
+                                    if (attr.Key) {
+                                        rowData[`attr_${attr.Key}`] = attr.Value || '';
+                                    }
+                                });
+                            }
+                            
+                            // 填充现有列的空值
+                            this.columns.forEach(col => {
+                                if (!(col.key in rowData)) {
+                                    rowData[col.key] = '';
+                                }
+                            });
+                            
+                            this.rows.push(rowData);
+                        });
+                        
+                        // 为现有行添加新列的空值
+                        this.rows.forEach(row => {
+                            this.columns.forEach(col => {
+                                if (!(col.key in row)) {
+                                    row[col.key] = '';
+                                }
+                            });
+                        });
+                        
+                    } else {
+                        // 替换模式：替换列配置和清空数据
+                        this.columns = newColumns;
+                        this.rows = [];
+                        
+                        // 导入数据行
+                        callees.forEach(callee => {
+                            const rowData = {
+                                phone: callee.phone,
+                                name: callee.name || '',
+                                sourceTask: callee.sourceTaskName || ''
+                            };
+                            
+                            // 添加额外属性
+                            if (callee.attributes && Array.isArray(callee.attributes)) {
+                                callee.attributes.forEach(attr => {
+                                    if (attr.Key) {
+                                        rowData[`attr_${attr.Key}`] = attr.Value || '';
+                                    }
+                                });
+                            }
+                            
+                            this.rows.push(rowData);
+                        });
+                    }
+                    
+                    // 清空选中状态
+                    this.selectedRows.clear();
+                    
+                    // 刷新表格
+                    this.renderDataTable();
+                    
+                    // 显示成功消息
+                    if (isMergeMode) {
+                        const totalRows = this.rows.length;
+                        this.showSuccess(`成功合并导入 ${callees.length} 个非接通号码，当前共 ${totalRows} 条数据`);
+                    } else {
+                        this.showSuccess(`成功导入 ${callees.length} 个非接通号码（已替换原有数据）`);
+                    }
+                    
+                } catch (error) {
+                    console.error('从任务导入失败:', error);
+                    this.showError('导入失败: ' + error.message);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+            /**
+             * 导出数据到Excel
+             */
+            exportToExcel() {
+                try {
+                    if (this.rows.length === 0) {
+                        this.showWarning('没有数据可以导出');
+                        return;
+                    }
+
+                    // 准备导出数据
+                    const exportData = [];
+                    
+                    // 添加表头
+                    const headers = this.columns.map(col => col.name);
+                    exportData.push(headers);
+                    
+                    // 添加数据行
+                    this.rows.forEach(row => {
+                        const rowData = this.columns.map(col => row[col.key] || '');
+                        exportData.push(rowData);
+                    });
+                    
+                    // 创建工作簿
+                    const wb = XLSX.utils.book_new();
+                    const ws = XLSX.utils.aoa_to_sheet(exportData);
+                    
+                    // 设置列宽
+                    const colWidths = this.columns.map(col => ({
+                        wch: Math.max(col.width / 10, 10)
+                    }));
+                    ws['!cols'] = colWidths;
+                    
+                    // 添加工作表到工作簿
+                    XLSX.utils.book_append_sheet(wb, ws, '外呼数据');
+                    
+                    // 生成文件名
+                    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+                    const filename = `外呼任务数据_${timestamp}.xlsx`;
+                    
+                    // 导出文件
+                    XLSX.writeFile(wb, filename);
+                    
+                    this.showSuccess(`成功导出 ${this.rows.length} 行数据`);
+                    
+                } catch (error) {
+                    console.error('导出Excel失败:', error);
+                    this.showError('导出失败: ' + error.message);
+                }
+            }
+
             showSuccess(message) {
                 toast.success(message);
             }

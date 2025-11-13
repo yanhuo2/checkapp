@@ -123,6 +123,8 @@ export class AutoCalloutTaskService {
         requestParams: JSON.stringify(tcccRequest),
         responseParams: JSON.stringify(tcccResponse),
         requestId: tcccResponse.RequestId,
+        sourceTaskIds: createDto.sourceTaskIds ? JSON.stringify(createDto.sourceTaskIds) : null,
+        importSource: createDto.importSource || 'excel',
       });
 
       const savedTask = await this.autoCalloutTaskRepository.save(task);
@@ -173,6 +175,91 @@ export class AutoCalloutTaskService {
   }
 
   /**
+   * 获取任务的统计信息
+   * @param taskId - 腾讯云任务ID
+   * @returns 统计信息对象
+   */
+  async getTaskStatistics(taskId: number): Promise<{
+    total: number;
+    initial: number;
+    connected: number;
+    notConnected: number;
+    calling: number;
+    retry: number;
+    connectRate: string;
+  }> {
+    try {
+      // 从腾讯API获取任务详情
+      const tcccTaskDetail = await this.tcccService.describeAutoCalloutTask(taskId);
+
+      // 统计各状态数量
+      const stats = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+      tcccTaskDetail.Callees.forEach(callee => {
+        stats[callee.State] = (stats[callee.State] || 0) + 1;
+      });
+
+      const total = tcccTaskDetail.Callees.length;
+      const connected = stats[1]; // 已接听
+      const notConnected = stats[2]; // 未接听
+      const connectRate = total > 0 ? ((connected / total) * 100).toFixed(2) : '0.00';
+
+      return {
+        total,
+        initial: stats[0], // 初始
+        connected, // 已接听
+        notConnected, // 未接听
+        calling: stats[3], // 呼叫中
+        retry: stats[4], // 待重试
+        connectRate,
+      };
+    } catch (error) {
+      this.logger.error(`获取任务 ${taskId} 统计信息失败: ${error.message}`);
+      // 如果获取失败，返回空统计信息
+      return {
+        total: 0,
+        initial: 0,
+        connected: 0,
+        notConnected: 0,
+        calling: 0,
+        retry: 0,
+        connectRate: '0.00',
+      };
+    }
+  }
+
+  /**
+   * 批量获取多个任务的统计信息
+   * @param tasks - 任务列表
+   * @returns 包含统计信息的任务列表
+   */
+  async getTasksWithStatistics(tasks: AutoCalloutTask[]): Promise<Array<AutoCalloutTask & { statistics?: any }>> {
+    const tasksWithStats = await Promise.all(
+      tasks.map(async (task) => {
+        try {
+          const statistics = await this.getTaskStatistics(task.taskId);
+          return { ...task, statistics };
+        } catch (error) {
+          this.logger.warn(`获取任务 ${task.taskId} 统计信息失败: ${error.message}`);
+          return { 
+            ...task, 
+            statistics: {
+              total: 0,
+              initial: 0,
+              connected: 0,
+              notConnected: 0,
+              calling: 0,
+              retry: 0,
+              connectRate: '0.00',
+            }
+          };
+        }
+      })
+    );
+
+    return tasksWithStats;
+  }
+
+  /**
    * 根据ID查询自动外呼任务
    */
   async findOne(id: number): Promise<AutoCalloutTask> {
@@ -190,6 +277,74 @@ export class AutoCalloutTaskService {
    */
   async findByTaskId(taskId: number): Promise<AutoCalloutTask | null> {
     return await this.autoCalloutTaskRepository.findOne({ where: { taskId } });
+  }
+
+  /**
+   * 获取任务的详情数据（包括手机号和姓名映射）
+   * @param id - 任务主键ID
+   * @returns 手机号和姓名的映射对象
+   */
+  async getTaskDetailsMap(id: number): Promise<Record<string, { name: string; attributes: any }>> {
+    // 查询任务详情
+    const details = await this.autoCalloutTaskDetailRepository.find({
+      where: { taskId: id },
+    });
+
+    // 构建映射对象
+    const detailsMap: Record<string, { name: string; attributes: any }> = {};
+
+    for (const detail of details) {
+      // 处理可能的多种号码格式（0086开头、+86开头等）
+      const phones = this.generatePhoneVariants(detail.phone);
+      
+      const info = {
+        name: detail.name || '未知',
+        attributes: detail.attributes ? JSON.parse(detail.attributes) : null,
+      };
+
+      // 为所有可能的号码格式都建立映射
+      for (const phone of phones) {
+        detailsMap[phone] = info;
+      }
+    }
+
+    return detailsMap;
+  }
+
+  /**
+   * 生成手机号的各种可能格式
+   * 因为TCCC返回的号码可能包含0086前缀
+   * @param phone - 原始手机号
+   * @returns 手机号的各种格式数组
+   */
+  private generatePhoneVariants(phone: string): string[] {
+    if (!phone) return [];
+
+    const variants = [phone]; // 原始格式
+
+    // 移除所有空格和短横线
+    const cleaned = phone.replace(/[\s\-]/g, '');
+    if (cleaned !== phone) {
+      variants.push(cleaned);
+    }
+
+    // 尝试移除各种国际前缀
+    const withoutPrefix = cleaned
+      .replace(/^(0086|\+86|86)/, '')
+      .replace(/^0+/, ''); // 移除前导0
+
+    if (withoutPrefix && withoutPrefix !== cleaned) {
+      variants.push(withoutPrefix);
+    }
+
+    // 添加带0086前缀的格式
+    if (!cleaned.startsWith('0086') && !cleaned.startsWith('+86')) {
+      variants.push(`0086${withoutPrefix}`);
+      variants.push(`+86${withoutPrefix}`);
+      variants.push(`86${withoutPrefix}`);
+    }
+
+    return [...new Set(variants)]; // 去重
   }
 
   /**
@@ -300,6 +455,31 @@ export class AutoCalloutTaskService {
   }
 
   /**
+   * 标准化电话号码格式
+   * 移除国家代码前缀（0086、+86、86）
+   * @param phone - 原始电话号码
+   * @returns 标准化后的电话号码
+   */
+  private normalizePhoneNumber(phone: string): string {
+    if (!phone) return '';
+    
+    // 移除所有空格、横线等分隔符
+    let normalized = phone.replace(/[\s\-()]/g, '');
+    
+    // 移除国家代码前缀
+    if (normalized.startsWith('0086')) {
+      normalized = normalized.substring(4);
+    } else if (normalized.startsWith('+86')) {
+      normalized = normalized.substring(3);
+    } else if (normalized.startsWith('86') && normalized.length > 11) {
+      // 只有当号码长度超过11位时才移除86前缀（避免误移除以86开头的号码）
+      normalized = normalized.substring(2);
+    }
+    
+    return normalized;
+  }
+
+  /**
    * 判断字段名是否是电话号码字段
    * 参考前端 isPhoneColumn 方法的逻辑
    * @param fieldName - 字段名
@@ -349,6 +529,196 @@ export class AutoCalloutTaskService {
     }
 
     return false;
+  }
+
+  /**
+   * 获取任务的非接通号码列表（从腾讯API）
+   * @param taskId - 任务ID
+   * @returns 非接通号码列表（包含姓名和其他属性）
+   */
+  async getUnconnectedCallees(taskId: number): Promise<{
+    taskId: number;
+    taskName: string;
+    aiAgentId: number;
+    callees: Array<{
+      phone: string;
+      name: string;
+      state: number;
+      stateText: string;
+      attributes: any;
+    }>;
+  }> {
+    try {
+      this.logger.log(`获取任务 ${taskId} 的非接通号码列表`);
+
+      // 获取本地任务信息（包含详情）
+      const task = await this.autoCalloutTaskRepository.findOne({ 
+        where: { id: taskId },
+        relations: ['details']
+      });
+      if (!task) {
+        throw new NotFoundException(`任务ID ${taskId} 不存在`);
+      }
+
+      // 从腾讯API获取任务详情
+      const tcccTaskDetail = await this.tcccService.describeAutoCalloutTask(task.taskId);
+
+      // 状态文本映射
+      const stateMap: Record<number, string> = {
+        0: '初始',
+        1: '已接听',
+        2: '未接听',
+        3: '呼叫中',
+        4: '待重试',
+      };
+
+      // 过滤非接通状态的号码（0: 初始, 2: 未接听, 4: 待重试）
+      const unconnectedStates = [0, 2, 4];
+      const unconnectedCallees = (tcccTaskDetail.Callees || [])
+        .filter((callee: any) => unconnectedStates.includes(callee.State))
+        .map((callee: any) => {
+          // 标准化号码格式（移除0086前缀）
+          const normalizedPhone = this.normalizePhoneNumber(callee.Callee);
+          
+          // 从本地数据库查找该号码的详细信息
+          const detail = task.details?.find((d) => {
+            const dbPhone = this.normalizePhoneNumber(d.phone);
+            return dbPhone === normalizedPhone;
+          });
+          
+          // 解析attributes
+          let parsedAttributes = null;
+          if (detail?.attributes) {
+            try {
+              parsedAttributes = typeof detail.attributes === 'string' 
+                ? JSON.parse(detail.attributes) 
+                : detail.attributes;
+            } catch (error) {
+              this.logger.warn(`解析attributes失败: ${error.message}, 原始数据: ${detail.attributes}`);
+            }
+          }
+          
+          return {
+            phone: normalizedPhone, // 返回标准化后的号码
+            name: detail?.name || '',
+            state: callee.State,
+            stateText: stateMap[callee.State] || '未知',
+            attributes: parsedAttributes,
+          };
+        });
+
+      this.logger.log(`任务 ${taskId} 共有 ${unconnectedCallees.length} 个非接通号码`);
+
+      // 调试日志：输出第一个号码的详细信息
+      if (unconnectedCallees.length > 0) {
+        this.logger.debug(`第一个非接通号码详情: ${JSON.stringify(unconnectedCallees[0])}`);
+        // 输出原始腾讯API号码和标准化后的号码对比
+        if (tcccTaskDetail.Callees && tcccTaskDetail.Callees.length > 0) {
+          const firstCallee = tcccTaskDetail.Callees[0];
+          this.logger.debug(`腾讯API原始号码: ${firstCallee.Callee}, 标准化后: ${this.normalizePhoneNumber(firstCallee.Callee)}`);
+        }
+        // 输出数据库中的号码
+        if (task.details && task.details.length > 0) {
+          this.logger.debug(`数据库中前3个号码: ${task.details.slice(0, 3).map(d => d.phone).join(', ')}`);
+        }
+      }
+
+      return {
+        taskId: task.id,
+        taskName: task.name,
+        aiAgentId: task.aiAgentId,
+        callees: unconnectedCallees,
+      };
+    } catch (error) {
+      this.logger.error(`获取任务 ${taskId} 的非接通号码失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 批量获取多个任务的非接通号码列表
+   * @param taskIds - 任务ID数组
+   * @returns 合并后的非接通号码列表
+   */
+  async getUnconnectedCalleesFromMultipleTasks(taskIds: number[]): Promise<{
+    tasks: Array<{
+      taskId: number;
+      taskName: string;
+      aiAgentId: number;
+    }>;
+    callees: Array<{
+      phone: string;
+      name: string;
+      state: number;
+      stateText: string;
+      attributes: any;
+      sourceTaskId: number;
+      sourceTaskName: string;
+    }>;
+  }> {
+    try {
+      this.logger.log(`批量获取 ${taskIds.length} 个任务的非接通号码列表`);
+
+      // 验证所有任务是否属于同一个智能体
+      const tasks = await this.autoCalloutTaskRepository.findByIds(taskIds);
+      
+      if (tasks.length !== taskIds.length) {
+        throw new BadRequestException('部分任务不存在');
+      }
+
+      const aiAgentIds = [...new Set(tasks.map(t => t.aiAgentId))];
+      if (aiAgentIds.length > 1) {
+        throw new BadRequestException('只能选择同一个智能体的任务');
+      }
+
+      // 获取每个任务的非接通号码
+      const allCallees: Array<{
+        phone: string;
+        name: string;
+        state: number;
+        stateText: string;
+        attributes: any;
+        sourceTaskId: number;
+        sourceTaskName: string;
+      }> = [];
+
+      for (const taskId of taskIds) {
+        try {
+          const result = await this.getUnconnectedCallees(taskId);
+          const calleesWithSource = result.callees.map(callee => ({
+            ...callee,
+            sourceTaskId: result.taskId,
+            sourceTaskName: result.taskName,
+          }));
+          allCallees.push(...calleesWithSource);
+        } catch (error) {
+          this.logger.error(`获取任务 ${taskId} 的非接通号码失败: ${error.message}`);
+          // 继续处理其他任务
+        }
+      }
+
+      // 去重（基于电话号码）
+      const uniqueCallees = new Map<string, typeof allCallees[0]>();
+      for (const callee of allCallees) {
+        if (!uniqueCallees.has(callee.phone)) {
+          uniqueCallees.set(callee.phone, callee);
+        }
+      }
+
+      this.logger.log(`共获取 ${uniqueCallees.size} 个唯一的非接通号码`);
+
+      return {
+        tasks: tasks.map(t => ({
+          taskId: t.id,
+          taskName: t.name,
+          aiAgentId: t.aiAgentId,
+        })),
+        callees: Array.from(uniqueCallees.values()),
+      };
+    } catch (error) {
+      this.logger.error(`批量获取非接通号码失败: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   /**

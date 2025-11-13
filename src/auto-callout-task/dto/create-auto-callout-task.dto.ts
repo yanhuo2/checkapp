@@ -99,5 +99,14 @@ export class CreateAutoCalloutTaskDto {
   @IsArray()
   @Type(() => TimeRangeDto)
   availableTime?: TimeRangeDto[];
+
+  @IsOptional()
+  @IsArray()
+  @IsInt({ each: true })
+  sourceTaskIds?: number[];
+
+  @IsOptional()
+  @IsString()
+  importSource?: string;
 }
 

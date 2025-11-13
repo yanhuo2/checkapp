@@ -445,50 +445,6 @@ export class HealthRecordService {
     }
   }
 
-  async getSurvey(customerId: number): Promise<any> {
-    try {
-      // 查询客户是否有关联的survey_users记录
-      const surveyUser = await this.connection.query(
-        `SELECT id FROM survey_users WHERE Customer_ID = ?`,
-        [customerId]
-      );
-
-      if (!surveyUser || surveyUser.length === 0) {
-        return null;
-      }
-
-      const surveyUserId = surveyUser[0].id;
-
-      // 查询问卷回答
-      const surveyResponse = await this.surveyRepository
-        .createQueryBuilder("sr")
-        .where("sr.user_id = :userId", { userId: surveyUserId })
-        .getOne();
-
-      if (!surveyResponse) {
-        return null;
-      }
-
-      // 查询问卷分析结果
-      const surveyAnalysis = await this.connection.query(
-        `SELECT sd.section_name, sd.section_content
-         FROM survey_process_status sps
-         JOIN survey_dify_results sdr ON sps.dify_result_id = sdr.id
-         JOIN survey_dify_sections sd ON sdr.id = sd.dify_result_id
-         WHERE sps.user_id = ?`,
-        [surveyUserId]
-      );
-
-      return {
-        surveyResponse: surveyResponse,
-        surveyAnalysis: surveyAnalysis || [],
-      };
-    } catch (error) {
-      this.logger.error(`获取客户问卷信息失败: ${error.message}`, error.stack);
-      throw error;
-    }
-  }
-
   async findCustomerByOrderId(orderId: number): Promise<Customer> {
     const order = await this.connection.query(
       `SELECT Customer_ID FROM Orders WHERE ID = ?`,
@@ -622,9 +578,6 @@ export class HealthRecordService {
         result.exam = await this.getExam(id);
       }
 
-      if (defaultOptions.includeSurvey) {
-        result.survey = await this.getSurvey(id);
-      }
 
       if (defaultOptions.includeSummaries) {
         result.summaries = await this.getSummaries(id, orderId);
