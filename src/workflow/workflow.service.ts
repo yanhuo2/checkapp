@@ -330,6 +330,11 @@ export class WorkflowService {
         healthIndicatorType: reason.health_indicator_type,
         healthIndicatorValue: reason.health_indicator_value,
         suggestion: reason.suggestion,
+        recommendedDepartmentKey: reason.recommended_department_key,
+        recommendedDepartmentName: reason.recommended_department_name,
+        recommendedDepartmentIcon: reason.recommended_department_icon,
+        recommendedDepartmentDescription: reason.recommended_department_description,
+        recommendedDepartmentIconColor: reason.recommended_department_icon_color,
       }));
       // 先删除该订单下所有 AI 生成的原因，再进行保存，避免重复与相似堆叠
       await this.referralReasonService.removeAiReasonsByOrderId(orderId);
