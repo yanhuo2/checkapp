@@ -88,6 +88,18 @@ export class UpdateReferralDto {
   referralDescription?: string;
 
   @ApiProperty({
+    description: "优先级",
+    enum: ["urgent", "high", "normal"],
+    example: "normal",
+    required: false,
+  })
+  @IsEnum(["urgent", "high", "normal"], {
+    message: "优先级只能是urgent、high或normal",
+  })
+  @IsOptional()
+  priority?: string;
+
+  @ApiProperty({
     description: "备注说明",
     example: "患者已预约成功",
     required: false,

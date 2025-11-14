@@ -174,6 +174,18 @@ export class CreateReferralDto {
   referralDescription?: string;
 
   @ApiProperty({
+    description: "优先级",
+    enum: ["urgent", "high", "normal"],
+    example: "normal",
+    required: false,
+  })
+  @IsEnum(["urgent", "high", "normal"], {
+    message: "优先级只能是urgent、high或normal",
+  })
+  @IsOptional()
+  priority?: string;
+
+  @ApiProperty({
     description: "备注说明",
     example: "患者有高血压家族史",
     required: false,

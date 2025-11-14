@@ -286,7 +286,7 @@ export class ReferralController {
         createdAt: referral.createdAt,
         referralDate: referral.referralDate,
         expectedVisitDate: referral.expectedVisitDate,
-        priority: "normal", // 默认优先级（如果数据库没有此字段）
+        priority: referral.priority || "normal",
         appointmentPhone: referral.appointmentPhone,
         aiSuggestion: referral.aiSuggestion,
         notes: referral.notes,

@@ -27,6 +27,15 @@ class ReferralUI {
         modalElement.addEventListener('hidden.bs.modal', () => {
             this.handleReferralModalHidden();
         });
+        // 监听关闭按钮点击，确保可以关闭
+        modalElement.addEventListener('hide.bs.modal', (event) => {
+            // 在关闭前临时移除 backdrop: 'static' 限制
+            if (this.referralModalInstance && this.referralModalInstance._config) {
+                if (this.referralModalInstance._config.backdrop === 'static') {
+                    this.referralModalInstance._config.backdrop = true;
+                }
+            }
+        });
     }
 
     /**
@@ -37,6 +46,13 @@ class ReferralUI {
         this.resetEditModeState();
         this.applyModalMode('create');
         this.resetReferralFormValues();
+        // 确保模态框实例的配置允许关闭
+        const modalElement = document.getElementById('referralModal');
+        if (modalElement && this.referralModalInstance) {
+            if (this.referralModalInstance._config && this.referralModalInstance._config.backdrop === 'static') {
+                this.referralModalInstance._config.backdrop = true;
+            }
+        }
     }
 
     /**
@@ -297,8 +313,10 @@ class ReferralUI {
             const referralDateInput = document.getElementById('referral-date');
             const expectedVisitDateInput = document.getElementById('expected-visit-date');
             const notesInput = document.getElementById('referral-notes');
+            const priorityInput = document.getElementById('referral-priority');
             const descriptionValue = descriptionInput ? descriptionInput.value.trim() : '';
             const notesValue = notesInput ? notesInput.value.trim() : '';
+            const priorityValue = priorityInput ? priorityInput.value : 'normal';
             if (!selectedDeptInput || !selectedDeptInput.value) {
                 throw new Error('请选择转入科室');
             }
@@ -307,13 +325,20 @@ class ReferralUI {
             }
 
             if (isEditing) {
+                // 构建更新载荷，只包含有值的字段（undefined 会被 Object.assign 跳过，保持原值）
                 const updatePayload = {
                     departmentName: selectedDeptInput.value.trim(),
-                    referralDate: referralDateInput?.value ? this.formatDateTimeForApi(referralDateInput.value) : undefined,
-                    expectedVisitDate: expectedVisitDateInput?.value ? this.formatDateTimeForApi(expectedVisitDateInput.value) : undefined,
                     referralDescription: descriptionValue,
-                    notes: notesValue
+                    notes: notesValue,
+                    priority: priorityValue
                 };
+                // 如果日期字段有值，则格式化后添加；如果为空，则不传递（保持原值）
+                if (referralDateInput?.value && referralDateInput.value.trim()) {
+                    updatePayload.referralDate = this.formatDateTimeForApi(referralDateInput.value);
+                }
+                if (expectedVisitDateInput?.value && expectedVisitDateInput.value.trim()) {
+                    updatePayload.expectedVisitDate = this.formatDateTimeForApi(expectedVisitDateInput.value);
+                }
                 console.log('📤 更新转诊数据:', updatePayload, 'ID:', this.currentReferralId);
                 const result = await this.manager.updateReferral(this.currentReferralId, updatePayload);
                 console.log('✅ 转诊更新成功:', result);
@@ -323,15 +348,19 @@ class ReferralUI {
                 this.editingReferral = result;
                 this.currentReferralId = result.id;
                 await this.loadReferralHistory();
-                if (this.referralModalInstance) {
-                    this.referralModalInstance.hide();
-                } else {
-                    const referralModalEl = document.getElementById('referralModal');
-                    if (referralModalEl) {
-                        const instance = bootstrap.Modal.getInstance(referralModalEl);
-                        if (instance) {
-                            instance.hide();
+                // 关闭模态框（编辑模式下不显示成功提示模态框）
+                const referralModalEl = document.getElementById('referralModal');
+                if (referralModalEl) {
+                    let referralModal = this.referralModalInstance || bootstrap.Modal.getInstance(referralModalEl);
+                    if (!referralModal) {
+                        referralModal = bootstrap.Modal.getOrCreateInstance(referralModalEl);
+                    }
+                    if (referralModal) {
+                        // 临时移除 backdrop: 'static' 限制，允许关闭
+                        if (referralModal._config && referralModal._config.backdrop === 'static') {
+                            referralModal._config.backdrop = true;
                         }
+                        referralModal.hide();
                     }
                 }
                 return;
@@ -354,7 +383,8 @@ class ReferralUI {
                 referralDate: referralDateInput ? this.formatDateTimeForApi(referralDateInput.value) : null,
                 expectedVisitDate: expectedVisitDateInput ? this.formatDateTimeForApi(expectedVisitDateInput.value) : null,
                 referralDescription: descriptionValue,
-                notes: notesValue
+                notes: notesValue,
+                priority: priorityValue
             };
 
             console.log('📤 提交转诊数据:', referralData);
@@ -377,7 +407,14 @@ class ReferralUI {
             const referralModalEl = document.getElementById('referralModal');
             const successModalEl = document.getElementById('referralSuccessModal');
 
+            // 显示成功模态框的函数（仅在创建模式下显示，编辑模式不显示）
             const showSuccessModal = () => {
+                // 双重检查：确保不是编辑状态
+                const isCurrentlyEditing = this.isEditMode && !!this.currentReferralId;
+                if (isCurrentlyEditing) {
+                    console.log('📝 编辑模式下不显示成功提示模态框');
+                    return;
+                }
                 this.cleanupModalBackdrops();
                 setTimeout(() => {
                     this.cleanupModalBackdrops();
@@ -393,9 +430,10 @@ class ReferralUI {
                         }, { once: true });
                         successModal.show();
                     }
-                }, 300);
+                }, 100);
             };
 
+            // 关闭转诊模态框，等待完全关闭后再显示成功模态框
             console.log('🔍 开始关闭转诊模态框...');
             if (referralModalEl) {
                 let referralModal = bootstrap.Modal.getInstance(referralModalEl);
@@ -403,45 +441,70 @@ class ReferralUI {
                     referralModal = bootstrap.Modal.getOrCreateInstance(referralModalEl);
                 }
                 if (referralModal) {
-                    referralModalEl.addEventListener('hidden.bs.modal', () => {
+                    // 临时移除 backdrop: 'static' 限制，允许关闭
+                    if (referralModal._config && referralModal._config.backdrop === 'static') {
+                        referralModal._config.backdrop = true;
+                    }
+                    // 监听模态框完全关闭事件，然后显示成功模态框
+                    const handleHidden = () => {
+                        console.log('✅ 转诊模态框已完全关闭');
                         referralModalEl.classList.remove('show');
                         referralModalEl.style.display = 'none';
                         referralModalEl.setAttribute('aria-hidden', 'true');
                         referralModalEl.removeAttribute('aria-modal');
                         referralModalEl.removeAttribute('role');
-                        if (referralModal && referralModal.dispose) {
-                            referralModal.dispose();
-                        }
-                    }, { once: true });
+                        // 清理 backdrop
+                        this.cleanupModalBackdrops();
+                        // 等待一小段时间确保 DOM 更新完成，然后显示成功模态框
+                        setTimeout(() => {
+                            showSuccessModal();
+                        }, 200);
+                    };
+                    referralModalEl.addEventListener('hidden.bs.modal', handleHidden, { once: true });
                     try {
                         referralModal.hide();
+                        // 如果 hide() 没有触发事件，设置超时强制关闭
+                        setTimeout(() => {
+                            if (referralModalEl.classList.contains('show')) {
+                                console.warn('⚠️ 模态框未正常关闭，强制关闭');
+                                handleHidden();
+                            }
+                        }, 500);
                     } catch (hideError) {
+                        console.error('❌ 关闭转诊模态框失败:', hideError);
+                        // 如果关闭失败，强制清理并显示成功模态框
+                        referralModalEl.removeEventListener('hidden.bs.modal', handleHidden);
                         referralModalEl.classList.remove('show');
                         referralModalEl.style.display = 'none';
                         referralModalEl.setAttribute('aria-hidden', 'true');
                         referralModalEl.removeAttribute('aria-modal');
                         referralModalEl.removeAttribute('role');
+                        this.cleanupModalBackdrops();
+                        setTimeout(() => {
+                            showSuccessModal();
+                        }, 200);
                     }
                 } else {
+                    // 如果没有实例，直接清理并显示成功模态框
                     referralModalEl.classList.remove('show');
                     referralModalEl.style.display = 'none';
                     referralModalEl.setAttribute('aria-hidden', 'true');
                     referralModalEl.removeAttribute('aria-modal');
                     referralModalEl.removeAttribute('role');
+                    this.cleanupModalBackdrops();
+                    setTimeout(() => {
+                        showSuccessModal();
+                    }, 200);
                 }
             } else {
-                console.warn('⚠️ 未找到 referralModal 元素，无法关闭模态框');
+                console.warn('⚠️ 未找到 referralModal 元素，直接显示成功模态框');
+                showSuccessModal();
             }
 
             if (submitBtn) {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = this.defaultSubmitLabel;
             }
-
-            setTimeout(() => {
-                this.cleanupModalBackdrops();
-                showSuccessModal();
-            }, 350);
 
             await this.loadReferralHistory();
         } catch (error) {

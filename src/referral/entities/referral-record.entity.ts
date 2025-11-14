@@ -214,6 +214,17 @@ export class ReferralRecord {
   referralDescription: string;
 
   /**
+   * 优先级
+   */
+  @Column({
+    type: "enum",
+    enum: ["urgent", "high", "normal"],
+    default: "normal",
+    comment: "转诊优先级：urgent(紧急)、high(高)、normal(正常)",
+  })
+  priority: string;
+
+  /**
    * 创建时间
    */
   @CreateDateColumn({
