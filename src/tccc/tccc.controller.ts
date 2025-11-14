@@ -72,22 +72,15 @@ export class TcccController {
         }, HttpStatus.FORBIDDEN);
       }
 
-      // 优先尝试从座席池分配座席
-      let tcccUserId = await this.seatPoolService.allocateSeat(sessionUserId);
-      
-      // 如果座席池没有可用座席，尝试使用用户绑定的座席ID（兼容旧逻辑）
+      const tcccUserId = await this.userService.getTcccUserIdByUserId(sessionUserId);
       if (!tcccUserId) {
-        tcccUserId = await this.userService.getTcccUserIdByUserId(sessionUserId);
-        
-        if (!tcccUserId) {
-          throw new HttpException({
-            errMsg: '当前没有可用座席，请稍后再试或联系管理员',
-            code: 'NoAvailableSeat',
-            type: 'ResourceUnavailable',
-          }, HttpStatus.SERVICE_UNAVAILABLE);
-        }
+        throw new HttpException({
+          errMsg: '当前账号未配置TCCC座席，请联系管理员',
+          code: 'NoBoundSeat',
+          type: 'ResourceUnavailable',
+        }, HttpStatus.SERVICE_UNAVAILABLE);
       }
-      
+
       if (!this.tcccService.validateConfig()) {
         throw new HttpException({
           errMsg: 'TCCC服务配置不完整，请检查系统配置',
