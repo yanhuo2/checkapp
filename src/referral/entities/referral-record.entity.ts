@@ -37,13 +37,14 @@ export class ReferralRecord {
 
   /**
    * 转诊单号
+   * 格式：A000001，数字累加，达到上限后字母升位（A-Z, AA-ZZ等）
    */
   @Column({
     name: "referral_no",
     type: "varchar",
     length: 50,
     unique: true,
-    comment: "转诊单号，格式：REF+时间戳",
+    comment: "转诊单号，格式：A000001，数字累加，达到上限后字母升位",
   })
   referralNo: string;
 
@@ -115,7 +116,7 @@ export class ReferralRecord {
    */
   @Column({
     name: "referral_date",
-    type: "date",
+    type: "datetime",
     nullable: true,
     comment: "转诊日期",
   })
@@ -126,7 +127,7 @@ export class ReferralRecord {
    */
   @Column({
     name: "expected_visit_date",
-    type: "date",
+    type: "datetime",
     nullable: true,
     comment: "期望就诊日期",
   })
@@ -200,6 +201,17 @@ export class ReferralRecord {
     comment: "备注说明",
   })
   notes: string;
+
+  /**
+   * 转诊描述
+   */
+  @Column({
+    name: "referral_description",
+    type: "text",
+    nullable: true,
+    comment: "转诊描述，记录人工填写的转诊详情",
+  })
+  referralDescription: string;
 
   /**
    * 创建时间

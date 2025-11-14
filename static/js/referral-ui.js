@@ -8,6 +8,229 @@ class ReferralUI {
         this.manager = manager;
         this.currentReferralId = null;
         this.pendingReasons = []; // 暂存的转诊原因（新建转诊时使用）
+        this.isEditMode = false;
+        this.editingReferral = null;
+        this.referralModalInstance = null;
+        this.defaultSubmitLabel = '<i class="fas fa-paper-plane"></i> 提交转诊';
+        this.defaultSaveLabel = '<i class="fas fa-save"></i> 保存修改';
+    }
+
+    /**
+     * 绑定一键转诊模态框的生命周期事件
+     */
+    attachModalEvents() {
+        const modalElement = document.getElementById('referralModal');
+        if (!modalElement) {
+            console.warn('未找到一键转诊模态框，无法绑定事件');
+            return;
+        }
+        modalElement.addEventListener('hidden.bs.modal', () => {
+            this.handleReferralModalHidden();
+        });
+    }
+
+    /**
+     * 处理模态框关闭事件
+     */
+    handleReferralModalHidden() {
+        this.cleanupModalBackdrops();
+        this.resetEditModeState();
+        this.applyModalMode('create');
+        this.resetReferralFormValues();
+    }
+
+    /**
+     * 重置编辑状态
+     */
+    resetEditModeState() {
+        this.isEditMode = false;
+        this.editingReferral = null;
+    }
+
+    /**
+     * 重置表单值
+     */
+    resetReferralFormValues() {
+        const fields = [
+            'selected-department',
+            'referral-date',
+            'expected-visit-date',
+            'referral-doctor',
+            'referral-description',
+            'referral-notes'
+        ];
+        fields.forEach((fieldId) => {
+            const element = document.getElementById(fieldId);
+            if (!element) {
+                return;
+            }
+            element.value = '';
+        });
+        const priorityInput = document.getElementById('referral-priority');
+        if (priorityInput) {
+            priorityInput.value = 'normal';
+        }
+        const autoAppointmentInput = document.getElementById('auto-appointment');
+        if (autoAppointmentInput) {
+            autoAppointmentInput.checked = true;
+        }
+        const patientNotificationInput = document.getElementById('patient-notification');
+        if (patientNotificationInput) {
+            patientNotificationInput.checked = true;
+        }
+        const wechatNotificationInput = document.getElementById('wechat-notification');
+        if (wechatNotificationInput) {
+            wechatNotificationInput.checked = false;
+        }
+        const followupReminderInput = document.getElementById('followup-reminder');
+        if (followupReminderInput) {
+            followupReminderInput.checked = true;
+        }
+    }
+
+    /**
+     * 设置模态框模式（新建或编辑）
+     */
+    applyModalMode(mode, referral = null) {
+        const modalElement = document.getElementById('referralModal');
+        if (modalElement) {
+            modalElement.setAttribute('data-mode', mode);
+        }
+        const submitBtn = document.querySelector('button[onclick="submitReferral()"]');
+        if (submitBtn) {
+            if (mode === 'edit') {
+                submitBtn.innerHTML = this.defaultSaveLabel;
+            } else {
+                submitBtn.innerHTML = this.defaultSubmitLabel;
+            }
+        }
+        const modalTitle = document.querySelector('#referralModal .modal-title');
+        if (modalTitle) {
+            let badgeElement = modalTitle.querySelector('.referral-mode-badge');
+            if (mode === 'edit') {
+                if (!badgeElement) {
+                    badgeElement = document.createElement('span');
+                    badgeElement.className = 'referral-mode-badge badge bg-warning text-dark ms-2';
+                    modalTitle.appendChild(badgeElement);
+                }
+                const referralNoText = referral?.referralNo ? ` ${this.escapeHtml(referral.referralNo)}` : '';
+                badgeElement.innerHTML = `编辑模式${referralNoText}`;
+            } else if (badgeElement) {
+                badgeElement.remove();
+            }
+        }
+    }
+
+    /**
+     * 将服务器时间转换为 datetime-local
+     */
+    convertDateToLocalInput(value) {
+        if (!value) {
+            return '';
+        }
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+            return '';
+        }
+        return this.formatDateTimeLocal(date);
+    }
+
+    /**
+     * 填充表单字段
+     */
+    populateReferralForm(referral) {
+        const departmentInput = document.getElementById('selected-department');
+        if (departmentInput) {
+            departmentInput.value = referral?.departmentName || '';
+        }
+        const priorityInput = document.getElementById('referral-priority');
+        if (priorityInput) {
+            priorityInput.value = referral?.priority || 'normal';
+        }
+        const referralDateInput = document.getElementById('referral-date');
+        if (referralDateInput) {
+            referralDateInput.value = this.convertDateToLocalInput(referral?.referralDate);
+        }
+        const expectedVisitDateInput = document.getElementById('expected-visit-date');
+        if (expectedVisitDateInput) {
+            expectedVisitDateInput.value = this.convertDateToLocalInput(referral?.expectedVisitDate);
+        }
+        const doctorInput = document.getElementById('referral-doctor');
+        if (doctorInput) {
+            doctorInput.value = referral?.doctor?.name || referral?.doctorName || '';
+        }
+        const notesInput = document.getElementById('referral-notes');
+        if (notesInput) {
+            notesInput.value = referral?.notes || '';
+        }
+        const descriptionInput = document.getElementById('referral-description');
+        if (descriptionInput) {
+            const manualDescription = referral?.referralDescription;
+            if (manualDescription) {
+                descriptionInput.value = manualDescription;
+            } else {
+                const reasons = Array.isArray(referral?.reasons) ? referral.reasons : [];
+                if (reasons.length > 0) {
+                    const descriptionText = reasons
+                        .map((reason, index) => {
+                            const text = reason?.reasonDescription || '';
+                            return text ? `${index + 1}. ${text}` : '';
+                        })
+                        .filter((line) => !!line)
+                        .join('\n');
+                    descriptionInput.value = descriptionText || referral?.aiSuggestion || '';
+                } else {
+                    descriptionInput.value = referral?.aiSuggestion || '';
+                }
+            }
+        }
+        const autoAppointmentInput = document.getElementById('auto-appointment');
+        if (autoAppointmentInput) {
+            autoAppointmentInput.checked = referral?.appointmentStatus === 'confirmed'
+                || referral?.appointmentStatus === 'pending';
+        }
+        const patientNotificationInput = document.getElementById('patient-notification');
+        if (patientNotificationInput) {
+            patientNotificationInput.checked = referral?.notificationStatus === 'sent';
+        }
+        const wechatNotificationInput = document.getElementById('wechat-notification');
+        if (wechatNotificationInput) {
+            wechatNotificationInput.checked = referral?.notificationStatus === 'sent';
+        }
+        const followupReminderInput = document.getElementById('followup-reminder');
+        if (followupReminderInput) {
+            followupReminderInput.checked = true;
+        }
+    }
+
+    /**
+     * 显示一键转诊模态框
+     */
+    showReferralModal() {
+        const modalElement = document.getElementById('referralModal');
+        if (!modalElement) {
+            if (typeof showMessage === 'function') {
+                showMessage('找不到一键转诊模态框', 'error');
+            }
+            return;
+        }
+        this.cleanupModalBackdrops();
+        this.referralModalInstance = bootstrap.Modal.getOrCreateInstance(modalElement, {
+            backdrop: 'static',
+            keyboard: true,
+        });
+        this.referralModalInstance.show();
+    }
+
+    /**
+     * 进入编辑模式
+     */
+    enterReferralEditMode(referral) {
+        this.isEditMode = true;
+        this.editingReferral = referral;
+        this.currentReferralId = referral?.id || null;
+        this.populateReferralForm(referral);
+        this.applyModalMode('edit', referral);
     }
 
     /**
@@ -59,9 +282,14 @@ class ReferralUI {
     async submitReferral() {
         console.log('📤 提交转诊');
         const submitBtn = document.querySelector('button[onclick="submitReferral()"]');
+        const isEditing = this.isEditMode && !!this.currentReferralId;
+        const originalLabel = isEditing ? this.defaultSaveLabel : this.defaultSubmitLabel;
+        const loadingLabel = isEditing
+            ? '<i class="fas fa-spinner fa-spin"></i> 保存中...'
+            : '<i class="fas fa-spinner fa-spin"></i> 提交中...';
         if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 提交中...';
+            submitBtn.innerHTML = loadingLabel;
         }
         try {
             const selectedDeptInput = document.getElementById('selected-department');
@@ -69,12 +297,44 @@ class ReferralUI {
             const referralDateInput = document.getElementById('referral-date');
             const expectedVisitDateInput = document.getElementById('expected-visit-date');
             const notesInput = document.getElementById('referral-notes');
-
+            const descriptionValue = descriptionInput ? descriptionInput.value.trim() : '';
+            const notesValue = notesInput ? notesInput.value.trim() : '';
             if (!selectedDeptInput || !selectedDeptInput.value) {
                 throw new Error('请选择转入科室');
             }
-            if (!descriptionInput || !descriptionInput.value.trim()) {
+            if (!descriptionInput || !descriptionValue) {
                 throw new Error('请填写转诊描述');
+            }
+
+            if (isEditing) {
+                const updatePayload = {
+                    departmentName: selectedDeptInput.value.trim(),
+                    referralDate: referralDateInput?.value ? this.formatDateTimeForApi(referralDateInput.value) : undefined,
+                    expectedVisitDate: expectedVisitDateInput?.value ? this.formatDateTimeForApi(expectedVisitDateInput.value) : undefined,
+                    referralDescription: descriptionValue,
+                    notes: notesValue
+                };
+                console.log('📤 更新转诊数据:', updatePayload, 'ID:', this.currentReferralId);
+                const result = await this.manager.updateReferral(this.currentReferralId, updatePayload);
+                console.log('✅ 转诊更新成功:', result);
+                if (typeof showMessage === 'function') {
+                    showMessage('转诊记录已更新', 'success');
+                }
+                this.editingReferral = result;
+                this.currentReferralId = result.id;
+                await this.loadReferralHistory();
+                if (this.referralModalInstance) {
+                    this.referralModalInstance.hide();
+                } else {
+                    const referralModalEl = document.getElementById('referralModal');
+                    if (referralModalEl) {
+                        const instance = bootstrap.Modal.getInstance(referralModalEl);
+                        if (instance) {
+                            instance.hide();
+                        }
+                    }
+                }
+                return;
             }
 
             if (!this.manager.currentOrderId) {
@@ -91,9 +351,10 @@ class ReferralUI {
                 customerId: this.manager.currentCustomerId,
                 departmentName: selectedDeptInput.value.trim(),
                 doctorId: userId,
-                referralDate: referralDateInput ? referralDateInput.value : null,
-                expectedVisitDate: expectedVisitDateInput ? expectedVisitDateInput.value : null,
-                notes: notesInput ? notesInput.value : null
+                referralDate: referralDateInput ? this.formatDateTimeForApi(referralDateInput.value) : null,
+                expectedVisitDate: expectedVisitDateInput ? this.formatDateTimeForApi(expectedVisitDateInput.value) : null,
+                referralDescription: descriptionValue,
+                notes: notesValue
             };
 
             console.log('📤 提交转诊数据:', referralData);
@@ -103,7 +364,6 @@ class ReferralUI {
 
             this.currentReferralId = result.id;
 
-            // 更新成功模态框内容
             const successReferralIdEl = document.getElementById('success-referral-id');
             const successReferralDeptEl = document.getElementById('success-referral-dept');
 
@@ -114,170 +374,87 @@ class ReferralUI {
                 successReferralDeptEl.textContent = result.departmentName || '未知科室';
             }
 
-            // 关闭转诊模态框并显示成功模态框
             const referralModalEl = document.getElementById('referralModal');
             const successModalEl = document.getElementById('referralSuccessModal');
 
-            // 定义显示成功模态框的函数
             const showSuccessModal = () => {
-                // 先清理一次
                 this.cleanupModalBackdrops();
-
-                // 延迟显示成功模态框，确保转诊模态框完全关闭
                 setTimeout(() => {
-                    // 再次清理，确保旧的backdrop完全移除
                     this.cleanupModalBackdrops();
-
                     if (successModalEl) {
                         const successModal = new bootstrap.Modal(successModalEl);
-
-                        // 监听成功模态框显示后事件
                         successModalEl.addEventListener('shown.bs.modal', () => {
-                            // 模态框显示后再次清理，确保只有一个backdrop
                             setTimeout(() => {
                                 this.cleanupModalBackdrops();
                             }, 100);
                         }, { once: true });
-
-                        // 监听成功模态框关闭事件，确保清理
                         successModalEl.addEventListener('hidden.bs.modal', () => {
                             this.cleanupModalBackdrops();
                         }, { once: true });
-
                         successModal.show();
                     }
                 }, 300);
             };
 
-            // 关闭转诊模态框
             console.log('🔍 开始关闭转诊模态框...');
             if (referralModalEl) {
-                console.log('✅ 找到 referralModalEl 元素');
-
-                // 尝试获取现有实例
                 let referralModal = bootstrap.Modal.getInstance(referralModalEl);
-                console.log('🔍 Modal 实例（getInstance）:', referralModal);
-
-                // 如果没有实例，尝试创建
                 if (!referralModal) {
-                    console.warn('⚠️ 没有获取到 Modal 实例，尝试 getOrCreateInstance');
                     referralModal = bootstrap.Modal.getOrCreateInstance(referralModalEl);
-                    console.log('🔍 Modal 实例（getOrCreateInstance）:', referralModal);
                 }
-
                 if (referralModal) {
-                    console.log('✅ 获取到 Modal 实例，准备强制关闭...');
-
-                    // 设置超时机制：如果 1 秒后还没关闭，强制关闭
-                    const forceCloseTimer = setTimeout(() => {
-                        console.warn('⏰ 模态框关闭超时，强制关闭');
-                        forceCloseModal();
-                    }, 1000);
-
-                    // 监听转诊模态框关闭完成事件
                     referralModalEl.addEventListener('hidden.bs.modal', () => {
-                        console.log('🎉 转诊模态框已完全关闭（hidden.bs.modal 事件触发）');
-                        clearTimeout(forceCloseTimer);
-                        showSuccessModal();
-                    }, { once: true });
-
-                    // 强制关闭函数
-                    const forceCloseModal = () => {
-                        console.log('💪 强制关闭模态框（手动操作 DOM）');
-
-                        // 销毁 Modal 实例
-                        try {
-                            if (referralModal && referralModal.dispose) {
-                                referralModal.dispose();
-                                console.log('✅ Modal 实例已销毁');
-                            }
-                        } catch (e) {
-                            console.error('销毁 Modal 实例失败:', e);
-                        }
-
-                        // 手动移除显示类和属性
                         referralModalEl.classList.remove('show');
                         referralModalEl.style.display = 'none';
                         referralModalEl.setAttribute('aria-hidden', 'true');
                         referralModalEl.removeAttribute('aria-modal');
                         referralModalEl.removeAttribute('role');
-
-                        // 移除 body 的 modal 相关类
-                        document.body.classList.remove('modal-open');
-                        document.body.style.overflow = '';
-                        document.body.style.paddingRight = '';
-
-                        // 移除所有 backdrop
-                        const backdrops = document.querySelectorAll('.modal-backdrop');
-                        backdrops.forEach(backdrop => {
-                            backdrop.remove();
-                            console.log('✅ 已移除 backdrop');
-                        });
-
-                        // 显示成功模态框
-                        setTimeout(showSuccessModal, 300);
-                    };
-
-                    console.log('📤 调用 referralModal.hide()...');
+                        if (referralModal && referralModal.dispose) {
+                            referralModal.dispose();
+                        }
+                    }, { once: true });
                     try {
                         referralModal.hide();
-                        console.log('✅ hide() 调用成功');
-                    } catch (error) {
-                        console.error('❌ hide() 调用失败:', error);
-                        clearTimeout(forceCloseTimer);
-                        forceCloseModal();
+                    } catch (hideError) {
+                        referralModalEl.classList.remove('show');
+                        referralModalEl.style.display = 'none';
+                        referralModalEl.setAttribute('aria-hidden', 'true');
+                        referralModalEl.removeAttribute('aria-modal');
+                        referralModalEl.removeAttribute('role');
                     }
                 } else {
-                    console.error('❌ 无法获取 Modal 实例，直接强制关闭');
-                    forceCloseModalDirect();
-                }
-            } else {
-                console.error('❌ 找不到 referralModalEl 元素');
-                showSuccessModal();
-            }
-
-            // 直接强制关闭函数（当没有实例时使用）
-            function forceCloseModalDirect() {
-                console.log('💪 直接强制关闭模态框');
-
-                if (referralModalEl) {
                     referralModalEl.classList.remove('show');
                     referralModalEl.style.display = 'none';
                     referralModalEl.setAttribute('aria-hidden', 'true');
                     referralModalEl.removeAttribute('aria-modal');
                     referralModalEl.removeAttribute('role');
                 }
-
-                document.body.classList.remove('modal-open');
-                document.body.style.overflow = '';
-                document.body.style.paddingRight = '';
-
-                const backdrops = document.querySelectorAll('.modal-backdrop');
-                backdrops.forEach(backdrop => backdrop.remove());
-
-                setTimeout(showSuccessModal, 300);
+            } else {
+                console.warn('⚠️ 未找到 referralModal 元素，无法关闭模态框');
             }
 
-            if (typeof showMessage === 'function') {
-                showMessage('转诊单已成功创建', 'success');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = this.defaultSubmitLabel;
             }
 
-            // 清空暂存的转诊原因
-            this.pendingReasons = [];
+            setTimeout(() => {
+                this.cleanupModalBackdrops();
+                showSuccessModal();
+            }, 350);
 
-            // 刷新转诊历史
             await this.loadReferralHistory();
         } catch (error) {
             console.error('❌ 提交转诊失败:', error);
             if (typeof showMessage === 'function') {
-                showMessage(`提交失败: ${error.message}`, 'error');
+                showMessage(error.message || '提交失败，请稍后重试', 'error');
             } else {
-                alert(`提交失败: ${error.message}`);
+                alert(error.message || '提交失败，请稍后重试');
             }
         } finally {
             if (submitBtn) {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> 提交转诊';
+                submitBtn.innerHTML = originalLabel;
             }
         }
     }
@@ -530,16 +707,21 @@ class ReferralUI {
             }
         }
 
+        // 获取转诊描述
+        const descriptionInput = document.getElementById('referral-description');
+        const referralDescription = descriptionInput ? descriptionInput.value.trim() : '';
+
         const formData = {
             customerId,
             customerName: customerNameElement?.textContent?.trim() || '未知',
             customerInfo: customerInfo,
             department: selectedDeptInput.value,
-            referralDate: referralDateInput?.value || '', // 转诊日期：用户填写的日期
-            expectedVisitDate: expectedVisitDateInput?.value || '', // 期望就诊时间：用户填写的日期
+            referralDate: this.formatDateTimeForApi(referralDateInput?.value || ''), // 转诊日期：转换为 API 格式
+            expectedVisitDate: this.formatDateTimeForApi(expectedVisitDateInput?.value || ''), // 期望就诊时间：转换为 API 格式
             priority: priorityInput?.value || 'normal',
             doctorName: referralDoctorInput?.value || window.user?.name || '健康管理师', // 转诊医生：优先使用表单填写的值
             notes: referralNotesInput?.value || '',
+            referralDescription: referralDescription,
             reasons: reasons,
             referralNo: 'PREVIEW-' + Date.now() // 临时预览单号
         };
@@ -592,7 +774,8 @@ class ReferralUI {
                 expectedVisitDate: formData.expectedVisitDate,
                 priority: formData.priority,
                 healthManagerName: formData.doctorName,
-                notes: formData.notes
+                notes: formData.notes,
+                referralDescription: formData.referralDescription || ''
             },
             customer: {
                 name: formData.customerName,
@@ -939,7 +1122,10 @@ class ReferralUI {
 
             container.innerHTML = html;
             this.updateReasonsCount();
-            this.updatePriorityBasedOnReasons();
+            // 在编辑模式下，不自动更新优先级，保持数据库中的原始值
+            if (!this.isEditMode) {
+                this.updatePriorityBasedOnReasons();
+            }
 
             // 同时更新转诊异常概览
             await this.loadReferralReasonsToAbnormalOverview();
@@ -1071,7 +1257,7 @@ class ReferralUI {
             const description = dept.description ? this.escapeHtml(dept.description) : '专业医疗服务';
             html += `
                 <div class="col-md-6 mb-2">
-                    <div class="dept-card card${isDefault ? ' selected' : ''}" data-department="${this.escapeAttribute(departmentName)}" data-department-key="${this.escapeAttribute(departmentKey)}">
+                    <div class="dept-card card" data-department="${this.escapeAttribute(departmentName)}" data-department-key="${this.escapeAttribute(departmentKey)}">
                         <div class="card-body text-center py-3">
                             <i class="${this.escapeAttribute(iconClasses)}"${iconStyleAttr}></i>
                             <h6 class="mb-1">${this.escapeHtml(departmentName)}</h6>
@@ -1094,10 +1280,29 @@ class ReferralUI {
                 this.handleDepartmentSelection(targetKey, targetName, event);
             });
         });
-        const defaultDept = departments.find((dept) => dept.isDefault) || departments[0];
-        if (defaultDept) {
-            this.handleDepartmentSelection(String(defaultDept.key != null ? defaultDept.key : (defaultDept.id != null ? defaultDept.id : defaultDept.name)), defaultDept.name);
+        // 只在编辑模式下，根据已选择的科室来设置选中状态（不自动选中推荐科室）
+        if (this.isEditMode) {
+            const selectedDeptInput = document.getElementById('selected-department');
+            if (selectedDeptInput && selectedDeptInput.value) {
+                const selectedDeptName = selectedDeptInput.value.trim();
+                const selectedDeptKey = selectedDeptInput.dataset.recommendedDepartmentKey || '';
+                // 找到匹配的科室卡片并设置为选中状态（只选中已选择的科室，不选中推荐科室）
+                cardElements.forEach((card) => {
+                    const cardKey = card.dataset.departmentKey || '';
+                    const cardName = card.dataset.department || card.querySelector('h6')?.textContent?.trim() || '';
+                    // 只有当科室名称完全匹配时才选中（不根据推荐科室自动选中）
+                    if (cardName === selectedDeptName) {
+                        card.classList.add('selected');
+                        if (selectedDeptKey && cardKey === selectedDeptKey) {
+                            selectedDeptInput.dataset.recommendedDepartmentKey = selectedDeptKey;
+                        }
+                    } else {
+                        card.classList.remove('selected');
+                    }
+                });
+            }
         }
+        // 新建模式下，不自动选择任何科室（包括默认科室）
     }
 
     getReasonSeverityPriority(severity) {
@@ -1172,6 +1377,37 @@ class ReferralUI {
     }
 
     /**
+     * 根据科室名称更新科室卡片选中样式（用于编辑模式）
+     */
+    updateDepartmentCardSelectionByValue(departmentName) {
+        if (!departmentName) {
+            return;
+        }
+        const normalizedName = String(departmentName).trim();
+        const cards = document.querySelectorAll('.dept-card');
+        const selectedDeptInput = document.getElementById('selected-department');
+        let foundMatch = false;
+        cards.forEach((card) => {
+            const cardName = card.dataset.department || card.querySelector('h6')?.textContent?.trim() || '';
+            const cardKey = card.dataset.departmentKey || '';
+            if (cardName === normalizedName) {
+                card.classList.add('selected');
+                foundMatch = true;
+                // 如果找到了匹配的科室，也更新 input 的 dataset
+                if (selectedDeptInput && cardKey) {
+                    selectedDeptInput.dataset.recommendedDepartmentKey = cardKey;
+                }
+            } else {
+                card.classList.remove('selected');
+            }
+        });
+        // 如果没有找到匹配的卡片，但 input 中有值，确保 input 的值保持不变
+        if (!foundMatch && selectedDeptInput && selectedDeptInput.value === normalizedName) {
+            console.log('⚠️ 未找到匹配的科室卡片，但保持 input 值:', normalizedName);
+        }
+    }
+
+    /**
      * 获取科室图标
      */
     getDepartmentIcon(deptName) {
@@ -1224,6 +1460,41 @@ class ReferralUI {
     }
 
     /**
+     * 将 Date 对象转换为 datetime-local 格式 (YYYY-MM-DDTHH:mm)
+     */
+    formatDateTimeLocal(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    /**
+     * 将 datetime-local 格式 (YYYY-MM-DDTHH:mm) 转换为后端 API 格式 (YYYY-MM-DDTHH:mm:ss)
+     * 如果输入已经是完整格式，则直接返回
+     */
+    formatDateTimeForApi(dateTimeString) {
+        if (!dateTimeString) {
+            return '';
+        }
+        // 如果已经是完整格式 (包含秒)，直接返回
+        if (dateTimeString.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/)) {
+            return dateTimeString;
+        }
+        // 如果是 datetime-local 格式 (YYYY-MM-DDTHH:mm)，添加 :00 秒
+        if (dateTimeString.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)) {
+            return dateTimeString + ':00';
+        }
+        // 如果是日期格式 (YYYY-MM-DD)，添加时间部分
+        if (dateTimeString.match(/^\d{4}-\d{2}-\d{2}$/)) {
+            return dateTimeString + 'T00:00:00';
+        }
+        return dateTimeString;
+    }
+
+    /**
      * 加载右侧表单字段
      * 初始化期望就诊时间和转诊医生的默认值
      */
@@ -1231,15 +1502,15 @@ class ReferralUI {
         console.log('🔧 loadReferralFormFields 开始执行');
         console.log('  - window.user:', window.user);
 
-        // 期望就诊时间：默认为今天
-        const today = new Date().toISOString().split('T')[0];
+        // 转诊日期：默认为当前时间
+        const now = new Date();
         const dateInput = document.getElementById('referral-date');
         console.log('  - dateInput 元素:', dateInput);
         console.log('  - dateInput.value:', dateInput?.value);
 
         if (dateInput && !dateInput.value) {
-            dateInput.value = today;
-            console.log('  ✅ 已设置期望就诊时间为今天:', today);
+            dateInput.value = this.formatDateTimeLocal(now);
+            console.log('  ✅ 已设置转诊日期为当前时间:', dateInput.value);
         }
 
         // 转诊医生：默认为当前登录用户
@@ -1391,32 +1662,7 @@ class ReferralUI {
             });
         });
 
-        const html = referrals
-            .map((referral) => {
-                const createdDate = this.manager.formatDate(referral.createdAt);
-                console.log(`  - 渲染记录: ID=${referral.id}, 单号=${referral.referralNo}`);
-                return `
-                <div class="referral-history-item">
-                    <div class="history-item-header">
-                        <span class="history-item-no">${referral.referralNo}</span>
-                    </div>
-                    <div class="history-item-info">
-                        <div class="info-row">
-                            <i class="fas fa-hospital text-primary"></i>
-                            <span>${referral.departmentName || '未知'}</span>
-                        </div>
-                        <div class="info-row text-muted">
-                            <i class="fas fa-clock"></i>
-                            <small>${createdDate}</small>
-                        </div>
-                    </div>
-                    <button class="btn btn-sm btn-outline-primary w-100 mt-2" onclick="referralUI.viewReferralDetail(${referral.id})">
-                        <i class="fas fa-eye"></i> 查看详情
-                    </button>
-                </div>
-            `;
-            })
-            .join('');
+        const html = referrals.map((referral) => this.buildReferralHistoryCard(referral)).join('');
         container.innerHTML = html;
 
         console.log('✅ 转诊历史渲染完成');
@@ -1430,13 +1676,140 @@ class ReferralUI {
         });
     }
 
+    buildReferralHistoryCard(referral) {
+        const badgeMeta = this.getPriorityMeta(referral?.priority);
+        const createdAt = this.manager.formatDateTime(referral?.createdAt);
+        const referralDate = this.manager.formatDateTime(referral?.referralDate);
+        const expectedVisitDate = this.manager.formatDateTime(referral?.expectedVisitDate);
+        const departmentName = this.escapeHtml(referral?.departmentName || '未填写');
+        const doctorName = this.escapeHtml(referral?.doctor?.name || '健康管理师');
+        const appointmentPhone = this.escapeHtml(referral?.appointmentPhone || '未填写');
+        const appointmentStatusMeta = this.getAppointmentStatusMeta(referral?.appointmentStatus);
+        const notificationStatusMeta = this.getNotificationStatusMeta(referral?.notificationStatus);
+        const manualDescription = referral?.referralDescription || '';
+        const aiSuggestion = referral?.aiSuggestion || '';
+        const descriptionContent = manualDescription || aiSuggestion || '';
+        const notes = referral?.notes ? this.escapeHtml(referral.notes) : '';
+        const suggestion = aiSuggestion && aiSuggestion !== manualDescription ? this.escapeHtml(aiSuggestion) : '';
+        const createdHtml = createdAt ? createdAt : '创建时间未知';
+        const referralDateHtml = referralDate || '未设置';
+        const expectedDateHtml = expectedVisitDate || '未设置';
+        const descriptionSection = descriptionContent
+            ? `
+                <div class="history-section">
+                    <div class="history-section-title">
+                        <i class="fas fa-file-medical text-info"></i>
+                        <span>转诊描述</span>
+                    </div>
+                    <div class="history-section-body">
+                        <p class="history-paragraph">${this.escapeHtml(descriptionContent)}</p>
+                    </div>
+                </div>
+            `
+            : '';
+        const notesSection = notes
+            ? `
+                <div class="history-section">
+                    <div class="history-section-title">
+                        <i class="fas fa-sticky-note text-primary"></i>
+                        <span>附加备注</span>
+                    </div>
+                    <div class="history-section-body">
+                        <p class="history-paragraph">${notes}</p>
+                    </div>
+                </div>
+            `
+            : '';
+        const suggestionSection = suggestion
+            ? `
+                <div class="history-section">
+                    <div class="history-section-title">
+                        <i class="fas fa-robot text-success"></i>
+                        <span>AI 建议</span>
+                    </div>
+                    <div class="history-section-body">
+                        <p class="history-paragraph">${suggestion}</p>
+                    </div>
+                </div>
+            `
+            : '';
+        return `
+            <div class="referral-history-item">
+                <div class="history-item-header">
+                    <div class="history-item-header-left">
+                        <span class="history-item-no">${this.escapeHtml(referral?.referralNo || '未生成单号')}</span>
+                        <span class="badge ${badgeMeta.className}">${badgeMeta.text}</span>
+                    </div>
+                    <div class="history-item-header-right">
+                        <i class="fas fa-clock text-muted"></i>
+                        <small class="text-muted">${createdHtml}</small>
+                    </div>
+                </div>
+                <div class="history-info-grid">
+                    <div class="history-info-block">
+                        <span class="info-label">转入科室</span>
+                        <span class="info-value">${departmentName}</span>
+                    </div>
+                    <div class="history-info-block">
+                        <span class="info-label">转诊医生</span>
+                        <span class="info-value">${doctorName}</span>
+                    </div>
+                    <div class="history-info-block">
+                        <span class="info-label">转诊时间</span>
+                        <span class="info-value">${referralDateHtml}</span>
+                    </div>
+                    <div class="history-info-block">
+                        <span class="info-label">期望就诊</span>
+                        <span class="info-value">${expectedDateHtml}</span>
+                    </div>
+                </div>
+                ${descriptionSection}
+                ${notesSection}
+                ${suggestionSection}
+                <div class="history-actions">
+                    <button class="btn btn-sm btn-outline-primary history-action-btn" onclick="referralUI.viewReferralDetail(${referral?.id})">
+                        <i class="fas fa-eye"></i> 查看详情
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    getPriorityMeta(priority) {
+        const map = {
+            urgent: { text: '紧急', className: 'badge-priority-urgent' },
+            high: { text: '高优先级', className: 'badge-priority-high' },
+            normal: { text: '正常', className: 'badge-priority-normal' },
+            low: { text: '低优先级', className: 'badge-priority-low' },
+        };
+        return map[priority] || map.normal;
+    }
+
+    getAppointmentStatusMeta(status) {
+        const map = {
+            pending: { text: '待预约', className: 'badge-status-warning' },
+            confirmed: { text: '已预约', className: 'badge-status-success' },
+            cancelled: { text: '已取消', className: 'badge-status-danger' },
+            none: { text: '未设置', className: 'badge-status-secondary' },
+        };
+        return map[status] || map.none;
+    }
+
+    getNotificationStatusMeta(status) {
+        const map = {
+            sent: { text: '已通知', className: 'badge-status-success' },
+            failed: { text: '通知失败', className: 'badge-status-danger' },
+            none: { text: '未通知', className: 'badge-status-secondary' },
+        };
+        return map[status] || map.none;
+    }
+
     /**
      * 查看转诊详情
      */
-    viewReferralDetail(id) {
+    async viewReferralDetail(id) {
         console.log('👁️ 查看转诊详情 - 传入参数:', id, '类型:', typeof id);
 
-        // 验证ID
         if (!id || id === 'undefined' || id === 'null') {
             console.error('❌ 无效的转诊记录ID:', id);
             if (typeof showMessage === 'function') {
@@ -1445,9 +1818,8 @@ class ReferralUI {
             return;
         }
 
-        // 确保ID是数字类型
         const numericId = Number(id);
-        if (isNaN(numericId)) {
+        if (Number.isNaN(numericId)) {
             console.error('❌ 转诊记录ID不是有效的数字:', id);
             if (typeof showMessage === 'function') {
                 showMessage('转诊记录ID格式错误', 'error');
@@ -1455,19 +1827,32 @@ class ReferralUI {
             return;
         }
 
-        console.log('📍 设置前 currentReferralId:', this.currentReferralId);
-        console.log('📍 设置 currentReferralId 为:', numericId);
+        try {
+            console.log('📍 设置 currentReferralId 为:', numericId);
+            this.currentReferralId = numericId;
+            const referral = await this.manager.getReferral(numericId);
+            if (!referral) {
+                throw new Error('未找到转诊记录');
+            }
 
-        // 设置当前转诊ID，以便预览和打印使用
-        this.currentReferralId = numericId;
-
-        console.log('📍 设置后 currentReferralId:', this.currentReferralId);
-        console.log('📍 即将调用 previewReferral()');
-
-        // 直接调用预览功能
-        this.previewReferral();
+            // 先进入编辑模式并填充表单，这样科室和优先级会被正确设置
+            this.enterReferralEditMode(referral);
+            // 然后初始化表单（加载转诊原因和科室选择）
+            await this.initializeReferralForm();
+            // 初始化完成后，再次更新科室选中状态（因为科室卡片可能刚被渲染）
+            if (this.isEditMode && referral?.departmentName) {
+                this.updateDepartmentCardSelectionByValue(referral.departmentName);
+            }
+            this.showReferralModal();
+        } catch (error) {
+            console.error('❌ 加载转诊详情失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('加载转诊详情失败: ' + (error.message || error), 'error');
+            } else {
+                alert('加载转诊详情失败: ' + (error.message || error));
+            }
+        }
     }
-
 
     /**
      * 采纳AI建议为转诊原因并打开编辑
@@ -2097,8 +2482,9 @@ class ReferralUI {
 }
 
 // 初始化
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', () => {
     window.referralUI = new ReferralUI(window.referralManager);
+    window.referralUI.attachModalEvents();
     console.log('✅ 转诊UI模块已初始化');
 });
 

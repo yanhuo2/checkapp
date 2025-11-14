@@ -36,9 +36,83 @@ export class ReferralService {
 
   /**
    * 生成转诊单号
+   * 格式：A000001，数字累加，达到上限后字母升位（A-Z, AA-ZZ等）
    */
-  private generateReferralNo(): string {
-    return `REF${Date.now()}`;
+  private async generateReferralNo(): Promise<string> {
+    const MAX_NUMBER = 999999;
+    const DEFAULT_PREFIX = "A";
+    const DEFAULT_NUMBER = 0;
+    const referralNoPattern = /^([A-Z]+)(\d{6})$/;
+    try {
+      const referrals = await this.referralRepository
+        .createQueryBuilder("referral")
+        .select("referral.referralNo", "referralNo")
+        .where("referral.referralNo REGEXP '^[A-Z]+[0-9]{6}$'")
+        .getRawMany();
+      if (referrals && referrals.length > 0) {
+        const validReferrals = referrals
+          .map((r) => r.referralNo)
+          .filter((no) => referralNoPattern.test(no))
+          .map((no) => {
+            const match = no.match(referralNoPattern);
+            if (!match) return null;
+            return {
+              referralNo: no,
+              prefix: match[1],
+              number: parseInt(match[2], 10),
+            };
+          })
+          .filter((item) => item !== null)
+          .sort((a, b) => {
+            if (a.prefix.length !== b.prefix.length) {
+              return b.prefix.length - a.prefix.length;
+            }
+            if (a.prefix !== b.prefix) {
+              return b.prefix.localeCompare(a.prefix);
+            }
+            return b.number - a.number;
+          });
+        if (validReferrals.length > 0) {
+          const maxReferral = validReferrals[0];
+          let newPrefix = maxReferral.prefix;
+          let newNumber = maxReferral.number + 1;
+          if (newNumber > MAX_NUMBER) {
+            newNumber = 1;
+            newPrefix = this.incrementPrefix(maxReferral.prefix);
+          }
+          const numberStr = newNumber.toString().padStart(6, "0");
+          return `${newPrefix}${numberStr}`;
+        }
+      }
+      const numberStr = (DEFAULT_NUMBER + 1).toString().padStart(6, "0");
+      return `${DEFAULT_PREFIX}${numberStr}`;
+    } catch (error) {
+      this.logger.error("生成转诊单号失败，使用默认值", { error });
+      const numberStr = (DEFAULT_NUMBER + 1).toString().padStart(6, "0");
+      return `${DEFAULT_PREFIX}${numberStr}`;
+    }
+  }
+
+  /**
+   * 递增前缀（A->B->...->Z->AA->AB->...->ZZ）
+   */
+  private incrementPrefix(prefix: string): string {
+    const chars = prefix.split("");
+    let carry = true;
+    for (let i = chars.length - 1; i >= 0 && carry; i--) {
+      const charCode = chars[i].charCodeAt(0);
+      if (charCode < 90) {
+        chars[i] = String.fromCharCode(charCode + 1);
+        carry = false;
+      } else {
+        chars[i] = "A";
+        carry = true;
+      }
+    }
+    if (carry) {
+      chars.unshift("A");
+    }
+    return chars.join("");
   }
 
   /**
@@ -72,7 +146,7 @@ export class ReferralService {
     ipAddress?: string
   ): Promise<ReferralRecord> {
     const { reasons, ...referralData } = createDto;
-    const referralNo = this.generateReferralNo();
+    const referralNo = await this.generateReferralNo();
     const referral = this.referralRepository.create({
       ...referralData,
       referralNo,

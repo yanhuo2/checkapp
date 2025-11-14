@@ -115,19 +115,25 @@ export class CreateReferralDto {
 
   @ApiProperty({
     description: "转诊日期",
-    example: "2025-01-10",
+    example: "2025-01-10T14:30:00",
     required: false,
   })
-  @IsDateString({}, { message: "转诊日期格式不正确，请使用YYYY-MM-DD格式" })
+  @IsDateString(
+    {},
+    { message: "转诊日期格式不正确，请使用YYYY-MM-DDTHH:mm:ss格式" }
+  )
   @IsOptional()
   referralDate?: string;
 
   @ApiProperty({
     description: "期望就诊日期",
-    example: "2025-01-15",
+    example: "2025-01-15T09:00:00",
     required: false,
   })
-  @IsDateString({}, { message: "期望就诊日期格式不正确，请使用YYYY-MM-DD格式" })
+  @IsDateString(
+    {},
+    { message: "期望就诊日期格式不正确，请使用YYYY-MM-DDTHH:mm:ss格式" }
+  )
   @IsOptional()
   expectedVisitDate?: string;
 
@@ -157,6 +163,15 @@ export class CreateReferralDto {
   @IsString()
   @IsOptional()
   aiModelVersion?: string;
+
+  @ApiProperty({
+    description: "转诊描述",
+    example: "患者持续胸闷3周，建议尽快完成冠脉造影检查。",
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  referralDescription?: string;
 
   @ApiProperty({
     description: "备注说明",

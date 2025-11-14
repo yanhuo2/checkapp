@@ -909,17 +909,33 @@ function populateReferralModal() {
         descTextarea.value = `根据客户${analysisData.symptoms.join('、')}等症状，结合${analysisData.riskFactors.join('、')}等危险因素，建议转诊至${analysisData.recommendedDept}进行进一步检查和治疗。`;
     }
 
-    // 设置默认转诊日期为今天，期望就诊日期为明天
+    // 设置默认转诊日期为当前时间，期望就诊时间为明天同一时间
     const referralDateInput = document.getElementById('referral-date');
     if (referralDateInput) {
-        const today = new Date();
-        referralDateInput.value = today.toISOString().split('T')[0];
+        const now = new Date();
+        const formatDateTimeLocal = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        };
+        referralDateInput.value = formatDateTimeLocal(now);
     }
     const expectedVisitDateInput = document.getElementById('expected-visit-date');
     if (expectedVisitDateInput) {
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
-        expectedVisitDateInput.value = tomorrow.toISOString().split('T')[0];
+        const formatDateTimeLocal = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        };
+        expectedVisitDateInput.value = formatDateTimeLocal(tomorrow);
     }
 }
 

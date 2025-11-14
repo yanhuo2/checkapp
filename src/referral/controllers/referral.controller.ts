@@ -290,6 +290,7 @@ export class ReferralController {
         appointmentPhone: referral.appointmentPhone,
         aiSuggestion: referral.aiSuggestion,
         notes: referral.notes,
+        referralDescription: referral.referralDescription || "",
         healthManagerName: referral.doctor?.name || "健康管理师",
       },
       customer: {
@@ -299,7 +300,7 @@ export class ReferralController {
         birthday: referral.customer?.birthday || null, // 兼容字段
         customerNumber: referral.customer?.customerNumber || "",
         phone: customerPhone,
-        idCard: "", // Customer 表中没有身份证字段，返回空
+        idCard: referral.customer?.customerNumber || "", // Customer_Number 字段就是身份证号
         address: referral.customer?.address || "",
         email: referral.customer?.email || "",
         occupation: referral.customer?.occupation || "",
