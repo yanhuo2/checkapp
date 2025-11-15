@@ -88,10 +88,10 @@ class TCCCWorkspace {
                     console.log('呼叫接通:', callInfo);
                     this.onCallConnected(callInfo);
                 },
-                onCallEnd: (callInfo) => {
-                    console.log('呼叫结束:', callInfo);
-                    this.onCallEnd(callInfo);
-                },
+                // onCallEnd: (callInfo) => {
+                //     console.log('呼叫结束:', callInfo);
+                //     this.onCallEnd(callInfo);
+                // },
                 onCallFailed: (error) => {
                     console.error('呼叫失败:', error);
                     this.onCallFailed(error);
@@ -99,6 +99,10 @@ class TCCCWorkspace {
                 onError: (error) => {
                     console.error('TCCC错误:', error);
                     this.onTCCCError(error);
+                },
+                onSessionEnded:(callInfo) => {
+                    console.log('呼叫结束:', callInfo);
+                    this.onCallEnd(callInfo);
                 }
             });
 
@@ -358,6 +362,10 @@ class TCCCWorkspace {
      * 呼叫结束回调
      */
     onCallEnd(callInfo) {
+
+
+    debugger
+
         if (this.currentCall) {
             this.currentCall.endTime = new Date();
             this.currentCall.duration = this.getCurrentCallDuration();
