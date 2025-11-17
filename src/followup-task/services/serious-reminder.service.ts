@@ -145,7 +145,7 @@ export class SeriousReminderService {
           diagnosisNames: string[];
           recheckItems: string[];
           bizType: string;
-          subSizType: string;
+          subBizType: string;
         }
       >();
       for (const row of orderIntervalRows) {
@@ -162,7 +162,7 @@ export class SeriousReminderService {
             diagnosisNames: row.diagnosisName ? [row.diagnosisName] : [],
             recheckItems: row.unionNames ? [row.unionNames] : [],
             bizType: row.bizType,
-            subSizType: row.subSizType,
+            subBizType: row.subBizType,
           });
         } else {
           if (
@@ -191,7 +191,7 @@ export class SeriousReminderService {
         try {
           // 如果是中心医院，需要剔除职业体检和入职体检的数据
           if (HospitalConfig?.configValue === "黄冈市中心医院") {
-            if (info.bizType === "职业体检" || info.subSizType === "入职体检") {
+            if (info.bizType === "职业体检" || info.subBizType === "入职体检") {
               this.logger.log(
                 `订单${info.orderId}是职业体检或入职体检，跳过（中心医院规则）`
               );
@@ -306,7 +306,7 @@ export class SeriousReminderService {
       diagnosisName: string;
       unionNames: string;
       bizType: string;
-      subSizType: string;
+      subBizType: string;
     }>
   > {
     // 通过 Order_Summary -> Summary (isCritical=1) -> Summary_Recheck (months not null)
@@ -320,7 +320,7 @@ export class SeriousReminderService {
         sr.\`union_name\` AS unionNames,
         s.\`diagnosisName\` AS diagnosisName,
         o.\`bizType\` AS bizType,
-        o.\`subSizType\` AS subSizType
+        o.\`subBizType\` AS subBizType
       FROM \`Orders\` o
       INNER JOIN \`Order_Summary\` os ON o.\`ID\` = os.\`OrderID\`
       INNER JOIN \`Summary\` s ON os.\`SummaryID\` = s.\`ID\`
@@ -341,7 +341,7 @@ export class SeriousReminderService {
       diagnosisName: string;
       unionNames: string;
       bizType: string;
-      subSizType: string;
+      subBizType: string;
     }>;
   }
 

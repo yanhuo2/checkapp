@@ -113,12 +113,12 @@ export class Order {
   bizType: string;
 
   @Column({
-    name: "subSizType",
+    name: "subBizType",
     type: "varchar",
     length: 100,
     comment: "体检类别",
   })
-  subSizType: string;
+  subBizType: string;
 
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;

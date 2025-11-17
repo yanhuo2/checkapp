@@ -26,7 +26,7 @@ export class VipFollowupHandler extends BaseFollowupHandler {
       // 剔除职业体检或入职体检
       if (
         context.order.bizType === "职业体检" ||
-        context.order.subSizType === "入职体检"
+        context.order.subBizType === "入职体检"
       ) {
         return false;
       }

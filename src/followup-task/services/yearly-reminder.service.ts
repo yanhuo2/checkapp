@@ -124,7 +124,7 @@ export class YearlyReminderService {
           if (HospitalConfig?.configValue === "黄冈市中心医院") {
             if (
               order.bizType === "职业体检" ||
-              order.subSizType === "入职体检"
+              order.subBizType === "入职体检"
             ) {
               this.logger.log(
                 `订单${order.ID}是职业体检或入职体检，跳过（中心医院规则）`
