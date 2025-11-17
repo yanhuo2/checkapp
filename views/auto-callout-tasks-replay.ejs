@@ -5756,14 +5756,6 @@
                         width: 120
                     };
                     
-                    const sourceTaskColumn = {
-                        key: 'sourceTask',
-                        name: '来源任务',
-                        required: false,
-                        editable: false,
-                        width: 180
-                    };
-                    
                     // 收集所有额外属性的键
                     const attributeKeys = new Set();
                     callees.forEach(callee => {
@@ -5785,7 +5777,7 @@
                         width: 120
                     }));
                     
-                    const newColumns = [phoneColumn, nameColumn, sourceTaskColumn, ...attributeColumns];
+                    const newColumns = [phoneColumn, nameColumn, ...attributeColumns];
                     
                     // 根据导入模式处理列配置和数据
                     if (isMergeMode) {
@@ -5803,8 +5795,7 @@
                         callees.forEach(callee => {
                             const rowData = {
                                 phone: callee.phone,
-                                name: callee.name || '',
-                                sourceTask: callee.sourceTaskName || ''
+                                name: callee.name || ''
                             };
                             
                             // 添加额外属性
@@ -5844,8 +5835,7 @@
                         callees.forEach(callee => {
                             const rowData = {
                                 phone: callee.phone,
-                                name: callee.name || '',
-                                sourceTask: callee.sourceTaskName || ''
+                                name: callee.name || ''
                             };
                             
                             // 添加额外属性
@@ -6262,14 +6252,6 @@
                         width: 120
                     };
                     
-                    const sourceTaskColumn = {
-                        key: 'sourceTask',
-                        name: '来源任务',
-                        required: false,
-                        editable: false,
-                        width: 180
-                    };
-                    
                     // 收集所有额外属性的键
                     const attributeKeys = new Set();
                     callees.forEach(callee => {
@@ -6292,7 +6274,7 @@
                     }));
                     
                     // 设置列配置
-                    this.columns = [phoneColumn, nameColumn, sourceTaskColumn, ...attributeColumns];
+                    this.columns = [phoneColumn, nameColumn, ...attributeColumns];
                     
                     // 清空行数据
                     this.rows = [];
@@ -6301,8 +6283,7 @@
                     callees.forEach(callee => {
                         const rowData = {
                             phone: callee.phone,
-                            name: callee.name || '',
-                            sourceTask: callee.sourceTaskName || ''
+                            name: callee.name || ''
                         };
                         
                         // 添加额外属性
