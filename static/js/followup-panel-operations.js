@@ -204,7 +204,19 @@
 
         // 所有任务都需要同时加载随访记录
         const tasksWithRecords = await loadTasksWithRecords(tasks);
-        const taskCardsHTML = tasksWithRecords.map(taskData => generateTaskWithRecordCard(taskData, type)).join('');
+        // 根据 type 决定排序方向
+        const isDesc = type === 'completed';
+
+        const taskCardsHTML = tasksWithRecords
+        .slice()                         // 避免原地修改原数组
+        .sort((a, b) => {
+            const da = new Date(a.task.startDateTime);
+            const db = new Date(b.task.startDateTime);
+            return isDesc ? db - da : da - db;
+        })
+        .map(taskData => generateTaskWithRecordCard(taskData, type))
+        .join('');
+
         container.innerHTML = taskCardsHTML;
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
         

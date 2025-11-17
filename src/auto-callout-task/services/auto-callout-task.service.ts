@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, EntityManager } from 'typeorm';
 import { AutoCalloutTask } from '../entities/auto-callout-task.entity';
 import { AutoCalloutTaskDetail } from '../entities/auto-callout-task-detail.entity';
 import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
@@ -83,118 +83,131 @@ export class AutoCalloutTaskService {
   /**
    * 创建自动外呼任务
    * 调用TCCC服务创建任务，并将结果保存到数据库
+   * 使用事务确保数据一致性
    */
   async create(createDto: CreateAutoCalloutTaskDto): Promise<AutoCalloutTask> {
-    try {
-      this.logger.log('开始创建自动外呼任务');
+    // 使用事务确保操作的原子性
+    return await this.autoCalloutTaskRepository.manager.transaction(async (transactionalEntityManager) => {
+      try {
+        this.logger.log('开始创建自动外呼任务（事务）');
 
-      // 验证至少有一个IvrId或AIAgentId
-      if (!createDto.ivrId && !createDto.aiAgentId) {
-        throw new BadRequestException('必须提供IvrId或AIAgentId');
-      }
+        // 验证至少有一个IvrId或AIAgentId
+        if (!createDto.ivrId && !createDto.aiAgentId) {
+          throw new BadRequestException('必须提供IvrId或AIAgentId');
+        }
 
-      // 设置默认值
-      const notBefore = createDto.notBefore || Math.floor(Date.now() / 1000);
-      const tries = createDto.tries || 1;
+        // 设置默认值
+        const notBefore = createDto.notBefore || Math.floor(Date.now() / 1000);
+        const tries = createDto.tries || 1;
 
-      // 如果提供了aiAgentId但没有任务名称，获取智能体配置名称
-      let taskName = createDto.name;
-      if (createDto.aiAgentId && !taskName) {
-        try {
-          const aiAgentConfig = await this.aiAgentConfigService.findByAiAgentId(createDto.aiAgentId);
-          if (aiAgentConfig) {
-            taskName = `${aiAgentConfig.name}_${Date.now()}`;
-          } else {
+        // 如果提供了aiAgentId但没有任务名称，获取智能体配置名称
+        let taskName = createDto.name;
+        if (createDto.aiAgentId && !taskName) {
+          try {
+            const aiAgentConfig = await this.aiAgentConfigService.findByAiAgentId(createDto.aiAgentId);
+            if (aiAgentConfig) {
+              taskName = `${aiAgentConfig.name}_${Date.now()}`;
+            } else {
+              taskName = `自动外呼任务_${Date.now()}`;
+            }
+          } catch (error) {
+            this.logger.warn(`获取AI智能体配置失败: ${error.message}`);
             taskName = `自动外呼任务_${Date.now()}`;
           }
-        } catch (error) {
-          this.logger.warn(`获取AI智能体配置失败: ${error.message}`);
+        } else if (!taskName) {
           taskName = `自动外呼任务_${Date.now()}`;
         }
-      } else if (!taskName) {
-        taskName = `自动外呼任务_${Date.now()}`;
-      }
 
-      // 构造TCCC请求参数（移除时区字段）
-      const tcccRequest: any = {
-        NotBefore: notBefore,
-        Callees: createDto.callees,
-        Callers: createDto.callers,
-        Tries: tries,
-      };
+        // 在事务中创建临时任务记录以获取数据库ID
+        const tempTask = transactionalEntityManager.create(AutoCalloutTask, {
+          taskId: 0, // 临时值，稍后更新
+          name: taskName,
+          description: createDto.description,
+          callCount: createDto.callees.length,
+          aiAgentId: createDto.aiAgentId,
+          ivrId: createDto.ivrId,
+          callees: JSON.stringify(createDto.callees),
+          callers: JSON.stringify(createDto.callers),
+          notBefore: notBefore,
+          notAfter: createDto.notAfter,
+          tries: tries,
+          variables: createDto.variables ? JSON.stringify(createDto.variables) : null,
+          uui: createDto.uui,
+          calleeAttributes: createDto.calleeAttributes ? JSON.stringify(createDto.calleeAttributes) : null,
+          availableTime: createDto.availableTime ? JSON.stringify(createDto.availableTime) : null,
+          sourceTaskIds: createDto.sourceTaskIds ? JSON.stringify(createDto.sourceTaskIds) : null,
+          importSource: createDto.importSource || 'excel',
+        });
 
-      // 添加可选参数
-      if (createDto.ivrId) {
-        tcccRequest.IvrId = createDto.ivrId;
-      }
-      if (createDto.aiAgentId) {
-        tcccRequest.AIAgentId = createDto.aiAgentId;
-      }
-      if (taskName) {
-        tcccRequest.Name = taskName;
-      }
-      if (createDto.description) {
-        tcccRequest.Description = createDto.description;
-      }
-      if (createDto.notAfter) {
-        tcccRequest.NotAfter = createDto.notAfter;
-      }
-      if (createDto.variables && createDto.variables.length > 0) {
-        tcccRequest.Variables = createDto.variables;
-      }
-      if (createDto.uui) {
-        tcccRequest.UUI = createDto.uui;
-      }
-      if (createDto.calleeAttributes && createDto.calleeAttributes.length > 0) {
-        tcccRequest.CalleeAttributes = createDto.calleeAttributes;
-      }
-      if (createDto.availableTime && createDto.availableTime.length > 0) {
-        tcccRequest.AvailableTime = createDto.availableTime;
-      }
+        const savedTempTask = await transactionalEntityManager.save(AutoCalloutTask, tempTask);
+        this.logger.log(`临时任务记录已创建（事务内），数据库ID: ${savedTempTask.id}`);
 
-      this.logger.debug(`TCCC请求参数: ${JSON.stringify(tcccRequest, null, 2)}`);
+        // 使用数据库ID和特定标识作为UUI
+        const uui='auto_task_'+ savedTempTask.id.toString();
+        // 构造TCCC请求参数，使用数据库ID作为UUI
+        const tcccRequest: any = {
+          NotBefore: notBefore,
+          Callees: createDto.callees,
+          Callers: createDto.callers,
+          Tries: tries,
+          UUI: uui, 
+        };
 
-      // 调用TCCC服务创建任务
-      const tcccResponse = await this.tcccService.createAutoCalloutTask(tcccRequest);
+        // 添加可选参数
+        if (createDto.ivrId) {
+          tcccRequest.IvrId = createDto.ivrId;
+        }
+        if (createDto.aiAgentId) {
+          tcccRequest.AIAgentId = createDto.aiAgentId;
+        }
+        if (taskName) {
+          tcccRequest.Name = taskName;
+        }
+        if (createDto.description) {
+          tcccRequest.Description = createDto.description;
+        }
+        if (createDto.notAfter) {
+          tcccRequest.NotAfter = createDto.notAfter;
+        }
+        if (createDto.variables && createDto.variables.length > 0) {
+          tcccRequest.Variables = createDto.variables;
+        }
+        if (createDto.calleeAttributes && createDto.calleeAttributes.length > 0) {
+          tcccRequest.CalleeAttributes = createDto.calleeAttributes;
+        }
+        if (createDto.availableTime && createDto.availableTime.length > 0) {
+          tcccRequest.AvailableTime = createDto.availableTime;
+        }
 
-      this.logger.log(`TCCC任务创建成功，TaskId: ${tcccResponse.TaskId}`);
+        this.logger.debug(`TCCC请求参数 (UUI=${savedTempTask.id}): ${JSON.stringify(tcccRequest, null, 2)}`);
 
-      // 保存任务信息到数据库
-      const task = this.autoCalloutTaskRepository.create({
-        taskId: tcccResponse.TaskId,
-        name: taskName,
-        description: createDto.description,
-        callCount: createDto.callees.length,
-        aiAgentId: createDto.aiAgentId,
-        ivrId: createDto.ivrId,
-        callees: JSON.stringify(createDto.callees),
-        callers: JSON.stringify(createDto.callers),
-        notBefore: notBefore,
-        notAfter: createDto.notAfter,
-        tries: tries,
-        variables: createDto.variables ? JSON.stringify(createDto.variables) : null,
-        uui: createDto.uui,
-        calleeAttributes: createDto.calleeAttributes ? JSON.stringify(createDto.calleeAttributes) : null,
-        availableTime: createDto.availableTime ? JSON.stringify(createDto.availableTime) : null,
-        requestParams: JSON.stringify(tcccRequest),
-        responseParams: JSON.stringify(tcccResponse),
-        requestId: tcccResponse.RequestId,
-        sourceTaskIds: createDto.sourceTaskIds ? JSON.stringify(createDto.sourceTaskIds) : null,
-        importSource: createDto.importSource || 'excel',
-      });
+        // 调用TCCC服务创建任务（如果失败，事务会自动回滚）
+        const tcccResponse = await this.tcccService.createAutoCalloutTask(tcccRequest);
 
-      const savedTask = await this.autoCalloutTaskRepository.save(task);
+        this.logger.log(`TCCC任务创建成功，TaskId: ${tcccResponse.TaskId}, UUI: ${savedTempTask.id}`);
 
-      this.logger.log(`自动外呼任务保存成功，ID: ${savedTask.id}`);
+        // 在事务中更新任务记录，添加TCCC返回的信息
+        savedTempTask.taskId = tcccResponse.TaskId;
+        savedTempTask.uui = savedTempTask.id.toString();
+        savedTempTask.requestParams = JSON.stringify(tcccRequest);
+        savedTempTask.responseParams = JSON.stringify(tcccResponse);
+        savedTempTask.requestId = tcccResponse.RequestId;
 
-      // 保存详情子表数据
-      await this.saveTaskDetails(savedTask.id, createDto.calleeAttributes);
+        const savedTask = await transactionalEntityManager.save(AutoCalloutTask, savedTempTask);
 
-      return savedTask;
-    } catch (error) {
-      this.logger.error(`创建自动外呼任务失败: ${error.message}`, error.stack);
-      throw error;
-    }
+        this.logger.log(`自动外呼任务更新成功（事务内），数据库ID: ${savedTask.id}, TCCC TaskId: ${savedTask.taskId}`);
+
+        // 在事务中保存详情子表数据
+        await this.saveTaskDetailsInTransaction(transactionalEntityManager, savedTask.id, createDto.calleeAttributes);
+
+        this.logger.log(`事务提交成功，任务创建完成`);
+        return savedTask;
+      } catch (error) {
+        this.logger.error(`创建自动外呼任务失败，事务将回滚: ${error.message}`, error.stack);
+        // 事务会自动回滚，不需要手动处理
+        throw error;
+      }
+    });
   }
 
   /**
@@ -456,7 +469,48 @@ export class AutoCalloutTaskService {
   }
 
   /**
-   * 保存任务详情到子表
+   * 在事务中保存任务详情到子表
+   */
+  private async saveTaskDetailsInTransaction(
+    transactionalEntityManager: EntityManager,
+    taskId: number,
+    calleeAttributes: any[]
+  ): Promise<void> {
+    if (!calleeAttributes || calleeAttributes.length === 0) {
+      this.logger.log('没有calleeAttributes数据，跳过详情保存');
+      return;
+    }
+
+    const details: AutoCalloutTaskDetail[] = [];
+
+    for (const attr of calleeAttributes) {
+      const phone = attr.Callee;
+      if (!phone) {
+        this.logger.warn('跳过没有Callee的数据项');
+        continue;
+      }
+
+      // 提取姓名和其他属性
+      const { name, otherAttributes } = this.extractAttributes(attr.Variables || []);
+
+      const detail = transactionalEntityManager.create(AutoCalloutTaskDetail, {
+        taskId: taskId,
+        phone: phone,
+        name: name,
+        attributes: otherAttributes.length > 0 ? JSON.stringify(otherAttributes) : null,
+      });
+
+      details.push(detail);
+    }
+
+    if (details.length > 0) {
+      await transactionalEntityManager.save(AutoCalloutTaskDetail, details);
+      this.logger.log(`成功保存 ${details.length} 条任务详情记录（事务内）`);
+    }
+  }
+
+  /**
+   * 保存任务详情到子表（非事务版本，用于兼容旧代码）
    */
   private async saveTaskDetails(taskId: number, calleeAttributes: any[]): Promise<void> {
     if (!calleeAttributes || calleeAttributes.length === 0) {
