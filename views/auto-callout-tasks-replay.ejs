@@ -26,6 +26,12 @@
 
         body {
             background-color: #f5f7fa !important;
+            overflow-x: hidden; /* 防止横向滚动 */
+            overflow-y: auto; /* 确保可以垂直滚动 */
+        }
+        
+        html {
+            overflow-y: auto; /* 确保可以垂直滚动 */
         }
 
         /* 基础布局 */
@@ -33,6 +39,7 @@
             min-height: calc(100vh - 99px);
             background-color: #f5f7fa;
             padding: 20px;
+            padding-bottom: 150px; /* 为悬浮按钮留出足够空间，确保内容可以滚动到底部 */
         }
 
         /* 任务卡片样式 */
@@ -1243,9 +1250,9 @@
             z-index: 1;
         }
 
-        /* 为悬浮按钮提供空间 */
+        /* 为悬浮按钮提供空间 - 已在基础样式中设置，这里确保覆盖 */
         .main-content {
-            padding-bottom: 80px; /* 为悬浮按钮留出空间 */
+            padding-bottom: 150px !important; /* 为悬浮按钮留出足够空间，确保内容可以滚动到底部 */
         }
 
         /* 移动端悬浮按钮调整 */
@@ -1264,7 +1271,7 @@
             }
 
             .main-content {
-                padding-bottom: 80px; /* 移动端减少底部空间 */
+                padding-bottom: 120px !important; /* 移动端为悬浮按钮留出足够空间 */
             }
         }
 
@@ -2182,15 +2189,15 @@
 
                             <div class="form-group mb-3">
                                 <label for="tries" class="form-label">
-                                    重试次数 <span class="text-danger">*</span>
+                                    拨打次数 <span class="text-danger">*</span>
                                 </label>
-                                <input type="number" class="form-control" id="tries" min="0" max="10" value="0" required>
+                                <input type="number" class="form-control" id="tries" min="1" max="3" value="1" required>
                                 <div class="invalid-feedback">
-                                    请输入重试次数
+                                    请输入拨打次数（1-3）
                                 </div>
                                 <small class="form-text text-muted">
                                     <i class="fas fa-info-circle me-1"></i>
-                                    未接电话时的重试次数。0=不重试，1=重试1次（共拨打2次），2=重试2次（共拨打3次），以此类推
+                                    未接电话时的拨打次数。1=不重试（仅拨打1次），2=重试1次（共拨打2次），3=重试2次（共拨打3次）
                                 </small>
                             </div>
 
@@ -4418,17 +4425,15 @@
                     taskName = `${this.selectedAiAgentConfig.name}_${Date.now()}`;
                 }
                 
-                // 获取用户填写的重试次数
-                const retryCount = parseInt(document.getElementById('tries').value) || 0;
-                // 转换为总拨打次数：1 + 重试次数（用户填写0表示不重试，后端需要1次拨打）
-                const totalTries = retryCount + 1;
+                // 获取用户填写的拨打次数（1-3）
+                const tries = parseInt(document.getElementById('tries').value) || 1;
                 
-                console.log('重试次数配置: 用户填写=', retryCount, ', 转换为总拨打次数=', totalTries);
+                console.log('拨打次数配置:', tries);
                 
                 const config = {
                     callers: this.selectedCallers,
                     aiAgentId: this.selectedAiAgentConfig ? parseInt(this.selectedAiAgentConfig.aiAgentId) : 0,
-                    tries: totalTries,
+                    tries: tries,
                     name: taskName,
                     description: document.getElementById('taskConfigDescription').value.trim() || undefined,
                     notBefore: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notBefore').value),
@@ -4516,12 +4521,12 @@
                     }
                 });
                 
-                // 单独校验重试次数（允许0，但必须是有效数字）
+                // 单独校验拨打次数（1-3）
                 const triesField = document.getElementById('tries');
                 if (triesField) {
                     const triesValue = triesField.value.trim();
                     const triesNum = parseInt(triesValue);
-                    if (triesValue === '' || isNaN(triesNum) || triesNum < 0) {
+                    if (triesValue === '' || isNaN(triesNum) || triesNum < 1 || triesNum > 3) {
                         triesField.classList.add('is-invalid');
                         isValid = false;
                         console.log('tries 校验失败');
@@ -5749,14 +5754,6 @@
                         width: 120
                     };
                     
-                    const sourceTaskColumn = {
-                        key: 'sourceTask',
-                        name: '来源任务',
-                        required: false,
-                        editable: false,
-                        width: 180
-                    };
-                    
                     // 收集所有额外属性的键
                     const attributeKeys = new Set();
                     callees.forEach(callee => {
@@ -5778,7 +5775,7 @@
                         width: 120
                     }));
                     
-                    const newColumns = [phoneColumn, nameColumn, sourceTaskColumn, ...attributeColumns];
+                    const newColumns = [phoneColumn, nameColumn, ...attributeColumns];
                     
                     // 根据导入模式处理列配置和数据
                     if (isMergeMode) {
@@ -5796,8 +5793,7 @@
                         callees.forEach(callee => {
                             const rowData = {
                                 phone: callee.phone,
-                                name: callee.name || '',
-                                sourceTask: callee.sourceTaskName || ''
+                                name: callee.name || ''
                             };
                             
                             // 添加额外属性
@@ -5837,8 +5833,7 @@
                         callees.forEach(callee => {
                             const rowData = {
                                 phone: callee.phone,
-                                name: callee.name || '',
-                                sourceTask: callee.sourceTaskName || ''
+                                name: callee.name || ''
                             };
                             
                             // 添加额外属性
@@ -6255,14 +6250,6 @@
                         width: 120
                     };
                     
-                    const sourceTaskColumn = {
-                        key: 'sourceTask',
-                        name: '来源任务',
-                        required: false,
-                        editable: false,
-                        width: 180
-                    };
-                    
                     // 收集所有额外属性的键
                     const attributeKeys = new Set();
                     callees.forEach(callee => {
@@ -6285,7 +6272,7 @@
                     }));
                     
                     // 设置列配置
-                    this.columns = [phoneColumn, nameColumn, sourceTaskColumn, ...attributeColumns];
+                    this.columns = [phoneColumn, nameColumn, ...attributeColumns];
                     
                     // 清空行数据
                     this.rows = [];
@@ -6294,8 +6281,7 @@
                     callees.forEach(callee => {
                         const rowData = {
                             phone: callee.phone,
-                            name: callee.name || '',
-                            sourceTask: callee.sourceTaskName || ''
+                            name: callee.name || ''
                         };
                         
                         // 添加额外属性

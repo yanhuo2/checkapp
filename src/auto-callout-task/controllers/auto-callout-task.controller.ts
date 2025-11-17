@@ -233,6 +233,82 @@ export class AutoCalloutTaskController {
   }
 
   /**
+   * 合并多个任务的统计数据（API）
+   */
+  @Post('api/merge-statistics')
+  async getMergedStatistics(@Body('taskIds') taskIds: number[]): Promise<any> {
+    try {
+      if (!taskIds || !Array.isArray(taskIds) || taskIds.length === 0) {
+        throw new HttpException(
+          {
+            success: false,
+            message: '任务ID列表不能为空',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const result = await this.autoCalloutTaskService.getMergedTaskStatistics(taskIds);
+      return {
+        success: true,
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '合并任务统计数据失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 检查任务是否有子任务（API）
+   */
+  @Get('api/:id/has-child-tasks')
+  async hasChildTasks(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      const hasChild = await this.autoCalloutTaskService.hasChildTasks(id);
+      return {
+        success: true,
+        data: { hasChildTasks: hasChild },
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '检查任务是否有子任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 获取重播任务的完整溯源链路（API）
+   */
+  @Get('api/:id/replay-chain')
+  async getReplayChain(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      const result = await this.autoCalloutTaskService.getTaskReplayChain(id);
+      return {
+        success: true,
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '获取重播任务链路失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
    * 渲染自动外呼任务详情页面
    * 注意：此路由必须放在最后，因为 :id 会匹配任何路径
    */

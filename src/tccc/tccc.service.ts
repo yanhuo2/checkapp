@@ -12,12 +12,108 @@ import {
 import { SystemConfigService } from '../system-config/system-config.service';
 
 /**
- * 腾讯云呼叫中心服务
- * 提供 TCCC SDK 集成功能
+ * 速率限制器
+ * 用于控制 API 调用频率，确保不超过指定的每秒请求数
+ * 实现原理：使用队列管理请求，跟踪每秒内的请求时间戳，超过限制时自动延迟
  */
+class RateLimiter {
+  private readonly maxRequestsPerSecond: number;
+  private readonly requestTimestamps: number[] = [];
+  private readonly queue: Array<{
+    resolve: (value: any) => void;
+    reject: (error: any) => void;
+    execute: () => Promise<any>;
+  }> = [];
+  private processing: boolean = false;
+
+  constructor(maxRequestsPerSecond: number = 20) {
+    this.maxRequestsPerSecond = maxRequestsPerSecond;
+  }
+
+  /**
+   * 添加请求到队列并等待执行
+   */
+  async execute<T>(fn: () => Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      this.queue.push({
+        resolve,
+        reject,
+        execute: fn,
+      });
+      // 异步触发队列处理，不阻塞当前调用
+      setImmediate(() => this.processQueue());
+    });
+  }
+
+  /**
+   * 处理队列中的请求
+   */
+  private async processQueue(): Promise<void> {
+    if (this.processing || this.queue.length === 0) {
+      return;
+    }
+
+    this.processing = true;
+
+    try {
+      while (this.queue.length > 0) {
+        const item = this.queue.shift();
+        if (!item) break;
+
+        try {
+          // 等待直到可以执行请求
+          await this.waitIfNeeded();
+
+          // 记录请求时间
+          const now = Date.now();
+          this.requestTimestamps.push(now);
+
+          // 执行请求
+          const result = await item.execute();
+          item.resolve(result);
+        } catch (error) {
+          item.reject(error);
+        }
+      }
+    } finally {
+      this.processing = false;
+      // 如果队列中还有请求，继续处理
+      if (this.queue.length > 0) {
+        setImmediate(() => this.processQueue());
+      }
+    }
+  }
+
+  /**
+   * 如果需要，等待直到可以发送下一个请求
+   */
+  private async waitIfNeeded(): Promise<void> {
+    const now = Date.now();
+    const oneSecondAgo = now - 1000;
+
+    // 清理超过1秒的时间戳
+    while (this.requestTimestamps.length > 0 && this.requestTimestamps[0] < oneSecondAgo) {
+      this.requestTimestamps.shift();
+    }
+
+    // 如果当前秒内的请求数已达到限制，等待
+    if (this.requestTimestamps.length >= this.maxRequestsPerSecond) {
+      const oldestTimestamp = this.requestTimestamps[0];
+      const waitTime = 1000 - (now - oldestTimestamp) + 10; // 额外10ms缓冲
+
+      if (waitTime > 0 && waitTime < 2000) { // 防止异常等待时间
+        await new Promise((resolve) => setTimeout(resolve, waitTime));
+        // 递归检查，确保等待后仍然满足限制
+        return this.waitIfNeeded();
+      }
+    }
+  }
+}
+
 @Injectable()
 export class TcccService {
   private readonly logger = new Logger(TcccService.name);
+  private readonly rateLimiter = new RateLimiter(20); // 20次/秒限制
 
   constructor(
     private readonly systemConfigService: SystemConfigService,
@@ -303,6 +399,7 @@ export class TcccService {
 
   /**
    * 查询自动外呼任务详情
+   * 使用速率限制器确保不超过20次/秒的限制
    */
   async describeAutoCalloutTask(
     taskId: number
@@ -310,18 +407,23 @@ export class TcccService {
     try {
       this.logger.log(`开始查询自动外呼任务详情，TaskId: ${taskId}`);
 
-      const client = this.createCccClient();
-      const params = {
-        SdkAppId: parseInt(this.config.sdkAppId),
-        TaskId: taskId,
-      };
+      // 使用速率限制器执行请求
+      const response = await this.rateLimiter.execute(async () => {
+        const client = this.createCccClient();
+        const params = {
+          SdkAppId: parseInt(this.config.sdkAppId),
+          TaskId: taskId,
+        };
 
-      this.logger.debug(
-        `调用 DescribeAutoCalloutTask，参数: ${JSON.stringify(params)}`
-      );
+        this.logger.debug(
+          `调用 DescribeAutoCalloutTask，参数: ${JSON.stringify(params)}`
+        );
 
-      const response = await client.DescribeAutoCalloutTask(params);
-      this.logger.log(`自动外呼任务详情查询成功，TaskId: ${taskId}`);
+        const result = await client.DescribeAutoCalloutTask(params);
+        this.logger.log(`自动外呼任务详情查询成功，TaskId: ${taskId}`);
+
+        return result;
+      });
 
       return response;
     } catch (error) {
