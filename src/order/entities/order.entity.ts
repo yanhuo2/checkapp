@@ -104,6 +104,22 @@ export class Order {
   })
   isVip: number;
 
+  @Column({
+    name: "bizType",
+    type: "varchar",
+    length: 100,
+    comment: "体检类型",
+  })
+  bizType: string;
+
+  @Column({
+    name: "subSizType",
+    type: "varchar",
+    length: 100,
+    comment: "体检类别",
+  })
+  subSizType: string;
+
   // 虚拟列，不映射到数据库字段，用于存储查询结果
   diagnosisNames?: string;
 

@@ -11,6 +11,7 @@ import { SummaryRecheck } from "../../summary/entities/summary_recheck.entity";
 import { ReviewSummary } from "../../review-summary/entities/review-summary.entity";
 import { Review } from "../../review/entities/review.entity";
 import { TaskGenerateLogParams } from "../types/followup-task-generator.types";
+import { SystemConfigService } from "src/system-config/system-config.service";
 
 /**
  * 重大阳性复查提醒任务生成服务
@@ -44,7 +45,8 @@ export class SeriousReminderService {
     @InjectRepository(ReviewSummary)
     private readonly reviewSummaryRepository: Repository<ReviewSummary>,
     @InjectRepository(Review)
-    private readonly reviewRepository: Repository<Review>
+    private readonly reviewRepository: Repository<Review>,
+    private readonly systemConfigService: SystemConfigService
   ) {}
 
   /**
@@ -88,6 +90,8 @@ export class SeriousReminderService {
       );
       const startDate = new Date(dayStartBj.getTime() - beijingOffsetMs);
       const endDate = new Date(dayEndBj.getTime() - beijingOffsetMs);
+      const HospitalConfig =
+        await this.systemConfigService.findByKey("org.hospital_name");
 
       this.logger.log(
         `查找时间范围（北京时间昨日）: ${startDate.toISOString()} 至 ${endDate.toISOString()}`
@@ -140,6 +144,8 @@ export class SeriousReminderService {
           intervals: number[];
           diagnosisNames: string[];
           recheckItems: string[];
+          bizType: string;
+          subSizType: string;
         }
       >();
       for (const row of orderIntervalRows) {
@@ -155,6 +161,8 @@ export class SeriousReminderService {
             intervals: intervalVal != null ? [intervalVal] : [],
             diagnosisNames: row.diagnosisName ? [row.diagnosisName] : [],
             recheckItems: row.unionNames ? [row.unionNames] : [],
+            bizType: row.bizType,
+            subSizType: row.subSizType,
           });
         } else {
           if (
@@ -181,6 +189,16 @@ export class SeriousReminderService {
       // 逐个处理订单（按客户当天只生成一次，选择最小间隔优先）
       for (const info of orderIdToInfo.values()) {
         try {
+          // 如果是中心医院，需要剔除职业体检和入职体检的数据
+          if (HospitalConfig?.configValue === "黄冈市中心医院") {
+            if (info.bizType === "职业体检" || info.subSizType === "入职体检") {
+              this.logger.log(
+                `订单${info.orderId}是职业体检或入职体检，跳过（中心医院规则）`
+              );
+              skipCount++;
+              continue;
+            }
+          }
           // 当天同一客户仅生成一个任务：若已存在则跳过
           if (existedCustomersToday.has(info.customerId)) {
             this.logger.log(
@@ -287,6 +305,8 @@ export class SeriousReminderService {
       months: number | null;
       diagnosisName: string;
       unionNames: string;
+      bizType: string;
+      subSizType: string;
     }>
   > {
     // 通过 Order_Summary -> Summary (isCritical=1) -> Summary_Recheck (months not null)
@@ -298,7 +318,9 @@ export class SeriousReminderService {
         o.\`hospital_id\` AS hospitalId,
         sr.\`months\` AS months,
         sr.\`union_name\` AS unionNames,
-        s.\`diagnosisName\` AS diagnosisName
+        s.\`diagnosisName\` AS diagnosisName,
+        o.\`bizType\` AS bizType,
+        o.\`subSizType\` AS subSizType
       FROM \`Orders\` o
       INNER JOIN \`Order_Summary\` os ON o.\`ID\` = os.\`OrderID\`
       INNER JOIN \`Summary\` s ON os.\`SummaryID\` = s.\`ID\`
@@ -318,6 +340,8 @@ export class SeriousReminderService {
       months: number | null;
       diagnosisName: string;
       unionNames: string;
+      bizType: string;
+      subSizType: string;
     }>;
   }
 

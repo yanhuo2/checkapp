@@ -28,7 +28,23 @@ export class SeriousAbnormalFollowupHandler extends BaseFollowupHandler {
       (summary) => summary.isCritical === 1
     );
 
-    return hasCritical;
+    // 如果没有重大阳性，直接返回false
+    if (!hasCritical) {
+      return false;
+    }
+
+    // 如果是中心医院，需要剔除职业体检和入职体检的数据
+    if (context.hospitalConfig?.configValue === "黄冈市中心医院") {
+      // 剔除职业体检或入职体检
+      if (
+        context.order.bizType === "职业体检" ||
+        context.order.subSizType === "入职体检"
+      ) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   /**

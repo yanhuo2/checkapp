@@ -18,6 +18,7 @@ import {
 import { SeriousAbnormalFollowupHandler } from './handlers/serious-abnormal-followup.handler';
 import { VipFollowupHandler } from './handlers/vip-followup.handler';
 import { NormalFollowupHandler } from './handlers/normal-followup.handler';
+import { SystemConfigService } from 'src/system-config/system-config.service';
 
 /**
  * 随访任务生成器服务
@@ -51,6 +52,7 @@ export class FollowupTaskGeneratorService {
     private readonly seriousAbnormalHandler: SeriousAbnormalFollowupHandler,
     private readonly vipHandler: VipFollowupHandler,
     private readonly normalHandler: NormalFollowupHandler,
+    private readonly systemConfigService: SystemConfigService,
   ) {
     // 初始化Handler列表并按Sort值排序
     this.handlers = [
@@ -90,6 +92,8 @@ export class FollowupTaskGeneratorService {
         this.logger.warn(`订单${orderId}的客户不存在，跳过任务生成`);
         return false;
       }
+
+      const HospitalConfig = await this.systemConfigService.findByKey("org.hospital_name")
 
       // 检查当天是否已为该客户生成过随访任务
       const today = new Date();
@@ -133,6 +137,7 @@ export class FollowupTaskGeneratorService {
         summaries,
         examCount,
         handled: false,
+        hospitalConfig: HospitalConfig,
       };
 
       // 责任链模式：依次执行Handler，直到某个Handler处理成功并创建任务

@@ -8,6 +8,7 @@ import { Order } from "../../order/entities/order.entity";
 import { Customer } from "../../customer/entities/customer.entity";
 import { OrderExam } from "../../exam/entities/order-exam.entity";
 import { TaskGenerateLogParams } from "../types/followup-task-generator.types";
+import { SystemConfigService } from "src/system-config/system-config.service";
 
 /**
  * 年度复查提醒任务生成服务
@@ -45,7 +46,8 @@ export class YearlyReminderService {
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
     @InjectRepository(OrderExam)
-    private readonly orderExamRepository: Repository<OrderExam>
+    private readonly orderExamRepository: Repository<OrderExam>,
+    private readonly systemConfigService: SystemConfigService
   ) {}
 
   /**
@@ -100,6 +102,10 @@ export class YearlyReminderService {
         `查找时间范围（北京时间单日）: ${startDate.toISOString()} 至 ${endDate.toISOString()}`
       );
 
+      // 获取医院配置
+      const HospitalConfig =
+        await this.systemConfigService.findByKey("org.hospital_name");
+
       // 查找符合条件的订单
       const eligibleOrders = await this.findEligibleOrders(startDate, endDate);
 
@@ -114,6 +120,20 @@ export class YearlyReminderService {
       // 逐个处理订单
       for (const order of eligibleOrders) {
         try {
+          // 如果是中心医院，需要剔除职业体检和入职体检的数据
+          if (HospitalConfig?.configValue === "黄冈市中心医院") {
+            if (
+              order.bizType === "职业体检" ||
+              order.subSizType === "入职体检"
+            ) {
+              this.logger.log(
+                `订单${order.ID}是职业体检或入职体检，跳过（中心医院规则）`
+              );
+              skipCount++;
+              continue;
+            }
+          }
+
           // 判断是否已进行年度复查
           const hasReviewed = await this.hasYearlyReviewed(
             order.userId,

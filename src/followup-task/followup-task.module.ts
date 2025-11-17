@@ -25,6 +25,7 @@ import { QueueConfigModule } from "../queue-config/queue-config.module";
 import { SeriousAbnormalFollowupHandler } from "./services/handlers/serious-abnormal-followup.handler";
 import { VipFollowupHandler } from "./services/handlers/vip-followup.handler";
 import { NormalFollowupHandler } from "./services/handlers/normal-followup.handler";
+import { SystemConfigModule } from "src/system-config/system-config.module";
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { NormalFollowupHandler } from "./services/handlers/normal-followup.handl
       name: getQueueNames().HEALTH_RECORD_PROCESSING,
     }),
     QueueConfigModule,
+    SystemConfigModule,
   ],
   controllers: [FollowupTaskController],
   providers: [

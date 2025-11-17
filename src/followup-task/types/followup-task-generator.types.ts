@@ -5,6 +5,7 @@
 import { Order } from '../../order/entities/order.entity';
 import { Customer } from '../../customer/entities/customer.entity';
 import { Summary } from '../../summary/entities/summary.entity';
+import { SystemConfig } from 'src/system-config/entities/system-config.entity';
 
 /**
  * 随访任务Handler上下文
@@ -26,6 +27,8 @@ export interface FollowupHandlerContext {
   priority?: string;
   /** 任务备注 */
   notes?: string;
+  /** 医院配置 */
+  hospitalConfig?: SystemConfig;
 }
 
 /**
