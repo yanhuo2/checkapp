@@ -1183,40 +1183,87 @@
                     </div>
                 </div>
                 <div class="mt-4">
-                    <h6 class="mb-3">各任务详情</h6>
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>任务名称</th>
-                                    <th>任务ID</th>
-                                    <th>创建时间</th>
-                                    <th>总号码</th>
-                                    <th>已接听</th>
-                                    <th>未接听</th>
-                                    <th>接通率</th>
-                                    <th>操作</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${data.tasks.map(task => `
-                                    <tr>
-                                        <td>${escapeHtml(task.name)}</td>
-                                        <td>${task.taskId}</td>
-                                        <td>${new Date(task.createdAt).toLocaleString('zh-CN')}</td>
-                                        <td>${task.statistics.total}</td>
-                                        <td>${task.statistics.connected}</td>
-                                        <td>${task.statistics.notConnected}</td>
-                                        <td>${task.statistics.connectRate}%</td>
-                                        <td>
-                                            <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm btn-outline-primary">
-                                                查看详情
-                                            </a>
-                                        </td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0" style="font-weight: 700; color: #2c3e50;">
+                            <i class="fas fa-list-ul me-2" style="color: #667eea;"></i>各任务详情
+                        </h5>
+                        <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); font-size: 13px; padding: 8px 16px;">共 ${data.tasks.length} 个任务</span>
+                    </div>
+                    <div class="task-details-list">
+                        ${data.tasks.map((task, index) => `
+                            <div class="task-detail-card" style="
+                                background: white;
+                                border-radius: 12px;
+                                padding: 20px;
+                                margin-bottom: 16px;
+                                border: 2px solid #e9ecef;
+                                transition: all 0.3s ease;
+                                position: relative;
+                                overflow: hidden;
+                            " onmouseover="this.style.borderColor='#667eea'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(102, 126, 234, 0.15)';" onmouseout="this.style.borderColor='#e9ecef'; this.style.transform='translateY(0)'; this.style.boxShadow='none';">
+                                <div class="position-absolute top-0 start-0 w-100" style="height: 4px; background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);"></div>
+                                <div class="row align-items-center">
+                                    <div class="col-md-4">
+                                        <div class="mb-2">
+                                            <div class="d-flex align-items-center mb-2">
+                                                <span class="badge bg-light text-primary me-2" style="font-size: 12px; padding: 4px 8px;">#${index + 1}</span>
+                                                <h6 class="mb-0" style="font-weight: 600; color: #2c3e50;">${escapeHtml(task.name)}</h6>
+                                            </div>
+                                            <div class="text-muted small d-flex align-items-center">
+                                                <i class="fas fa-tag me-1" style="color: #667eea;"></i>
+                                                <span>任务ID: ${task.taskId}</span>
+                                            </div>
+                                            <div class="text-muted small d-flex align-items-center mt-1">
+                                                <i class="fas fa-calendar me-1" style="color: #667eea;"></i>
+                                                <span>${new Date(task.createdAt).toLocaleString('zh-CN')}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="row g-2">
+                                            <div class="col-3">
+                                                <div class="text-center p-2 rounded" style="background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%); border: 1px solid #e0e7ff;">
+                                                    <div class="small text-muted mb-1" style="font-size: 11px; font-weight: 600;">总号码</div>
+                                                    <div class="fw-bold" style="color: #667eea; font-size: 18px;">${task.statistics.total}</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-3">
+                                                <div class="text-center p-2 rounded" style="background: linear-gradient(135deg, #d1fae5 0%, #c6f6d5 100%); border: 1px solid #a7f3d0;">
+                                                    <div class="small text-muted mb-1" style="font-size: 11px; font-weight: 600;">已接听</div>
+                                                    <div class="fw-bold" style="color: #059669; font-size: 18px;">${task.statistics.connected}</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-3">
+                                                <div class="text-center p-2 rounded" style="background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border: 1px solid #fca5a5;">
+                                                    <div class="small text-muted mb-1" style="font-size: 11px; font-weight: 600;">未接听</div>
+                                                    <div class="fw-bold" style="color: #dc2626; font-size: 18px;">${task.statistics.notConnected}</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-3">
+                                                <div class="text-center p-2 rounded" style="background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%); border: 1px solid #d8b4fe;">
+                                                    <div class="small text-muted mb-1" style="font-size: 11px; font-weight: 600;">接通率</div>
+                                                    <div class="fw-bold" style="color: #9333ea; font-size: 18px;">${task.statistics.connectRate}%</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 text-end">
+                                        <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm" style="
+                                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                                            color: white;
+                                            border: none;
+                                            border-radius: 8px;
+                                            padding: 8px 20px;
+                                            font-weight: 600;
+                                            transition: all 0.3s ease;
+                                            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+                                        " onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(102, 126, 234, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(102, 126, 234, 0.3)';">
+                                            <i class="fas fa-eye me-1"></i>详情
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
                     </div>
                 </div>
             `;
@@ -1285,20 +1332,35 @@
             if (!path || !Array.isArray(path.tasks) || path.tasks.length === 0) {
                 return '';
             }
+            const isSupplementalPath = path.tasks.length === 1 && path.tasks[0].filteredStatistics && path.tasks[0].filteredStatistics.isSupplemental;
             const currentIndex = path.tasks.findIndex(item => item && item.isCurrent);
             const safeCurrentIndex = currentIndex >= 0 ? currentIndex : 0;
             const cardsHtml = path.tasks.map((task, taskIndex) => createChainTaskCard(task, taskIndex, safeCurrentIndex, path.tasks.length)).join('');
-            const currentHint = currentIndex >= 0 ? `第 ${safeCurrentIndex + 1} 次拨打为当前任务` : '当前任务未在链路中定位';
-            const displayIndex = index + 1;
-            const summaryHtml = createChainSummary(path, displayIndex);
+            
+            let chainTitle, chainDesc, borderColor, bgColor;
+            if (isSupplementalPath) {
+                chainTitle = `<i class="fas fa-plus-circle text-success me-2"></i>补充数据链路`;
+                chainDesc = '此链路显示任务的补充号码数据';
+                borderColor = '#10b981';
+                bgColor = '#f0fdf4';
+            } else {
+                const currentHint = currentIndex >= 0 ? `第 ${safeCurrentIndex + 1} 次拨打为当前任务` : '当前任务未在链路中定位';
+                const displayIndex = index + 1;
+                chainTitle = `<i class="fas fa-link text-primary me-2"></i>链路 ${displayIndex}`;
+                chainDesc = `共 ${path.tasks.length} 次拨打，${currentHint}`;
+                borderColor = '#667eea';
+                bgColor = '#f8f9ff';
+            }
+            
+            const summaryHtml = isSupplementalPath ? '' : createChainSummary(path, index + 1);
             return `
-                <div class="p-3" style="border: 2px solid #667eea; border-radius: 12px; background: #f8f9ff;">
+                <div class="p-3" style="border: 2px solid ${borderColor}; border-radius: 12px; background: ${bgColor};">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
-                            <h6 class="mb-1"><i class="fas fa-link text-primary me-2"></i>链路 ${displayIndex}</h6>
-                            <p class="text-muted small mb-0">共 ${path.tasks.length} 次拨打，${currentHint}</p>
+                            <h6 class="mb-1">${chainTitle}</h6>
+                            <p class="text-muted small mb-0">${chainDesc}</p>
                         </div>
-                        <span class="badge bg-light text-primary">任务数：${path.tasks.length}</span>
+                        <span class="badge bg-light" style="color: ${borderColor};">任务数：${path.tasks.length}</span>
                     </div>
                     <div class="replay-chain-container">
                         ${cardsHtml}
@@ -1314,18 +1376,28 @@
             }
             const isCurrent = index === currentIndex;
             const isHistory = index < currentIndex;
-            const relationIcon = isCurrent ? '<i class="fas fa-flag-checkered text-primary me-2"></i>' : isHistory ? '<i class="fas fa-history text-warning me-2"></i>' : '<i class="fas fa-redo text-info me-2"></i>';
-            const relationLabel = isCurrent ? `第${task.callOrder}次拨打（当前任务）` : isHistory ? `第${task.callOrder}次拨打（历史重播）` : `第${task.callOrder}次拨打（后续重播）`;
-            let relationDesc = '原始任务，首次拨打';
-            if (isHistory && index > 0) {
-                relationDesc = '基于上一节点未接通号码生成的历史重播任务';
-            } else if (isCurrent) {
-                relationDesc = '当前正在查看的任务';
-            } else if (!isHistory && !isCurrent && index > 0) {
-                relationDesc = '基于上一节点未接通号码生成的后续重播任务';
+            const isSupplemental = task.filteredStatistics && task.filteredStatistics.isSupplemental;
+            
+            let relationIcon, relationLabel, relationDesc;
+            if (isSupplemental) {
+                relationIcon = '<i class="fas fa-plus-circle text-success me-2"></i>';
+                relationLabel = '补充数据';
+                relationDesc = '此任务的补充号码数据（不来自任何父任务）';
+            } else {
+                relationIcon = isCurrent ? '<i class="fas fa-flag-checkered text-primary me-2"></i>' : isHistory ? '<i class="fas fa-history text-warning me-2"></i>' : '<i class="fas fa-redo text-info me-2"></i>';
+                relationLabel = isCurrent ? `第${task.callOrder}次拨打（当前任务）` : isHistory ? `第${task.callOrder}次拨打（历史重播）` : `第${task.callOrder}次拨打（后续重播）`;
+                if (isHistory && index > 0) {
+                    relationDesc = '基于上一节点未接通号码生成的历史重播任务';
+                } else if (isCurrent) {
+                    relationDesc = '当前正在查看的任务';
+                } else if (!isHistory && !isCurrent && index > 0) {
+                    relationDesc = '基于上一节点未接通号码生成的后续重播任务';
+                } else {
+                    relationDesc = '原始任务，首次拨打';
+                }
             }
-            const statisticsHtml = index === 0 ? createFullStatisticsSection(task.statistics, task.callOrder) : createFilteredStatisticsSection(task.filteredStatistics, task.statistics, task.callOrder);
-            const arrowHtml = index < totalLength - 1 ? `
+            const statisticsHtml = isSupplemental ? createSupplementalStatisticsSection(task.filteredStatistics, task.statistics) : (index === 0 ? createFullStatisticsSection(task.statistics, task.callOrder) : createFilteredStatisticsSection(task.filteredStatistics, task.statistics, task.callOrder));
+            const arrowHtml = !isSupplemental && index < totalLength - 1 ? `
                 <div class="text-center mt-3">
                     <i class="fas fa-arrow-down text-muted" style="font-size: 24px;"></i>
                     <div class="text-muted small mt-1">基于非接通号码创建重播任务</div>
@@ -1390,6 +1462,56 @@
             `;
         }
 
+        function createSupplementalStatisticsSection(filteredStatistics, statistics) {
+            const totalPhones = filteredStatistics.totalPhones ?? 0;
+            const connected = filteredStatistics.connected ?? 0;
+            const notConnected = filteredStatistics.notConnected ?? 0;
+            const connectRate = filteredStatistics.connectRate ?? '0.00';
+            const summaryTotal = statistics && typeof statistics.total === 'number' ? statistics.total : 0;
+            const summaryConnected = statistics && typeof statistics.connected === 'number' ? statistics.connected : 0;
+            const summaryNotConnected = statistics && typeof statistics.notConnected === 'number' ? statistics.notConnected : 0;
+            const summaryRate = statistics && statistics.connectRate ? statistics.connectRate : '0.00';
+            return `
+                <div class="col-md-12 mb-2">
+                    <div class="alert alert-success mb-2" style="padding: 8px 12px; font-size: 13px;">
+                        <i class="fas fa-plus-circle me-1"></i>
+                        本任务补充的 <strong>${totalPhones}</strong> 个新号码统计（不来自任何父任务）
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-light rounded">
+                        <div class="small text-muted">补充号码数</div>
+                        <div class="fw-bold">${totalPhones}</div>
+                        <div class="small text-muted mt-1" style="font-size: 11px;">（新增数据）</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-success bg-opacity-10 rounded">
+                        <div class="small text-muted">补充号码接通</div>
+                        <div class="fw-bold text-success">${connected}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-danger bg-opacity-10 rounded">
+                        <div class="small text-muted">补充号码未接听</div>
+                        <div class="fw-bold text-danger">${notConnected}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-2 bg-primary bg-opacity-10 rounded">
+                        <div class="small text-muted">补充号码接通率</div>
+                        <div class="fw-bold text-primary" style="font-size: 20px;">${connectRate}%</div>
+                    </div>
+                </div>
+                <div class="col-md-12 mt-2">
+                    <div class="text-muted small">
+                        <i class="fas fa-chart-bar me-1"></i>
+                        完整任务统计：总号码 ${summaryTotal}，已接听 ${summaryConnected}，未接听 ${summaryNotConnected}，接通率 ${summaryRate}%
+                    </div>
+                </div>
+            `;
+        }
+        
         function createFilteredStatisticsSection(filteredStatistics, statistics, callOrder) {
             if (!filteredStatistics) {
                 return createFullStatisticsSection(statistics, callOrder);

@@ -22,6 +22,8 @@ interface FilteredStatisticsInfo {
   connected: number;
   notConnected: number;
   connectRate: string;
+  isSupplemental?: boolean; // 标识是否为补充数据（新增号码）
+  sourceType?: 'inherited' | 'supplemental'; // 来源类型：继承或补充
 }
 
 interface ReplayChainTaskInfo {
@@ -1185,12 +1187,14 @@ export class AutoCalloutTaskService {
         unconnectedCache.set(id, phones);
         return phones;
       };
-      const convertStatistics = (statistics: TaskStatisticsInfo): FilteredStatisticsInfo => {
+      const convertStatistics = (statistics: TaskStatisticsInfo, sourceType: 'inherited' | 'supplemental' = 'inherited'): FilteredStatisticsInfo => {
         return {
           totalPhones: statistics.total,
           connected: statistics.connected,
           notConnected: statistics.notConnected,
           connectRate: statistics.connectRate,
+          isSupplemental: sourceType === 'supplemental',
+          sourceType,
         };
       };
       const computeFilteredStatistics = async (parentId: number, childId: number): Promise<FilteredStatisticsInfo> => {
@@ -1219,6 +1223,46 @@ export class AutoCalloutTaskService {
           connected: matchedConnected,
           notConnected: matchedNotConnected,
           connectRate: matchedTotal > 0 ? ((matchedConnected / matchedTotal) * 100).toFixed(2) : '0.00',
+          isSupplemental: false,
+          sourceType: 'inherited',
+        };
+        filteredCache.set(cacheKey, filtered);
+        return filtered;
+      };
+      const computeSupplementalStatistics = async (childId: number, parentIds: number[]): Promise<FilteredStatisticsInfo | null> => {
+        const cacheKey = `supplemental-${childId}-${parentIds.join(',')}`;
+        if (filteredCache.has(cacheKey)) {
+          return filteredCache.get(cacheKey) as FilteredStatisticsInfo;
+        }
+        const childPhones = await loadPhones(childId);
+        const allParentPhones = new Set<string>();
+        for (const parentId of parentIds) {
+          const parentPhones = await loadPhones(parentId);
+          parentPhones.forEach((_, phone) => allParentPhones.add(phone));
+        }
+        let supplementalTotal = 0;
+        let supplementalConnected = 0;
+        let supplementalNotConnected = 0;
+        childPhones.forEach((state, phone) => {
+          if (!allParentPhones.has(phone)) {
+            supplementalTotal += 1;
+            if (state === 1) {
+              supplementalConnected += 1;
+            } else {
+              supplementalNotConnected += 1;
+            }
+          }
+        });
+        if (supplementalTotal === 0) {
+          return null;
+        }
+        const filtered: FilteredStatisticsInfo = {
+          totalPhones: supplementalTotal,
+          connected: supplementalConnected,
+          notConnected: supplementalNotConnected,
+          connectRate: supplementalTotal > 0 ? ((supplementalConnected / supplementalTotal) * 100).toFixed(2) : '0.00',
+          isSupplemental: true,
+          sourceType: 'supplemental',
         };
         filteredCache.set(cacheKey, filtered);
         return filtered;
@@ -1311,7 +1355,7 @@ export class AutoCalloutTaskService {
           if (!node) {
             continue;
           }
-          const filteredStatistics = i === 0 ? convertStatistics(node.statistics) : await computeFilteredStatistics(sequence[i - 1], nodeId);
+          const filteredStatistics = i === 0 ? convertStatistics(node.statistics, 'inherited') : await computeFilteredStatistics(sequence[i - 1], nodeId);
           tasks.push({
             id: node.entity.id,
             taskId: node.entity.taskId,
@@ -1329,6 +1373,31 @@ export class AutoCalloutTaskService {
           tasks,
         };
       };
+      const buildSupplementalPath = async (nodeId: number, parentIds: number[], index: number): Promise<ReplayChainPathInfo | null> => {
+        const node = nodes.get(nodeId);
+        if (!node) {
+          return null;
+        }
+        const supplementalStats = await computeSupplementalStatistics(nodeId, parentIds);
+        if (!supplementalStats) {
+          return null;
+        }
+        const task: ReplayChainTaskInfo = {
+          id: node.entity.id,
+          taskId: node.entity.taskId,
+          name: `${node.entity.name} (补充数据)`,
+          createdAt: node.entity.createdAt,
+          sourceTaskIds: [],
+          statistics: node.statistics,
+          filteredStatistics: supplementalStats,
+          callOrder: 1,
+          isCurrent: nodeId === taskId,
+        };
+        return {
+          pathId: `supplemental-${index}`,
+          tasks: [task],
+        };
+      };
       const paths = await Promise.all(rawPaths.map((sequence, index) => buildPath(sequence, index)));
       const validPaths = paths.filter(path => path.tasks.some(task => task.id === currentNode.id));
       const uniquePathMap = new Map<string, ReplayChainPathInfo>();
@@ -1338,7 +1407,16 @@ export class AutoCalloutTaskService {
           uniquePathMap.set(key, path);
         }
       }
-      const normalizedPaths = Array.from(uniquePathMap.values()).map(path => {
+      const tasksWithParents = Array.from(nodes.values()).filter(node => node.parents.length > 0);
+      const supplementalPaths: ReplayChainPathInfo[] = [];
+      for (const node of tasksWithParents) {
+        const supplementalPath = await buildSupplementalPath(node.id, node.parents, supplementalPaths.length);
+        if (supplementalPath) {
+          supplementalPaths.push(supplementalPath);
+        }
+      }
+      const allPaths = [...Array.from(uniquePathMap.values()), ...supplementalPaths];
+      const normalizedPaths = allPaths.map(path => {
         const currentIndex = path.tasks.findIndex(task => task.id === currentNode.id);
         if (currentIndex < 0) {
           return path;
