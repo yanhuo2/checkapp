@@ -41,6 +41,8 @@ function bindEvents() {
     $('#btn-docs').on('click', () => {
         window.open('/docs', '_blank');
     });
+
+    $('#btn-test-all').on('click', testAllRules);
 }
 
 function loadStatistics() {
@@ -222,6 +224,459 @@ function showRuleDetail(rule) {
     $('#btn-edit-rule').off('click').on('click', () => {
         window.location.href = `/followup-task-rules/edit/${rule.id}`;
     });
+
+    // 绑定测试按钮
+    $('#btn-test-rule').off('click').on('click', () => {
+        testRule(rule);
+    });
+}
+
+// 测试规则
+function testRule(rule) {
+    console.log('测试规则:', rule);
+
+    // 根据触发类型决定测试方式
+    if (rule.trigger_type === 'ORDER_SYNC') {
+        // 订单同步类型：需要输入订单ID
+        const orderId = prompt('请输入订单ID进行测试：');
+        if (!orderId) {
+            console.warn('用户取消输入或订单ID为空');
+            return;
+        }
+
+        console.log('订单ID:', orderId);
+
+        $.ajax({
+            url: `${API_BASE}/${rule.id}/execute`,
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                orderId: parseInt(orderId)
+            }),
+            success: (response) => {
+                console.log('测试响应:', response);
+                if (response.success) {
+                    showTestResult(response.data);
+                } else {
+                    alert('测试失败：' + (response.message || '未知错误'));
+                }
+            },
+            error: (xhr) => {
+                console.error('测试失败:', xhr);
+                const error = xhr.responseJSON?.message || '测试失败';
+                alert('测试失败：' + error);
+            }
+        });
+    } else {
+        // SCHEDULED 类型暂不支持
+        alert('定时任务类型暂不支持在此测试，请到编辑页面使用"测试规则"功能');
+    }
+}
+
+// 显示测试结果
+function showTestResult(result) {
+    const matchedClass = result.matched ? 'success' : 'warning';
+    const matchedIcon = result.matched ? 'check-circle' : 'times-circle';
+    const matchedText = result.matched ? '匹配成功' : '不匹配';
+
+    let html = `
+        <div class="alert alert-${matchedClass} d-flex align-items-center mb-3">
+            <i class="fas fa-${matchedIcon} me-2"></i>
+            <div>
+                <strong>${matchedText}</strong>
+    `;
+
+    // 如果不匹配，显示原因
+    if (!result.matched && result.reason) {
+        html += `
+                <div class="mt-2" style="font-size: 14px;">
+                    <i class="fas fa-info-circle me-1"></i>原因：${result.reason}
+                </div>
+        `;
+    }
+
+    html += `
+            </div>
+        </div>
+        <table class="table table-sm table-bordered">
+            <tr><th width="150">规则ID</th><td>${result.ruleId}</td></tr>
+            <tr><th>执行时间</th><td>${result.executionTime}ms</td></tr>
+            <tr><th>生成任务数</th><td>${result.tasksGenerated}</td></tr>
+        </table>
+    `;
+
+    // 任务详情
+    if (result.tasks && result.tasks.length > 0) {
+        html += '<h6 class="mt-3"><i class="fas fa-tasks me-2"></i>任务详情</h6>';
+        result.tasks.forEach((task, idx) => {
+            html += `
+                <div class="card mb-2">
+                    <div class="card-header">任务 ${idx + 1}</div>
+                    <div class="card-body">
+                        <pre style="font-size: 12px; margin: 0;">${JSON.stringify(task, null, 2)}</pre>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // 错误信息
+    if (result.error) {
+        html += `
+            <div class="alert alert-danger mt-3">
+                <i class="fas fa-exclamation-triangle me-2"></i><strong>错误：</strong> ${result.error}
+            </div>
+        `;
+    }
+
+    // 显示在模态框中
+    const modalHtml = `
+        <div class="modal fade" id="testResultModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-vial me-2"></i>测试结果
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        ${html}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // 移除旧的测试结果模态框
+    $('#testResultModal').remove();
+    // 添加新的测试结果模态框
+    $('body').append(modalHtml);
+    // 显示模态框
+    $('#testResultModal').modal('show');
+}
+
+// 测试所有规则
+function testAllRules() {
+    console.log('测试所有规则');
+
+    // 选择测试类型
+    const testType = prompt('请选择测试类型：\n1 - 订单同步（需要输入订单ID）\n2 - 定时任务\n\n请输入数字 1 或 2：');
+
+    if (!testType) {
+        console.warn('用户取消');
+        return;
+    }
+
+    if (testType === '1') {
+        // 订单同步类型测试
+        const orderId = prompt('请输入订单ID进行测试：');
+        if (!orderId) {
+            console.warn('用户取消输入或订单ID为空');
+            return;
+        }
+
+        console.log('测试订单同步规则，订单ID:', orderId);
+
+        $.ajax({
+            url: `${API_BASE}/test-all`,
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                orderId: parseInt(orderId)
+            }),
+            success: (response) => {
+                console.log('测试响应:', response);
+                if (response.success) {
+                    showAllTestResults(response.data, 'ORDER_SYNC');
+                } else {
+                    alert('测试失败：' + (response.message || '未知错误'));
+                }
+            },
+            error: (xhr) => {
+                console.error('测试失败:', xhr);
+                const error = xhr.responseJSON?.message || '测试所有规则失败';
+                alert('测试失败：' + error);
+            }
+        });
+    } else if (testType === '2') {
+        // 定时任务类型测试
+        alert('定时任务类型测试功能即将推出，敬请期待！');
+    } else {
+        alert('无效的选择，请输入 1 或 2');
+    }
+}
+
+// 显示所有规则的测试结果
+function showAllTestResults(results, triggerType) {
+    console.log('显示所有规则测试结果:', results);
+
+    if (!results || results.length === 0) {
+        alert('未返回测试结果');
+        return;
+    }
+
+    let html = '';
+    const totalMatched = results.filter(r => r.matched).length;
+    const totalTasks = results.reduce((sum, r) => sum + r.tasksGenerated, 0);
+    const totalTime = results.reduce((sum, r) => sum + r.executionTime, 0);
+
+    // 美化的汇总卡片
+    html += `
+        <style>
+            .summary-card {
+                border: none;
+                border-radius: 12px;
+                overflow: hidden;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+            .summary-card-body {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 1.5rem;
+            }
+            .summary-stats {
+                display: flex;
+                gap: 2rem;
+                margin-top: 1rem;
+            }
+            .summary-stat-item {
+                flex: 1;
+                text-align: center;
+                padding: 1rem;
+                background: rgba(255,255,255,0.2);
+                border-radius: 8px;
+                backdrop-filter: blur(10px);
+            }
+            .summary-stat-value {
+                font-size: 2rem;
+                font-weight: bold;
+                margin-bottom: 0.25rem;
+            }
+            .summary-stat-label {
+                font-size: 0.875rem;
+                opacity: 0.9;
+            }
+            .rule-result-card {
+                border: none;
+                border-radius: 10px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+                transition: all 0.3s ease;
+                margin-bottom: 1rem;
+            }
+            .rule-result-card:hover {
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                transform: translateY(-2px);
+            }
+            .rule-header {
+                background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+                padding: 1rem 1.25rem;
+                border-bottom: 2px solid #e9ecef;
+            }
+            .rule-header.matched {
+                background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
+            }
+            .rule-header.not-matched {
+                background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            }
+            .status-badge {
+                padding: 0.5rem 1rem;
+                border-radius: 20px;
+                font-weight: 600;
+                font-size: 0.875rem;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+            .status-badge.success {
+                background: #d4edda;
+                color: #155724;
+            }
+            .status-badge.warning {
+                background: #fff3cd;
+                color: #856404;
+            }
+            .task-detail-card {
+                background: #f8f9fa;
+                border-left: 4px solid #667eea;
+                border-radius: 6px;
+                padding: 1rem;
+                margin-bottom: 0.75rem;
+            }
+            .metric-row {
+                display: flex;
+                gap: 1rem;
+                margin: 1rem 0;
+            }
+            .metric-item {
+                flex: 1;
+                background: #f8f9fa;
+                padding: 0.75rem;
+                border-radius: 6px;
+                text-align: center;
+            }
+            .metric-value {
+                font-size: 1.25rem;
+                font-weight: bold;
+                color: #667eea;
+            }
+            .metric-label {
+                font-size: 0.75rem;
+                color: #6c757d;
+                margin-top: 0.25rem;
+            }
+        </style>
+        
+        <div class="summary-card mb-4">
+            <div class="summary-card-body">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>测试汇总报告</h5>
+                <div class="summary-stats">
+                    <div class="summary-stat-item">
+                        <div class="summary-stat-value">${results.length}</div>
+                        <div class="summary-stat-label">执行规则数</div>
+                    </div>
+                    <div class="summary-stat-item">
+                        <div class="summary-stat-value">${totalMatched}</div>
+                        <div class="summary-stat-label">匹配成功数</div>
+                    </div>
+                    <div class="summary-stat-item">
+                        <div class="summary-stat-value">${totalTasks}</div>
+                        <div class="summary-stat-label">生成任务数</div>
+                    </div>
+                    <div class="summary-stat-item">
+                        <div class="summary-stat-value">${totalTime}ms</div>
+                        <div class="summary-stat-label">总执行时间</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // 每个规则的结果
+    results.forEach((result, index) => {
+        const matchedClass = result.matched ? 'matched' : 'not-matched';
+        const matchedIcon = result.matched ? 'check-circle' : 'times-circle';
+        const matchedText = result.matched ? '匹配成功' : '不匹配';
+        const statusBadgeClass = result.matched ? 'success' : 'warning';
+
+        html += `
+            <div class="rule-result-card">
+                <div class="rule-header ${matchedClass}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            <i class="fas fa-file-code me-2"></i>规则 #${result.ruleId}
+                        </h6>
+                        <span class="status-badge ${statusBadgeClass}">
+                            <i class="fas fa-${matchedIcon}"></i>
+                            ${matchedText}
+                        </span>
+                    </div>
+        `;
+
+        // 如果不匹配，显示原因
+        if (!result.matched && result.reason) {
+            html += `
+                    <div class="mt-2 p-2 bg-white bg-opacity-75 rounded" style="font-size: 0.875rem;">
+                        <i class="fas fa-info-circle me-1 text-warning"></i>
+                        <strong>原因：</strong>${result.reason}
+                    </div>
+            `;
+        }
+
+        html += `
+                </div>
+                <div class="card-body">
+                    <div class="metric-row">
+                        <div class="metric-item">
+                            <div class="metric-value">${result.executionTime}ms</div>
+                            <div class="metric-label">执行时间</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-value">${result.tasksGenerated}</div>
+                            <div class="metric-label">生成任务数</div>
+                        </div>
+                    </div>
+        `;
+
+        // 任务详情
+        if (result.tasks && result.tasks.length > 0) {
+            html += `
+                    <div class="mt-3">
+                        <h6 style="color: #667eea; font-weight: 600;">
+                            <i class="fas fa-tasks me-2"></i>生成的任务 (${result.tasks.length})
+                        </h6>
+            `;
+            result.tasks.forEach((task, idx) => {
+                html += `
+                        <div class="task-detail-card">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span style="font-weight: 600; color: #667eea;">
+                                    <i class="fas fa-tag me-1"></i>任务 ${idx + 1}
+                                </span>
+                                <span class="badge bg-primary">${task.priority || 'normal'}</span>
+                            </div>
+                            <pre style="font-size: 0.8rem; margin: 0; background: white; padding: 0.75rem; border-radius: 4px; overflow-x: auto;">${JSON.stringify(task, null, 2)}</pre>
+                        </div>
+                `;
+            });
+            html += `</div>`;
+        }
+
+        // 错误信息
+        if (result.error) {
+            html += `
+                    <div class="alert alert-danger mt-3 mb-0 d-flex align-items-start">
+                        <i class="fas fa-exclamation-triangle me-2 mt-1" style="font-size: 1.2rem;"></i>
+                        <div>
+                            <strong>执行错误</strong>
+                            <p class="mb-0 mt-1">${result.error}</p>
+                        </div>
+                    </div>
+            `;
+        }
+
+        html += `
+                </div>
+            </div>
+        `;
+    });
+
+    // 显示在模态框中
+    const modalHtml = `
+        <div class="modal fade" id="allTestResultModal" tabindex="-1">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <div class="modal-content" style="border: none; border-radius: 12px; overflow: hidden;">
+                    <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">
+                        <h5 class="modal-title">
+                            <i class="fas fa-chart-bar me-2"></i>规则测试报告
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" style="background: #f8f9fa; padding: 1.5rem;">
+                        ${html}
+                    </div>
+                    <div class="modal-footer" style="background: white; border-top: 2px solid #e9ecef;">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-1"></i>关闭
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="window.print()">
+                            <i class="fas fa-print me-1"></i>打印报告
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // 移除旧的模态框
+    $('#allTestResultModal').remove();
+    // 添加新的模态框
+    $('body').append(modalHtml);
+    // 显示模态框
+    $('#allTestResultModal').modal('show');
 }
 
 function toggleRule(id, enabled) {

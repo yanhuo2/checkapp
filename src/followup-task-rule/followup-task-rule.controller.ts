@@ -384,10 +384,60 @@ export class FollowupTaskRuleController {
   }
 
   /**
-   * 手动执行规则（用于测试）
+   * 测试所有规则（用于测试多队列匹配）
+   */
+  @Post("test-all")
+  @ApiOperation({ summary: "测试所有规则" })
+  @ApiResponse({ status: 200, description: "测试完成" })
+  async testAllRules(@Body() testDto: { orderId: number; username?: string }) {
+    try {
+      const { orderId, username = "test-all" } = testDto;
+
+      if (!orderId) {
+        throw new HttpException(
+          {
+            success: false,
+            message: "订单ID不能为空",
+          },
+          HttpStatus.BAD_REQUEST
+        );
+      }
+
+      this.logger.log(`测试所有规则，订单ID=${orderId}`);
+
+      // 执行所有启用的规则
+      const results = await this.ruleExecutor.executeForOrderSync(
+        orderId,
+        username
+      );
+
+      return {
+        success: true,
+        message: "测试完成",
+        data: results,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      this.logger.error(`测试所有规则失败: ${error.message}`, error.stack);
+      throw new HttpException(
+        {
+          success: false,
+          message: "测试所有规则失败",
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  /**
+   * 手动执行单个规则（用于测试）
    */
   @Post(":id/execute")
-  @ApiOperation({ summary: "手动执行规则" })
+  @ApiOperation({ summary: "手动执行单个规则" })
   @ApiParam({ name: "id", description: "规则ID" })
   @ApiResponse({ status: 200, description: "执行成功" })
   async executeRule(
@@ -420,7 +470,9 @@ export class FollowupTaskRuleController {
 
       this.logger.log(`手动执行规则${id}，订单ID=${orderId}`);
 
-      const results = await this.ruleExecutor.executeForOrderSync(
+      // 只执行指定的规则
+      const result = await this.ruleExecutor.executeSingleRule(
+        rule,
         orderId,
         username
       );
@@ -428,7 +480,7 @@ export class FollowupTaskRuleController {
       return {
         success: true,
         message: "执行完成",
-        data: results,
+        data: result,
       };
     } catch (error) {
       if (error instanceof HttpException) {

@@ -124,7 +124,7 @@ import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quic
       }),
     }),
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, "..", "static"),
+      rootPath: join(process.cwd(), "static"),
       serveRoot: "/static/",
     }),
     ServeStaticModule.forRoot({

@@ -56,8 +56,9 @@ export class ScriptExecutorService {
         },
       });
 
-      // 执行脚本
-      const result = vm.run(script);
+      // 执行脚本（包装在函数中以支持return语句）
+      const wrappedScript = `(function() { ${script} })()`;
+      const result = vm.run(wrappedScript);
 
       const executionTime = Date.now() - startTime;
       this.logger.debug(`脚本执行完成，耗时: ${executionTime}ms`);

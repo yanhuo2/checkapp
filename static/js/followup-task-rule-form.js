@@ -93,8 +93,11 @@ function bindEvents() {
     // 验证脚本
     $('#btn-validate-script').on('click', validateScript);
 
-    // 测试规则
+    // 测试当前规则
     $('#btn-test').on('click', testRule);
+
+    // 测试所有规则
+    $('#btn-test-all').on('click', testAllRules);
 
     // 复制测试结果
     $('#btn-copy-result').on('click', function () {
@@ -448,6 +451,54 @@ function testScheduledRule() {
     });
 }
 
+// 测试所有规则
+function testAllRules() {
+    console.log('=== 开始测试所有规则 ===');
+
+    // 获取订单ID
+    const orderId = prompt('请输入订单ID：');
+
+    if (!orderId) {
+        console.warn('用户取消输入或订单ID为空');
+        return;
+    }
+
+    console.log('订单ID:', orderId);
+
+    // 显示加载提示
+    $('#test-result-content').html('<div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">正在测试所有规则...</p></div>');
+    $('#testResultModal').modal('show');
+
+    // 调用测试所有规则的API
+    $.ajax({
+        url: `${API_BASE}/test-all`,
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            orderId: parseInt(orderId)
+        }),
+        success: (response) => {
+            console.log('API响应成功');
+            console.log('响应数据:', JSON.stringify(response, null, 2));
+            if (response.success) {
+                console.log('测试结果:', response.data);
+                // response.data 是一个数组，包含所有规则的执行结果
+                displayTestResults(response.data, 'ORDER_SYNC');
+            } else {
+                console.error('API返回失败:', response.message);
+                showErrorModal('测试失败', response.message || '未知错误');
+            }
+        },
+        error: (xhr) => {
+            console.error('API调用失败');
+            console.error('状态码:', xhr.status);
+            console.error('响应:', xhr.responseText);
+            const error = xhr.responseJSON?.message || '测试所有规则失败';
+            showErrorModal('测试失败', error);
+        }
+    });
+}
+
 function displayTestResults(results, triggerType) {
     console.log('=== 显示测试结果 ===');
     console.log('结果数量:', results ? results.length : 0);
@@ -465,7 +516,10 @@ function displayTestResults(results, triggerType) {
         console.log(`处理结果 ${index + 1}:`, result);
 
         if (results.length > 1) {
-            html += `<div class="alert alert-secondary mb-3"><h6>规则 ${index + 1}</h6></div>`;
+            const ruleTitle = result.ruleId ? `规则 #${result.ruleId}` : `规则 ${index + 1}`;
+            html += `<div class="alert alert-info mb-3">`;
+            html += `<h6 class="mb-0"><i class="fas fa-file-code me-2"></i>${ruleTitle}</h6>`;
+            html += `</div>`;
         }
 
         // 匹配状态
@@ -475,7 +529,17 @@ function displayTestResults(results, triggerType) {
 
         html += `<div class="alert alert-${matchedClass} d-flex align-items-center mb-3" role="alert">`;
         html += `<i class="fas fa-${matchedIcon} me-2"></i>`;
+        html += `<div>`;
         html += `<strong>${matchedText}</strong>`;
+
+        // 如果不匹配或被跳过，显示原因
+        if (!result.matched && result.reason) {
+            html += `<div class="mt-2" style="font-size: 14px;">`;
+            html += `<i class="fas fa-info-circle me-1"></i>原因：${result.reason}`;
+            html += `</div>`;
+        }
+
+        html += `</div>`;
         html += `</div>`;
 
         // 基本信息

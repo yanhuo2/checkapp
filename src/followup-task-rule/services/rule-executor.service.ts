@@ -18,6 +18,7 @@ export interface RuleExecutionResult {
   tasksGenerated: number;
   tasks: any[];
   error?: string;
+  reason?: string; // 不匹配或跳过的原因
   executionTime: number;
 }
 
@@ -107,8 +108,23 @@ export class RuleExecutorService {
   }
 
   /**
-   * 执行单个规则
-   * @param rule - 规则配置
+   * 执行单个规则（公开方法，用于测试）
+   * @param rule - 规则对象
+   * @param orderId - 订单ID
+   * @param username - 操作人
+   * @returns 执行结果
+   */
+  async executeSingleRule(
+    rule: FollowupTaskRule,
+    orderId: number,
+    username: string
+  ): Promise<RuleExecutionResult> {
+    return this.executeRule(rule, orderId, username);
+  }
+
+  /**
+   * 执行单个规则（内部方法）
+   * @param rule - 规则对象
    * @param orderId - 订单ID
    * @param username - 操作人
    * @returns 执行结果
@@ -138,6 +154,7 @@ export class RuleExecutorService {
 
       if (!context.customer) {
         this.logger.warn(`订单 ${orderId} 的客户不存在，跳过规则 ${rule.id}`);
+        result.reason = "订单的客户不存在";
         await this.logExecution(
           rule,
           orderId,
@@ -164,6 +181,7 @@ export class RuleExecutorService {
         this.logger.log(
           `客户 ${context.customer.ID} 已存在任务，根据去重策略跳过规则 ${rule.id}`
         );
+        result.reason = `客户已存在任务，去重策略：${rule.deduplication_strategy}`;
         await this.logExecution(
           rule,
           orderId,
@@ -185,6 +203,11 @@ export class RuleExecutorService {
 
       result.matched = scriptResult.matched;
       result.tasks = scriptResult.tasks || [];
+
+      // 如果脚本返回不匹配，添加原因
+      if (!scriptResult.matched) {
+        result.reason = "规则条件不满足（脚本返回 matched=false）";
+      }
 
       // 4. 如果匹配，生成任务
       if (scriptResult.matched && scriptResult.tasks?.length > 0) {
