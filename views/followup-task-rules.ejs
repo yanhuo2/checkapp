@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>随访任务规则管理 - 健康管理系统</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    <link href="/static/css/dashboard.css" rel="stylesheet">
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .rule-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .rule-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .rule-card.enabled {
+            border-left-color: #28a745;
+        }
+
+        .rule-card.disabled {
+            border-left-color: #dc3545;
+            opacity: 0.7;
+        }
+
+        .priority-badge {
+            font-size: 0.875rem;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .trigger-badge {
+            font-size: 0.75rem;
+        }
+
+        .code-preview {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 0.25rem;
+            padding: 0.5rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .stats-card .card-body {
+            padding: 1.5rem;
+        }
+
+        .stats-number {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .filter-card {
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+
+<body>
+    <%- include('header', { path: '/followup-task-rules' }) %>
+
+    <div class="main-container">
+        <div class="container-fluid">
+            <!-- 页面标题 -->
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h4>
+                        <i class="fas fa-cogs me-2"></i>随访任务规则管理
+                    </h4>
+                    <p class="text-muted">配置和管理自动随访任务生成规则</p>
+                </div>
+            </div>
+
+            <!-- 统计卡片 -->
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <div class="card stats-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="stats-number" id="total-rules">0</div>
+                                    <div>总规则数</div>
+                                </div>
+                                <i class="fas fa-list fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="stats-number" id="enabled-rules">0</div>
+                                    <div>启用规则</div>
+                                </div>
+                                <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card" style="background: linear-gradient(135deg, #ee0979 0%, #ff6a00 100%); color: white;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="stats-number" id="disabled-rules">0</div>
+                                    <div>禁用规则</div>
+                                </div>
+                                <i class="fas fa-times-circle fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="stats-number" id="execution-count">0</div>
+                                    <div>今日执行</div>
+                                </div>
+                                <i class="fas fa-play-circle fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 筛选和操作栏 -->
+            <div class="row mb-3">
+                <div class="col-12">
+                    <div class="card filter-card">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-3">
+                                    <label class="form-label">触发类型</label>
+                                    <select class="form-select" id="filter-trigger-type">
+                                        <option value="">全部</option>
+                                        <option value="ORDER_SYNC">订单同步</option>
+                                        <option value="SCHEDULED">定时任务</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">状态</label>
+                                    <select class="form-select" id="filter-enabled">
+                                        <option value="">全部</option>
+                                        <option value="true">已启用</option>
+                                        <option value="false">已禁用</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">搜索</label>
+                                    <input type="text" class="form-control" id="search-keyword" placeholder="搜索规则描述...">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">&nbsp;</label>
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-primary" id="btn-search">
+                                            <i class="fas fa-search me-2"></i>搜索
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="row mb-3">
+                <div class="col-12">
+                    <button class="btn btn-success" id="btn-create">
+                        <i class="fas fa-plus me-2"></i>新建规则
+                    </button>
+                    <button class="btn btn-outline-primary" id="btn-refresh">
+                        <i class="fas fa-sync-alt me-2"></i>刷新
+                    </button>
+                    <button class="btn btn-outline-info" id="btn-docs">
+                        <i class="fas fa-book me-2"></i>查看文档
+                    </button>
+                </div>
+            </div>
+
+            <!-- 规则列表 -->
+            <div class="row" id="rules-container">
+                <div class="col-12 text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                    <p class="mt-2 text-muted">加载规则列表中...</p>
+                </div>
+            </div>
+
+            <!-- 分页 -->
+            <div class="row mt-3">
+                <div class="col-12 d-flex justify-content-between align-items-center">
+                    <div class="text-muted">
+                        显示第 <span id="page-start">0</span> - <span id="page-end">0</span> 条，共 <span id="page-total">0</span> 条
+                    </div>
+                    <nav>
+                        <ul class="pagination mb-0" id="pagination">
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 规则详情模态框 -->
+    <div class="modal fade" id="ruleDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">规则详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="rule-detail-content">
+                    <!-- 动态加载内容 -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                    <button type="button" class="btn btn-primary" id="btn-edit-rule">
+                        <i class="fas fa-edit me-2"></i>编辑
+                    </button>
+                    <button type="button" class="btn btn-info" id="btn-test-rule">
+                        <i class="fas fa-vial me-2"></i>测试
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/followup-task-rules.js"></script>
+</body>
+
+</html>

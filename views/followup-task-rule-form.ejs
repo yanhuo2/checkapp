@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        <%= mode==='create' ? '创建' : '编辑' %>规则 - 健康管理系统
+    </title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    <link href="/static/css/dashboard.css" rel="stylesheet">
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <!-- Monaco Editor -->
+    <link rel="stylesheet" href="/static/vendor/monaco-editor/vs/editor/editor.main.css">
+    <style>
+        .form-section {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-section-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #007bff;
+        }
+
+        .editor-container {
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+        }
+
+        #script-editor,
+        #data-source-editor {
+            height: 400px;
+        }
+
+        .help-text {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+
+        .validation-result {
+            padding: 0.75rem;
+            border-radius: 0.25rem;
+            margin-top: 1rem;
+        }
+
+        .validation-result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .validation-result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .example-box {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            padding: 1rem;
+            border-radius: 0.25rem;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <%- include('header', { path: '/followup-task-rules' }) %>
+
+        <div class="main-container">
+            <div class="container-fluid">
+                <!-- 页面标题 -->
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <h4>
+                            <i class="fas fa-<%= mode === 'create' ? 'plus' : 'edit' %> me-2"></i>
+                            <%= mode==='create' ? '创建新规则' : '编辑规则' %>
+                        </h4>
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="/followup-task-rules">规则管理</a></li>
+                                <li class="breadcrumb-item active">
+                                    <%= mode==='create' ? '创建' : '编辑' %>
+                                </li>
+                            </ol>
+                        </nav>
+                    </div>
+                </div>
+
+                <form id="rule-form">
+                    <input type="hidden" id="rule-id" value="<%= ruleId || '' %>">
+
+                    <!-- 基本信息 -->
+                    <div class="form-section">
+                        <div class="form-section-title">
+                            <i class="fas fa-info-circle me-2"></i>基本信息
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label required">规则描述</label>
+                                <input type="text" class="form-control" id="description" required
+                                    placeholder="例如：重大阳性检后随访">
+                                <div class="help-text">简要描述规则的作用</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label required">触发类型</label>
+                                <select class="form-select" id="trigger-type" required>
+                                    <option value="ORDER_SYNC">订单同步</option>
+                                    <option value="SCHEDULED">定时任务</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label required">任务类型</label>
+                                <select class="form-select" id="task-dict-id" required>
+                                    <option value="">请选择任务类型</option>
+                                    <% if (typeof taskDicts !=='undefined' && taskDicts) { %>
+                                        <% taskDicts.forEach(function(dict) { %>
+                                            <option value="<%= dict.id %>">
+                                                <%= dict.name %>
+                                            </option>
+                                            <% }); %>
+                                                <% } %>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-3">
+                                <label class="form-label required">优先级</label>
+                                <input type="number" class="form-control" id="priority" value="100" required
+                                    placeholder="数字越小优先级越高">
+                                <div class="help-text">范围: 1-999</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">去重策略</label>
+                                <select class="form-select" id="deduplication-strategy">
+                                    <option value="NONE">不去重</option>
+                                    <option value="CHECK_TODAY">检查当天</option>
+                                    <option value="CHECK_TODAY_SAME_TYPE">当天同类型</option>
+                                    <option value="CHECK_TODAY_ANY_TYPE">当天任意类型</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="enabled" checked>
+                                    <label class="form-check-label" for="enabled">启用规则</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="stop-on-match">
+                                    <label class="form-check-label" for="stop-on-match">匹配后停止</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <label class="form-label">检查任务代码</label>
+                                <input type="text" class="form-control" id="check-task-codes"
+                                    placeholder="用逗号分隔，例如: task_code1, task_code2">
+                                <div class="help-text">用于去重检查的任务代码列表</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 数据源配置 -->
+                    <div class="form-section">
+                        <div class="form-section-title">
+                            <i class="fas fa-database me-2"></i>数据源配置
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label required mb-0">数据源配置 (JSON)</label>
+                                    <button type="button" class="btn btn-sm btn-outline-info"
+                                        id="btn-show-datasource-example">
+                                        <i class="fas fa-lightbulb me-1"></i>查看示例
+                                    </button>
+                                </div>
+                                <div class="editor-container">
+                                    <div id="data-source-editor"></div>
+                                </div>
+                                <div class="help-text">定义如何加载规则执行所需的数据</div>
+                            </div>
+                        </div>
+
+                        <!-- 示例展开区域 -->
+                        <div class="collapse" id="datasource-examples">
+                            <div class="example-box">
+                                <h6>示例1：订单同步 - 查询订单和客户</h6>
+                                <pre><code>{
+  "baseEntity": "Order",
+  "alias": "o",
+  "relations": [
+    {
+      "entity": "Customer",
+      "alias": "c",
+      "joinType": "LEFT",
+      "condition": "o.Customer_ID = c.ID"
+    }
+  ],
+  "fields": ["o.*", "c.ID as customerId", "c.Customer_Number"]
+}</code></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 脚本编辑 -->
+                    <div class="form-section">
+                        <div class="form-section-title">
+                            <i class="fas fa-code me-2"></i>执行脚本
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label required mb-0">JavaScript 脚本</label>
+                                    <div>
+                                        <button type="button" class="btn btn-sm btn-outline-info"
+                                            id="btn-show-script-example">
+                                            <i class="fas fa-lightbulb me-1"></i>查看示例
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                            id="btn-validate-script">
+                                            <i class="fas fa-check-circle me-1"></i>验证语法
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="editor-container">
+                                    <div id="script-editor"></div>
+                                </div>
+                                <div class="help-text">编写规则匹配逻辑和任务生成代码</div>
+                                <div id="validation-result"></div>
+                            </div>
+                        </div>
+
+                        <!-- 脚本示例 -->
+                        <div class="collapse" id="script-examples">
+                            <div class="example-box">
+                                <h6>示例：检查重大阳性并生成任务</h6>
+                                <pre><code>const { order, summaries, customer } = context;
+
+// 检查是否有重大阳性
+const criticalSummaries = summaries.filter(s => s.isCritical === 1);
+
+if (criticalSummaries.length > 0) {
+  const diagnosisNames = criticalSummaries
+    .map(s => s.diagnosisName)
+    .join('、');
+  
+  return {
+    matched: true,
+    tasks: [{
+      taskTypeCode: 'after_check_critical',
+      priority: 'high',
+      notes: `重大阳性发现：${diagnosisNames}`,
+      customerId: customer.ID,
+      metadata: {
+        summaryIds: criticalSummaries.map(s => s.ID)
+      }
+    }]
+  };
+}
+
+return { matched: false, tasks: [] };</code></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="row">
+                        <div class="col-12">
+                            <button type="button" class="btn btn-secondary" onclick="history.back()">
+                                <i class="fas fa-arrow-left me-2"></i>返回
+                            </button>
+                            <button type="button" class="btn btn-info" id="btn-test">
+                                <i class="fas fa-vial me-2"></i>测试规则
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>保存规则
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 测试结果模态框 -->
+        <div class="modal fade" id="testResultModal" tabindex="-1" aria-labelledby="testResultModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="testResultModalLabel">
+                            <i class="fas fa-vial me-2"></i>规则测试结果
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="test-result-content"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                        <button type="button" class="btn btn-primary" id="btn-copy-result">
+                            <i class="fas fa-copy me-1"></i>复制结果
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monaco Editor -->
+        <script src="/static/vendor/monaco-editor/vs/loader.js"></script>
+        <script src="/static/js/followup-task-rule-form.js"></script>
+</body>
+
+</html>

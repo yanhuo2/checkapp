@@ -1,0 +1,190 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { VM } from "vm2";
+
+/**
+ * 脚本执行器服务
+ * 使用VM2在沙箱环境中安全执行JavaScript脚本
+ */
+@Injectable()
+export class ScriptExecutorService {
+  private readonly logger = new Logger(ScriptExecutorService.name);
+
+  /**
+   * 执行JavaScript脚本
+   * @param script - 要执行的脚本代码
+   * @param context - 传递给脚本的上下文对象
+   * @param securityConfig - 安全配置
+   * @returns 脚本执行结果
+   */
+  async execute(
+    script: string,
+    context: any,
+    securityConfig?: {
+      timeout?: number;
+      memoryLimit?: string;
+      allowedServices?: string[];
+    }
+  ): Promise<{
+    matched: boolean;
+    tasks: Array<{
+      taskTypeCode: string;
+      priority?: string;
+      notes?: string;
+      customerId: number;
+      dueDate?: Date;
+      metadata?: any;
+    }>;
+  }> {
+    const startTime = Date.now();
+    const timeout = securityConfig?.timeout || 5000; // 默认5秒超时
+
+    try {
+      this.logger.debug("开始执行脚本");
+
+      // 创建VM2实例
+      const vm = new VM({
+        timeout,
+        sandbox: {
+          context,
+          console: {
+            log: (...args: any[]) => this.logger.debug("[脚本输出]", ...args),
+            error: (...args: any[]) => this.logger.error("[脚本错误]", ...args),
+            warn: (...args: any[]) => this.logger.warn("[脚本警告]", ...args),
+          },
+          // 提供工具函数
+          utils: this.createUtils(),
+        },
+      });
+
+      // 执行脚本
+      const result = vm.run(script);
+
+      const executionTime = Date.now() - startTime;
+      this.logger.debug(`脚本执行完成，耗时: ${executionTime}ms`);
+
+      // 验证返回值格式
+      if (!result || typeof result !== "object") {
+        throw new Error("脚本必须返回一个对象");
+      }
+
+      if (typeof result.matched !== "boolean") {
+        throw new Error("脚本返回值必须包含 matched 字段（boolean类型）");
+      }
+
+      if (!Array.isArray(result.tasks)) {
+        throw new Error("脚本返回值必须包含 tasks 字段（数组类型）");
+      }
+
+      // 验证任务对象格式
+      for (const task of result.tasks) {
+        if (!task.taskTypeCode || typeof task.taskTypeCode !== "string") {
+          throw new Error("任务对象必须包含 taskTypeCode 字段（字符串类型）");
+        }
+        if (!task.customerId || typeof task.customerId !== "number") {
+          throw new Error("任务对象必须包含 customerId 字段（数字类型）");
+        }
+      }
+
+      return result;
+    } catch (error) {
+      const executionTime = Date.now() - startTime;
+      this.logger.error(
+        `脚本执行失败，耗时: ${executionTime}ms，错误: ${error.message}`
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * 创建工具函数对象
+   */
+  private createUtils() {
+    return {
+      // 日期工具
+      now: () => new Date(),
+      addDays: (date: Date, days: number) => {
+        const result = new Date(date);
+        result.setDate(result.getDate() + days);
+        return result;
+      },
+      addMonths: (date: Date, months: number) => {
+        const result = new Date(date);
+        result.setMonth(result.getMonth() + months);
+        return result;
+      },
+      daysBetween: (date1: Date, date2: Date) => {
+        const diffTime = Math.abs(date2.getTime() - date1.getTime());
+        return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      },
+      formatDate: (date: Date, format: string) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        const hours = String(date.getHours()).padStart(2, "0");
+        const minutes = String(date.getMinutes()).padStart(2, "0");
+        const seconds = String(date.getSeconds()).padStart(2, "0");
+
+        return format
+          .replace("YYYY", String(year))
+          .replace("MM", month)
+          .replace("DD", day)
+          .replace("HH", hours)
+          .replace("mm", minutes)
+          .replace("ss", seconds);
+      },
+
+      // 数据处理工具
+      sum: (array: any[], field: string) => {
+        return array.reduce((sum, item) => sum + (item[field] || 0), 0);
+      },
+      avg: (array: any[], field: string) => {
+        if (array.length === 0) return 0;
+        const total = array.reduce((sum, item) => sum + (item[field] || 0), 0);
+        return total / array.length;
+      },
+      max: (array: any[], field: string) => {
+        if (array.length === 0) return null;
+        return Math.max(...array.map((item) => item[field] || 0));
+      },
+      min: (array: any[], field: string) => {
+        if (array.length === 0) return null;
+        return Math.min(...array.map((item) => item[field] || 0));
+      },
+      count: (array: any[]) => {
+        return array.length;
+      },
+
+      // 字符串工具
+      contains: (str: string, keyword: string) => {
+        return str && str.includes(keyword);
+      },
+      isEmpty: (str: string) => {
+        return !str || str.trim().length === 0;
+      },
+    };
+  }
+
+  /**
+   * 验证脚本语法
+   * @param script - 要验证的脚本
+   * @returns 验证结果
+   */
+  validateScript(script: string): { valid: boolean; error?: string } {
+    try {
+      const vm = new VM({
+        timeout: 1000,
+        sandbox: {},
+      });
+
+      // 尝试编译脚本
+      vm.run(`(function() { ${script} })`);
+
+      return { valid: true };
+    } catch (error) {
+      return {
+        valid: false,
+        error: error.message,
+      };
+    }
+  }
+}
