@@ -434,6 +434,50 @@ export class FollowupTaskRuleController {
   }
 
   /**
+   * 测试所有定时任务规则
+   */
+  @Post("test-scheduled")
+  @ApiOperation({ summary: "测试所有定时任务规则" })
+  @ApiResponse({ status: 200, description: "测试完成" })
+  async testScheduledRules(
+    @Body() testDto?: { username?: string; testTime?: string }
+  ) {
+    try {
+      const { username = "test-scheduled", testTime } = testDto || {};
+
+      this.logger.log(
+        `测试所有定时任务规则${testTime ? `，测试时间: ${testTime}` : ""}`
+      );
+
+      // 执行所有启用的定时任务规则，传入测试时间
+      const results = await this.ruleExecutor.executeScheduledRules(
+        username,
+        testTime
+      );
+
+      return {
+        success: true,
+        message: "测试完成",
+        data: results,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      this.logger.error(`测试定时任务规则失败: ${error.message}`, error.stack);
+      throw new HttpException(
+        {
+          success: false,
+          message: "测试定时任务规则失败",
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  /**
    * 手动执行单个规则（用于测试）
    */
   @Post(":id/execute")

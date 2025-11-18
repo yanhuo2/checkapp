@@ -370,8 +370,13 @@ export class RuleExecutorService {
   /**
    * 执行所有启用的SCHEDULED类型规则
    * 用于定时任务调度
+   * @param username - 执行用户
+   * @param testTime - 测试时间（可选，用于测试场景）
    */
-  async executeScheduledRules(username: string = "system"): Promise<
+  async executeScheduledRules(
+    username: string = "system",
+    testTime?: string
+  ): Promise<
     Array<{
       ruleId: number;
       matched: boolean;
@@ -380,7 +385,9 @@ export class RuleExecutorService {
       error?: string;
     }>
   > {
-    this.logger.log("开始执行SCHEDULED类型规则");
+    this.logger.log(
+      `开始执行SCHEDULED类型规则${testTime ? `，测试时间: ${testTime}` : ""}`
+    );
 
     // 1. 加载所有启用的SCHEDULED类型规则
     const rules = await this.ruleRepository.find({
@@ -410,9 +417,10 @@ export class RuleExecutorService {
 
         const startTime = Date.now();
 
-        // 加载数据（SCHEDULED类型通常查询批量数据）
+        // 加载数据（SCHEDULED类型通常查询批量数据），传入测试时间
         const contextList = await this.dataLoader.loadForScheduled(
-          rule.data_source_config
+          rule.data_source_config,
+          testTime
         );
 
         // 执行脚本

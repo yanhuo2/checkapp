@@ -68,24 +68,62 @@ export class DataLoaderService {
   /**
    * 为定时任务触发加载数据
    * @param dataSourceConfig - 数据源配置
+   * @param testTime - 测试时间（可选，用于测试场景）
    * @returns 加载的数据列表
    */
-  async loadForScheduled(dataSourceConfig: any): Promise<any[]> {
-    this.logger.debug("加载定时任务数据");
+  async loadForScheduled(
+    dataSourceConfig: any,
+    testTime?: string
+  ): Promise<any[]> {
+    this.logger.debug(
+      `加载定时任务数据${testTime ? `，测试时间: ${testTime}` : ""}`
+    );
 
     try {
-      const { baseEntity, baseAlias, relations, where, limit } =
-        dataSourceConfig;
+      // 支持 baseAlias 或 alias 字段（向后兼容）
+      const {
+        baseEntity,
+        baseAlias,
+        alias,
+        relations,
+        where,
+        conditions,
+        limit,
+        fields,
+        timeField,
+        timeRange,
+        having,
+      } = dataSourceConfig;
+
+      const actualAlias = baseAlias || alias || "base";
 
       // 构建基础查询
       let query = this.dataSource
         .getRepository(baseEntity)
-        .createQueryBuilder(baseAlias);
+        .createQueryBuilder(actualAlias);
+
+      // 添加基础SELECT字段
+      if (fields && Array.isArray(fields)) {
+        // 清空默认选择，添加自定义字段
+        query = query.select(
+          fields.map((field) => {
+            // 如果包含聚合函数，直接使用
+            if (
+              field.includes("COUNT(") ||
+              field.includes("SUM(") ||
+              field.includes("AVG(")
+            ) {
+              return field;
+            }
+            return field;
+          })
+        );
+      }
 
       // 添加关联
       if (relations && Array.isArray(relations)) {
         for (const relation of relations) {
-          const { entity, alias, joinType, condition } = relation;
+          const { entity, alias, joinType, condition, aggregate } = relation;
 
           if (joinType === "INNER") {
             query = query.innerJoin(entity, alias, condition);
@@ -99,12 +137,89 @@ export class DataLoaderService {
               query = query.addSelect(`${alias}.${field}`);
             });
           }
+
+          // 添加聚合字段
+          if (aggregate) {
+            const { type, field: aggField, alias: aggAlias } = aggregate;
+            if (type && aggField) {
+              query = query.addSelect(
+                `${type}(${aggField})`,
+                aggAlias || `${alias}_${type.toLowerCase()}`
+              );
+            }
+          }
+        }
+      }
+
+      // 添加时间范围条件
+      if (timeField && timeRange) {
+        if (timeRange.type === "yesterday") {
+          // 如果提供了测试时间，使用测试时间计算昨天，否则使用当前时间
+          const dateExpression = testTime
+            ? `DATE_SUB('${testTime}', INTERVAL 1 DAY)`
+            : "DATE_SUB(CURDATE(), INTERVAL 1 DAY)";
+          query = query.andWhere(
+            `DATE(${actualAlias}.${timeField}) = ${dateExpression}`
+          );
+        } else if (timeRange.type === "custom") {
+          if (timeRange.start) {
+            // 如果提供了测试时间，替换NOW()为测试时间
+            let startExpression = timeRange.start;
+            if (testTime) {
+              startExpression = startExpression.replace(
+                /NOW\(\)/g,
+                `'${testTime}'`
+              );
+              startExpression = startExpression.replace(
+                /CURDATE\(\)/g,
+                `DATE('${testTime}')`
+              );
+            }
+            query = query.andWhere(
+              `${actualAlias}.${timeField} >= ${startExpression}`
+            );
+          }
+          if (timeRange.end) {
+            // 如果提供了测试时间，替换NOW()为测试时间
+            let endExpression = timeRange.end;
+            if (testTime) {
+              endExpression = endExpression.replace(
+                /NOW\(\)/g,
+                `'${testTime}'`
+              );
+              endExpression = endExpression.replace(
+                /CURDATE\(\)/g,
+                `DATE('${testTime}')`
+              );
+            }
+            query = query.andWhere(
+              `${actualAlias}.${timeField} <= ${endExpression}`
+            );
+          }
         }
       }
 
       // 添加WHERE条件
       if (where) {
-        query = query.where(where);
+        query = query.andWhere(where);
+      }
+
+      // 添加conditions数组
+      if (conditions && Array.isArray(conditions)) {
+        conditions.forEach((condition) => {
+          query = query.andWhere(condition);
+        });
+      }
+
+      // 添加GROUP BY（如果有聚合）
+      if (relations && relations.some((r) => r.aggregate)) {
+        // 根据非聚合字段进行分组
+        query = query.groupBy(`${actualAlias}.ID`);
+      }
+
+      // 添加HAVING条件
+      if (having) {
+        query = query.having(having);
       }
 
       // 添加LIMIT
@@ -112,7 +227,15 @@ export class DataLoaderService {
         query = query.limit(limit);
       }
 
-      const results = await query.getMany();
+      // 如果有聚合或自定义字段，使用getRawMany，否则使用getMany
+      const hasAggregateOrCustomFields =
+        (relations && relations.some((r) => r.aggregate)) ||
+        (fields && fields.length > 0);
+
+      const results = hasAggregateOrCustomFields
+        ? await query.getRawMany()
+        : await query.getMany();
+
       this.logger.debug(`加载到 ${results.length} 条记录`);
 
       return results;

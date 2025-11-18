@@ -404,7 +404,55 @@ function testAllRules() {
         });
     } else if (testType === '2') {
         // 定时任务类型测试
-        alert('定时任务类型测试功能即将推出，敬请期待！');
+        console.log('执行定时任务测试');
+
+        // 询问是否指定测试时间
+        const useTestTime = confirm('是否指定测试时间？\n\n点击"确定"输入测试时间\n点击"取消"使用当前时间');
+        let testTime = null;
+
+        if (useTestTime) {
+            // 获取当前时间作为默认值
+            const now = new Date();
+            const defaultTime = now.toISOString().slice(0, 16); // 格式：YYYY-MM-DDTHH:mm
+
+            testTime = prompt('请输入测试时间（格式：YYYY-MM-DD HH:mm:ss）\n\n例如：2024-11-17 10:00:00', defaultTime.replace('T', ' ') + ':00');
+
+            if (!testTime) {
+                alert('已取消测试');
+                return;
+            }
+
+            // 验证时间格式
+            if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(testTime)) {
+                alert('时间格式错误，请使用格式：YYYY-MM-DD HH:mm:ss');
+                return;
+            }
+        }
+
+        console.log('测试时间:', testTime || '当前时间');
+
+        $.ajax({
+            url: '/followup-task-rule/test-scheduled',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                username: 'test-user',
+                testTime: testTime
+            }),
+            success: (response) => {
+                console.log('定时任务测试成功:', response);
+                if (response.success && response.data) {
+                    showAllTestResults(response.data, 'SCHEDULED');
+                } else {
+                    alert('测试失败：未返回有效数据');
+                }
+            },
+            error: (xhr) => {
+                console.error('定时任务测试失败:', xhr);
+                const error = xhr.responseJSON?.message || '测试定时任务失败';
+                alert('测试失败：' + error);
+            }
+        });
     } else {
         alert('无效的选择，请输入 1 或 2');
     }
@@ -532,7 +580,13 @@ function showAllTestResults(results, triggerType) {
         
         <div class="summary-card mb-4">
             <div class="summary-card-body">
-                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>测试汇总报告</h5>
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>
+                    测试汇总报告
+                    <span class="badge bg-light text-dark ms-2" style="font-size: 0.75rem;">
+                        ${triggerType === 'ORDER_SYNC' ? '订单同步' : '定时任务'}
+                    </span>
+                </h5>
                 <div class="summary-stats">
                     <div class="summary-stat-item">
                         <div class="summary-stat-value">${results.length}</div>
@@ -652,6 +706,9 @@ function showAllTestResults(results, triggerType) {
                     <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">
                         <h5 class="modal-title">
                             <i class="fas fa-chart-bar me-2"></i>规则测试报告
+                            <span class="badge bg-light text-dark ms-2" style="font-size: 0.75rem;">
+                                ${triggerType === 'ORDER_SYNC' ? '订单同步' : '定时任务'}
+                            </span>
                         </h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
