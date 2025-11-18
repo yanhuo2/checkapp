@@ -143,7 +143,7 @@ export class AutoCalloutTaskService {
         this.logger.log(`临时任务记录已创建（事务内），数据库ID: ${savedTempTask.id}`);
 
         // 使用数据库ID和特定标识作为UUI
-        const uui='auto_task_'+ savedTempTask.id.toString();
+        const uui = 'auto_task_'+ savedTempTask.id.toString();
         // 构造TCCC请求参数，使用数据库ID作为UUI
         const tcccRequest: any = {
           NotBefore: notBefore,
@@ -188,7 +188,7 @@ export class AutoCalloutTaskService {
 
         // 在事务中更新任务记录，添加TCCC返回的信息
         savedTempTask.taskId = tcccResponse.TaskId;
-        savedTempTask.uui = savedTempTask.id.toString();
+        savedTempTask.uui = uui;
         savedTempTask.requestParams = JSON.stringify(tcccRequest);
         savedTempTask.responseParams = JSON.stringify(tcccResponse);
         savedTempTask.requestId = tcccResponse.RequestId;
