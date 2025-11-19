@@ -27,12 +27,13 @@ export class ScriptExecutorService {
   ): Promise<{
     matched: boolean;
     tasks: Array<{
-      taskTypeCode: string;
+      customerId: number;
       priority?: string;
       notes?: string;
-      customerId: number;
-      dueDate?: Date;
-      metadata?: any;
+      startDateTime?: Date;
+      endDateTime?: Date;
+      order_id?: number;
+      group_id?: number;
     }>;
   }> {
     const startTime = Date.now();
@@ -78,9 +79,7 @@ export class ScriptExecutorService {
 
       // 验证任务对象格式
       for (const task of result.tasks) {
-        if (!task.taskTypeCode || typeof task.taskTypeCode !== "string") {
-          throw new Error("任务对象必须包含 taskTypeCode 字段（字符串类型）");
-        }
+        // taskTypeCode 不再需要，从规则的 task_dict_id 中获取
         if (!task.customerId || typeof task.customerId !== "number") {
           throw new Error("任务对象必须包含 customerId 字段（数字类型）");
         }

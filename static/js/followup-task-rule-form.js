@@ -8,6 +8,7 @@ const DEFAULT_SCRIPT = `const { order, customer, summaries } = context;
 
 // 在这里编写规则逻辑
 // 返回格式：{ matched: boolean, tasks: Array }
+// 注意：tasks 中不需要 taskTypeCode，任务类型已在规则配置中指定
 
 return {
   matched: false,

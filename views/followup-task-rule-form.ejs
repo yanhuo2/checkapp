@@ -370,7 +370,7 @@
                         <!-- 脚本示例 -->
                         <div class="collapse" id="script-examples">
                             <div class="example-box">
-                                <h6>示例：检查重大阳性并生成任务</h6>
+                                <h6>示例 1：检查重大阳性并生成任务（基础）</h6>
                                 <pre><code>const { order, summaries, customer } = context;
 
 // 检查是否有重大阳性
@@ -384,18 +384,36 @@ if (criticalSummaries.length > 0) {
   return {
     matched: true,
     tasks: [{
-      taskTypeCode: 'after_check_critical',
-      priority: 'high',
-      notes: `重大阳性发现：${diagnosisNames}`,
-      customerId: customer.ID,
-      metadata: {
-        summaryIds: criticalSummaries.map(s => s.ID)
-      }
+      customerId: customer.ID,        // 必需：客户ID
+      priority: 'high',               // 可选：优先级 (high/normal/low)
+      notes: `重大阳性发现：${diagnosisNames}` // 可选：备注信息
     }]
   };
 }
 
 return { matched: false, tasks: [] };</code></pre>
+                            </div>
+
+                            <div class="example-box mt-3">
+                                <h6>示例 2：自定义任务时间和分组</h6>
+                                <pre><code>const { order, customer, utils } = context;
+
+return {
+  matched: true,
+  tasks: [{
+    customerId: customer.ID,
+    priority: 'normal',
+    notes: '年度复查提醒',
+    // 可选：自定义任务开始时间（默认为订单次日 00:00）
+    startDateTime: utils.getDayStart(new Date()),
+    // 可选：自定义任务结束时间（默认为订单次日 23:59）
+    endDateTime: utils.getDayEnd(new Date()),
+    // 可选：订单ID
+    order_id: order.ID,
+    // 可选：分组ID（默认为订单的 hospitalId）
+    group_id: order.hospitalId
+  }]
+};</code></pre>
                             </div>
                         </div>
                     </div>
