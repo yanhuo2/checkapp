@@ -1558,9 +1558,9 @@ async function createFloatingScript(scriptContent) {
         top: ${layoutToUse ? layoutToUse.top : 20}px;
         left: ${layoutToUse ? layoutToUse.left : 'auto'};
         right: ${layoutToUse ? 'auto' : '20px'};
-        width: ${layoutToUse ? layoutToUse.width : 350}px;
+        width: ${layoutToUse ? layoutToUse.width : 395}px;
         height: ${layoutToUse ? layoutToUse.height : 500}px;
-        min-width: 250px;
+        min-width: 395px;
         min-height: 200px;
         background: white;
         border: 1px solid #e0e0e0;
