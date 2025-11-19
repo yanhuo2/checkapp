@@ -314,9 +314,7 @@ export class RuleExecutorService {
 
     await this.taskRepository.save(task);
 
-    this.logger.debug(
-      `创建任务成功: 客户=${customer.name}, 类型=${taskDict.name}`
-    );
+    this.logger.debug(`创建任务成功`);
   }
 
   /**
@@ -421,6 +419,129 @@ export class RuleExecutorService {
             100
           : 0,
     };
+  }
+
+  /**
+   * 执行单个SCHEDULED类型规则（通过ID）
+   * @param ruleId - 规则ID
+   * @param username - 执行用户
+   * @param testTime - 测试时间（可选，用于测试场景）
+   */
+  async executeSingleScheduledRuleById(
+    ruleId: number,
+    username: string = "test-scheduled",
+    testTime?: string
+  ): Promise<{
+    ruleId: number;
+    description: string;
+    matched: boolean;
+    tasksGenerated: number;
+    executionTime: number;
+    dataCount?: number;
+    error?: string;
+  }> {
+    // 加载规则及其关联的 taskDict
+    const rule = await this.ruleRepository.findOne({
+      where: { id: ruleId },
+      relations: ["taskDict"],
+    });
+
+    if (!rule) {
+      throw new Error(`规则 ${ruleId} 不存在`);
+    }
+
+    if (rule.trigger_type !== "SCHEDULED") {
+      throw new Error(`规则 ${ruleId} 不是定时任务类型`);
+    }
+
+    return this.executeSingleScheduledRule(rule, username, testTime);
+  }
+
+  /**
+   * 执行单个SCHEDULED类型规则（用于测试）
+   * @param rule - 规则对象
+   * @param username - 执行用户
+   * @param testTime - 测试时间（可选，用于测试场景）
+   */
+  async executeSingleScheduledRule(
+    rule: FollowupTaskRule,
+    username: string = "test-scheduled",
+    testTime?: string
+  ): Promise<{
+    ruleId: number;
+    description: string;
+    matched: boolean;
+    tasksGenerated: number;
+    executionTime: number;
+    dataCount?: number;
+    error?: string;
+  }> {
+    this.logger.log(
+      `测试SCHEDULED规则: ${rule.id} - ${rule.description}${testTime ? `，测试时间: ${testTime}` : ""}`
+    );
+
+    const startTime = Date.now();
+
+    try {
+      // 加载数据，传入测试时间
+      const contextList = await this.dataLoader.loadForScheduled(
+        rule.data_source_config,
+        testTime
+      );
+
+      this.logger.log(`加载了 ${contextList.length} 条数据`);
+
+      // 执行脚本
+      const scriptResult = await this.scriptExecutor.execute(
+        rule.script,
+        { items: contextList },
+        rule.security_config
+      );
+
+      const result = {
+        ruleId: rule.id,
+        description: rule.description,
+        matched: scriptResult.matched,
+        tasksGenerated: 0,
+        executionTime: Date.now() - startTime,
+        dataCount: contextList.length,
+      };
+
+      // 生成任务
+      if (scriptResult.matched && scriptResult.tasks.length > 0) {
+        const taskDict = rule.taskDict;
+        if (!taskDict) {
+          throw new Error(`任务类型 ${rule.task_dict_id} 不存在`);
+        }
+
+        for (const taskData of scriptResult.tasks) {
+          const customer = { ID: taskData.customerId };
+          await this.createTask(taskDict, customer, taskData, username);
+          result.tasksGenerated++;
+        }
+
+        this.logger.log(
+          `规则 ${rule.id} 匹配成功，生成 ${result.tasksGenerated} 个任务`
+        );
+      } else {
+        this.logger.log(`规则 ${rule.id} 未匹配`);
+      }
+
+      return result;
+    } catch (error) {
+      this.logger.error(
+        `执行SCHEDULED规则 ${rule.id} 失败: ${error.message}`,
+        error.stack
+      );
+      return {
+        ruleId: rule.id,
+        description: rule.description,
+        matched: false,
+        tasksGenerated: 0,
+        executionTime: Date.now() - startTime,
+        error: error.message,
+      };
+    }
   }
 
   /**

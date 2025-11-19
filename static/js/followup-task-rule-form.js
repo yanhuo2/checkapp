@@ -448,61 +448,77 @@ function executeOrderSyncTest(id, orderId) {
 
 function testScheduledRule() {
     console.log('=== 定时任务规则测试 ===');
-    // 定时任务类型：直接使用脚本测试
-    const script = scriptEditor.getValue();
-    console.log('脚本长度:', script ? script.length : 0);
 
-    if (!script) {
-        console.warn('脚本为空');
-        alert('请先编写脚本');
-        return;
+    // 如果是新建规则，需要先保存
+    if (!ruleId) {
+        console.log('新规则需要先保存');
+        if (!confirm('测试前需要先保存规则，是否继续？')) {
+            console.log('用户取消保存');
+            return;
+        }
+        console.log('开始保存规则...');
+        saveRule(() => {
+            console.log('规则保存成功，新规则ID:', ruleId);
+            executeScheduledTest(ruleId);
+        });
+    } else {
+        executeScheduledTest(ruleId);
     }
+}
 
-    // 定时任务使用简化的测试数据
-    const useCustomData = confirm(
-        '定时任务测试说明：\n\n' +
-        '点击"确定"：输入自定义测试数据\n' +
-        '点击"取消"：使用默认空数组测试语法'
+function executeScheduledTest(id) {
+    console.log('=== 执行定时任务测试 ===');
+    console.log('规则ID:', id);
+
+    // 询问是否使用测试时间
+    const useTestTime = confirm(
+        '是否使用测试时间？\n\n' +
+        '点击"确定"：输入测试时间（用于模拟特定时间点的任务生成）\n' +
+        '点击"取消"：使用当前时间'
     );
 
-    let context;
-    if (useCustomData) {
-        console.log('用户选择输入自定义数据');
-        const testData = prompt(
-            '请输入测试数据（JSON格式）\n\n示例：\n{"items": [{"customerId": 1, "name": "张三"}]}',
-            '{"items": []}'
+    let testTime = null;
+
+    if (useTestTime) {
+        // 获取当前时间作为默认值
+        const now = new Date();
+        const defaultTime = now.toISOString().slice(0, 16); // 格式：YYYY-MM-DDTHH:mm
+
+        testTime = prompt(
+            '请输入测试时间（格式：YYYY-MM-DD HH:mm:ss）\n\n例如：2024-11-17 10:00:00',
+            defaultTime.replace('T', ' ') + ':00'
         );
 
-        if (!testData) {
-            console.log('用户取消输入测试数据');
+        if (!testTime) {
+            console.log('用户取消输入测试时间');
             return;
         }
 
-        console.log('输入的测试数据:', testData);
-        try {
-            context = JSON.parse(testData);
-            console.log('解析后的context:', JSON.stringify(context, null, 2));
-        } catch (error) {
-            console.error('JSON解析错误:', error);
-            alert('测试数据JSON格式错误');
+        // 验证时间格式
+        if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(testTime)) {
+            alert('时间格式错误，请使用格式：YYYY-MM-DD HH:mm:ss');
             return;
         }
-    } else {
-        console.log('使用默认空数组');
-        // 使用默认空数组
-        context = { items: [] };
     }
 
+    console.log('测试时间:', testTime || '当前时间');
+
     const requestData = {
-        script: script,
-        context: context
+        ruleId: id,
+        username: 'test-user',
+        testTime: testTime
     };
     console.log('请求数据:', JSON.stringify(requestData, null, 2));
 
-    const apiUrl = `${API_BASE}/test-script`;
+    const apiUrl = `${API_BASE}/${id}/test-scheduled`;
     console.log('API地址:', apiUrl);
 
-    // 调用测试API
+    // 显示加载提示
+    $('#test-result-content').html(
+        '<div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">正在执行规则测试...</p></div>'
+    );
+    $('#testResultModal').modal('show');
+
     $.ajax({
         url: apiUrl,
         method: 'POST',
