@@ -252,22 +252,6 @@ function showMigrationNotice() {
         return;
     }
 
-    const notice = document.createElement('div');
-    notice.className = 'alert alert-info alert-dismissible fade show position-fixed';
-    notice.style.cssText = 'top: 20px; left: 20px; right: 20px; z-index: 9999; max-width: 600px; margin: 0 auto;';
-    notice.innerHTML = `
-        <h6><i class="fas fa-info-circle"></i> 代码优化建议</h6>
-        <p class="mb-0">建议使用新的模块化版本以获得更好的性能和维护性。</p>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" onclick="localStorage.setItem('migration-notice-dismissed', 'true')"></button>
-    `;
-
-    document.body.appendChild(notice);
-
-    setTimeout(() => {
-        if (notice.parentNode) {
-            notice.remove();
-        }
-    }, 10000);
 }
 
 // 电子报告功能已迁移到 customer-medical-records.js
