@@ -719,8 +719,8 @@ function showAllTestResults(results, triggerType) {
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                             <i class="fas fa-times me-1"></i>关闭
                         </button>
-                        <button type="button" class="btn btn-primary" onclick="window.print()">
-                            <i class="fas fa-print me-1"></i>打印报告
+                        <button type="button" class="btn btn-primary" onclick="$('#allTestResultModal').modal('hide'); testAllRules();">
+                            <i class="fas fa-redo me-1"></i>继续测试
                         </button>
                     </div>
                 </div>
