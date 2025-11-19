@@ -38,10 +38,6 @@ function bindEvents() {
         window.location.href = '/followup-task-rules/create';
     });
 
-    $('#btn-docs').on('click', () => {
-        window.open('/docs', '_blank');
-    });
-
     $('#btn-test-all').on('click', testAllRules);
 }
 
