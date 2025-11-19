@@ -133,6 +133,32 @@ export class ScriptExecutorService {
           .replace("mm", minutes)
           .replace("ss", seconds);
       },
+      // 获取指定日期当天的开始时间（00:00:00.000）
+      getDayStart: (date: Date | string) => {
+        const d = new Date(date);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      },
+      // 获取指定日期当天的结束时间（23:59:59）
+      getDayEnd: (date: Date | string) => {
+        const d = new Date(date);
+        d.setHours(23, 59, 59, 0);
+        return d;
+      },
+      // 获取指定日期下一天的开始时间（00:00:00.000）
+      getNextDayStart: (date: Date | string) => {
+        const nextDay = new Date(date);
+        nextDay.setDate(nextDay.getDate() + 1);
+        nextDay.setHours(0, 0, 0, 0);
+        return nextDay;
+      },
+      // 获取指定日期下一天的结束时间（23:59:59）
+      getNextDayEnd: (date: Date | string) => {
+        const nextDay = new Date(date);
+        nextDay.setDate(nextDay.getDate() + 1);
+        nextDay.setHours(23, 59, 59, 0);
+        return nextDay;
+      },
 
       // 数据处理工具
       sum: (array: any[], field: string) => {

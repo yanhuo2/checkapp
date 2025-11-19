@@ -58,6 +58,19 @@ export class DataLoaderService {
         await this.loadRelations(context, dataSourceConfig.relations, order);
       }
 
+      // 支持 joins 配置（原生 SQL 查询）
+      if (dataSourceConfig?.joins && dataSourceConfig?.select) {
+        const queryResults = await this.loadWithJoins(
+          orderId,
+          dataSourceConfig.joins,
+          dataSourceConfig.select
+        );
+        context.queryResults = queryResults;
+        this.logger.debug(
+          `通过 joins 配置加载到 ${queryResults.length} 条记录`
+        );
+      }
+
       return context;
     } catch (error) {
       this.logger.error(`加载订单数据失败: ${error.message}`);
@@ -330,6 +343,51 @@ export class DataLoaderService {
       return await this.dataSource.query(sql, parameters);
     } catch (error) {
       this.logger.error(`执行查询失败: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * 使用 joins 配置加载数据（原生 SQL）
+   * @param orderId - 订单ID
+   * @param joins - JOIN 配置数组
+   * @param select - SELECT 字段数组
+   * @returns 查询结果
+   */
+  private async loadWithJoins(
+    orderId: number,
+    joins: any[],
+    select: string[]
+  ): Promise<any[]> {
+    try {
+      // 构建 SELECT 子句
+      const selectClause = select.join(", ");
+
+      // 构建 JOIN 子句
+      const joinClauses = joins.map((join) => {
+        const joinType = join.type || "INNER";
+        return `${joinType} JOIN ${join.table} ${join.alias} ON ${join.on}`;
+      });
+
+      // 替换 :orderId 占位符
+      const joinString = joinClauses
+        .join("\n")
+        .replace(/:orderId/g, orderId.toString());
+
+      // 构建完整 SQL
+      const sql = `
+        SELECT ${selectClause}
+        FROM Orders o
+        ${joinString}
+        WHERE o.ID = ${orderId}
+      `;
+
+      this.logger.debug(`执行 JOIN 查询:\n${sql}`);
+
+      const results = await this.dataSource.query(sql);
+      return results;
+    } catch (error) {
+      this.logger.error(`使用 joins 配置加载数据失败: ${error.message}`);
       throw error;
     }
   }

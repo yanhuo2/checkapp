@@ -69,6 +69,7 @@ export class RuleExecutorService {
         order: {
           priority: "ASC",
         },
+        relations: ["taskDict"],
       });
 
       if (rules.length === 0) {
@@ -166,11 +167,11 @@ export class RuleExecutorService {
         result.executionTime = Date.now() - startTime;
         return result;
       }
-
+      this.logger.warn(rule?.taskDict, "rule?.taskDict");
       // 2. 检查去重
       const shouldGenerate = await this.deduplicationService.shouldGenerateTask(
         context.customer.ID,
-        "", // taskTypeCode will be determined after script execution
+        rule.taskDict?.code || "", // taskTypeCode will be determined after script execution
         rule.deduplication_strategy,
         rule.check_task_codes
       );
@@ -220,7 +221,13 @@ export class RuleExecutorService {
         }
 
         for (const taskData of scriptResult.tasks) {
-          await this.createTask(taskDict, context.customer, taskData, username);
+          await this.createTask(
+            taskDict,
+            context.customer,
+            taskData,
+            username,
+            context
+          );
           result.tasksGenerated++;
         }
 
@@ -265,19 +272,44 @@ export class RuleExecutorService {
     taskDict: FollowupTaskDict,
     customer: any,
     taskData: any,
-    username: string
+    username: string,
+    context?: any
   ): Promise<void> {
+    const now = new Date();
+
+    // 计算任务时间范围（订单时间的下一天）
+    let startDateTime = taskData.startDateTime;
+    let endDateTime = taskData.endDateTime;
+    let groupId = taskData.group_id || 0;
+
+    // 如果脚本没有提供时间范围，且有订单信息，则自动计算
+    if (context?.order?.orderTime) {
+      if (!startDateTime) {
+        startDateTime = this.getNextDayStart(context.order.orderTime);
+      }
+      if (!endDateTime) {
+        endDateTime = this.getNextDayEnd(context.order.orderTime);
+      }
+      if (!taskData.group_id && context.order.hospitalId) {
+        groupId = context.order.hospitalId;
+      }
+    }
+
     const task = this.taskRepository.create({
       dict_id: taskDict.id,
       customer_id: customer.ID,
       priority: taskData.priority || "normal",
       status: "pending",
       notes: taskData.notes || "",
-      create_time: new Date(),
+      create_time: now,
+      update_time: now,
       staff_id: 0,
       contact_method: "phone",
       weight_score: taskDict.weight_score || 0,
       order_id: taskData.order_id || 0,
+      startDateTime,
+      endDateTime,
+      group_id: groupId,
     });
 
     await this.taskRepository.save(task);
@@ -285,6 +317,30 @@ export class RuleExecutorService {
     this.logger.debug(
       `创建任务成功: 客户=${customer.name}, 类型=${taskDict.name}`
     );
+  }
+
+  /**
+   * 获取下一天的开始时间（00:00:00.000）
+   * @param date 基准日期
+   * @returns 下一天开始时间
+   */
+  private getNextDayStart(date: Date | string): Date {
+    const nextDay = new Date(date);
+    nextDay.setDate(nextDay.getDate() + 1);
+    nextDay.setHours(0, 0, 0, 0);
+    return nextDay;
+  }
+
+  /**
+   * 获取下一天的结束时间（23:59:59.999）
+   * @param date 基准日期
+   * @returns 下一天结束时间
+   */
+  private getNextDayEnd(date: Date | string): Date {
+    const nextDay = new Date(date);
+    nextDay.setDate(nextDay.getDate() + 1);
+    nextDay.setHours(23, 59, 59, 999);
+    return nextDay;
   }
 
   /**
