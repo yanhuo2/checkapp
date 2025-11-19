@@ -42,14 +42,33 @@ window.goToPage = function (pageName) {
     }
 };
 
+/**
+ * 初始化自动打开浮动话术框功能（用于模块化版本）
+ */
+function initializeAutoOpenFloatingScript() {
+    console.log('🔍 初始化自动打开浮动话术框功能...');
+    
+    if (typeof checkAndAutoOpenFloatingScript === 'function') {
+        console.log('✅ checkAndAutoOpenFloatingScript 函数存在');
+        checkAndAutoOpenFloatingScript();
+    } else {
+        console.warn('❌ checkAndAutoOpenFloatingScript 函数不存在');
+    }
+}
+
 // 页面加载时初始化
 document.addEventListener('DOMContentLoaded', function () {
     // 检查是否使用了模块化版本
     if (window.CustomerHealthModules) {
         console.log('检测到模块化版本已加载，跳过旧版本初始化');
+        // 🔥 但仍然需要执行自动打开浮动话术框的逻辑
+        setTimeout(() => {
+            initializeAutoOpenFloatingScript();
+        }, 1500);
         return;
     }
 
+    console.log('✅ 开始初始化客户健康管理页面（非模块化版本）...');
     initializeCustomerHealth();
 
     // 延迟执行其他初始化
@@ -95,6 +114,18 @@ function initializeCustomerHealth() {
             }
             if (typeof fillHealthInfo === 'function') {
                 fillHealthInfo(customer);
+            }
+            
+            // 🔥 检查是否需要自动打开浮动话术框
+            console.log('🔍 客户数据加载完成，准备检查自动打开浮动话术框...');
+            if (typeof checkAndAutoOpenFloatingScript === 'function') {
+                console.log('✅ checkAndAutoOpenFloatingScript 函数存在');
+                setTimeout(() => {
+                    console.log('⏰ 延迟时间到，开始执行自动打开检查...');
+                    checkAndAutoOpenFloatingScript();
+                }, 1000); // 增加延迟到1秒，确保页面完全加载
+            } else {
+                console.warn('❌ checkAndAutoOpenFloatingScript 函数不存在');
             }
         } else {
             console.error('客户数据加载失败');
