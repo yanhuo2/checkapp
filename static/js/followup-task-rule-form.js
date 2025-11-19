@@ -32,6 +32,7 @@ const DEFAULT_DATASOURCE = {
 $(document).ready(function () {
     ruleId = $('#rule-id').val();
     initMonacoEditor();
+    initCustomMultiselect();
     bindEvents();
 
     if (ruleId) {
@@ -40,6 +41,68 @@ $(document).ready(function () {
         setDefaultValues();
     }
 });
+
+function initCustomMultiselect() {
+    const $container = $('#custom-check-task-codes');
+    const $input = $container.find('.custom-multiselect-input');
+    const $select = $('#check-task-codes');
+
+    // 点击输入框，切换下拉菜单
+    $input.on('click', function (e) {
+        e.stopPropagation();
+        $container.toggleClass('open');
+    });
+
+    // 点击选项
+    $container.on('click', '.custom-multiselect-option', function (e) {
+        e.stopPropagation();
+        const $option = $(this);
+        const $checkbox = $option.find('input[type="checkbox"]');
+        const value = $option.data('value');
+        const name = $option.data('name');
+
+        // 切换复选框状态
+        $checkbox.prop('checked', !$checkbox.prop('checked'));
+        $option.toggleClass('selected');
+
+        // 更新原始select的值
+        const selectedValues = [];
+        $container.find('.custom-multiselect-option.selected').each(function () {
+            selectedValues.push($(this).data('value'));
+        });
+        $select.val(selectedValues);
+
+        // 更新显示文本
+        updateDisplayText();
+    });
+
+    // 点击复选框时阻止冒泡
+    $container.on('click', 'input[type="checkbox"]', function (e) {
+        e.stopPropagation();
+    });
+
+    // 点击外部关闭下拉菜单
+    $(document).on('click', function () {
+        $container.removeClass('open');
+    });
+
+    // 更新显示文本
+    function updateDisplayText() {
+        const selectedNames = [];
+        $container.find('.custom-multiselect-option.selected').each(function () {
+            selectedNames.push($(this).data('name'));
+        });
+
+        if (selectedNames.length > 0) {
+            $input.html(selectedNames.join('、'));
+        } else {
+            $input.html('<span class="custom-multiselect-placeholder">请选择任务代码...</span>');
+        }
+    }
+
+    // 公开更新显示的方法，供外部调用
+    window.updateCustomMultiselectDisplay = updateDisplayText;
+}
 
 function initMonacoEditor() {
     require.config({
@@ -158,7 +221,24 @@ function fillForm(rule) {
     $('#deduplication-strategy').val(rule.deduplication_strategy);
     $('#enabled').prop('checked', rule.enabled);
     $('#stop-on-match').prop('checked', rule.stop_on_match);
-    $('#check-task-codes').val(rule.check_task_codes ? rule.check_task_codes.join(', ') : '');
+
+    // 设置多选框的选中状态
+    if (rule.check_task_codes && Array.isArray(rule.check_task_codes)) {
+        $('#check-task-codes').val(rule.check_task_codes);
+
+        // 同步更新自定义多选框
+        const $container = $('#custom-check-task-codes');
+        rule.check_task_codes.forEach(function (code) {
+            const $option = $container.find('.custom-multiselect-option[data-value="' + code + '"]');
+            $option.addClass('selected');
+            $option.find('input[type="checkbox"]').prop('checked', true);
+        });
+
+        // 更新显示文本
+        if (window.updateCustomMultiselectDisplay) {
+            window.updateCustomMultiselectDisplay();
+        }
+    }
 
     if (scriptEditor) {
         scriptEditor.setValue(rule.script);
@@ -218,11 +298,8 @@ function saveRule(callback) {
         return;
     }
 
-    // 解析check_task_codes
-    const checkTaskCodesStr = $('#check-task-codes').val();
-    const checkTaskCodes = checkTaskCodesStr ?
-        checkTaskCodesStr.split(',').map(s => s.trim()).filter(s => s) :
-        [];
+    // 获取多选框选中的值
+    const checkTaskCodes = $('#check-task-codes').val() || [];
 
     const ruleData = {
         description: $('#description').val(),

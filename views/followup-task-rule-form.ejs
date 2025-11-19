@@ -71,6 +71,100 @@
             border-radius: 0.25rem;
             margin-top: 0.5rem;
         }
+
+        /* 自定义多选框样式 */
+        .custom-multiselect {
+            position: relative;
+        }
+
+        .custom-multiselect-input {
+            cursor: pointer;
+            background-color: white;
+            min-height: 38px;
+            padding: 0.375rem 2.25rem 0.375rem 0.75rem;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+        }
+
+        .custom-multiselect-input:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+
+        .custom-multiselect-arrow {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            transition: transform 0.2s;
+        }
+
+        .custom-multiselect.open .custom-multiselect-arrow {
+            transform: translateY(-50%) rotate(180deg);
+        }
+
+        .custom-multiselect-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ced4da;
+            border-radius: 0.25rem;
+            margin-top: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .custom-multiselect.open .custom-multiselect-dropdown {
+            display: block;
+        }
+
+        .custom-multiselect-option {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+        }
+
+        .custom-multiselect-option:last-child {
+            border-bottom: none;
+        }
+
+        .custom-multiselect-option:hover {
+            background-color: #f8f9fa;
+        }
+
+        .custom-multiselect-option.selected {
+            background-color: #e7f3ff;
+        }
+
+        .custom-multiselect-option input[type="checkbox"] {
+            margin-right: 10px;
+        }
+
+        .custom-multiselect-tag {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin: 2px;
+            font-size: 0.9em;
+        }
+
+        .custom-multiselect-placeholder {
+            color: #6c757d;
+        }
+
+        #check-task-codes {
+            display: none;
+        }
     </style>
 </head>
 
@@ -167,9 +261,38 @@
                         <div class="row mt-3">
                             <div class="col-12">
                                 <label class="form-label">检查任务代码</label>
-                                <input type="text" class="form-control" id="check-task-codes"
-                                    placeholder="用逗号分隔，例如: task_code1, task_code2">
-                                <div class="help-text">用于去重检查的任务代码列表</div>
+                                <!-- 隐藏的原始 select -->
+                                <select class="form-select" id="check-task-codes" multiple size="5"
+                                    style="display: none;">
+                                    <% if (typeof taskDicts !=='undefined' && taskDicts) { %>
+                                        <% taskDicts.forEach(function(dict) { %>
+                                            <option value="<%= dict.code %>" data-name="<%= dict.name %>">
+                                                <%= dict.name %> (<%= dict.code %>)
+                                            </option>
+                                            <% }); %>
+                                                <% } %>
+                                </select>
+                                <!-- 自定义多选框 -->
+                                <div class="custom-multiselect" id="custom-check-task-codes">
+                                    <div class="custom-multiselect-input" tabindex="0">
+                                        <span class="custom-multiselect-placeholder">请选择任务代码...</span>
+                                    </div>
+                                    <i class="fas fa-chevron-down custom-multiselect-arrow"></i>
+                                    <div class="custom-multiselect-dropdown">
+                                        <% if (typeof taskDicts !=='undefined' && taskDicts) { %>
+                                            <% taskDicts.forEach(function(dict) { %>
+                                                <div class="custom-multiselect-option" data-value="<%= dict.code %>"
+                                                    data-name="<%= dict.name %>">
+                                                    <input type="checkbox" />
+                                                    <span>
+                                                        <%= dict.name %>
+                                                    </span>
+                                                </div>
+                                                <% }); %>
+                                                    <% } %>
+                                    </div>
+                                </div>
+                                <div class="help-text">点击选择任务代码，支持多选，用于去重检查的任务代码列表</div>
                             </div>
                         </div>
                     </div>
