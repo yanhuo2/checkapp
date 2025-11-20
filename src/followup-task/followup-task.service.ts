@@ -235,6 +235,18 @@ export class FollowupTaskService {
       queryParams.push(filterDto.groupId);
     }
 
+    // 体检类型筛选
+    if (filterDto.bizType) {
+      whereConditions.push("o.bizType LIKE ?");
+      queryParams.push(`%${filterDto.bizType}%`);
+    }
+
+    // 体检类别筛选
+    if (filterDto.subBizType) {
+      whereConditions.push("o.subBizType LIKE ?");
+      queryParams.push(`%${filterDto.subBizType}%`);
+    }
+
     // 优先级筛选
     if (filterDto.priority) {
       whereConditions.push("t.priority = ?");
@@ -262,6 +274,7 @@ export class FollowupTaskService {
       SELECT COUNT(*) as total
       FROM Followup_Task t
       LEFT JOIN User u ON t.staff_id = u.ID
+      LEFT JOIN Orders o ON t.order_id = o.ID
       LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
       LEFT JOIN Customer c ON t.customer_id = c.ID
       LEFT JOIN (
@@ -319,6 +332,7 @@ export class FollowupTaskService {
         fr.customer_cooperation
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
+        LEFT JOIN Orders o ON t.order_id = o.ID
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
         LEFT JOIN (
@@ -1651,6 +1665,18 @@ export class FollowupTaskService {
         queryParams.push(`%${filterDto.customerPhone}%`);
       }
 
+      // 体检类型筛选
+      if (filterDto.bizType) {
+        whereConditions.push("o.bizType LIKE ?");
+        queryParams.push(`%${filterDto.bizType}%`);
+      }
+
+      // 体检类别筛选
+      if (filterDto.subBizType) {
+        whereConditions.push("o.subBizType LIKE ?");
+        queryParams.push(`%${filterDto.subBizType}%`);
+      }
+
       const whereClause =
         whereConditions.length > 0
           ? "WHERE " + whereConditions.join(" AND ")
@@ -1673,6 +1699,7 @@ export class FollowupTaskService {
         FROM Followup_Task t
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
+        LEFT JOIN Orders o ON t.order_id = o.ID
         ${whereClause}
         GROUP BY DATE(t.startDateTime), t.dict_id, d.name, d.code, d.category, d.icon, d.color, d.sort_order
         ORDER BY DATE(t.startDateTime) DESC, d.sort_order ASC
