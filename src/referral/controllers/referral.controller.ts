@@ -26,6 +26,7 @@ import {
   QueryReferralDto,
   CreateReferralReasonDto,
   UpdateReferralReasonDto,
+  RevokeReferralDto,
 } from "../dto";
 
 /**
@@ -365,5 +366,71 @@ export class ReferralController {
   @ApiResponse({ status: 404, description: "原因不存在" })
   async removeOrderReason(@Param("reasonId", ParseIntPipe) reasonId: number) {
     return this.reasonService.removeReason(reasonId);
+  }
+
+  /**
+   * 提交/重新提交转诊单
+   */
+  @Put(":id/submit")
+  @ApiOperation({ summary: "提交/重新提交转诊单" })
+  @ApiResponse({ status: 200, description: "提交成功" })
+  @ApiResponse({ status: 400, description: "转诊单状态不允许提交" })
+  @ApiResponse({ status: 404, description: "转诊单不存在" })
+  async submitReferral(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: Request
+  ) {
+    const operatorInfo = this.getOperatorInfo(req);
+    return this.referralService.submitReferral(
+      id,
+      operatorInfo.operatorId,
+      operatorInfo.operatorName,
+      operatorInfo.ipAddress
+    );
+  }
+
+  /**
+   * 撤回转诊单
+   */
+  @Put(":id/revoke")
+  @ApiOperation({ summary: "撤回转诊单" })
+  @ApiResponse({ status: 200, description: "撤回成功" })
+  @ApiResponse({ status: 400, description: "转诊单状态不允许撤回" })
+  @ApiResponse({ status: 404, description: "转诊单不存在" })
+  async revokeReferral(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() revokeDto: RevokeReferralDto,
+    @Req() req: Request
+  ) {
+    const operatorInfo = this.getOperatorInfo(req);
+    return this.referralService.revokeReferral(
+      id,
+      revokeDto.revokeReason,
+      operatorInfo.operatorId,
+      operatorInfo.operatorName,
+      operatorInfo.ipAddress
+    );
+  }
+
+  /**
+   * 软删除转诊单
+   */
+  @Delete(":id")
+  @ApiOperation({ summary: "软删除转诊单" })
+  @ApiResponse({ status: 200, description: "删除成功" })
+  @ApiResponse({ status: 400, description: "转诊单已被删除" })
+  @ApiResponse({ status: 404, description: "转诊单不存在" })
+  async softDeleteReferral(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: Request
+  ) {
+    const operatorInfo = this.getOperatorInfo(req);
+    await this.referralService.softDeleteReferral(
+      id,
+      operatorInfo.operatorId,
+      operatorInfo.operatorName,
+      operatorInfo.ipAddress
+    );
+    return { message: "删除成功" };
   }
 }

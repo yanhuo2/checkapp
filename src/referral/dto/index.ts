@@ -8,3 +8,4 @@ export {
   CreateReferralReasonDto,
   UpdateReferralReasonDto,
 } from "./create-referral-reason.dto";
+export { RevokeReferralDto } from "./revoke-referral.dto";

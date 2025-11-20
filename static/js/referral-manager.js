@@ -319,6 +319,73 @@ class ReferralManager {
         }
         return { message: '删除成功' };
     }
+
+    /**
+     * 提交/重新提交转诊单
+     */
+    async submitReferral(id) {
+        try {
+            const response = await fetch(`${this.baseUrl}/${id}/submit`, {
+                method: 'PUT',
+                credentials: 'same-origin'
+            });
+            if (!response.ok) {
+                throw new Error(`提交转诊单失败: ${response.status}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('提交转诊单失败:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * 撤回转诊单
+     */
+    async revokeReferral(id, revokeReason) {
+        try {
+            const response = await fetch(`${this.baseUrl}/${id}/revoke`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ revokeReason }),
+                credentials: 'same-origin'
+            });
+            if (!response.ok) {
+                throw new Error(`撤回转诊单失败: ${response.status}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('撤回转诊单失败:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * 删除转诊单（软删除）
+     */
+    async deleteReferral(id) {
+        try {
+            const response = await fetch(`${this.baseUrl}/${id}`, {
+                method: 'DELETE',
+                credentials: 'same-origin'
+            });
+            if (!response.ok) {
+                throw new Error(`删除转诊单失败: ${response.status}`);
+            }
+            // 检查响应体是否为空
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('application/json')) {
+                const text = await response.text();
+                return text ? JSON.parse(text) : { message: '删除成功' };
+            }
+            return { message: '删除成功' };
+        } catch (error) {
+            console.error('删除转诊单失败:', error);
+            throw error;
+        }
+    }
 }
 
 // 创建全局实例

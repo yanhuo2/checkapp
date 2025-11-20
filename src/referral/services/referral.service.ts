@@ -147,6 +147,8 @@ export class ReferralService {
     const referral = this.referralRepository.create({
       ...referralData,
       referralNo,
+      status: "submitted",
+      submittedAt: new Date(),
     });
     const savedReferral = await this.referralRepository.save(referral);
     // 仅按订单维度保存转诊原因；不写入 referralId
@@ -199,6 +201,9 @@ export class ReferralService {
       .leftJoinAndSelect("referral.customer", "customer")
       .leftJoinAndSelect("referral.order", "order")
       .leftJoinAndSelect("referral.reasons", "reasons")
+      .where("referral.status IN (:...statuses)", {
+        statuses: ["submitted", "revoked"],
+      })
       .orderBy("referral.createdAt", "DESC");
     if (orderId) {
       queryBuilder.andWhere("referral.orderId = :orderId", { orderId });
@@ -355,5 +360,113 @@ export class ReferralService {
       this.logger.error("获取客户电话失败", { error, customerId });
       return null;
     }
+  }
+
+  /**
+   * 提交转诊单（重新提交）
+   */
+  async submitReferral(
+    id: number,
+    operatorId?: number,
+    operatorName?: string,
+    ipAddress?: string
+  ): Promise<ReferralRecord> {
+    const referral = await this.findOne(id);
+
+    // 只有已撤回的转诊单才能重新提交
+    if (referral.status !== "revoked") {
+      throw new BadRequestException(
+        `转诊单状态为 ${referral.status}，无法重新提交`
+      );
+    }
+
+    referral.status = "submitted";
+    referral.submittedAt = new Date();
+    referral.revokedAt = null;
+    referral.revokeReason = null;
+
+    const savedReferral = await this.referralRepository.save(referral);
+
+    await this.logOperation({
+      referralId: id,
+      operationType: "submit",
+      operationContent: "重新提交转诊单",
+      operatorId,
+      operatorName,
+      ipAddress,
+      operationResult: "success",
+    });
+
+    return savedReferral;
+  }
+
+  /**
+   * 撤回转诊单
+   */
+  async revokeReferral(
+    id: number,
+    revokeReason: string,
+    operatorId?: number,
+    operatorName?: string,
+    ipAddress?: string
+  ): Promise<ReferralRecord> {
+    const referral = await this.findOne(id);
+
+    // 只有已提交的转诊单才能撤回
+    if (referral.status !== "submitted") {
+      throw new BadRequestException(
+        `转诊单状态为 ${referral.status}，无法撤回`
+      );
+    }
+
+    referral.status = "revoked";
+    referral.revokedAt = new Date();
+    referral.revokeReason = revokeReason;
+
+    const savedReferral = await this.referralRepository.save(referral);
+
+    await this.logOperation({
+      referralId: id,
+      operationType: "revoke",
+      operationContent: `撤回转诊单，原因：${revokeReason}`,
+      operatorId,
+      operatorName,
+      ipAddress,
+      operationResult: "success",
+    });
+
+    return savedReferral;
+  }
+
+  /**
+   * 软删除转诊单
+   */
+  async softDeleteReferral(
+    id: number,
+    operatorId?: number,
+    operatorName?: string,
+    ipAddress?: string
+  ): Promise<void> {
+    const referral = await this.findOne(id);
+
+    // 已提交和已撤回的转诊单都可以删除
+    if (referral.status === "deleted") {
+      throw new BadRequestException("转诊单已被删除");
+    }
+
+    referral.status = "deleted";
+    referral.deletedAt = new Date();
+
+    await this.referralRepository.save(referral);
+
+    await this.logOperation({
+      referralId: id,
+      operationType: "delete",
+      operationContent: "软删除转诊单",
+      operatorId,
+      operatorName,
+      ipAddress,
+      operationResult: "success",
+    });
   }
 }

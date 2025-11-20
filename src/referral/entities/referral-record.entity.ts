@@ -225,6 +225,61 @@ export class ReferralRecord {
   priority: string;
 
   /**
+   * 转诊单状态
+   */
+  @Column({
+    type: "enum",
+    enum: ["submitted", "revoked", "deleted"],
+    default: "submitted",
+    comment: "转诊单状态：submitted(已提交)、revoked(已撤回)、deleted(已删除)",
+  })
+  status: string;
+
+  /**
+   * 提交时间
+   */
+  @Column({
+    name: "submitted_at",
+    type: "timestamp",
+    nullable: true,
+    comment: "提交时间（首次提交或重新提交时更新）",
+  })
+  submittedAt: Date;
+
+  /**
+   * 撤回时间
+   */
+  @Column({
+    name: "revoked_at",
+    type: "timestamp",
+    nullable: true,
+    comment: "撤回时间",
+  })
+  revokedAt: Date;
+
+  /**
+   * 撤回原因
+   */
+  @Column({
+    name: "revoke_reason",
+    type: "text",
+    nullable: true,
+    comment: "撤回原因",
+  })
+  revokeReason: string;
+
+  /**
+   * 删除时间（软删除）
+   */
+  @Column({
+    name: "deleted_at",
+    type: "timestamp",
+    nullable: true,
+    comment: "删除时间（软删除标记）",
+  })
+  deletedAt: Date;
+
+  /**
    * 创建时间
    */
   @CreateDateColumn({

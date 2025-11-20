@@ -1743,6 +1743,25 @@ class ReferralUI {
         const createdHtml = createdAt ? createdAt : '创建时间未知';
         const referralDateHtml = referralDate || '未设置';
         const expectedDateHtml = expectedVisitDate || '未设置';
+
+        // 状态徽章
+        const statusBadge = this.getStatusBadge(referral?.status);
+
+        // 撤回原因（如果已撤回）
+        const revokeSection = referral?.status === 'revoked' && referral?.revokeReason
+            ? `
+                <div class="history-section">
+                    <div class="history-section-title">
+                        <i class="fas fa-undo text-warning"></i>
+                        <span>撤回原因</span>
+                    </div>
+                    <div class="history-section-body">
+                        <p class="history-paragraph">${this.escapeHtml(referral.revokeReason)}</p>
+                        <small class="text-muted">撤回时间：${this.manager.formatDateTime(referral.revokedAt)}</small>
+                    </div>
+                </div>
+            `
+            : '';
         const descriptionSection = descriptionContent
             ? `
                 <div class="history-section">
@@ -1782,12 +1801,42 @@ class ReferralUI {
                 </div>
             `
             : '';
+        // 根据状态生成操作按钮
+        let actionButtons = `
+            <button class="btn btn-sm btn-outline-primary history-action-btn" onclick="referralUI.viewReferralDetail(${referral?.id})">
+                <i class="fas fa-eye"></i> 查看详情
+            </button>
+        `;
+
+        if (referral?.status === 'submitted') {
+            // 已提交：显示撤回和删除按钮
+            actionButtons += `
+                <button class="btn btn-sm btn-outline-warning history-action-btn" onclick="referralUI.revokeReferral(${referral?.id}, '${this.escapeHtml(referral?.referralNo || '未知')}')">
+                    <i class="fas fa-undo"></i> 撤回
+                </button>
+                <button class="btn btn-sm btn-outline-danger history-action-btn" onclick="referralUI.deleteReferral(${referral?.id}, '${this.escapeHtml(referral?.referralNo || '未知')}')">
+                    <i class="fas fa-trash"></i> 删除
+                </button>
+            `;
+        } else if (referral?.status === 'revoked') {
+            // 已撤回：显示重新提交和删除按钮
+            actionButtons += `
+                <button class="btn btn-sm btn-outline-success history-action-btn" onclick="referralUI.resubmitReferral(${referral?.id}, '${this.escapeHtml(referral?.referralNo || '未知')}')">
+                    <i class="fas fa-paper-plane"></i> 重新提交
+                </button>
+                <button class="btn btn-sm btn-outline-danger history-action-btn" onclick="referralUI.deleteReferral(${referral?.id}, '${this.escapeHtml(referral?.referralNo || '未知')}')">
+                    <i class="fas fa-trash"></i> 删除
+                </button>
+            `;
+        }
+
         return `
             <div class="referral-history-item">
                 <div class="history-item-header">
                     <div class="history-item-header-left">
                         <span class="history-item-no">${this.escapeHtml(referral?.referralNo || '未生成单号')}</span>
                         <span class="badge ${badgeMeta.className}">${badgeMeta.text}</span>
+                        ${statusBadge}
                     </div>
                     <div class="history-item-header-right">
                         <i class="fas fa-clock text-muted"></i>
@@ -1812,13 +1861,12 @@ class ReferralUI {
                         <span class="info-value">${expectedDateHtml}</span>
                     </div>
                 </div>
+                ${revokeSection}
                 ${descriptionSection}
                 ${notesSection}
                 ${suggestionSection}
                 <div class="history-actions">
-                    <button class="btn btn-sm btn-outline-primary history-action-btn" onclick="referralUI.viewReferralDetail(${referral?.id})">
-                        <i class="fas fa-eye"></i> 查看详情
-                    </button>
+                    ${actionButtons}
                 </div>
             </div>
         `;
@@ -2525,6 +2573,223 @@ class ReferralUI {
             const badge = document.getElementById('abnormal-count-badge');
             if (badge) {
                 badge.textContent = '0';
+            }
+        }
+    }
+
+    /**
+     * 获取状态徽章
+     */
+    getStatusBadge(status) {
+        const statusMap = {
+            'submitted': { text: '已提交', className: 'bg-success' },
+            'revoked': { text: '已撤回', className: 'bg-warning' },
+            'deleted': { text: '已删除', className: 'bg-secondary' }
+        };
+        const meta = statusMap[status] || { text: '未知', className: 'bg-secondary' };
+        return `<span class="badge ${meta.className} ms-2">${meta.text}</span>`;
+    }
+
+    /**
+     * 撤回转诊单
+     * @param {number} id - 转诊单ID
+     * @param {string} referralNo - 转诊单号（可选，用于显示）
+     */
+    async revokeReferral(id, referralNo = '') {
+        // 存储当前操作的转诊单ID
+        this.currentRevokeReferralId = id;
+
+        // 清空表单
+        const form = document.getElementById('revokeReferralForm');
+        if (form) {
+            form.reset();
+        }
+
+        // 打开撤回模态框
+        const modalElement = document.getElementById('revokeReferralModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+        modal.show();
+    }
+
+    /**
+     * 确认撤回转诊单
+     */
+    async confirmRevoke() {
+        const reasonTextarea = document.getElementById('revokeReason');
+        const reason = reasonTextarea ? reasonTextarea.value.trim() : '';
+
+        if (!reason) {
+            if (typeof showMessage === 'function') {
+                showMessage('撤回原因不能为空', 'warning');
+            } else {
+                alert('撤回原因不能为空');
+            }
+            return;
+        }
+
+        try {
+            await this.manager.revokeReferral(this.currentRevokeReferralId, reason);
+
+            // 关闭模态框
+            const modalElement = document.getElementById('revokeReferralModal');
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) {
+                modal.hide();
+            }
+
+            // 手动清理模态框 DOM 状态
+            if (modalElement) {
+                modalElement.classList.remove('show');
+                modalElement.style.display = 'none';
+                modalElement.setAttribute('aria-hidden', 'true');
+                modalElement.removeAttribute('aria-modal');
+                modalElement.removeAttribute('role');
+            }
+
+            // 清理 backdrop
+            this.cleanupModalBackdrops();
+
+            if (typeof showMessage === 'function') {
+                showMessage('转诊单已撤回', 'success');
+            } else {
+                alert('转诊单已撤回');
+            }
+            // 重新加载转诊历史
+            await this.loadReferralHistory();
+        } catch (error) {
+            console.error('❌ 撤回转诊单失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('撤回转诊单失败: ' + error.message, 'error');
+            } else {
+                alert('撤回转诊单失败: ' + error.message);
+            }
+        }
+    }
+
+    /**
+     * 重新提交转诊单
+     * @param {number} id - 转诊单ID
+     * @param {string} referralNo - 转诊单号（可选，用于显示）
+     */
+    async resubmitReferral(id, referralNo = '未知') {
+        // 存储当前操作的转诊单ID
+        this.currentResubmitReferralId = id;
+
+        // 更新模态框中的转诊单号
+        const noElement = document.getElementById('resubmitReferralNo');
+        if (noElement) {
+            noElement.textContent = referralNo;
+        }
+
+        // 打开重新提交确认模态框
+        const modalElement = document.getElementById('resubmitReferralModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+        modal.show();
+    }
+
+    /**
+     * 确认重新提交转诊单
+     */
+    async confirmResubmit() {
+        try {
+            await this.manager.submitReferral(this.currentResubmitReferralId);
+
+            // 关闭模态框
+            const modalElement = document.getElementById('resubmitReferralModal');
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) {
+                modal.hide();
+            }
+
+            // 手动清理模态框 DOM 状态
+            if (modalElement) {
+                modalElement.classList.remove('show');
+                modalElement.style.display = 'none';
+                modalElement.setAttribute('aria-hidden', 'true');
+                modalElement.removeAttribute('aria-modal');
+                modalElement.removeAttribute('role');
+            }
+
+            // 清理 backdrop
+            this.cleanupModalBackdrops();
+
+            if (typeof showMessage === 'function') {
+                showMessage('转诊单已重新提交', 'success');
+            } else {
+                alert('转诊单已重新提交');
+            }
+            // 重新加载转诊历史
+            await this.loadReferralHistory();
+        } catch (error) {
+            console.error('❌ 重新提交转诊单失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('重新提交转诊单失败: ' + error.message, 'error');
+            } else {
+                alert('重新提交转诊单失败: ' + error.message);
+            }
+        }
+    }
+
+    /**
+     * 删除转诊单（软删除）
+     * @param {number} id - 转诊单ID
+     * @param {string} referralNo - 转诊单号（可选，用于显示）
+     */
+    async deleteReferral(id, referralNo = '未知') {
+        // 存储当前操作的转诊单ID
+        this.currentDeleteReferralId = id;
+
+        // 更新模态框中的转诊单号
+        const noElement = document.getElementById('deleteReferralNo');
+        if (noElement) {
+            noElement.textContent = referralNo;
+        }
+
+        // 打开删除确认模态框
+        const modalElement = document.getElementById('deleteReferralModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+        modal.show();
+    }
+
+    /**
+     * 确认删除转诊单
+     */
+    async confirmDelete() {
+        try {
+            await this.manager.deleteReferral(this.currentDeleteReferralId);
+
+            // 关闭模态框
+            const modalElement = document.getElementById('deleteReferralModal');
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) {
+                modal.hide();
+            }
+
+            // 手动清理模态框 DOM 状态
+            if (modalElement) {
+                modalElement.classList.remove('show');
+                modalElement.style.display = 'none';
+                modalElement.setAttribute('aria-hidden', 'true');
+                modalElement.removeAttribute('aria-modal');
+                modalElement.removeAttribute('role');
+            }
+
+            // 清理 backdrop
+            this.cleanupModalBackdrops();
+
+            if (typeof showMessage === 'function') {
+                showMessage('转诊单已删除', 'success');
+            } else {
+                alert('转诊单已删除');
+            }
+            // 重新加载转诊历史
+            await this.loadReferralHistory();
+        } catch (error) {
+            console.error('❌ 删除转诊单失败:', error);
+            if (typeof showMessage === 'function') {
+                showMessage('删除转诊单失败: ' + error.message, 'error');
+            } else {
+                alert('删除转诊单失败: ' + error.message);
             }
         }
     }
