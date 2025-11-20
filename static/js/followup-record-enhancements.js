@@ -190,6 +190,13 @@
                     option.dataset.options = JSON.stringify(category.options || []);
                     option.dataset.paymentOptions = JSON.stringify(category.paymentOptions || []);
                     option.dataset.hasPaymentOptions = category.hasPaymentOptions || false;
+                    
+                    // 使用分类的颜色作为背景
+                    if (category.color) {
+                        option.style.backgroundColor = category.color;
+                        option.style.color = getContrastTextColor(category.color);
+                    }
+                    
                     contactResultSelect.appendChild(option);
                 });
 
@@ -558,5 +565,24 @@
             }
         }
     };
+
+    /**
+     * 根据背景颜色计算对比文本颜色
+     */
+    function getContrastTextColor(hexColor) {
+        // 移除 # 号
+        const hex = hexColor.replace('#', '');
+        
+        // 转换为 RGB
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+        
+        // 计算亮度
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        
+        // 根据亮度返回黑色或白色
+        return brightness > 128 ? '#000000' : '#ffffff';
+    }
 
 })();

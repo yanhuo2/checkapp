@@ -23,6 +23,9 @@ export class FollowupQuickOptionCategory {
   @Column({ type: 'boolean', default: false, comment: '是否显示支付方式' })
   hasPaymentOptions: boolean;
 
+  @Column({ type: 'varchar', length: 20, nullable: true, comment: '分类颜色' })
+  color: string;
+
   @OneToMany('FollowupQuickOption', 'category')
   options: any[];
 
