@@ -890,6 +890,18 @@ export class FollowupTaskService {
       queryParams.push(`%${filters.groupName}%`);
     }
 
+    // 体检类型筛选条件
+    if (filters.bizType) {
+      whereConditions.push("latest_order.bizType LIKE ?");
+      queryParams.push(`%${filters.bizType}%`);
+    }
+
+    // 体检类别筛选条件
+    if (filters.subBizType) {
+      whereConditions.push("latest_order.subBizType LIKE ?");
+      queryParams.push(`%${filters.subBizType}%`);
+    }
+
     // 诊断结果筛选条件 - 支持逗号分隔和or/&操作符
     if (filters.diagnosisName) {
       const diagnosisCondition = this.buildDiagnosisSearchCondition(
@@ -926,7 +938,16 @@ export class FollowupTaskService {
     if (filters.startDate && filters.endDate) {
       latestOrderJoin = `
         LEFT JOIN (
-          SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
+          SELECT 
+            o.Customer_ID, 
+            o.ID, 
+            o.Order_Time, 
+            o.Order_Type, 
+            o.Check_Group_ID, 
+            o.Check_Group_Name, 
+            o.api_id,
+            o.bizType,
+            o.subBizType
           FROM Orders o
           INNER JOIN (
             SELECT Customer_ID, MAX(Order_Time) as max_time
@@ -940,7 +961,16 @@ export class FollowupTaskService {
     } else if (filters.endDate) {
       latestOrderJoin = `
         LEFT JOIN (
-          SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
+          SELECT 
+            o.Customer_ID, 
+            o.ID, 
+            o.Order_Time, 
+            o.Order_Type, 
+            o.Check_Group_ID, 
+            o.Check_Group_Name, 
+            o.api_id,
+            o.bizType,
+            o.subBizType
           FROM Orders o
           INNER JOIN (
             SELECT Customer_ID, MAX(Order_Time) as max_time
