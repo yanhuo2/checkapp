@@ -1918,9 +1918,9 @@ function closeFloatingScript() {
 
             console.log('✅ 浮动话术元素已关闭');
             
-            // 🔥 打开AI随访话术弹窗
-            console.log('🔄 准备打开AI随访话术弹窗...');
-            openAIScriptModalWithContent();
+            // 🔥 已禁用：关闭浮动框后自动打开AI随访话术弹窗
+            // console.log('🔄 准备打开AI随访话术弹窗...');
+            // openAIScriptModalWithContent();
             
         }, 300); // 与动画时长一致
     } else {
