@@ -178,7 +178,13 @@ class ReferralManager {
             if (!response.ok) {
                 throw new Error(`删除转诊记录失败: ${response.status}`);
             }
-            return await response.json();
+            // 检查响应体是否为空
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('application/json')) {
+                const text = await response.text();
+                return text ? JSON.parse(text) : { message: '删除成功' };
+            }
+            return { message: '删除成功' };
         } catch (error) {
             console.error('删除转诊记录失败:', error);
             throw error;
@@ -243,7 +249,13 @@ class ReferralManager {
             if (!response.ok) {
                 throw new Error(`删除转诊原因失败: ${response.status}`);
             }
-            return await response.json();
+            // 检查响应体是否为空
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('application/json')) {
+                const text = await response.text();
+                return text ? JSON.parse(text) : { message: '删除成功' };
+            }
+            return { message: '删除成功' };
         } catch (error) {
             console.error('删除转诊原因失败:', error);
             throw error;
@@ -379,7 +391,13 @@ class ReferralManager {
             credentials: 'same-origin',
         });
         if (!response.ok) throw new Error(`删除订单原因失败: ${response.status}`);
-        return await response.json();
+        // 检查响应体是否为空
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            const text = await response.text();
+            return text ? JSON.parse(text) : { message: '删除成功' };
+        }
+        return { message: '删除成功' };
     }
     async markAiSuggestionAdopted(suggestionId, adoptedReferralId) {
         try {
