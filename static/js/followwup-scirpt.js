@@ -421,47 +421,19 @@ function immediateSaveState() {
 }
 
 /**
- * 检测是否为允许浮动话术框的页面（白名单模式）
+ * 检测是否为允许自动恢复浮动话术框的页面（白名单模式）
+ * 注意：这个函数只控制刷新后的自动恢复，不影响跨标签页实时同步
  */
 function isAllowedFloatingScriptPage() {
     const currentPath = window.location.pathname;
     
-    // 白名单：允许浮动话术框的页面
-    const allowedPages = [
-        '/exam-comparison',  // 体检对比页面
-        // 可以根据需要添加更多允许的页面路径
-    ];
-    
-    // 检查是否为体检对比页面
+    // 白名单：只有体检对比页面允许刷新后自动恢复浮动框
     if (currentPath.includes('/exam-comparison')) {
-        console.log('✅ 体检对比页面，允许跨标签页同步功能');
+        console.log('✅ 体检对比页面，允许刷新后自动恢复浮动框');
         return true;
     }
     
-    // 检查是否为原始弹窗界面（通过检查是否有弹窗相关元素）
-    const hasFloatingScriptElements = document.querySelector('#ai-script-modal') || 
-                                     document.querySelector('[data-bs-target="#ai-script-modal"]') ||
-                                     document.querySelector('.ai-script-button');
-    
-    if (hasFloatingScriptElements) {
-        console.log('✅ 检测到AI话术相关元素，允许跨标签页同步功能');
-        return true;
-    }
-    
-    // 默认情况：检查页面是否可能需要浮动话术功能
-    // 如果页面包含客户相关、随访相关等内容，也允许
-    const pageContent = document.body.innerHTML;
-    const hasRelevantContent = pageContent.includes('随访') || 
-                              pageContent.includes('客户') || 
-                              pageContent.includes('customer') ||
-                              pageContent.includes('followup');
-                              
-    if (hasRelevantContent) {
-        console.log('✅ 检测到相关业务内容，允许跨标签页同步功能');
-        return true;
-    }
-    
-    console.log('🚫 当前页面不在白名单中，跳过跨标签页同步功能');
+    console.log('🚫 非体检对比页面，刷新后不自动恢复浮动框（但仍支持跨标签页实时同步）');
     return false;
 }
 
@@ -502,6 +474,12 @@ function handleCrossTabStateChange(newStateData) {
         }
 
         console.log('🔄 检测到其他标签页状态变化:', newState);
+
+        // 🔥 新增：验证客户ID是否一致
+        if (!validateCustomerId(newState)) {
+            console.log('🚫 客户ID不匹配，跳过跨标签页同步');
+            return;
+        }
 
         isRestoringFromStorage = true;
 
@@ -3701,14 +3679,23 @@ document.addEventListener('DOMContentLoaded', async function() {
     // 4. 初始化最新记录区域
     initializeLatestRecordArea();
     
-    // 🔥 新增：初始化跨标签页同步（白名单模式）
+    // 🔥 修改：所有页面都初始化跨标签页监听（支持实时同步）
+    initializeCrossTabSync();
+    console.log('✅ 跨标签页实时同步已启用（所有页面）');
+    
+    // 🔥 修改：只有白名单页面才在刷新后自动恢复浮动框
     if (isAllowedFloatingScriptPage()) {
-        initializeCrossTabSync();
-        
-        // 🔥 新增：检查并恢复浮动框状态
+        console.log('✅ 当前页面允许刷新后自动恢复浮动框');
         setTimeout(() => {
             checkAndRestoreFloatingScriptOnPageLoad();
         }, 1000);
+    } else {
+        // 🔥 新增：非白名单页面刷新时，清除跨标签页状态
+        // 这样可以防止：
+        // 1. 跳转到白名单页面时自动恢复浮动框
+        // 2. 位置和大小被意外保留
+        console.log('ℹ️ 非白名单页面刷新，清除跨标签页状态（防止跳转到白名单页面时自动恢复）');
+        clearFloatingScriptState();
     }
     
     // AI话术模态框的事件监听器已在上面的DOMContentLoaded中统一处理
