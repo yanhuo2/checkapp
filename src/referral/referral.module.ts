@@ -2,16 +2,10 @@ import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import {
   ReferralRecord,
-  ReferralDepartment,
   ReferralReasonAnalysis,
-  ReferralAiSuggestion,
   ReferralOperationLog,
 } from "./entities";
-import {
-  ReferralService,
-  ReferralReasonService,
-  ReferralAiService,
-} from "./services";
+import { ReferralService, ReferralReasonService } from "./services";
 import { ReferralController } from "./controllers";
 
 /**
@@ -22,14 +16,12 @@ import { ReferralController } from "./controllers";
   imports: [
     TypeOrmModule.forFeature([
       ReferralRecord,
-      ReferralDepartment,
       ReferralReasonAnalysis,
-      ReferralAiSuggestion,
       ReferralOperationLog,
     ]),
   ],
   controllers: [ReferralController],
-  providers: [ReferralService, ReferralReasonService, ReferralAiService],
-  exports: [ReferralService, ReferralReasonService, ReferralAiService],
+  providers: [ReferralService, ReferralReasonService],
+  exports: [ReferralService, ReferralReasonService],
 })
 export class ReferralModule {}

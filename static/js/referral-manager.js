@@ -20,65 +20,6 @@ class ReferralManager {
     }
 
     /**
-     * 获取所有可用科室
-     */
-    async getAllDepartments() {
-        try {
-            const response = await fetch(`${this.baseUrl}/departments/all`, {
-                credentials: 'same-origin'
-            });
-            if (!response.ok) {
-                throw new Error(`获取科室列表失败: ${response.status}`);
-            }
-            return await response.json();
-        } catch (error) {
-            console.error('获取科室列表失败:', error);
-            throw error;
-        }
-    }
-
-    /**
-     * 获取订单的推荐科室
-     */
-    async getRecommendedDepartment(orderId) {
-        try {
-            const response = await fetch(`${this.baseUrl}/order/${orderId}/recommended-dept`, {
-                credentials: 'same-origin'
-            });
-            if (!response.ok) {
-                throw new Error(`获取推荐科室失败: ${response.status}`);
-            }
-            return await response.json();
-        } catch (error) {
-            console.error('获取推荐科室失败:', error);
-            throw error;
-        }
-    }
-
-    /**
-     * 生成AI转诊建议
-     */
-    async generateAiSuggestion(data) {
-        try {
-            const response = await fetch(`${this.baseUrl}/ai-suggestion`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(data),
-                credentials: 'same-origin'
-            });
-            if (!response.ok) {
-                throw new Error(`生成AI建议失败: ${response.status}`);
-            }
-            return await response.json();
-        } catch (error) {
-            console.error('生成AI建议失败:', error);
-            throw error;
-        }
-    }
-
-    /**
      * 创建转诊记录
      */
     async createReferral(data) {
@@ -281,27 +222,6 @@ class ReferralManager {
     }
 
     /**
-     * 根据订单获取AI转诊建议
-     */
-    async getAiSuggestionsByOrder(orderId) {
-        try {
-            if (!orderId) {
-                throw new Error('缺少订单ID');
-            }
-            const response = await fetch(`${this.baseUrl}/ai-suggestion/order/${orderId}`, {
-                credentials: 'same-origin'
-            });
-            if (!response.ok) {
-                throw new Error(`获取AI建议失败: ${response.status}`);
-            }
-            return await response.json();
-        } catch (error) {
-            console.error('获取AI建议失败:', error);
-            throw error;
-        }
-    }
-
-    /**
      * 格式化日期
      */
     formatDate(date) {
@@ -398,23 +318,6 @@ class ReferralManager {
             return text ? JSON.parse(text) : { message: '删除成功' };
         }
         return { message: '删除成功' };
-    }
-    async markAiSuggestionAdopted(suggestionId, adoptedReferralId) {
-        try {
-            const response = await fetch(`${this.baseUrl}/ai-suggestion/${suggestionId}/adopt`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ adoptedReferralId }),
-                credentials: 'same-origin'
-            });
-            if (!response.ok) {
-                throw new Error(`标记AI建议采纳失败: ${response.status}`);
-            }
-            return await response.json();
-        } catch (error) {
-            console.error('标记AI建议采纳失败:', error);
-            throw error;
-        }
     }
 }
 

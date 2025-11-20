@@ -795,34 +795,7 @@ class ReferralUI {
             console.warn('获取订单转诊原因失败，尝试使用备用数据：', e);
         }
 
-        // 兜底：如果后端没有返回原因，则回退到 AI 建议列表
-        if (reasons.length === 0) {
-            try {
-                if (this.manager.currentOrderId) {
-                    const aiData = await this.manager.getAiSuggestionsByOrder(this.manager.currentOrderId);
-                    const suggestions = Array.isArray(aiData)
-                        ? aiData
-                        : (Array.isArray(aiData?.data) ? aiData.data : []);
-                    suggestions.forEach((sug, idx) => {
-                        const text = sug.suggestionText || '';
-                        if (!text) {
-                            return;
-                        }
-                        reasons.push({
-                            id: undefined,
-                            reasonDescription: text,
-                            severity: this.normalizeSeverityForPreview(sug.riskLevel),
-                            source: 'ai',
-                            healthIndicatorType: 'AI建议',
-                            healthIndicatorValue: '',
-                            sortOrder: idx,
-                        });
-                    });
-                }
-            } catch (fallbackError) {
-                console.warn('备用AI建议加载失败，预览将不包含原因：', fallbackError);
-            }
-        }
+        // 如果没有转诊原因，不做特殊处理
 
         // 获取转诊描述
         const descriptionInput = document.getElementById('referral-description');
@@ -1144,47 +1117,6 @@ class ReferralUI {
             `;
 
             let savedReasons = orderId ? await this.manager.getReasonsByOrder(orderId) : [];
-
-            // 合并"未采纳"的 AI 建议到订单原因（去重，避免重复插入）
-            if (orderId) {
-                const aiData = await this.manager.getAiSuggestionsByOrder(orderId);
-                const suggestions = Array.isArray(aiData) ? aiData : (aiData?.data || []);
-                const existingSet = new Set((savedReasons || []).map(r => (r.reasonDescription || '').trim()));
-
-                for (const sug of suggestions) {
-                    const text = (sug?.suggestionText || '').trim();
-                    if (!text) continue;
-                    if (sug?.isAdopted) continue; // 跳过已采纳的建议
-                    if (existingSet.has(text)) continue;
-
-                    try {
-                        // 保存为订单原因（source: 'ai'）
-                        await this.manager.addOrderReason(orderId, {
-                            reasonDescription: text,
-                            severity: (sug?.riskLevel === 'critical' ? 'high' : (sug?.riskLevel || 'medium')),
-                            source: 'ai',
-                            healthIndicatorType: 'AI建议',
-                            healthIndicatorValue: ''
-                        });
-
-                        // 标记该建议为已采纳，防止重复自动合并
-                        if (sug?.id && typeof this.manager.markAiSuggestionAdopted === 'function') {
-                            try {
-                                await this.manager.markAiSuggestionAdopted(sug.id);
-                            } catch (markErr) {
-                                console.warn('标记AI建议已采纳失败，不影响显示：', markErr);
-                            }
-                        }
-                    } catch (mergeErr) {
-                        console.warn('合并AI建议到订单原因失败：', mergeErr);
-                    }
-
-                    existingSet.add(text);
-                }
-
-                // 重新拉取最新原因
-                savedReasons = await this.manager.getReasonsByOrder(orderId);
-            }
 
             // 统一渲染"原因卡片"，提供编辑/删除
             const toClass = (sev) => (sev === 'high' ? 'severe' : sev === 'medium' ? 'moderate' : 'mild');

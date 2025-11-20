@@ -10,7 +10,6 @@ import { Repository, Between } from "typeorm";
 import { WINSTON_MODULE_PROVIDER } from "nest-winston";
 import {
   ReferralRecord,
-  ReferralDepartment,
   ReferralReasonAnalysis,
   ReferralOperationLog,
 } from "../entities";
@@ -25,8 +24,6 @@ export class ReferralService {
   constructor(
     @InjectRepository(ReferralRecord)
     private readonly referralRepository: Repository<ReferralRecord>,
-    @InjectRepository(ReferralDepartment)
-    private readonly departmentRepository: Repository<ReferralDepartment>,
     @InjectRepository(ReferralReasonAnalysis)
     private readonly reasonRepository: Repository<ReferralReasonAnalysis>,
     @InjectRepository(ReferralOperationLog)
@@ -342,29 +339,6 @@ export class ReferralService {
       hasRecommended: true,
       departmentName: referral.departmentName,
     };
-  }
-
-  /**
-   * 获取所有可用科室
-   */
-  async findAllDepartments(): Promise<ReferralDepartment[]> {
-    return this.departmentRepository.find({
-      where: { isActive: true },
-      order: { displayOrder: "ASC", deptName: "ASC" },
-    });
-  }
-
-  /**
-   * 获取科室详情
-   */
-  async findDepartmentById(id: number): Promise<ReferralDepartment> {
-    const department = await this.departmentRepository.findOne({
-      where: { id },
-    });
-    if (!department) {
-      throw new NotFoundException(`科室不存在（ID: ${id}）`);
-    }
-    return department;
   }
 
   /**

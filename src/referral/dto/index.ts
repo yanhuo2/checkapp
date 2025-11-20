@@ -8,4 +8,3 @@ export {
   CreateReferralReasonDto,
   UpdateReferralReasonDto,
 } from "./create-referral-reason.dto";
-export { GenerateAiSuggestionDto } from "./generate-ai-suggestion.dto";

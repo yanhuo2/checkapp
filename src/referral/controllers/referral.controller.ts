@@ -19,18 +19,13 @@ import {
 } from "@nestjs/swagger";
 import { Request } from "express";
 import { AuthGuard } from "../../auth/auth.guard";
-import {
-  ReferralService,
-  ReferralReasonService,
-  ReferralAiService,
-} from "../services";
+import { ReferralService, ReferralReasonService } from "../services";
 import {
   CreateReferralDto,
   UpdateReferralDto,
   QueryReferralDto,
   CreateReferralReasonDto,
   UpdateReferralReasonDto,
-  GenerateAiSuggestionDto,
 } from "../dto";
 
 /**
@@ -44,8 +39,7 @@ import {
 export class ReferralController {
   constructor(
     private readonly referralService: ReferralService,
-    private readonly reasonService: ReferralReasonService,
-    private readonly aiService: ReferralAiService
+    private readonly reasonService: ReferralReasonService
   ) {}
 
   /**
@@ -169,16 +163,6 @@ export class ReferralController {
   }
 
   /**
-   * 获取所有可用科室
-   */
-  @Get("departments/all")
-  @ApiOperation({ summary: "获取所有可用科室" })
-  @ApiResponse({ status: 200, description: "查询成功" })
-  async findAllDepartments() {
-    return this.referralService.findAllDepartments();
-  }
-
-  /**
    * 添加转诊原因
    */
   @Post(":id/reasons")
@@ -227,28 +211,6 @@ export class ReferralController {
   async removeReason(@Param("reasonId", ParseIntPipe) reasonId: number) {
     await this.reasonService.removeReason(reasonId);
     return { message: "删除成功" };
-  }
-
-  /**
-   * 生成AI转诊建议
-   */
-  @Post("ai-suggestion")
-  @ApiOperation({ summary: "生成AI转诊建议" })
-  @ApiResponse({ status: 201, description: "生成成功" })
-  async generateAiSuggestion(@Body() generateDto: GenerateAiSuggestionDto) {
-    return this.aiService.generateAiSuggestion(generateDto);
-  }
-
-  /**
-   * 查询订单的AI建议
-   */
-  @Get("ai-suggestion/order/:orderId")
-  @ApiOperation({ summary: "查询订单的AI建议" })
-  @ApiResponse({ status: 200, description: "查询成功" })
-  async findAiSuggestionsByOrder(
-    @Param("orderId", ParseIntPipe) orderId: number
-  ) {
-    return this.aiService.findByOrderId(orderId);
   }
 
   /**
@@ -403,15 +365,5 @@ export class ReferralController {
   @ApiResponse({ status: 404, description: "原因不存在" })
   async removeOrderReason(@Param("reasonId", ParseIntPipe) reasonId: number) {
     return this.reasonService.removeReason(reasonId);
-  }
-
-  @Put("ai-suggestion/:suggestionId/adopt")
-  @ApiOperation({ summary: "标记AI建议为已采纳" })
-  @ApiResponse({ status: 200, description: "标记成功" })
-  async adoptAiSuggestion(
-    @Param("suggestionId", ParseIntPipe) suggestionId: number,
-    @Body() body?: { adoptedReferralId?: number }
-  ) {
-    return this.aiService.markAsAdopted(suggestionId, body?.adoptedReferralId);
   }
 }
