@@ -13,6 +13,56 @@ class ReferralUI {
         this.referralModalInstance = null;
         this.defaultSubmitLabel = '<i class="fas fa-paper-plane"></i> 提交转诊';
         this.defaultSaveLabel = '<i class="fas fa-save"></i> 保存修改';
+        this.systemConfig = null; // 系统配置
+        this.loadSystemConfig(); // 加载系统配置
+    }
+
+    /**
+     * 加载系统配置
+     */
+    async loadSystemConfig() {
+        try {
+            const response = await fetch('/system-config/key/referral.notify', {
+                credentials: 'same-origin'
+            });
+            if (!response.ok) {
+                throw new Error('获取系统配置失败');
+            }
+            this.systemConfig = await response.json();
+            console.log('✅ 转诊模块获取到系统配置:', this.systemConfig);
+            // 配置加载后，更新预约与通知复选框状态
+            this.updateNotificationCheckboxes();
+        } catch (error) {
+            console.warn('⚠️ 获取系统配置失败，使用默认值:', error);
+            this.systemConfig = {};
+        }
+    }
+
+    /**
+     * 更新预约与通知复选框的禁用状态
+     */
+    updateNotificationCheckboxes() {
+        // 获取 referral.notify 配置，默认为 true（启用）
+        const notifyEnabled = this.systemConfig?.['configValue'] !== 'false';
+        const checkboxIds = [
+            'auto-appointment',
+            'patient-notification',
+            'wechat-notification',
+            'followup-reminder'
+        ];
+
+        checkboxIds.forEach(id => {
+            const checkbox = document.getElementById(id);
+            if (checkbox) {
+                checkbox.disabled = !notifyEnabled;
+                // 如果禁用，则取消选中
+                if (!notifyEnabled) {
+                    checkbox.checked = false;
+                }
+            }
+        });
+
+        console.log(`📋 预约与通知功能${notifyEnabled ? '已启用' : '已禁用'}`);
     }
 
     /**
@@ -86,22 +136,24 @@ class ReferralUI {
         if (priorityInput) {
             priorityInput.value = 'normal';
         }
-        const autoAppointmentInput = document.getElementById('auto-appointment');
-        if (autoAppointmentInput) {
-            autoAppointmentInput.checked = true;
-        }
-        const patientNotificationInput = document.getElementById('patient-notification');
-        if (patientNotificationInput) {
-            patientNotificationInput.checked = true;
-        }
-        const wechatNotificationInput = document.getElementById('wechat-notification');
-        if (wechatNotificationInput) {
-            wechatNotificationInput.checked = false;
-        }
-        const followupReminderInput = document.getElementById('followup-reminder');
-        if (followupReminderInput) {
-            followupReminderInput.checked = true;
-        }
+
+        // 重置预约与通知复选框：默认全部取消选中
+        const notificationCheckboxes = [
+            'auto-appointment',
+            'patient-notification',
+            'wechat-notification',
+            'followup-reminder'
+        ];
+
+        notificationCheckboxes.forEach(id => {
+            const checkbox = document.getElementById(id);
+            if (checkbox) {
+                checkbox.checked = false;
+            }
+        });
+
+        // 根据系统配置更新禁用状态
+        this.updateNotificationCheckboxes();
     }
 
     /**
@@ -235,6 +287,8 @@ class ReferralUI {
             backdrop: 'static',
             keyboard: true,
         });
+        // 显示模态框前更新预约与通知复选框状态
+        this.updateNotificationCheckboxes();
         this.referralModalInstance.show();
     }
 
@@ -1841,9 +1895,9 @@ class ReferralUI {
     getPriorityMeta(priority) {
         const map = {
             urgent: { text: '紧急', className: 'badge-priority-urgent' },
-            high: { text: '高优先级', className: 'badge-priority-high' },
+            high: { text: '高', className: 'badge-priority-high' },
             normal: { text: '正常', className: 'badge-priority-normal' },
-            low: { text: '低优先级', className: 'badge-priority-low' },
+            low: { text: '低', className: 'badge-priority-low' },
         };
         return map[priority] || map.normal;
     }
