@@ -24,10 +24,13 @@ import { RuleExecutorService } from "../../followup-task-rule/services/rule-exec
 /**
  * 随访任务生成器服务
  * 负责协调各种类型的随访任务生成
+ *
+ * @deprecated 传统Handler模式已废弃，现已完全使用规则引擎模式
  */
 @Injectable()
 export class FollowupTaskGeneratorService {
   private readonly logger = new Logger(FollowupTaskGeneratorService.name);
+  // 保留handlers属性以便回退（已废弃）
   private readonly handlers: IFollowupTaskHandler[];
 
   constructor(
@@ -49,15 +52,16 @@ export class FollowupTaskGeneratorService {
     private readonly reviewRepository: Repository<Review>,
     @InjectRepository(OrderExam)
     private readonly orderExamRepository: Repository<OrderExam>,
-    // 注入所有Handler
+    // 保留Handler依赖注入以便回退（已废弃）
     private readonly seriousAbnormalHandler: SeriousAbnormalFollowupHandler,
     private readonly vipHandler: VipFollowupHandler,
     private readonly normalHandler: NormalFollowupHandler,
     private readonly systemConfigService: SystemConfigService,
-    // 注入规则执行引擎
+    // 规则执行引擎（新模式）
     private readonly ruleExecutor: RuleExecutorService
   ) {
-    // 初始化Handler列表并按Sort值排序
+    // ========== 传统Handler初始化（已废弃，保留以便回退） ==========
+    /*
     this.handlers = [
       this.seriousAbnormalHandler,
       this.vipHandler,
@@ -67,6 +71,11 @@ export class FollowupTaskGeneratorService {
     this.logger.log(
       `随访任务Handler已初始化，顺序: ${this.handlers.map((h) => `${h.name}(Sort=${h.sort})`).join(" -> ")}`
     );
+    */
+
+    // 规则引擎模式初始化
+    this.handlers = []; // 空数组，不再使用Handler
+    this.logger.log("随访任务生成器已启用规则引擎模式");
   }
 
   /**
@@ -80,41 +89,46 @@ export class FollowupTaskGeneratorService {
     username: string = "system"
   ): Promise<boolean> {
     try {
-      // ========== 新规则引擎逻辑（优先执行） ==========
-      try {
-        this.logger.log(`订单${orderId}开始尝试规则引擎生成任务`);
-        const ruleResults = await this.ruleExecutor.executeForOrderSync(
-          orderId,
-          username
+      // ========== 规则引擎模式（已完全替代传统Handler模式） ==========
+      this.logger.log(`订单${orderId}开始执行规则引擎生成任务`);
+
+      const ruleResults = await this.ruleExecutor.executeForOrderSync(
+        orderId,
+        username
+      );
+
+      if (ruleResults && ruleResults.length > 0) {
+        const successCount = ruleResults.filter(
+          (r) => r.matched && r.tasksGenerated > 0
+        ).length;
+        const totalTasks = ruleResults.reduce(
+          (sum, r) => sum + r.tasksGenerated,
+          0
         );
 
-        if (ruleResults && ruleResults.length > 0) {
-          const successCount = ruleResults.filter(
-            (r) => r.matched && r.tasksGenerated > 0
-          ).length;
-          const totalTasks = ruleResults.reduce(
-            (sum, r) => sum + r.tasksGenerated,
-            0
+        if (totalTasks > 0) {
+          this.logger.log(
+            `订单${orderId}通过规则引擎成功生成${totalTasks}个任务（${successCount}条规则匹配）`
           );
-
-          if (totalTasks > 0) {
-            this.logger.log(
-              `订单${orderId}通过规则引擎成功生成${totalTasks}个任务（${successCount}条规则匹配）`
-            );
-            return true;
-          }
+          return true;
         }
-
-        this.logger.log(
-          `订单${orderId}未匹配任何规则，尝试使用传统Handler模式`
-        );
-      } catch (ruleError) {
-        this.logger.warn(
-          `订单${orderId}规则引擎执行失败，回退到传统Handler模式: ${ruleError.message}`
-        );
       }
 
-      // ========== 传统Handler模式（作为后备方案） ==========
+      this.logger.log(`订单${orderId}未匹配任何规则，跳过任务生成`);
+      return false;
+
+      /* ========== 传统Handler模式（已废弃，改用规则引擎） ==========
+       * 如需临时回退到传统模式，可以取消下方注释
+       *
+       * 迁移说明：
+       * 1. 重大阳性随访 (SeriousAbnormalFollowupHandler) -> 创建对应的ORDER_SYNC规则
+       * 2. VIP随访 (VipFollowupHandler) -> 创建对应的ORDER_SYNC规则
+       * 3. 普通随访 (NormalFollowupHandler) -> 创建对应的ORDER_SYNC规则
+       *
+       * 规则配置路径: /followup-task-rules
+       */
+
+      /*
       // 加载订单信息
       const order = await this.loadOrderWithRelations(orderId);
       if (!order) {
@@ -234,9 +248,10 @@ export class FollowupTaskGeneratorService {
           continue;
         }
       }
-      console.log("不满足随访任务生成条件，跳过");
+      this.logger.log("不满足随访任务生成条件，跳过");
 
       return false;
+      */
     } catch (error) {
       this.logger.error(
         `生成订单${orderId}的随访任务时发生错误: ${error.message}`,

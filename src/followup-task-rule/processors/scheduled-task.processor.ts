@@ -4,7 +4,7 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { RuleExecutorService } from "../services/rule-executor.service";
 import { FollowupTaskRule } from "../entities/followup-task-rule.entity";
-const parser = require("cron-parser");
+import { CronExpressionParser } from "cron-parser";
 
 /**
  * 定时任务处理器
@@ -177,12 +177,12 @@ export class ScheduledTaskProcessor {
         currentDate: currentMinute,
         tz: rule.timezone || "Asia/Shanghai",
       };
-
-      const interval = parser.parseExpression(rule.cron_expression, options);
-
+      console.log("options", options);
+      const interval = CronExpressionParser.parse(rule.cron_expression, options);
+      console.log("interval", interval);
       // 获取下一次应该执行的时间
       const nextExecution = interval.next().toDate();
-
+      console.log("nextExecution", nextExecution);
       // 如果下一次执行时间就是当前分钟，说明应该执行
       const nextExecutionMinute = new Date(
         nextExecution.getFullYear(),
