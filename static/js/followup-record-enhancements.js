@@ -181,6 +181,10 @@
             // 初始化联系结果下拉框（使用分类作为联系结果）
             const contactResultSelect = form.querySelector('select[name="contactResult"]');
             if (contactResultSelect) {
+                // 判断是否有分类数据
+                const hasCategories = categories && categories.length > 0;
+                const firstCategory = hasCategories ? categories[0] : null;
+                
                 // 创建自定义下拉框容器
                 const customDropdown = document.createElement('div');
                 customDropdown.className = 'custom-select-wrapper';
@@ -202,7 +206,17 @@
                     box-sizing: border-box !important;
                 `;
                 console.log('Custom dropdown created with height:', selectedDisplay.style.height);
-                selectedDisplay.textContent = '请选择联系结果';
+                
+                // 如果有分类数据，显示第一个分类；否则显示默认文本
+                if (hasCategories && firstCategory) {
+                    selectedDisplay.textContent = firstCategory.name;
+                    if (firstCategory.color) {
+                        selectedDisplay.style.backgroundColor = firstCategory.color;
+                        selectedDisplay.style.color = getContrastTextColor(firstCategory.color);
+                    }
+                } else {
+                    selectedDisplay.textContent = '请选择联系结果';
+                }
                 
                 // 创建选项列表
                 const optionsList = document.createElement('div');
@@ -223,13 +237,15 @@
                     box-shadow: 0 2px 8px rgba(0,0,0,0.15);
                 `;
                 
-                // 添加默认选项
-                const defaultOption = document.createElement('div');
-                defaultOption.className = 'custom-option';
-                defaultOption.style.cssText = 'padding: 0.25rem 0.5rem; cursor: pointer; font-size: 0.875rem; line-height: 1.2;';
-                defaultOption.textContent = '请选择联系结果';
-                defaultOption.dataset.value = '';
-                optionsList.appendChild(defaultOption);
+                // 只有在没有分类数据时才添加默认选项
+                if (!hasCategories) {
+                    const defaultOption = document.createElement('div');
+                    defaultOption.className = 'custom-option';
+                    defaultOption.style.cssText = 'padding: 0.25rem 0.5rem; cursor: pointer; font-size: 0.875rem; line-height: 1.2;';
+                    defaultOption.textContent = '请选择联系结果';
+                    defaultOption.dataset.value = '';
+                    optionsList.appendChild(defaultOption);
+                }
                 
                 // 添加分类选项
                 categories.forEach(category => {
@@ -302,25 +318,29 @@
                 
                 // 隐藏原生 select，但保留用于表单提交
                 contactResultSelect.style.display = 'none';
-                contactResultSelect.innerHTML = '<option value="">请选择联系结果</option>';
+                
+                // 如果没有分类数据，添加默认选项
+                if (!hasCategories) {
+                    contactResultSelect.innerHTML = '<option value="">请选择联系结果</option>';
+                } else {
+                    contactResultSelect.innerHTML = '';
+                }
+                
                 categories.forEach(category => {
                     const option = document.createElement('option');
                     option.value = category.name;
                     option.textContent = category.name;
-                    // Note: dataset attributes are not needed on the hidden native select,
-                    // as the custom dropdown handles the data for handleContactResultChange.
-                    // However, to make handleContactResultChange work with 'this' (the native select),
-                    // we need to ensure the selected option in the native select has the correct datasets.
-                    // This is a slight mismatch, but the current handleContactResultChange expects
-                    // the datasets on the *selected option* of the native select.
-                    // A better approach would be to pass the category object directly to handleContactResultChange.
-                    // For now, we'll add the datasets to the native options as well.
                     option.dataset.categoryId = category.id;
                     option.dataset.options = JSON.stringify(category.options || []);
                     option.dataset.paymentOptions = JSON.stringify(category.paymentOptions || []);
                     option.dataset.hasPaymentOptions = category.hasPaymentOptions || false;
                     contactResultSelect.appendChild(option);
                 });
+                
+                // 如果有分类数据，默认选中第一个
+                if (hasCategories && firstCategory) {
+                    contactResultSelect.value = firstCategory.name;
+                }
                 
                 // 插入自定义下拉框
                 contactResultSelect.parentNode.insertBefore(customDropdown, contactResultSelect);
@@ -329,6 +349,14 @@
                 contactResultSelect.addEventListener('change', function() {
                     handleContactResultChange(form, this);
                 });
+                
+                // 如果有分类数据，立即触发 change 事件以加载二级联动
+                if (hasCategories && firstCategory) {
+                    setTimeout(() => {
+                        const changeEvent = new Event('change', { bubbles: true });
+                        contactResultSelect.dispatchEvent(changeEvent);
+                    }, 100);
+                }
             }
 
         } catch (error) {
