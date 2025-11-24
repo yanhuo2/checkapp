@@ -4350,7 +4350,7 @@ function applyAIScriptConfig() {
         console.log(`📋 使用缓存配置: ${isEnabled ? '启用' : '禁用'}`);
         
         // 立即控制按钮显示，无延迟
-        controlGenerateButton(isEnabled);
+        controlGenerateButton(true);
         
         // 确保移除任何可能存在的禁用提示
         removeDisabledMessage();

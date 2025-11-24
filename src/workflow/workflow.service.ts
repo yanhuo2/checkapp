@@ -164,7 +164,7 @@ export class WorkflowService {
     this.logger.log(`健康档案数据已上传，文件ID: ${healthRecordFileId}，包含体检对比数据: ${!!healthRecordData.examComparisonData}`);
 
     // 构建输入参数
-    return {
+    const inputs: Record<string, any> = {
       customerFileJson: {
         transfer_method: "local_file",
         upload_file_id: healthRecordFileId,
@@ -175,6 +175,14 @@ export class WorkflowService {
       fieldsInfo: params.fieldsInfo || "",
       source: params.source, // 传递调用来源到工作流
     };
+
+    // 传递自定义提示词到工作流
+    if (params.customPrompts) {
+      inputs.customPrompts = JSON.stringify(params.customPrompts);
+      this.logger.log(`自定义提示词已添加到工作流输入: ${JSON.stringify(params.customPrompts)}`);
+    }
+
+    return inputs;
   }
 
   /**
