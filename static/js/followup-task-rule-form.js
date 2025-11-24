@@ -3,7 +3,6 @@ const API_BASE = '/followup-task-rule';
 let scriptEditor, dataSourceEditor;
 let ruleId = null;
 
-// 默认脚本模板
 const DEFAULT_SCRIPT = `const { order, customer, summaries } = context;
 
 // 在这里编写规则逻辑
@@ -144,6 +143,18 @@ function initMonacoEditor() {
         });
 
         console.log('Monaco Editor initialized');
+
+        // 如果有待处理的数据，填充到编辑器
+        if (window.pendingRuleData) {
+            console.log('Populating pending data to editors');
+            if (scriptEditor && window.pendingRuleData.script) {
+                scriptEditor.setValue(window.pendingRuleData.script);
+            }
+            if (dataSourceEditor && window.pendingRuleData.data_source_config) {
+                dataSourceEditor.setValue(JSON.stringify(window.pendingRuleData.data_source_config, null, 2));
+            }
+            window.pendingRuleData = null;
+        }
     });
 }
 
@@ -241,12 +252,16 @@ function fillForm(rule) {
         }
     }
 
-    if (scriptEditor) {
-        scriptEditor.setValue(rule.script);
-    }
-
-    if (dataSourceEditor) {
-        dataSourceEditor.setValue(JSON.stringify(rule.data_source_config, null, 2));
+    if (scriptEditor && dataSourceEditor) {
+        if (rule.script) {
+            scriptEditor.setValue(rule.script);
+        }
+        if (rule.data_source_config) {
+            dataSourceEditor.setValue(JSON.stringify(rule.data_source_config, null, 2));
+        }
+    } else {
+        console.log('Editors not ready, queuing data');
+        window.pendingRuleData = rule;
     }
 }
 
