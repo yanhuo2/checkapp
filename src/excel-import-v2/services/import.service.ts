@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, DataSource, In, EntityManager } from "typeorm";
-import { Customer } from "../../customer/entities/customer.entity";
+import { CustomerEntity } from "../../data-sync/entities/customer.entity";
 import { OrderEntity } from "../../data-sync/entities/order.entity";
 import { ReviewEntity } from "../../data-sync/entities/review.entity";
 import { SummaryEntity } from "../../data-sync/entities/summary.entity";
@@ -22,8 +22,8 @@ export class ImportService {
   private readonly logger = new Logger(ImportService.name);
 
   constructor(
-    @InjectRepository(Customer)
-    private readonly customerRepository: Repository<Customer>,
+    @InjectRepository(CustomerEntity)
+    private readonly customerRepository: Repository<CustomerEntity>,
     @InjectRepository(OrderEntity)
     private readonly orderRepository: Repository<OrderEntity>,
     @InjectRepository(ReviewEntity)
@@ -272,7 +272,7 @@ export class ImportService {
       });
 
       // 构建客户ID映射
-      const customerIdMap = new Map<string, Customer>();
+      const customerIdMap = new Map<string, CustomerEntity>();
       existingCustomers.forEach((customer) => {
         customerIdMap.set(customer.customerNumber, customer);
       });
@@ -472,9 +472,9 @@ export class ImportService {
     manager: EntityManager,
     data: ExcelRowDto,
     overwriteExisting: boolean = false
-  ): Promise<Customer> {
+  ): Promise<CustomerEntity> {
     // 首先根据身份证号查找客户
-    let customer = await manager.findOne(Customer, {
+    let customer = await manager.findOne(CustomerEntity, {
       where: { customerNumber: data.customer_id },
     });
 
@@ -516,7 +516,7 @@ export class ImportService {
 
     // 如果客户不存在，创建新客户
     if (!customer) {
-      customer = new Customer();
+      customer = new CustomerEntity();
       customer.customerNumber = data.customer_id;
       this.logger.log(`创建新客户: ${data.customer_id}`);
     } else {
@@ -537,7 +537,7 @@ export class ImportService {
     }
 
     // 保存客户信息
-    customer = await manager.save(Customer, customer);
+    customer = await manager.save(CustomerEntity, customer);
 
     // 处理电话号码
     if (data.phone) {
@@ -573,7 +573,7 @@ export class ImportService {
   private async processOrder(
     manager: EntityManager,
     data: ExcelRowDto,
-    customer: Customer,
+    customer: CustomerEntity,
     overwriteExisting: boolean
   ): Promise<OrderEntity> {
     let order: OrderEntity = null;
@@ -794,11 +794,11 @@ export class ImportService {
     manager: EntityManager,
     name: string,
     phone: string
-  ): Promise<Customer | null> {
+  ): Promise<CustomerEntity | null> {
     try {
       // 使用JOIN查询一次性获取匹配的客户
       const result = await manager
-        .createQueryBuilder(Customer, "customer")
+        .createQueryBuilder(CustomerEntity, "customer")
         .innerJoin(
           CustomerPhoneEntity,
           "phone",
@@ -831,7 +831,7 @@ export class ImportService {
     phone: string
   ): Promise<{
     found: boolean;
-    customer: Customer | null;
+    customer: CustomerEntity | null;
     message: string;
   }> {
     try {
