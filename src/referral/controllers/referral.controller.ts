@@ -89,6 +89,18 @@ export class ReferralController {
   }
 
   /**
+   * 获取下一个转诊单号（用于预览）
+   * 注意：必须放在 @Get(":id") 之前，避免路由冲突
+   */
+  @Get("next-referral-no")
+  @ApiOperation({ summary: "获取下一个转诊单号（用于预览）" })
+  @ApiResponse({ status: 200, description: "查询成功" })
+  async getNextReferralNo() {
+    const referralNo = await this.referralService.getNextReferralNo();
+    return { referralNo };
+  }
+
+  /**
    * 查询单个转诊记录
    */
   @Get(":id")

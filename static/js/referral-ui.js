@@ -429,14 +429,7 @@ class ReferralUI {
 
             const userId = window.currentUserId || window.user?.userId || 1;
 
-            // 生成前端转诊单号
-            const now = new Date();
-            const dateStr = now.getFullYear() +
-                String(now.getMonth() + 1).padStart(2, '0') +
-                String(now.getDate()).padStart(2, '0');
-            const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-            const generatedReferralNo = `REF${dateStr}${randomSuffix}`;
-
+            // 转诊单号由后端自动生成，前端不再传递
             const referralData = {
                 orderId: this.manager.currentOrderId,
                 customerId: this.manager.currentCustomerId,
@@ -446,8 +439,7 @@ class ReferralUI {
                 expectedVisitDate: expectedVisitDateInput ? this.formatDateTimeForApi(expectedVisitDateInput.value) : null,
                 referralDescription: descriptionValue,
                 notes: notesValue,
-                priority: priorityValue,
-                referralNo: generatedReferralNo
+                priority: priorityValue
             };
 
             console.log('📤 提交转诊数据:', referralData);
@@ -681,9 +673,11 @@ class ReferralUI {
             // 转换表单数据为预览页面所需的格式
             const previewData = this.convertFormDataToPreviewFormat(formData);
             console.log('📋 转换后的预览数据:', previewData);
+            console.log('  - 预览数据中的转诊单号:', previewData.referral?.referralNo);
 
             // 将预览数据存储到 sessionStorage
             sessionStorage.setItem('referralPreviewData', JSON.stringify(previewData));
+            console.log('✅ 预览数据已存储到 sessionStorage');
 
             // 打开统一的预览页面
             const referralUrl = `/referral-print?preview=true`;
@@ -810,6 +804,16 @@ class ReferralUI {
         const descriptionInput = document.getElementById('referral-description');
         const referralDescription = descriptionInput ? descriptionInput.value.trim() : '';
 
+        // 从后端获取预览转诊单号
+        let previewReferralNo = ''; // 默认值
+        try {
+            console.log('  📡 正在从后端获取预览转诊单号...');
+            previewReferralNo = await this.manager.getNextReferralNo();
+            console.log('  ✅ 获取到预览单号:', previewReferralNo);
+        } catch (e) {
+            console.warn('  ⚠️ 获取预览单号失败，使用临时单号:', e);
+        }
+
         const formData = {
             customerId,
             customerName: customerNameElement?.textContent?.trim() || '未知',
@@ -822,7 +826,7 @@ class ReferralUI {
             notes: referralNotesInput?.value || '',
             referralDescription: referralDescription,
             reasons: reasons,
-            referralNo: 'PREVIEW-' + Date.now() // 临时预览单号
+            referralNo: previewReferralNo // 使用从后端获取的预览单号
         };
 
         console.log('✅ 表单数据收集完成:', formData);
@@ -865,6 +869,9 @@ class ReferralUI {
         };
 
         // 转换为 API 格式
+        console.log('🔄 正在转换预览数据格式...');
+        console.log('  - 源数据转诊单号:', formData.referralNo);
+
         const previewData = {
             referral: {
                 id: null,

@@ -326,7 +326,6 @@ export class WorkflowService {
         reasonDescription: reason.reason_description,
         severity: reason.severity,
         source: reason.source ?? "ai",
-        sortOrder: reason.sort_order,
         healthIndicatorType: reason.health_indicator_type,
         healthIndicatorValue: reason.health_indicator_value,
         suggestion: reason.suggestion,

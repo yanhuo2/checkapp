@@ -113,6 +113,14 @@ export class ReferralService {
   }
 
   /**
+   * 获取下一个转诊单号（用于预览）
+   * 调用内部的 generateReferralNo() 方法，但不保存到数据库
+   */
+  async getNextReferralNo(): Promise<string> {
+    return this.generateReferralNo();
+  }
+
+  /**
    * 记录操作日志
    */
   private async logOperation(params: {

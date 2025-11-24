@@ -386,8 +386,26 @@ class ReferralManager {
             throw error;
         }
     }
+
+    /**
+     * 获取下一个转诊单号（用于预览）
+     */
+    async getNextReferralNo() {
+        try {
+            const response = await fetch(`${this.baseUrl}/next-referral-no`, {
+                credentials: 'same-origin'
+            });
+            if (!response.ok) {
+                throw new Error(`获取预览转诊单号失败: ${response.status}`);
+            }
+            const data = await response.json();
+            return data.referralNo;
+        } catch (error) {
+            console.error('获取预览转诊单号失败:', error);
+            throw error;
+        }
+    }
 }
 
 // 创建全局实例
 window.referralManager = new ReferralManager();
-

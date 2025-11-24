@@ -701,6 +701,8 @@
          */
         function renderReferralDocument(data) {
             console.log('🎨 开始渲染转诊单...');
+            console.log('  - 接收到的数据:', data);
+            console.log('  - 转诊单号:', data.referral?.referralNo);
 
             // 设置打印日期
             document.getElementById('print-date').textContent = formatDate(new Date());
@@ -708,7 +710,11 @@
             // 渲染头部信息（从系统配置获取医院名称）
             const hospitalName = systemConfig?.['org.hospital_name'] || '黄冈中医院';
             document.getElementById('hospital-name').textContent = hospitalName;
-            document.getElementById('referral-no').textContent = data.referral.referralNo || '-';
+
+            const referralNo = data.referral?.referralNo || '-';
+            console.log('  - 设置转诊单号为:', referralNo);
+            document.getElementById('referral-no').textContent = referralNo;
+
             document.getElementById('health-manager').textContent = data.referral.healthManagerName || '-';
 
             // 渲染患者基本信息
