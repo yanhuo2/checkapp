@@ -19,7 +19,6 @@ import { ReferralRecord } from "./referral-record.entity";
 @Index(["orderId"])
 @Index(["severity"])
 @Index(["source"])
-@Index(["sortOrder"])
 export class ReferralReasonAnalysis {
   /**
    * 主键ID
@@ -92,17 +91,6 @@ export class ReferralReasonAnalysis {
     comment: "来源：manual-手动, ai-AI生成, system-系统自动",
   })
   source: string;
-
-  /**
-   * 排序顺序
-   */
-  @Column({
-    name: "sort_order",
-    type: "int",
-    default: 0,
-    comment: "排序顺序（数字越小越靠前）",
-  })
-  sortOrder: number;
 
   /**
    * 健康指标类型

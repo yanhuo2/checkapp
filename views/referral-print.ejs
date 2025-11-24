@@ -458,7 +458,7 @@
 
         <!-- 页脚信息 -->
         <div class="footer">
-            <table class="info-table">
+            <!-- <table class="info-table">
                 <tr>
                     <td class="label">转诊医师签名</td>
                     <td width="150px" style="text-align: center;">
@@ -479,7 +479,7 @@
                         <div class="signature-line"></div>
                     </td>
                 </tr>
-            </table>
+            </table> -->
 
             <div style="margin-top: 20px; text-align: center; font-size: 12px; color: #666;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -604,9 +604,6 @@
                 // 3. 保存到全局变量
                 referralData = data;
 
-                // 4. 处理预览模式的UI（添加预览徽章）
-                handlePreviewMode();
-
                 // 5. 统一渲染页面（唯一的渲染入口）
                 renderReferralDocument(referralData);
 
@@ -700,28 +697,6 @@
         }
 
         /**
-         * 处理预览模式的UI
-         * 如果是预览模式，添加预览徽章
-         */
-        function handlePreviewMode() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const isPreview = urlParams.get('preview') === 'true';
-
-            if (!isPreview) {
-                return;
-            }
-
-            // 添加预览标记
-            const header = document.querySelector('.header');
-            if (header) {
-                const previewBadge = document.createElement('div');
-                previewBadge.className = 'preview-badge no-print';
-                previewBadge.innerHTML = '<i class="fas fa-eye"></i> 预览模式';
-                header.appendChild(previewBadge);
-            }
-        }
-
-        /**
          * 渲染转诊单文档
          */
         function renderReferralDocument(data) {
@@ -781,6 +756,24 @@
         }
 
         /**
+         * 获取严重程度优先级
+         */
+        function getSeverityPriority(severity) {
+            const priorities = {
+                'critical': 0,
+                'severe': 0,
+                'high': 0,
+                'moderate': 1,
+                'medium': 1,
+                'mild': 2,
+                'low': 2,
+                'normal': 3
+            };
+            const normalized = (severity || '').toString().toLowerCase();
+            return priorities[normalized] ?? 99;
+        }
+
+        /**
          * 渲染体检异常发现
          */
         function renderFindings(reasons) {
@@ -792,8 +785,17 @@
                 return;
             }
 
-            reasons.forEach(reason => {
-                const severity = formatSeverity(reason.severity);
+            // 按严重程度排序：重度 > 中度 > 轻度
+            const sortedReasons = [...reasons].sort((a, b) => {
+                const sevA = a.severity || a.Severity;
+                const sevB = b.severity || b.Severity;
+                const priorityDiff = getSeverityPriority(sevA) - getSeverityPriority(sevB);
+                if (priorityDiff !== 0) return priorityDiff;
+                return (b.id || 0) - (a.id || 0);
+            });
+
+            sortedReasons.forEach(reason => {
+                const severity = formatSeverity(reason.severity || reason.Severity);
                 const findingItem = document.createElement('div');
                 findingItem.className = `finding-item ${severity.class}`;
                 findingItem.innerHTML = `
@@ -898,9 +900,9 @@
          * 渲染页脚信息（从系统配置获取）
          */
         function renderFooterInfo() {
-            const hospitalName = systemConfig?.['org.hospital_name'] || '黄冈中医院';
-            const address = systemConfig?.['org.address'] || '湖北省黄冈市黄州区考棚街11号';
-            const phone = systemConfig?.['org.contact_phone'] || '0713-8888888';
+            const hospitalName = systemConfig?.['org.hospital_name'] || '';
+            const address = systemConfig?.['org.address'] || '';
+            const phone = systemConfig?.['org.contact_phone'] || '';
 
             document.getElementById('footer-hospital-name').textContent = `${hospitalName}健康管理中心`;
             document.getElementById('footer-address').textContent = address;

@@ -45,15 +45,6 @@ export class CreateReferralReasonDto {
   source?: string;
 
   @ApiProperty({
-    description: "排序顺序",
-    example: 0,
-    required: false,
-  })
-  @IsNumber()
-  @IsOptional()
-  sortOrder?: number;
-
-  @ApiProperty({
     description: "健康指标类型",
     example: "血压",
     required: false,
@@ -154,15 +145,6 @@ export class UpdateReferralReasonDto {
   })
   @IsOptional()
   severity?: string;
-
-  @ApiProperty({
-    description: "排序顺序",
-    example: 0,
-    required: false,
-  })
-  @IsNumber()
-  @IsOptional()
-  sortOrder?: number;
 
   @ApiProperty({
     description: "健康指标类型",

@@ -429,6 +429,14 @@ class ReferralUI {
 
             const userId = window.currentUserId || window.user?.userId || 1;
 
+            // 生成前端转诊单号
+            const now = new Date();
+            const dateStr = now.getFullYear() +
+                String(now.getMonth() + 1).padStart(2, '0') +
+                String(now.getDate()).padStart(2, '0');
+            const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+            const generatedReferralNo = `REF${dateStr}${randomSuffix}`;
+
             const referralData = {
                 orderId: this.manager.currentOrderId,
                 customerId: this.manager.currentCustomerId,
@@ -438,7 +446,8 @@ class ReferralUI {
                 expectedVisitDate: expectedVisitDateInput ? this.formatDateTimeForApi(expectedVisitDateInput.value) : null,
                 referralDescription: descriptionValue,
                 notes: notesValue,
-                priority: priorityValue
+                priority: priorityValue,
+                referralNo: generatedReferralNo
             };
 
             console.log('📤 提交转诊数据:', referralData);
@@ -999,16 +1008,21 @@ class ReferralUI {
 
     /**
      * 获取严重程度的优先级（数值越小优先级越高）
+     * 排序规则：重度(Severe/High) > 中度(Moderate/Medium) > 轻度(Mild/Low) > 正常(Normal)
      */
     getSeverityPriority(severity) {
         const priorities = {
             'critical': 0,
-            'severe': 1,
-            'moderate': 2,
-            'mild': 3,
-            'normal': 4
+            'severe': 0,
+            'high': 0,
+            'moderate': 1,
+            'medium': 1,
+            'mild': 2,
+            'low': 2,
+            'normal': 3
         };
-        return priorities[severity] ?? 99;
+        const normalizedSeverity = (severity || '').toString().toLowerCase();
+        return priorities[normalizedSeverity] ?? 99;
     }
 
     /**
@@ -1032,9 +1046,21 @@ class ReferralUI {
     }
 
     /**
+     * 从原因对象中获取严重程度（兼容大小写字段）
+     */
+    getSeverityFromReason(reason) {
+        if (!reason) return 'medium';
+        // 优先使用 severity，其次 Severity，最后默认为 medium
+        const val = reason.severity || reason.Severity;
+        // 如果值存在但不是字符串（比如是数字），可能需要映射，这里假设是字符串
+        return val || 'medium';
+    }
+
+    /**
      * 按严重程度排序转诊原因
      */
     sortReasonsBySeverity(reasons) {
+        if (!Array.isArray(reasons)) return [];
         return [...reasons].sort((a, b) => {
             return this.getSeverityPriority(a.severity) - this.getSeverityPriority(b.severity);
         });
@@ -1118,19 +1144,40 @@ class ReferralUI {
 
             let savedReasons = orderId ? await this.manager.getReasonsByOrder(orderId) : [];
 
+            // 按严重程度排序：重度 > 中度 > 轻度
+            savedReasons = this.sortReasonsBySeverity(savedReasons);
+
             // 统一渲染"原因卡片"，提供编辑/删除
-            const toClass = (sev) => (sev === 'high' ? 'severe' : sev === 'medium' ? 'moderate' : 'mild');
+            const toClass = (sev) => {
+                const s = (sev || '').toLowerCase();
+                return s === 'high' || s === 'severe' || s === 'critical' ? 'severe' :
+                    s === 'medium' || s === 'moderate' ? 'moderate' : 'mild';
+            };
+
             (savedReasons || []).forEach((r) => {
-                const sevClass = toClass(r.severity || 'medium');
-                const badgeText = (r.severity === 'high' ? '重度异常' : r.severity === 'medium' ? '中度异常' : '轻度异常');
-                const badgeClass = (r.severity === 'high' ? 'bg-danger' : r.severity === 'medium' ? 'bg-warning' : 'bg-success');
+                const severity = this.getSeverityFromReason(r);
+                const normalizedSev = (severity || '').toLowerCase();
+
+                const sevClass = toClass(severity);
+
+                let badgeText = '轻度异常';
+                let badgeClass = 'bg-success';
+
+                if (normalizedSev === 'high' || normalizedSev === 'severe' || normalizedSev === 'critical') {
+                    badgeText = '重度异常';
+                    badgeClass = 'bg-danger';
+                } else if (normalizedSev === 'medium' || normalizedSev === 'moderate') {
+                    badgeText = '中度异常';
+                    badgeClass = 'bg-warning';
+                }
+
                 const desc = r.reasonDescription || '——';
                 const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
 
                 // 根据严重程度选择图标（颜色由CSS控制）
-                const suggestionIcon = r.severity === 'high'
+                const suggestionIcon = (normalizedSev === 'high' || normalizedSev === 'severe')
                     ? '<i class="fas fa-exclamation-triangle me-1"></i>'
-                    : r.severity === 'medium'
+                    : (normalizedSev === 'medium' || normalizedSev === 'moderate')
                         ? '<i class="fas fa-info-circle me-1"></i>'
                         : '<i class="fas fa-info-circle me-1"></i>';
 

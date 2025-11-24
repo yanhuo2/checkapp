@@ -23,16 +23,9 @@ export class ReferralReasonService {
     createDto: CreateReferralReasonDto,
     createdBy?: number
   ): Promise<ReferralReasonAnalysis> {
-    const maxSortOrder = await this.reasonRepository
-      .createQueryBuilder("reason")
-      .where("reason.referralId = :referralId", { referralId })
-      .select("MAX(reason.sortOrder)", "maxSort")
-      .getRawOne();
-    const sortOrder = createDto.sortOrder ?? (maxSortOrder?.maxSort ?? -1) + 1;
     const reason = this.reasonRepository.create({
       ...createDto,
       referralId,
-      sortOrder,
       createdBy,
     });
     return this.reasonRepository.save(reason);
@@ -44,10 +37,10 @@ export class ReferralReasonService {
   async findAllByReferralId(
     referralId: number
   ): Promise<ReferralReasonAnalysis[]> {
-    return this.reasonRepository.find({
+    const reasons = await this.reasonRepository.find({
       where: { referralId },
-      order: { sortOrder: "ASC", createdAt: "ASC" },
     });
+    return this.sortReasons(reasons);
   }
 
   /**
@@ -98,16 +91,9 @@ export class ReferralReasonService {
     createDto: CreateReferralReasonDto,
     createdBy?: number
   ): Promise<ReferralReasonAnalysis> {
-    const maxSortOrder = await this.reasonRepository
-      .createQueryBuilder("reason")
-      .where("reason.orderId = :orderId", { orderId })
-      .select("MAX(reason.sortOrder)", "maxSort")
-      .getRawOne();
-    const sortOrder = createDto.sortOrder ?? (maxSortOrder?.maxSort ?? -1) + 1;
     const reason = this.reasonRepository.create({
       ...createDto,
       orderId,
-      sortOrder,
       createdBy,
     });
     return this.reasonRepository.save(reason);
@@ -117,9 +103,43 @@ export class ReferralReasonService {
    * 查询订单的所有转诊原因
    */
   async findAllByOrderId(orderId: number): Promise<ReferralReasonAnalysis[]> {
-    return this.reasonRepository.find({
+    const reasons = await this.reasonRepository.find({
       where: { orderId },
-      order: { sortOrder: "ASC", createdAt: "ASC" },
+    });
+    return this.sortReasons(reasons);
+  }
+
+  /**
+   * 辅助方法：按严重程度排序原因
+   */
+  private sortReasons(
+    reasons: ReferralReasonAnalysis[]
+  ): ReferralReasonAnalysis[] {
+    const getSeverityPriority = (severity: string) => {
+      const priorities = {
+        critical: 0,
+        severe: 0,
+        high: 0,
+        moderate: 1,
+        medium: 1,
+        mild: 2,
+        low: 2,
+        normal: 3,
+      };
+      const normalizedSeverity = (severity || "").toString().toLowerCase();
+      return priorities[normalizedSeverity] ?? 99;
+    };
+
+    return reasons.sort((a, b) => {
+      const priorityA = getSeverityPriority(a.severity);
+      const priorityB = getSeverityPriority(b.severity);
+
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB;
+      }
+
+      // 严重程度相同时，按 ID 倒序排列（后添加的在前）
+      return (b.id || 0) - (a.id || 0);
     });
   }
 
@@ -136,7 +156,6 @@ export class ReferralReasonService {
       this.reasonRepository.create({
         ...r,
         orderId,
-        sortOrder: r.sortOrder ?? i,
         createdBy: operatorId,
       })
     );
@@ -162,7 +181,6 @@ export class ReferralReasonService {
       this.reasonRepository.create({
         ...r,
         orderId,
-        sortOrder: r.sortOrder ?? i,
         createdBy: operatorId,
       })
     );

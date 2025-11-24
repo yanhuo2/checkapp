@@ -157,7 +157,6 @@ export class ReferralService {
         this.reasonRepository.create({
           ...reason,
           orderId: referralData.orderId,
-          sortOrder: reason.sortOrder ?? index,
           createdBy: operatorId,
         })
       );
