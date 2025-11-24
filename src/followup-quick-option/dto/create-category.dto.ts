@@ -29,5 +29,11 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsBoolean()
   hasPaymentOptions?: boolean;
+
+  @ApiProperty({ description: '分类颜色', example: '#28a745', required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  color?: string;
 }
 

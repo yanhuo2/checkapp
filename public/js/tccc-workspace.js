@@ -300,8 +300,25 @@ class TCCCWorkspace {
      * 检查电话号码是否有效
      */
     isValidPhoneNumber(phoneNumber) {
-        const cleanNumber = phoneNumber.replace(/\D/g, '');
-        return /^1[3-9]\d{9}$/.test(cleanNumber);
+        const sanitizedNumber = phoneNumber.replace(/\D/g, '');
+        if (!sanitizedNumber) {
+            return false;
+        }
+        return this.isMobilePhoneNumber(sanitizedNumber) || this.isLandlinePhoneNumber(sanitizedNumber);
+    }
+
+    /**
+     * 检查是否为手机号码
+     */
+    isMobilePhoneNumber(phoneNumber) {
+        return /^1[3-9]\d{9}$/.test(phoneNumber);
+    }
+
+    /**
+     * 检查是否为座机号码
+     */
+    isLandlinePhoneNumber(phoneNumber) {
+        return /^0\d{2,3}\d{7,8}$/.test(phoneNumber);
     }
 
     /**
@@ -311,7 +328,7 @@ class TCCCWorkspace {
         const phoneNumber = this.elements.phoneNumber.value.trim();
         
         if (!this.validatePhoneNumber(phoneNumber)) {
-            this.showMessage('请输入正确的手机号码', 'error');
+            this.showMessage('请输入正确的手机或座机号码', 'error');
             return;
         }
 

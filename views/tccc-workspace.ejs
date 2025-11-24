@@ -338,7 +338,7 @@
                             <div>
                                 <span class="status-indicator offline" id="agent-status">
                                     <i class="fas fa-circle"></i>
-                                    <span id="agent-status-text">离线</span>
+                                    <span id="agent-status-text">等待连接</span>
                                 </span>
                             </div>
                         </div>
@@ -347,7 +347,7 @@
                             <div>
                                 <span class="status-indicator offline" id="system-status">
                                     <i class="fas fa-circle"></i>
-                                    <span id="system-status-text">未连接</span>
+                                    <span id="system-status-text">等待连接</span>
                                 </span>
                             </div>
                         </div>
@@ -372,11 +372,11 @@
                         <input type="tel" 
                                id="phone-number" 
                                class="phone-input" 
-                               placeholder="请输入手机号码"
-                               maxlength="11"
-                               pattern="[0-9]{11}">
+                               placeholder="请输入手机或座机号码"
+                               maxlength="13"
+                               pattern="[0-9-]{7,13}">
                         <div class="invalid-feedback mt-2" id="phone-error" style="display: none;">
-                            请输入正确的11位手机号码
+                            请输入正确的手机或座机号码
                         </div>
                     </div>
                     
@@ -402,7 +402,7 @@
                             </div>
                             <div class="guide-text">
                                 <h4>1. 输入号码</h4>
-                                <p>请输入正确的11位手机号码</p>
+                                <p>请输入正确的手机或座机号码</p>
                             </div>
                         </div>
                         

@@ -135,4 +135,49 @@
         document.body.style.backgroundColor = '#f5f7fa';
     });
 
+    // 更新客户标题信息（显示姓名、性别、年龄）
+    window.updateCustomerTitle = function(customerData) {
+        const titleInfo = document.getElementById('customer-title-info');
+        if (!titleInfo) {
+            console.warn('找不到customer-title-info元素');
+            return;
+        }
+
+        if (!customerData || !customerData.name) {
+            titleInfo.textContent = '';
+            return;
+        }
+
+        // 计算年龄
+        let age = '';
+        if (customerData.birthday) {
+            const birthDate = new Date(customerData.birthday);
+            const today = new Date();
+            let calculatedAge = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                calculatedAge--;
+            }
+            age = `${calculatedAge}岁`;
+        } else if (customerData.age) {
+            age = `${customerData.age}岁`;
+        }
+
+        // 构建标题信息：姓名 / 性别 / 年龄
+        const parts = [customerData.name];
+        if (customerData.gender) {
+            parts.push(customerData.gender);
+        }
+        if (age) {
+            parts.push(age);
+        }
+
+        // 只有在有姓名的情况下才显示（添加前导的 " - "）
+        if (parts.length > 0) {
+            titleInfo.textContent = ' - ' + parts.join(' / ');
+        }
+
+        console.log('✅ 客户标题已更新:', titleInfo.textContent);
+    };
+
 })();
