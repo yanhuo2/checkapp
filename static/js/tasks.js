@@ -143,6 +143,8 @@ function savePageState() {
                 customerName: currentFilters.customerName || '',
                 customerPhone: currentFilters.customerPhone || '',
                 staffId: currentFilters.staffId || '',
+                bizType: currentFilters.bizType || '',
+                subBizType: currentFilters.subBizType || '',
                 groupId: currentFilters.groupId || ''
             },
             // 卡片筛选条件（用于分页时保持卡片的日期范围）
@@ -330,6 +332,8 @@ async function switchDataSource(useLocalAPI = true) {
                 customerName: savedState.filters.customerName || '',
                 customerPhone: savedState.filters.customerPhone || '',
                 staffId: savedState.filters.staffId || '',
+                bizType: savedState.filters.bizType || '',
+                subBizType: savedState.filters.subBizType || '',
                 groupId: savedState.filters.groupId || ''
             };
 
@@ -370,6 +374,8 @@ async function switchDataSource(useLocalAPI = true) {
                 customerName: '',
                 customerPhone: '',
                 staffId: '',
+                bizType: '',
+                subBizType: '',
                 groupId: ''
             };
         }
@@ -545,6 +551,16 @@ function restoreFilterFormValues(filters) {
             }
         }
 
+        const bizTypeInput = document.getElementById('filter-biz-type');
+        if (bizTypeInput) {
+            bizTypeInput.value = filters.bizType || '';
+        }
+
+        const subBizTypeInput = document.getElementById('filter-sub-biz-type');
+        if (subBizTypeInput) {
+            subBizTypeInput.value = filters.subBizType || '';
+        }
+
         console.log('✅ 筛选表单值已恢复');
     } catch (error) {
         console.error('恢复筛选表单值失败:', error);
@@ -654,6 +670,8 @@ async function processTaskCategories(taskDicts) {
                 customerName: '',
                 customerPhone: '',
                 staffId: '',
+                bizType: '',
+                subBizType: '',
                 groupId: ''
             };
         }
@@ -764,6 +782,8 @@ async function fetchCategoriesStatistics(filters = {}) {
  * @param {string} options.taskType - 任务类型ID
  * @param {string} options.customerName - 客户姓名
  * @param {string} options.customerPhone - 客户手机号
+ * @param {string} options.bizType - 体检类型
+ * @param {string} options.subBizType - 体检类别
  * @param {string} options.staffId - 健管师ID
  * @param {string} options.groupId - 分组ID
  * @param {number} options.page - 页码
@@ -822,6 +842,16 @@ function buildQueryParams(options = {}) {
     // 添加客户手机号
     if (options.customerPhone) {
         params.append('customerPhone', options.customerPhone);
+    }
+
+    // 添加体检类型
+    if (options.bizType) {
+        params.append('bizType', options.bizType);
+    }
+
+    // 添加体检类别
+    if (options.subBizType) {
+        params.append('subBizType', options.subBizType);
     }
 
     // 添加健管师ID
@@ -884,6 +914,8 @@ async function fetchTaskList(options = {}) {
             customerName: currentFilters.customerName,
             customerPhone: currentFilters.customerPhone,
             staffId: currentFilters.staffId,
+        bizType: currentFilters.bizType,
+        subBizType: currentFilters.subBizType,
             groupId: currentFilters.groupId,
             ...options  // 传入的 options 会覆盖上面的默认值
         };
@@ -927,6 +959,8 @@ function buildStatisticsQueryParams(filters = {}) {
         groupId: filters.groupId,
         customerName: filters.customerName,
         customerPhone: filters.customerPhone,
+        bizType: filters.bizType,
+        subBizType: filters.subBizType,
         useDefaultDateRange: true  // 统计接口需要默认日期范围
     });
     console.log('🔧 buildStatisticsQueryParams 输出:', queryString);
@@ -2245,7 +2279,10 @@ let currentFilters = {
     taskType: '',
     customerName: '',
     customerPhone: '',
-    staffId: ''
+    staffId: '',
+    bizType: '',
+    subBizType: '',
+    groupId: ''
 };
 
 // 局部筛选条件（当前查看的卡片）
@@ -2318,6 +2355,8 @@ async function applyFilters() {
     const customerNameInput = document.getElementById('filter-customer-name');
     const customerPhoneInput = document.getElementById('filter-customer-phone');
     const staffSelect = document.getElementById('filter-staff');
+    const bizTypeInput = document.getElementById('filter-biz-type');
+    const subBizTypeInput = document.getElementById('filter-sub-biz-type');
 
     // 解析日期时间
     let startDateTime = startTimeInput.value ? new Date(startTimeInput.value) : null;
@@ -2369,7 +2408,10 @@ async function applyFilters() {
         taskType: taskTypeSelect.value,
         customerName: customerNameInput ? customerNameInput.value.trim() : '',
         customerPhone: customerPhoneInput ? customerPhoneInput.value.trim() : '',
-        staffId: staffSelect ? staffSelect.value : ''
+        staffId: staffSelect ? staffSelect.value : '',
+        bizType: bizTypeInput ? bizTypeInput.value.trim() : '',
+        subBizType: subBizTypeInput ? subBizTypeInput.value.trim() : '',
+        groupId: currentFilters.groupId || ''
     };
 
     console.log('✅ 全局筛选条件:', currentFilters);
@@ -2377,7 +2419,8 @@ async function applyFilters() {
     // 检查是否有筛选条件
     const hasFilters = currentFilters.startDateTime || currentFilters.endDateTime ||
         currentFilters.status || currentFilters.taskType || currentFilters.customerName ||
-        currentFilters.customerPhone || currentFilters.staffId;
+        currentFilters.customerPhone || currentFilters.staffId ||
+        currentFilters.bizType || currentFilters.subBizType;
 
     if (!hasFilters) {
         showMessage('请设置至少一个筛选条件', 'warning');
@@ -2440,10 +2483,14 @@ function clearFilters() {
     const customerNameInput = document.getElementById('filter-customer-name');
     const customerPhoneInput = document.getElementById('filter-customer-phone');
     const staffSelect = document.getElementById('filter-staff');
+    const bizTypeInput = document.getElementById('filter-biz-type');
+    const subBizTypeInput = document.getElementById('filter-sub-biz-type');
 
     if (customerNameInput) customerNameInput.value = '';
     if (customerPhoneInput) customerPhoneInput.value = '';
     if (staffSelect) staffSelect.value = '';
+    if (bizTypeInput) bizTypeInput.value = '';
+    if (subBizTypeInput) subBizTypeInput.value = '';
 
     // 重置日期范围快捷按钮的状态
     document.querySelectorAll('.btn-outline-primary').forEach(btn => {
@@ -2458,7 +2505,10 @@ function clearFilters() {
         taskType: '',
         customerName: '',
         customerPhone: '',
-        staffId: ''
+        staffId: '',
+        bizType: '',
+        subBizType: '',
+        groupId: ''
     };
 
     // 清除卡片筛选条件
