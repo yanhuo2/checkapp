@@ -525,6 +525,50 @@ export class FollowupTaskRuleController {
   }
 
   /**
+   * 根据任务类型ID执行规则
+   */
+  @Post("execute/dict/:dictId")
+  @ApiOperation({ summary: "根据任务类型ID执行规则" })
+  @ApiParam({ name: "dictId", description: "任务类型ID" })
+  @ApiResponse({ status: 200, description: "执行完成" })
+  async executeByDictId(
+    @Param("dictId", ParseIntPipe) dictId: number,
+    @Body()
+    executeDto: { orderId?: number; username?: string; testTime?: string }
+  ) {
+    try {
+      const { orderId, username, testTime } = executeDto;
+
+      this.logger.log(`执行任务类型 ${dictId} 的规则`);
+
+      const results = await this.ruleExecutor.executeByDictId(dictId, {
+        orderId,
+        username,
+        testTime,
+      });
+
+      return {
+        success: true,
+        message: "执行完成",
+        data: results,
+      };
+    } catch (error) {
+      this.logger.error(
+        `执行任务类型 ${dictId} 的规则失败: ${error.message}`,
+        error.stack
+      );
+      throw new HttpException(
+        {
+          success: false,
+          message: "执行规则失败",
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  /**
    * 手动执行单个规则（用于测试）
    */
   @Post(":id/execute")

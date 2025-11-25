@@ -668,4 +668,71 @@ export class RuleExecutorService {
     this.logger.log(`SCHEDULED规则执行完成，共执行 ${results.length} 个规则`);
     return results;
   }
+
+  /**
+   * 根据任务类型ID执行规则
+   * @param dictId - 任务类型ID
+   * @param options - 执行选项
+   */
+  async executeByDictId(
+    dictId: number,
+    options: { orderId?: number; username?: string; testTime?: string }
+  ): Promise<any[]> {
+    const { orderId, username = "system", testTime } = options;
+    const results: any[] = [];
+
+    // 1. 查找该任务类型下的所有启用规则
+    const rules = await this.ruleRepository.find({
+      where: {
+        task_dict_id: dictId,
+        enabled: true,
+      },
+      order: {
+        priority: "ASC",
+      },
+      relations: ["taskDict"],
+    });
+
+    if (rules.length === 0) {
+      this.logger.warn(`任务类型 ${dictId} 下没有找到启用的规则`);
+      return results;
+    }
+
+    this.logger.log(`找到任务类型 ${dictId} 下的 ${rules.length} 条启用规则`);
+
+    for (const rule of rules) {
+      try {
+        if (rule.trigger_type === "ORDER_SYNC") {
+          if (!orderId) {
+            this.logger.warn(
+              `规则 ${rule.id} 是ORDER_SYNC类型，但未提供orderId，跳过`
+            );
+            results.push({
+              ruleId: rule.id,
+              skipped: true,
+              reason: "Missing orderId for ORDER_SYNC rule",
+            });
+            continue;
+          }
+          const result = await this.executeSingleRule(rule, orderId, username);
+          results.push(result);
+        } else if (rule.trigger_type === "SCHEDULED") {
+          const result = await this.executeSingleScheduledRule(
+            rule,
+            username,
+            testTime
+          );
+          results.push(result);
+        }
+      } catch (error) {
+        this.logger.error(`执行规则 ${rule.id} 失败: ${error.message}`);
+        results.push({
+          ruleId: rule.id,
+          error: error.message,
+        });
+      }
+    }
+
+    return results;
+  }
 }
