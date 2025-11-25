@@ -2746,21 +2746,6 @@
                             }
                         };
 
-                        // 打开转诊模态框
-                        window.openReferralModal = function () {
-                            console.log('🏥 打开转诊模态框');
-                            const referralModal = document.getElementById('referralModal');
-                            if (referralModal) {
-                                const modal = new bootstrap.Modal(referralModal);
-                                modal.show();
-                            } else {
-                                console.error('找不到转诊模态框');
-                                if (typeof showMessage === 'function') {
-                                    showMessage('转诊模态框未找到', 'error');
-                                }
-                            }
-                        };
-
                         // 选择科室
                         window.selectDepartment = function (deptId, deptName) {
                             console.log('🏥 选择科室:', deptId, deptName);

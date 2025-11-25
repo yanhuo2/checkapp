@@ -172,6 +172,14 @@ class ReferralUI {
                 submitBtn.innerHTML = this.defaultSubmitLabel;
             }
         }
+        const previewBtn = document.getElementById('btn-preview-referral');
+        if (previewBtn) {
+            if (mode === 'edit') {
+                previewBtn.style.display = 'inline-block';
+            } else {
+                previewBtn.style.display = 'none';
+            }
+        }
         const modalTitle = document.querySelector('#referralModal .modal-title');
         if (modalTitle) {
             let badgeElement = modalTitle.querySelector('.referral-mode-badge');
@@ -282,13 +290,16 @@ class ReferralUI {
             }
             return;
         }
-        this.cleanupModalBackdrops();
+        // this.cleanupModalBackdrops(); // 移除此处调用，避免与 show() 产生的 backdrop 发生竞态条件
         this.referralModalInstance = bootstrap.Modal.getOrCreateInstance(modalElement, {
             backdrop: 'static',
             keyboard: true,
         });
         // 显示模态框前更新预约与通知复选框状态
         this.updateNotificationCheckboxes();
+        // 确保每次显示模态框时都应用正确的模式（主要是为了控制预览按钮的显示）
+        this.applyModalMode(this.isEditMode ? 'edit' : 'create', this.editingReferral);
+
         this.referralModalInstance.show();
     }
 
@@ -664,44 +675,11 @@ class ReferralUI {
             return;
         }
 
-        // 模式2: 从模态框表单数据生成预览（使用统一的预览页面）
-        console.log('📋 从模态框表单数据生成预览');
-        try {
-            const formData = await this.collectFormData();
-            console.log('📋 收集到的表单数据:', formData);
-
-            // 转换表单数据为预览页面所需的格式
-            const previewData = this.convertFormDataToPreviewFormat(formData);
-            console.log('📋 转换后的预览数据:', previewData);
-            console.log('  - 预览数据中的转诊单号:', previewData.referral?.referralNo);
-
-            // 将预览数据存储到 sessionStorage
-            sessionStorage.setItem('referralPreviewData', JSON.stringify(previewData));
-            console.log('✅ 预览数据已存储到 sessionStorage');
-
-            // 打开统一的预览页面
-            const referralUrl = `/referral-print?preview=true`;
-            const printWindow = window.open(
-                referralUrl,
-                'referral-preview',
-                'width=1200,height=800,scrollbars=yes,resizable=yes',
-            );
-            if (printWindow) {
-                printWindow.focus();
-            } else {
-                if (typeof showMessage === 'function') {
-                    showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
-                } else {
-                    alert('无法打开预览窗口，请检查浏览器弹窗设置');
-                }
-            }
-        } catch (error) {
-            console.error('❌ 生成预览失败:', error);
-            if (typeof showMessage === 'function') {
-                showMessage('生成预览失败: ' + error.message, 'error');
-            } else {
-                alert('生成预览失败: ' + error.message);
-            }
+        // 模式2: 创建模式不支持预览
+        if (typeof showMessage === 'function') {
+            showMessage('请先提交转诊单后再进行预览', 'warning');
+        } else {
+            alert('请先提交转诊单后再进行预览');
         }
     }
 
