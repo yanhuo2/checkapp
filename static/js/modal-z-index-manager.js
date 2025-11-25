@@ -56,7 +56,9 @@
             backdropZIndex: 1085,
             modals: [
                 'operationLogModal',
-                'taskGuideModal'
+                'taskGuideModal',
+                'addReasonModal',
+                'editReasonModal'
             ]
         },
         // 第四层：系统级模态框（最高优先级）

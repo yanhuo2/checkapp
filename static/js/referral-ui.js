@@ -2106,7 +2106,7 @@ class ReferralUI {
         }
 
         // 清理所有残留的 backdrop
-        document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+        // document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
 
         // 插入新的模态框
         document.body.insertAdjacentHTML('beforeend', modalHtml);
@@ -2121,11 +2121,7 @@ class ReferralUI {
             }
             modalElement.remove();
             // 再次清理 backdrop
-            document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
-            // 恢复 body 滚动
-            document.body.classList.remove('modal-open');
-            document.body.style.removeProperty('overflow');
-            document.body.style.removeProperty('padding-right');
+            this.cleanupModalBackdrops();
             // 清除引用
             this.addReasonModal = null;
         }, { once: true });
@@ -2269,7 +2265,7 @@ class ReferralUI {
                 if (inst) inst.dispose();
                 existing.remove();
             }
-            document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+            // document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
 
             document.body.insertAdjacentHTML('beforeend', modalHtml);
             const modalElement = document.getElementById('editReasonModal');
@@ -2320,7 +2316,7 @@ class ReferralUI {
                 const inst = bootstrap.Modal.getInstance(modalElement);
                 if (inst) inst.dispose();
                 modalElement.remove();
-                document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+                this.cleanupModalBackdrops();
             }, { once: true });
 
             modalInstance.show();
