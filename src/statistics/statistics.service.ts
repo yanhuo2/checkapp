@@ -2713,81 +2713,92 @@ export class StatisticsService {
     this.logger.log(`查询电话记录: ${JSON.stringify(queryDto)}`);
     
     try {
-      // 构建查询条件
-      const whereConditions = [];
-      const params = [];
+      // 构建子查询内的WHERE条件（Tel_Record表的直接筛选）
+      const innerWhereConditions = [];
+      const innerParams = [];
       
-      // 任务状态筛选
-      if (queryDto.taskStatus) {
-        whereConditions.push('ft.status = ?');
-        params.push(queryDto.taskStatus);
-      }
-      
-      // 任务类型筛选
-      if (queryDto.taskTypeId) {
-        whereConditions.push('ft.dict_id = ?');
-        params.push(queryDto.taskTypeId);
-      }
-      
-      // 日期范围筛选 - 优化：直接比较时间戳，避免对每行使用函数
+      // 日期范围筛选
       if (queryDto.startDate) {
-        whereConditions.push('tr.time >= UNIX_TIMESTAMP(?)');
-        params.push(queryDto.startDate + ' 00:00:00');
+        innerWhereConditions.push('ended_timestamp >= UNIX_TIMESTAMP(?)');
+        innerParams.push(queryDto.startDate + ' 00:00:00');
       }
       
       if (queryDto.endDate) {
-        whereConditions.push('tr.time <= UNIX_TIMESTAMP(?)');
-        params.push(queryDto.endDate + ' 23:59:59');
-      }
-      
-      // 客户姓名模糊匹配
-      if (queryDto.customerName) {
-        whereConditions.push('c.name LIKE ?');
-        params.push(`%${queryDto.customerName}%`);
+        innerWhereConditions.push('ended_timestamp <= UNIX_TIMESTAMP(?)');
+        innerParams.push(queryDto.endDate + ' 23:59:59');
       }
       
       // 客户电话模糊匹配
       if (queryDto.customerPhone) {
-        whereConditions.push('(tr.caller LIKE ? OR tr.callee LIKE ?)');
-        params.push(`%${queryDto.customerPhone}%`, `%${queryDto.customerPhone}%`);
+        innerWhereConditions.push('(caller LIKE ? OR callee LIKE ?)');
+        innerParams.push(`%${queryDto.customerPhone}%`, `%${queryDto.customerPhone}%`);
+      }
+      
+      const innerWhereClause = innerWhereConditions.length > 0 ? 'AND ' + innerWhereConditions.join(' AND ') : '';
+      
+      // 构建外层WHERE条件（需要JOIN的筛选）
+      const outerWhereConditions = [];
+      const outerParams = [];
+      
+      // 任务状态筛选
+      if (queryDto.taskStatus) {
+        outerWhereConditions.push('ft.status = ?');
+        outerParams.push(queryDto.taskStatus);
+      }
+      
+      // 任务类型筛选
+      if (queryDto.taskTypeId) {
+        outerWhereConditions.push('ft.dict_id = ?');
+        outerParams.push(queryDto.taskTypeId);
+      }
+      
+      // 客户姓名模糊匹配
+      if (queryDto.customerName) {
+        outerWhereConditions.push('c.name LIKE ?');
+        outerParams.push(`%${queryDto.customerName}%`);
       }
       
       // 座席筛选
       if (queryDto.seatUserId) {
-        whereConditions.push('u.ID = ?');
-        params.push(queryDto.seatUserId);
+        outerWhereConditions.push('u.ID = ?');
+        outerParams.push(queryDto.seatUserId);
       }
       
-      const whereClause = whereConditions.length > 0 ? 'AND ' + whereConditions.join(' AND ') : '';
+      const outerWhereClause = outerWhereConditions.length > 0 ? 'AND ' + outerWhereConditions.join(' AND ') : '';
       
-      // 判断是否需要关联其他表
-      const needJoin = !!(queryDto.taskStatus || queryDto.taskTypeId || queryDto.customerName || queryDto.seatUserId);
+      // 判断是否需要在WHERE条件中筛选关联表字段
+      const needFilterJoin = !!(queryDto.taskStatus || queryDto.taskTypeId || queryDto.customerName || queryDto.seatUserId);
       
-      // 查询总数
-      // 优化：如果不需要筛选关联表的字段，就不JOIN，直接查Tel_Record
+      // 查询总数 - 始终关联表以获取完整信息
       let countQuery: string;
-      if (needJoin) {
-        // 需要关联查询
+      let countParams: any[];
+      
+      if (needFilterJoin) {
+        // 需要筛选关联表字段
         countQuery = `
           SELECT COUNT(DISTINCT tr.id) as total
-          FROM Tel_Record tr
-          LEFT JOIN Followup_Record fr ON tr.record_id = fr.recording_id
+          FROM (
+            SELECT * FROM Tel_Record WHERE 1=1 ${innerWhereClause}
+          ) tr
+          LEFT JOIN Followup_Record fr ON tr.session_id = fr.session_id
           LEFT JOIN Followup_Task ft ON fr.task_id = ft.id
           LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
           LEFT JOIN Customer c ON ft.customer_id = c.ID
           LEFT JOIN User u ON ft.staff_id = u.ID
-          WHERE 1=1 ${whereClause}
+          WHERE 1=1 ${outerWhereClause}
         `;
+        countParams = [...innerParams, ...outerParams];
       } else {
-        // 不需要关联，直接查Tel_Record（快速）
+        // 不需要筛选关联表，直接计数更快
         countQuery = `
           SELECT COUNT(*) as total
-          FROM Tel_Record tr
-          WHERE 1=1 ${whereClause}
+          FROM Tel_Record
+          WHERE 1=1 ${innerWhereClause}
         `;
+        countParams = innerParams;
       }
       
-      const totalResult = await this.dataSource.query(countQuery, params);
+      const totalResult = await this.dataSource.query(countQuery, countParams);
       const total = parseInt(totalResult[0]?.total || '0');
       
       // 查询数据
@@ -2795,83 +2806,79 @@ export class StatisticsService {
       const pageSize = queryDto.pageSize || 20;
       const offset = (page - 1) * pageSize;
       
-      // 优化：根据是否需要筛选决定是否JOIN
-      let dataQuery: string;
-      if (needJoin) {
-        // 需要关联查询（有筛选条件）
-        dataQuery = `
-          SELECT 
-            tr.id as tel_record_id,
-            tr.ended_timestamp as last_call_time,
-            tr.duration as call_duration,
-            tr.end_status,
+      // 始终关联相关表以获取完整信息
+      // 优化：使用子查询预先清洗电话号码，避免在JOIN中使用复杂函数
+      const dataQuery = `
+        SELECT 
+          tr.id as tel_record_id,
+          tr.ended_timestamp as last_call_time,
+          tr.duration as call_duration,
+          tr.end_status,
+          CASE 
+            WHEN tr.end_status = 1 THEN '已接通'
+            WHEN tr.end_status = 2 THEN '未接听'
+            WHEN tr.end_status = 3 THEN '占线'
+            ELSE '呼叫失败'
+          END as last_call_result,
+          tr.caller,
+          tr.callee,
+          tr.record_url,
+          -- 座席姓名：优先从session_id关联的任务，否则从备用任务，最后从JSON提取
+          COALESCE(u.Name, u2.Name, JSON_UNQUOTE(JSON_EXTRACT(tr.seat_user, '$.Name'))) as seat_user_name,
+          -- 客户姓名：优先从session_id关联的任务，否则通过电话号码查找
+          COALESCE(c.name, c2.name, c3.name) as customer_name,
+          -- 任务状态：优先session_id关联的任务，否则使用客户最新任务
+          COALESCE(ft.status, ft2.status) as task_status,
+          -- 任务类型：同样使用备用方案
+          COALESCE(ftd.name, ftd2.name) as task_type,
+          -- 任务开始时间：优先session_id关联的任务
+          COALESCE(ft.startDateTime, ft2.startDateTime) as task_start_time,
+          REPLACE(REPLACE(
             CASE 
-              WHEN tr.end_status = 1 THEN '已接通'
-              WHEN tr.end_status = 2 THEN '未接听'
-              WHEN tr.end_status = 3 THEN '占线'
-              ELSE '呼叫失败'
-            END as last_call_result,
-            tr.caller,
-            tr.callee,
-            tr.record_url,
-            -- 座席姓名：优先从关联表，否则从JSON提取
-            COALESCE(u.Name, JSON_UNQUOTE(JSON_EXTRACT(tr.seat_user, '$.Name'))) as seat_user_name,
-            c.name as customer_name,
-            ft.status as task_status,
-            ftd.name as task_type,
-            ft.startDateTime as task_start_time,
-            REPLACE(REPLACE(
-              CASE 
-                WHEN tr.callee IS NOT NULL THEN tr.callee
-                WHEN tr.caller IS NOT NULL THEN tr.caller
-                ELSE ''
-              END, '0086', ''), '+86', '') as customer_phone
-          FROM Tel_Record tr
-          LEFT JOIN Followup_Record fr ON tr.record_id = fr.recording_id
-          LEFT JOIN Followup_Task ft ON fr.task_id = ft.id  
-          LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
-          LEFT JOIN Customer c ON ft.customer_id = c.ID
-          LEFT JOIN User u ON ft.staff_id = u.ID
-          WHERE 1=1 ${whereClause}
-          ORDER BY tr.ended_timestamp DESC
-          LIMIT ? OFFSET ?
-        `;
-      } else {
-        // 不需要关联（无筛选条件，只查Tel_Record，快速）
-        dataQuery = `
-          SELECT 
-            tr.id as tel_record_id,
-            tr.ended_timestamp as last_call_time,
-            tr.duration as call_duration,
-            tr.end_status,
-            CASE 
-              WHEN tr.end_status = 1 THEN '已接通'
-              WHEN tr.end_status = 2 THEN '未接听'
-              WHEN tr.end_status = 3 THEN '占线'
-              ELSE '呼叫失败'
-            END as last_call_result,
-            tr.caller,
-            tr.callee,
-            tr.record_url,
-            JSON_UNQUOTE(JSON_EXTRACT(tr.seat_user, '$.Name')) as seat_user_name,
-            '' as customer_name,
-            '' as task_status,
-            '' as task_type,
-            NULL as task_start_time,
-            REPLACE(REPLACE(
-              CASE 
-                WHEN tr.callee IS NOT NULL THEN tr.callee
-                WHEN tr.caller IS NOT NULL THEN tr.caller
-                ELSE ''
-              END, '0086', ''), '+86', '') as customer_phone
-          FROM Tel_Record tr
-          WHERE 1=1 ${whereClause}
-          ORDER BY tr.ended_timestamp DESC
-          LIMIT ? OFFSET ?
-        `;
-      }
+              WHEN tr.callee IS NOT NULL THEN tr.callee
+              WHEN tr.caller IS NOT NULL THEN tr.caller
+              ELSE ''
+            END, '0086', ''), '+86', '') as customer_phone
+        FROM (
+          SELECT *,
+            REPLACE(REPLACE(callee, '0086', ''), '+86', '') as clean_callee,
+            REPLACE(REPLACE(caller, '0086', ''), '+86', '') as clean_caller
+          FROM Tel_Record
+          WHERE 1=1 ${innerWhereClause}
+        ) tr
+        -- 优先使用 session_id 关联随访记录
+        LEFT JOIN Followup_Record fr ON tr.session_id = fr.session_id 
+        LEFT JOIN Followup_Task ft ON fr.task_id = ft.id
+        LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+        LEFT JOIN Customer c ON ft.customer_id = c.ID
+        LEFT JOIN User u ON ft.staff_id = u.ID
+        -- 备用方案：如果session_id找不到，通过客户ID和最近时间匹配（取create_time最新的任务）
+        LEFT JOIN Customer_Phone cp_fallback ON fr.id IS NULL AND (
+          cp_fallback.Phone = tr.clean_callee OR cp_fallback.Phone = tr.clean_caller
+        )
+        LEFT JOIN Followup_Task ft2 ON cp_fallback.Customer_ID IS NOT NULL 
+          AND ft2.customer_id = cp_fallback.Customer_ID
+          AND ft2.id = (
+            SELECT ft_inner.id 
+            FROM Followup_Task ft_inner 
+            WHERE ft_inner.customer_id = cp_fallback.Customer_ID 
+            ORDER BY ft_inner.create_time DESC 
+            LIMIT 1
+          )
+        LEFT JOIN Followup_Task_Dict ftd2 ON ft2.dict_id = ftd2.id
+        LEFT JOIN User u2 ON ft2.staff_id = u2.ID
+        -- 兜底方案1：通过callee关联客户
+        LEFT JOIN Customer_Phone cp1 ON cp1.Phone = tr.clean_callee
+        LEFT JOIN Customer c2 ON cp1.Customer_ID = c2.ID
+        -- 兜底方案2：如果c2仍为空，尝试通过caller关联
+        LEFT JOIN Customer_Phone cp2 ON c2.ID IS NULL AND cp2.Phone = tr.clean_caller
+        LEFT JOIN Customer c3 ON cp2.Customer_ID = c3.ID
+        WHERE 1=1 ${outerWhereClause}
+        ORDER BY tr.ended_timestamp DESC
+        LIMIT ? OFFSET ?
+      `;
       
-      const dataParams = [...params, pageSize, offset];
+      const dataParams = [...innerParams, ...outerParams, pageSize, offset];
       const dataResult = await this.dataSource.query(dataQuery, dataParams);
       
       // 转换数据格式

@@ -85,13 +85,23 @@
                                         </div>
                                         <div class="row align-items-center mt-3">
                                             <div class="col-md-2">
+                                                <label class="form-label fw-500">体检类型</label>
+                                                <input type="text" class="form-control" id="filter-biz-type"
+                                                    placeholder="输入体检类型">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label fw-500">体检类别</label>
+                                                <input type="text" class="form-control" id="filter-sub-biz-type"
+                                                    placeholder="输入体检类别">
+                                            </div>
+                                            <div class="col-md-2">
                                                 <label class="form-label fw-500">健管师</label>
                                                 <select class="form-select" id="filter-staff">
                                                     <option value="">全部健管师</option>
                                                     <!-- 健管师选项将动态加载 -->
                                                 </select>
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-6">
                                                 <label class="form-label fw-500">&nbsp;</label>
                                                 <div class="d-flex gap-1">
                                                     <button class="btn btn-primary btn-sm" onclick="applyFilters()">

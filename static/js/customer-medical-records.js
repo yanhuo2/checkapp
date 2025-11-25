@@ -701,6 +701,18 @@ class CustomerMedicalRecords {
             .back-to-top-btn:hover i {
                 transform: translateY(-2px);
             }
+
+            /* 体检记录数量角标样式 */
+            #exam-records-count-badge {
+                background-color: white !important;
+                color: #007bff !important;
+                border: 1px solid #007bff;
+                font-size: 11px;
+                font-weight: 600;
+                padding: 2px 6px;
+                border-radius: 10px;
+                line-height: 1;
+            }
         `;
 
     document.head.appendChild(style);
@@ -724,6 +736,11 @@ class CustomerMedicalRecords {
       examTab.addEventListener("shown.bs.tab", () => {
         console.log("📋 体检记录选项卡被激活");
         this.loadExamRecordsData();
+        
+        // 重新计算已展开的卡片高度（修复从其他tab切换过来时高度不对的问题）
+        setTimeout(() => {
+          this.recalculateExpandedCardsHeight();
+        }, 50);
       });
     }
 
@@ -1272,8 +1289,8 @@ class CustomerMedicalRecords {
 
       console.log(`📝 生成的examData:`, examData);
 
-      // 使用原有的renderExamCard函数
-      const examCardHTML = this.renderExamCard(examData);
+      // 使用原有的renderExamCard函数，传入索引以判断是否是第一条记录
+      const examCardHTML = this.renderExamCard(examData, i);
       this.container.insertAdjacentHTML("beforeend", examCardHTML);
 
       // 异步加载检查项目数据
@@ -1285,6 +1302,63 @@ class CustomerMedicalRecords {
       sortedRecords.length,
       "条记录"
     );
+
+    // 更新体检记录数量角标
+    this.updateExamRecordsCountBadge(sortedRecords.length);
+
+    // 自动展开第一个体检记录
+    if (sortedRecords.length > 0) {
+      setTimeout(() => {
+        const firstCard = this.container.querySelector('.collapse-card');
+        if (firstCard) {
+          const firstCardHeader = firstCard.querySelector('.collapse-card-header');
+          const firstCardBody = firstCard.querySelector('.collapse-card-body');
+          const firstCardToggle = firstCard.querySelector('.collapse-toggle');
+          
+          if (firstCardHeader && firstCardBody && firstCardToggle) {
+            firstCardHeader.classList.add('expanded');
+            firstCardBody.classList.add('expanded');
+            firstCardToggle.classList.add('expanded');
+            firstCardBody.style.maxHeight = firstCardBody.scrollHeight + 'px';
+            console.log('✅ 第一个体检记录已自动展开');
+          }
+        }
+      }, 100);
+    }
+  }
+
+  /**
+   * 更新体检记录数量角标
+   */
+  updateExamRecordsCountBadge(count) {
+    const badge = document.getElementById('exam-records-count-badge');
+    if (badge) {
+      badge.textContent = count;
+      if (count > 0) {
+        badge.style.display = 'inline-block';
+        console.log(`✅ 体检记录数量角标已更新: ${count}`);
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+  }
+
+  /**
+   * 重新计算已展开卡片的高度
+   * 用于修复从其他tab切换过来时，已展开的卡片高度不正确的问题
+   */
+  recalculateExpandedCardsHeight() {
+    if (!this.container) return;
+    
+    const expandedCards = this.container.querySelectorAll('.collapse-card-body.expanded');
+    expandedCards.forEach(cardBody => {
+      // 重新计算并设置maxHeight
+      cardBody.style.maxHeight = cardBody.scrollHeight + 'px';
+    });
+    
+    if (expandedCards.length > 0) {
+      console.log(`✅ 重新计算了 ${expandedCards.length} 个已展开卡片的高度`);
+    }
   }
 
   /**
@@ -2202,8 +2276,10 @@ class CustomerMedicalRecords {
 
   /**
    * 渲染体检记录卡片
+   * @param {Object} exam - 体检记录数据
+   * @param {Number} index - 记录索引（可选，用于判断是否是第一条记录）
    */
-  renderExamCard(exam) {
+  renderExamCard(exam, index = -1) {
     const positiveCount = exam.positiveIndicators
       ? exam.positiveIndicators.length
       : 0;
@@ -2398,6 +2474,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
 
     if (isExpanded) {
       // 折叠
+      body.style.maxHeight = '0';
       body.classList.remove("expanded");
       headerElement.classList.remove("expanded");
       toggle.classList.remove("expanded");
@@ -2406,6 +2483,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       body.classList.add("expanded");
       headerElement.classList.add("expanded");
       toggle.classList.add("expanded");
+      body.style.maxHeight = body.scrollHeight + 'px';
     }
   }
 

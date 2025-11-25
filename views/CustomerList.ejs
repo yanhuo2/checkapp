@@ -232,6 +232,16 @@
                   <small class="text-muted">按住Ctrl多选</small>
                 </div>
 
+                <!-- 第四行 -->
+                <div class="col-md-3">
+                  <label class="form-label small">体检类型</label>
+                  <input type="text" class="form-control form-control-sm" id="filter-biz-type" placeholder="输入体检类型关键词">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small">体检类别</label>
+                  <input type="text" class="form-control form-control-sm" id="filter-sub-biz-type" placeholder="输入体检类别关键词">
+                </div>
+
                 <!-- 搜索按钮行 -->
                 <div class="col-12">
                   <div class="d-flex gap-2 justify-content-between">
@@ -489,7 +499,9 @@
           'filter-diagnosis',
           'filter-start-date',
           'filter-end-date',
-          'filter-followup-type'
+          'filter-followup-type',
+          'filter-biz-type',
+          'filter-sub-biz-type'
         ];
 
         filterIds.forEach(id => {
@@ -540,7 +552,9 @@
           diagnosisName: getElementValue('filter-diagnosis'),
           startDate: getElementValue('filter-start-date'),
           endDate: getElementValue('filter-end-date'),
-          followupTaskType: getFollowupTaskTypeValues()
+          followupTaskType: getFollowupTaskTypeValues(),
+          bizType: getElementValue('filter-biz-type'),
+          subBizType: getElementValue('filter-sub-biz-type')
         };
 
         console.log('应用搜索条件:', filters);
@@ -583,6 +597,8 @@
           if (filters.followupTaskType && filters.followupTaskType.length > 0) {
             params.append('followupTaskType', filters.followupTaskType.join(','));
           }
+          if (filters.bizType) params.append('bizType', filters.bizType);
+          if (filters.subBizType) params.append('subBizType', filters.subBizType);
 
           // 添加分页参数
           params.append('page', page.toString());
@@ -1206,7 +1222,9 @@
               'filter-min-age',
               'filter-max-age',
               'filter-exam-count-min',
-              'filter-exam-count-max'
+              'filter-exam-count-max',
+              'filter-biz-type',
+              'filter-sub-biz-type'
             ];
 
             searchInputs.forEach(id => {
@@ -1365,6 +1383,11 @@
             return element ? element.value.trim() : '';
           }
 
+          const followupTypeSelect = document.getElementById('filter-followup-type');
+          const hasFollowupTypeFilter = followupTypeSelect
+            ? Array.from(followupTypeSelect.selectedOptions).some(option => option.value)
+            : false;
+
           const hasActiveFilters =
             getElementValue('filter-customer-name') ||
             getElementValue('filter-customer-phone') ||
@@ -1377,7 +1400,10 @@
             getElementValue('filter-group-name') ||
             getElementValue('filter-diagnosis') ||
             getElementValue('filter-start-date') ||
-            getElementValue('filter-end-date');
+            getElementValue('filter-end-date') ||
+            getElementValue('filter-biz-type') ||
+            getElementValue('filter-sub-biz-type') ||
+            hasFollowupTypeFilter;
 
           if (hasActiveFilters) {
             // 如果有搜索条件，重新应用筛选
@@ -1402,6 +1428,11 @@
         }
 
         // 检查是否有激活的搜索条件
+        const followupTypeSelect = document.getElementById('filter-followup-type');
+        const hasFollowupTypeFilter = followupTypeSelect
+          ? Array.from(followupTypeSelect.selectedOptions).some(option => option.value)
+          : false;
+
         const hasActiveFilters =
           getElementValue('filter-customer-name') ||
           getElementValue('filter-customer-phone') ||
@@ -1414,10 +1445,20 @@
           getElementValue('filter-group-name') ||
           getElementValue('filter-diagnosis') ||
           getElementValue('filter-start-date') ||
-          getElementValue('filter-end-date');
+          getElementValue('filter-end-date') ||
+          getElementValue('filter-biz-type') ||
+          getElementValue('filter-sub-biz-type') ||
+          hasFollowupTypeFilter;
 
         if (hasActiveFilters) {
           // 如果有搜索条件，使用带筛选的加载方法
+          const followupTypeSelect = document.getElementById('filter-followup-type');
+          const followupTaskType = followupTypeSelect
+            ? Array.from(followupTypeSelect.selectedOptions)
+                .map(option => option.value)
+                .filter(value => value)
+            : [];
+
           const filters = {
             customerName: getElementValue('filter-customer-name'),
             customerPhone: getElementValue('filter-customer-phone'),
@@ -1430,7 +1471,14 @@
             groupName: getElementValue('filter-group-name'),
             diagnosisName: getElementValue('filter-diagnosis'),
             startDate: getElementValue('filter-start-date'),
-            endDate: getElementValue('filter-end-date')
+            endDate: getElementValue('filter-end-date'),
+            followupTaskType: followupTypeSelect
+              ? Array.from(followupTypeSelect.selectedOptions)
+                  .map(option => option.value)
+                  .filter(value => value)
+              : [],
+            bizType: getElementValue('filter-biz-type'),
+            subBizType: getElementValue('filter-sub-biz-type')
           };
           loadCustomersFromAPIWithFilters(page, pageSize, filters);
         } else {
@@ -1494,11 +1542,25 @@
           groupName: getElementValue('filter-group-name'),
           diagnosisName: getElementValue('filter-diagnosis'),
           startDate: getElementValue('filter-start-date'),
-          endDate: getElementValue('filter-end-date')
+          endDate: getElementValue('filter-end-date'),
+          followupTaskType: (() => {
+            const select = document.getElementById('filter-followup-type');
+            if (!select) return [];
+            return Array.from(select.selectedOptions)
+              .map(option => option.value)
+              .filter(value => value);
+          })(),
+          bizType: getElementValue('filter-biz-type'),
+          subBizType: getElementValue('filter-sub-biz-type')
         };
 
         // 检查是否有筛选条件
-        const hasFilters = Object.values(filters).some(value => value !== '');
+        const hasFilters = Object.values(filters).some(value => {
+          if (Array.isArray(value)) {
+            return value.length > 0;
+          }
+          return value !== '';
+        });
 
         if (!hasFilters) {
           alert('请先设置筛选条件');
@@ -1761,7 +1823,10 @@
             groupName: getElementValue('filter-group-name'),
             diagnosisName: getElementValue('filter-diagnosis'),
             startDate: getElementValue('filter-start-date'),
-            endDate: getElementValue('filter-end-date')
+            endDate: getElementValue('filter-end-date'),
+            followupTaskType,
+            bizType: getElementValue('filter-biz-type'),
+            subBizType: getElementValue('filter-sub-biz-type')
           };
 
           // 如果没有设置结束日期，使用默认值
@@ -1770,7 +1835,15 @@
           }
 
           // 显示当前数据量和导出确认
-          const hasActiveFilters = Object.values(filters).some(value => value && value !== '2030-12-31');
+          const hasActiveFilters = Object.entries(filters).some(([key, value]) => {
+            if (key === 'endDate' && value === '2030-12-31') {
+              return false;
+            }
+            if (Array.isArray(value)) {
+              return value.length > 0;
+            }
+            return Boolean(value);
+          });
           const filterDescription = hasActiveFilters 
             ? '当前筛选条件下的' 
             : '全部';
@@ -1807,6 +1880,12 @@
           // 构建查询参数
           const params = new URLSearchParams();
           Object.entries(filters).forEach(([key, value]) => {
+            if (Array.isArray(value)) {
+              if (value.length > 0) {
+                params.append(key, value.join(','));
+              }
+              return;
+            }
             if (value) {
               params.append(key, value);
             }

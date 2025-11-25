@@ -484,6 +484,8 @@ export class CustomerService {
     customerPhone?: string,
     orderType?: string,
     groupName?: string,
+    bizType?: string,
+    subBizType?: string,
     diagnosisName?: string,
     gender?: string,
     minAge?: string,
@@ -561,6 +563,18 @@ export class CustomerService {
       if (groupName) {
         whereConditions.push("latest_order.Check_Group_Name LIKE ?");
         queryParams.push(`%${groupName}%`);
+      }
+
+      // 体检类型筛选条件
+      if (bizType) {
+        whereConditions.push("latest_order.bizType LIKE ?");
+        queryParams.push(`%${bizType}%`);
+      }
+
+      // 体检类别筛选条件
+      if (subBizType) {
+        whereConditions.push("latest_order.subBizType LIKE ?");
+        queryParams.push(`%${subBizType}%`);
       }
 
       // 诊断名称筛选条件 - 支持逗号分隔和or/&操作符，支持叹号排除操作符
@@ -849,7 +863,16 @@ export class CustomerService {
             GROUP BY Customer_ID
           ) cp ON c.ID = cp.Customer_ID
           LEFT JOIN (
-            SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
+            SELECT 
+              o.Customer_ID, 
+              o.ID, 
+              o.Order_Time, 
+              o.Order_Type, 
+              o.Check_Group_ID, 
+              o.Check_Group_Name, 
+              o.api_id,
+              o.bizType,
+              o.subBizType
             FROM Orders o
             INNER JOIN (
               SELECT Customer_ID, MAX(Order_Time) as max_time
@@ -1392,6 +1415,8 @@ export class CustomerService {
     customerPhone?: string;
     orderType?: string;
     groupName?: string;
+    bizType?: string;
+    subBizType?: string;
     diagnosisName?: string;
     gender?: string;
     minAge?: string;
@@ -1419,6 +1444,8 @@ export class CustomerService {
         filters.customerPhone,
         filters.orderType,
         filters.groupName,
+        filters.bizType,
+        filters.subBizType,
         filters.diagnosisName,
         filters.gender,
         filters.minAge,
@@ -1508,6 +1535,8 @@ export class CustomerService {
           filters.customerPhone,
           filters.orderType,
           filters.groupName,
+          filters.bizType,
+          filters.subBizType,
           filters.diagnosisName,
           filters.gender,
           filters.minAge,

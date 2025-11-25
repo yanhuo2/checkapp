@@ -181,7 +181,151 @@
             // 初始化联系结果下拉框（使用分类作为联系结果）
             const contactResultSelect = form.querySelector('select[name="contactResult"]');
             if (contactResultSelect) {
-                contactResultSelect.innerHTML = '<option value="">请选择联系结果</option>';
+                // 判断是否有分类数据
+                const hasCategories = categories && categories.length > 0;
+                const firstCategory = hasCategories ? categories[0] : null;
+                
+                // 创建自定义下拉框容器
+                const customDropdown = document.createElement('div');
+                customDropdown.className = 'custom-select-wrapper';
+                customDropdown.style.cssText = 'position: relative; width: 100%;';
+                
+                // 创建显示框
+                const selectedDisplay = document.createElement('div');
+                selectedDisplay.className = 'custom-select-display';
+                selectedDisplay.style.cssText = `
+                    padding: 0.375rem 2.25rem 0.375rem 0.75rem !important;
+                    border: 1px solid #ced4da !important;
+                    border-radius: 0.375rem !important;
+                    background: white !important;
+                    cursor: pointer !important;
+                    position: relative !important;
+                    font-size: 13px !important;
+                    line-height: 1.3 !important;
+                    height: calc(1.5em + 0.75rem + 2px) !important;
+                    box-sizing: border-box !important;
+                `;
+                console.log('Custom dropdown created with height:', selectedDisplay.style.height);
+                
+                // 如果有分类数据，显示第一个分类；否则显示默认文本
+                if (hasCategories && firstCategory) {
+                    selectedDisplay.textContent = firstCategory.name;
+                    if (firstCategory.color) {
+                        selectedDisplay.style.backgroundColor = firstCategory.color;
+                        selectedDisplay.style.color = getContrastTextColor(firstCategory.color);
+                    }
+                } else {
+                    selectedDisplay.textContent = '请选择联系结果';
+                }
+                
+                // 创建选项列表
+                const optionsList = document.createElement('div');
+                optionsList.className = 'custom-select-options';
+                optionsList.style.cssText = `
+                    position: absolute;
+                    top: 100%;
+                    left: 0;
+                    right: 0;
+                    background: white;
+                    border: 1px solid #ced4da;
+                    border-radius: 0.375rem;
+                    margin-top: 0.25rem;
+                    max-height: 300px;
+                    overflow-y: auto;
+                    display: none;
+                    z-index: 1000;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+                `;
+                
+                // 只有在没有分类数据时才添加默认选项
+                if (!hasCategories) {
+                    const defaultOption = document.createElement('div');
+                    defaultOption.className = 'custom-option';
+                    defaultOption.style.cssText = 'padding: 0.25rem 0.5rem; cursor: pointer; font-size: 0.875rem; line-height: 1.2;';
+                    defaultOption.textContent = '请选择联系结果';
+                    defaultOption.dataset.value = '';
+                    optionsList.appendChild(defaultOption);
+                }
+                
+                // 添加分类选项
+                categories.forEach(category => {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'custom-option';
+                    optionDiv.dataset.value = category.name;
+                    optionDiv.dataset.categoryId = category.id;
+                    optionDiv.dataset.options = JSON.stringify(category.options || []);
+                    optionDiv.dataset.paymentOptions = JSON.stringify(category.paymentOptions || []);
+                    optionDiv.dataset.hasPaymentOptions = category.hasPaymentOptions || false;
+                    
+                    // 应用颜色
+                    if (category.color) {
+                        optionDiv.style.backgroundColor = category.color;
+                        optionDiv.style.color = getContrastTextColor(category.color);
+                    }
+                    
+                    optionDiv.style.cssText += 'padding: 0.25rem 0.5rem; cursor: pointer; transition: opacity 0.2s; font-size: 0.875rem; line-height: 1.2;';
+                    optionDiv.textContent = category.name;
+                    
+                    // 添加悬停效果
+                    optionDiv.addEventListener('mouseenter', function() {
+                        this.style.opacity = '0.8';
+                    });
+                    optionDiv.addEventListener('mouseleave', function() {
+                        this.style.opacity = '1';
+                    });
+                    
+                    // 点击选择
+                    optionDiv.addEventListener('click', function() {
+                        // 更新显示
+                        selectedDisplay.childNodes[0].textContent = category.name;
+                        if (category.color) {
+                            selectedDisplay.style.backgroundColor = category.color;
+                            selectedDisplay.style.color = getContrastTextColor(category.color);
+                        } else {
+                            selectedDisplay.style.backgroundColor = 'white';
+                            selectedDisplay.style.color = '#212529';
+                        }
+                        
+                        // 更新隐藏的 select
+                        contactResultSelect.value = category.name;
+                        
+                        // 触发 change 事件
+                        const changeEvent = new Event('change', { bubbles: true });
+                        contactResultSelect.dispatchEvent(changeEvent);
+                        
+                        // 关闭下拉框
+                        optionsList.style.display = 'none';
+                    });
+                    
+                    optionsList.appendChild(optionDiv);
+                });
+                
+                // 点击显示框切换下拉
+                selectedDisplay.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const isVisible = optionsList.style.display === 'block';
+                    optionsList.style.display = isVisible ? 'none' : 'block';
+                });
+                
+                // 点击外部关闭
+                document.addEventListener('click', function() {
+                    optionsList.style.display = 'none';
+                });
+                
+                // 组装
+                customDropdown.appendChild(selectedDisplay);
+                customDropdown.appendChild(optionsList);
+                
+                // 隐藏原生 select，但保留用于表单提交
+                contactResultSelect.style.display = 'none';
+                
+                // 如果没有分类数据，添加默认选项
+                if (!hasCategories) {
+                    contactResultSelect.innerHTML = '<option value="">请选择联系结果</option>';
+                } else {
+                    contactResultSelect.innerHTML = '';
+                }
+                
                 categories.forEach(category => {
                     const option = document.createElement('option');
                     option.value = category.name;
@@ -192,11 +336,27 @@
                     option.dataset.hasPaymentOptions = category.hasPaymentOptions || false;
                     contactResultSelect.appendChild(option);
                 });
-
+                
+                // 如果有分类数据，默认选中第一个
+                if (hasCategories && firstCategory) {
+                    contactResultSelect.value = firstCategory.name;
+                }
+                
+                // 插入自定义下拉框
+                contactResultSelect.parentNode.insertBefore(customDropdown, contactResultSelect);
+                
                 // 绑定联系结果变化事件
                 contactResultSelect.addEventListener('change', function() {
                     handleContactResultChange(form, this);
                 });
+                
+                // 如果有分类数据，立即触发 change 事件以加载二级联动
+                if (hasCategories && firstCategory) {
+                    setTimeout(() => {
+                        const changeEvent = new Event('change', { bubbles: true });
+                        contactResultSelect.dispatchEvent(changeEvent);
+                    }, 100);
+                }
             }
 
         } catch (error) {
@@ -558,5 +718,24 @@
             }
         }
     };
+
+    /**
+     * 根据背景颜色计算对比文本颜色
+     */
+    function getContrastTextColor(hexColor) {
+        // 移除 # 号
+        const hex = hexColor.replace('#', '');
+        
+        // 转换为 RGB
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+        
+        // 计算亮度
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        
+        // 根据亮度返回黑色或白色
+        return brightness > 128 ? '#000000' : '#ffffff';
+    }
 
 })();

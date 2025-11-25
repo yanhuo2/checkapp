@@ -64,6 +64,24 @@ export class FollowupTaskStatisticsDto {
   groupId?: number;
 
   @ApiProperty({
+    description: "体检类型",
+    required: false,
+    example: "职业体检",
+  })
+  @IsOptional()
+  @IsString()
+  bizType?: string;
+
+  @ApiProperty({
+    description: "体检类别",
+    required: false,
+    example: "入职体检",
+  })
+  @IsOptional()
+  @IsString()
+  subBizType?: string;
+
+  @ApiProperty({
     description: "客户姓名",
     required: false,
     example: "张三",
