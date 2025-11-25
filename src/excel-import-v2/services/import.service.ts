@@ -16,6 +16,7 @@ import {
   ErrorInfo,
   ImportResultData,
 } from "../dto/import-result.dto";
+import { ImportedCustomerSummary } from "../models/imported-customer-summary.model";
 
 @Injectable()
 export class ImportService {
@@ -155,6 +156,31 @@ export class ImportService {
         }));
 
       result.data.errors = errors;
+
+      const customerSummaries: ImportedCustomerSummary[] = importedResults
+        .filter(
+          (entry) =>
+            entry.success === true &&
+            typeof entry.customerId === "number" &&
+            !Number.isNaN(entry.customerId)
+        )
+        .map((entry) => ({
+          customerId: entry.customerId as number,
+          customerName: entry.data?.name || "",
+          phone: entry.data?.phone || "",
+          orderCode: entry.data?.order_code || undefined,
+          orderTime: entry.data?.order_time
+            ? new Date(entry.data.order_time).toISOString()
+            : undefined,
+          groupName:
+            entry.data?.check_group_name ||
+            entry.data?.groupName ||
+            entry.data?.pkg_name ||
+            undefined,
+          updated: entry.updated || false,
+        }));
+
+      result.data.customerSummaries = customerSummaries;
 
       if (result.data.failed > 0) {
         result.message = `数据导入部分成功，成功: ${result.data.success}, 失败: ${result.data.failed}`;

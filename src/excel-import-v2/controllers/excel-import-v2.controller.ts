@@ -9,7 +9,7 @@ import {
   Query,
   Res,
   Logger,
-  InternalServerErrorException,
+  Req,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { ParserService } from "../services/parser.service";
@@ -21,7 +21,8 @@ import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import { v4 as uuidv4 } from "uuid";
-import { Response } from "express";
+import { Request, Response } from "express";
+import { ImportSessionBatch } from "../models/import-session-batch.model";
 
 @Controller("excel-import-v2")
 export class ExcelImportV2Controller {
@@ -226,7 +227,8 @@ export class ExcelImportV2Controller {
   @Post("import")
   async importExcel(
     @Body("data") data: any[],
-    @Body("options") options: ImportOptionsDto
+    @Body("options") options: ImportOptionsDto,
+    @Req() req: Request
   ): Promise<any> {
     this.logger.log("接收到导入请求，数据条数:", data?.length);
     this.logger.log("导入选项:", options);
@@ -260,12 +262,48 @@ export class ExcelImportV2Controller {
         data,
         overwriteExisting
       );
+      if (
+        result.code === 200 &&
+        result.data?.customerSummaries &&
+        result.data.customerSummaries.length > 0
+      ) {
+        const batchId = uuidv4();
+        const sessionBatch: ImportSessionBatch = {
+          batchId,
+          createdAt: Date.now(),
+          customers: result.data.customerSummaries,
+        };
+        req.session.lastImportBatch = sessionBatch;
+        result.data.batchId = batchId;
+      }
       this.logger.log("导入结果:", result);
       return result;
     } catch (error) {
       this.logger.error("导入过程中出错:", error);
       throw new BadRequestException(`导入失败: ${error.message}`);
     }
+  }
+
+  /**
+   * 获取最近一次导入批次的客户数据
+   */
+  @Get("recent-customers")
+  async getRecentCustomers(
+    @Req() req: Request,
+    @Query("batchId") batchId?: string
+  ): Promise<any> {
+    const sessionBatch = req.session.lastImportBatch;
+    if (!sessionBatch) {
+      throw new BadRequestException("暂无可用的导入批次");
+    }
+    if (batchId && sessionBatch.batchId !== batchId) {
+      throw new BadRequestException("导入批次已过期，请重新导入");
+    }
+    return {
+      code: 200,
+      message: "获取导入客户成功",
+      data: sessionBatch,
+    };
   }
 
   @Post("test-duplicate-detection")
