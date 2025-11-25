@@ -6,6 +6,7 @@ import { AutoCalloutTask } from './entities/auto-callout-task.entity';
 import { AutoCalloutTaskDetail } from './entities/auto-callout-task-detail.entity';
 import { TcccModule } from '../tccc/tccc.module';
 import { AiAgentConfigModule } from '../ai-agent-config/ai-agent-config.module';
+import { TcccGetRecordModule } from '../tccc-get-record/tccc-get-record.module';
 
 /**
  * 自动外呼任务模块
@@ -15,6 +16,7 @@ import { AiAgentConfigModule } from '../ai-agent-config/ai-agent-config.module';
     TypeOrmModule.forFeature([AutoCalloutTask, AutoCalloutTaskDetail]),
     TcccModule,
     AiAgentConfigModule,
+    TcccGetRecordModule,
   ],
   controllers: [AutoCalloutTaskController],
   providers: [AutoCalloutTaskService],

@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { AutoCalloutTaskService } from '../services/auto-callout-task.service';
 import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
+import { TcccGetRecordService } from '../../tccc-get-record/tccc-get-record.service';
 
 /**
  * 自动外呼任务控制器
@@ -21,7 +22,60 @@ import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
  */
 @Controller('auto-callout-tasks')
 export class AutoCalloutTaskController {
-  constructor(private readonly autoCalloutTaskService: AutoCalloutTaskService) {}
+  constructor(
+    private readonly autoCalloutTaskService: AutoCalloutTaskService,
+    private readonly tcccGetRecordService: TcccGetRecordService,
+  ) {}
+
+  /**
+   * 批量同步录音/转写记录
+   */
+  @Post('api/sync-records')
+  async syncRecords(@Body() body: { sessionIds: string[] }): Promise<any> {
+    try {
+      const { sessionIds } = body;
+      if (!sessionIds || !Array.isArray(sessionIds) || sessionIds.length === 0) {
+        throw new HttpException(
+          {
+            success: false,
+            message: '会话ID列表不能为空',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      // 从环境变量获取 SDKAppID
+      const sdkAppId = process.env.TCCC_SDK_APP_ID;
+      if (!sdkAppId) {
+        throw new HttpException(
+          {
+            success: false,
+            message: '未配置 TCCC_SDK_APP_ID 环境变量',
+          },
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+
+      const result = await this.tcccGetRecordService.getRecord({
+        sdkAppId,
+        sessionIds,
+      });
+
+      return {
+        success: true,
+        message: '同步请求已发送',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '同步录音记录失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 
   /**
    * 渲染自动外呼任务列表页面
