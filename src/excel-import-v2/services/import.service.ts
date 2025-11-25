@@ -289,13 +289,18 @@ export class ImportService {
         }
       }
 
-      // 获取所有身份证号，检查身份证号相关冲突
-      const customerIds = data.map((item) => item.customer_id);
+      // 获取所有身份证号，检查身份证号相关冲突（只处理非空的身份证号）
+      const customerIds = data
+        .map((item) => item.customer_id)
+        .filter((id) => id && id.trim() !== "");
 
-      // 查询已有客户
-      const existingCustomers = await this.customerRepository.find({
-        where: { customerNumber: In(customerIds) },
-      });
+      // 查询已有客户（只有当有非空身份证号时才查询）
+      let existingCustomers: CustomerEntity[] = [];
+      if (customerIds.length > 0) {
+        existingCustomers = await this.customerRepository.find({
+          where: { customerNumber: In(customerIds) },
+        });
+      }
 
       // 构建客户ID映射
       const customerIdMap = new Map<string, CustomerEntity>();
@@ -303,12 +308,15 @@ export class ImportService {
         customerIdMap.set(customer.customerNumber, customer);
       });
 
-      // 查询与身份证号关联的已有订单
-      const existingOrdersByCustomerId = await this.orderRepository
-        .createQueryBuilder("order")
-        .innerJoin("Customer", "customer", "order.Customer_ID = customer.ID")
-        .where("customer.Customer_Number IN (:...customerIds)", { customerIds })
-        .getMany();
+      // 查询与身份证号关联的已有订单（只有当有非空身份证号时才查询）
+      let existingOrdersByCustomerId: OrderEntity[] = [];
+      if (customerIds.length > 0) {
+        existingOrdersByCustomerId = await this.orderRepository
+          .createQueryBuilder("order")
+          .innerJoin("Customer", "customer", "order.Customer_ID = customer.ID")
+          .where("customer.Customer_Number IN (:...customerIds)", { customerIds })
+          .getMany();
+      }
 
       // 整理出按身份证号分组的订单
       const ordersByCustomerId = new Map<string, OrderEntity[]>();
@@ -340,55 +348,59 @@ export class ImportService {
           continue;
         }
 
-        // 批次内相同身份证号的处理
-        if (processedCustomerIds.has(item.customer_id)) {
-          // 同一批次中的重复身份证号
-          const firstItemWithSameId = data.find(
-            (batchItem) => batchItem.customer_id === item.customer_id
-          );
-
-          conflicts.push({
-            existing: {
-              order_code: firstItemWithSameId.order_code || "HM[自动生成]",
-              customer_id: firstItemWithSameId.customer_id,
-              order_time: new Date(),
-            },
-            new: item,
-            type: "duplicate_customer_in_batch",
-            message: `身份证号 ${item.customer_id} 在本批次数据中重复，只有第一条记录会被处理`,
-          });
-
-          continue;
-        }
-
-        // 检查身份证号相同且有HM开头订单的情况
-        const customerOrders = ordersByCustomerId.get(item.customer_id);
-
-        if (customerOrders && customerOrders.length > 0) {
-          // 检查是否有HM开头的订单
-          const hmOrders = customerOrders.filter(
-            (order) => order.orderCode && order.orderCode.startsWith("HM")
-          );
-
-          if (
-            hmOrders.length > 0 &&
-            (!item.order_code ||
-              (item.order_code &&
-                typeof item.order_code === "string" &&
-                item.order_code.startsWith("HM")))
-          ) {
-            const hmOrder = hmOrders[0];
+        // 批次内相同身份证号的处理（只处理非空的身份证号）
+        if (item.customer_id && item.customer_id.trim() !== "") {
+          if (processedCustomerIds.has(item.customer_id)) {
+            // 同一批次中的重复身份证号
+            const firstItemWithSameId = data.find(
+              (batchItem) => batchItem.customer_id === item.customer_id
+            );
 
             conflicts.push({
               existing: {
-                order_code: hmOrder.orderCode,
-                customer_id: item.customer_id,
-                order_time: hmOrder.orderTime,
+                order_code: firstItemWithSameId.order_code || "HM[自动生成]",
+                customer_id: firstItemWithSameId.customer_id,
+                order_time: new Date(),
               },
               new: item,
-              type: "existing_customer_with_hm_order",
-              message: `身份证号 ${item.customer_id} 在数据库中已存在且具有HM开头的订单号 ${hmOrder.orderCode}`,
+              type: "duplicate_customer_in_batch",
+              message: `身份证号 ${item.customer_id} 在本批次数据中重复，只有第一条记录会被处理`,
             });
+
+            continue;
+          }
+
+          // 记录已处理的身份证号
+          processedCustomerIds.add(item.customer_id);
+
+          // 检查身份证号相同且有HM开头订单的情况
+          const customerOrders = ordersByCustomerId.get(item.customer_id);
+          if (customerOrders && customerOrders.length > 0) {
+            // 检查是否有HM开头的订单
+            const hmOrders = customerOrders.filter(
+              (order) => order.orderCode && order.orderCode.startsWith("HM")
+            );
+
+            if (
+              hmOrders.length > 0 &&
+              (!item.order_code ||
+                (item.order_code &&
+                  typeof item.order_code === "string" &&
+                  item.order_code.startsWith("HM")))
+            ) {
+              const hmOrder = hmOrders[0];
+
+              conflicts.push({
+                existing: {
+                  order_code: hmOrder.orderCode,
+                  customer_id: item.customer_id,
+                  order_time: hmOrder.orderTime,
+                },
+                new: item,
+                type: "existing_customer_with_hm_order",
+                message: `身份证号 ${item.customer_id} 在数据库中已存在且具有HM开头的订单号 ${hmOrder.orderCode}`,
+              });
+            }
           }
         }
 
@@ -499,10 +511,13 @@ export class ImportService {
     data: ExcelRowDto,
     overwriteExisting: boolean = false
   ): Promise<CustomerEntity> {
-    // 首先根据身份证号查找客户
-    let customer = await manager.findOne(CustomerEntity, {
-      where: { customerNumber: data.customer_id },
-    });
+    // 首先根据身份证号查找客户（只有当身份证号不为空时）
+    let customer: CustomerEntity = null;
+    if (data.customer_id && data.customer_id.trim() !== "") {
+      customer = await manager.findOne(CustomerEntity, {
+        where: { customerNumber: data.customer_id },
+      });
+    }
 
     // 如果根据身份证号没找到，且提供了姓名和电话，则根据姓名+电话查找
     if (!customer && data.name && data.phone) {
@@ -513,12 +528,16 @@ export class ImportService {
       );
 
       if (existingCustomerByNamePhone) {
-        // 检查身份证号是否匹配
-        if (existingCustomerByNamePhone.customerNumber === data.customer_id) {
-          // 身份证号匹配，使用现有客户
+        // 检查身份证号是否匹配（只有当导入数据中有身份证号时才检查）
+        if (
+          !data.customer_id ||
+          data.customer_id.trim() === "" ||
+          existingCustomerByNamePhone.customerNumber === data.customer_id
+        ) {
+          // 身份证号匹配或导入数据中没有身份证号，使用现有客户
           customer = existingCustomerByNamePhone;
           this.logger.log(
-            `根据姓名+电话找到已存在客户: ${customer.name} (${customer.customerNumber})`
+            `根据姓名+电话找到已存在客户: ${customer.name} (${customer.customerNumber || "无身份证号"})`
           );
         } else {
           // 身份证号不匹配
@@ -543,20 +562,32 @@ export class ImportService {
     // 如果客户不存在，创建新客户
     if (!customer) {
       customer = new CustomerEntity();
-      customer.customerNumber = data.customer_id;
-      this.logger.log(`创建新客户: ${data.customer_id}`);
+      // 只有当身份证号不为空时才设置
+      if (data.customer_id && data.customer_id.trim() !== "") {
+        customer.customerNumber = data.customer_id;
+        this.logger.log(`创建新客户: ${data.customer_id}`);
+      } else {
+        // 生成一个基于姓名+电话+时间戳的唯一标识符
+        // 使用简单的哈希算法生成唯一标识符
+        const namePhoneKey = `${data.name || ""}_${data.phone || ""}_${Date.now()}`;
+        const hash = this.simpleHash(namePhoneKey);
+        customer.customerNumber = `NO_ID_${hash}`;
+        this.logger.log(`创建新客户（无身份证号）: ${customer.customerNumber}`);
+      }
     } else {
-      this.logger.log(`更新已有客户: ${data.customer_id}`);
+      this.logger.log(`更新已有客户: ${customer.customerNumber || "无身份证号"}`);
     }
 
     // 更新客户信息
     customer.name = data.name;
-    // 在覆盖模式下，更新身份证号
-    if (overwriteExisting || !customer.customerNumber) {
-      customer.customerNumber = data.customer_id;
+    // 在覆盖模式下，更新身份证号（只有当新身份证号不为空时）
+    if (overwriteExisting || !customer.customerNumber || customer.customerNumber.startsWith("NO_ID_")) {
+      if (data.customer_id && data.customer_id.trim() !== "") {
+        customer.customerNumber = data.customer_id;
+      }
     }
-    // 移除性别转换逻辑，保持原始输入
-    customer.gender = data.gender;
+    // 设置性别，如果为空则设置为空字符串（数据库要求不能为null）
+    customer.gender = data.gender && data.gender.trim() !== "" ? data.gender : "";
     customer.remark = data.remark || "";
     if (data.birthday) {
       customer.birthday = new Date(data.birthday);
@@ -888,5 +919,21 @@ export class ImportService {
         message: `测试失败: ${error.message}`,
       };
     }
+  }
+
+  /**
+   * 简单的哈希函数，用于生成唯一标识符
+   * @param str 输入字符串
+   * @returns 哈希值
+   */
+  private simpleHash(str: string): string {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash; // Convert to 32bit integer
+    }
+    // 返回正数并转换为36进制字符串
+    return Math.abs(hash).toString(36).toUpperCase().padStart(8, '0');
   }
 }
