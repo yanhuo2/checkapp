@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsString, IsEnum, ValidateNested } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsOptional, IsString, IsEnum, ValidateNested, IsBoolean } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { WorkflowCallSource } from '../types/workflow.types';
@@ -76,4 +76,13 @@ export class UnifiedWorkflowParams {
   @IsNotEmpty()
   @IsEnum(WorkflowCallSource)
   source: WorkflowCallSource;
+
+  @ApiProperty({
+    description: '是否跳过数据库保存（只生成结果不保存）',
+    example: false,
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  skipSave?: boolean;
 }

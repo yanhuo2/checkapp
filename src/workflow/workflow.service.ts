@@ -66,7 +66,8 @@ export class WorkflowService {
       const processResult = await this.processWorkflowResults(
         workflowResponse, 
         params.orderId, 
-        params.customerId
+        params.customerId,
+        params.skipSave
       );
       
       return {
@@ -207,7 +208,8 @@ export class WorkflowService {
   private async processWorkflowResults(
     results: WorkflowResponse, 
     orderId: number, 
-    customerId?: number
+    customerId?: number,
+    skipSave?: boolean
   ): Promise<{
     healthAnalysis?: ProcessResult;
     followupScript?: ProcessResult;
@@ -217,11 +219,19 @@ export class WorkflowService {
     // 处理健康分析结果
     if (results.text) {
       try {
-        await this.processHealthAnalysis(results.text, orderId);
-        processResults.healthAnalysis = {
-          success: true,
-          message: "健康分析结果处理成功"
-        };
+        if (!skipSave) {
+          await this.processHealthAnalysis(results.text, orderId);
+          processResults.healthAnalysis = {
+            success: true,
+            message: "健康分析结果处理成功"
+          };
+        } else {
+          processResults.healthAnalysis = {
+            success: true,
+            data: results.text,
+            message: "健康分析结果生成成功（未保存）"
+          };
+        }
       } catch (error) {
         this.logger.error(`健康分析结果处理失败: ${error.message}`, error.stack);
         processResults.healthAnalysis = {
@@ -235,13 +245,21 @@ export class WorkflowService {
     // 处理随访话术结果
     if (results.scriptText) {
       try {
-        const targetCustomerId = customerId || await this.getCustomerIdFromOrder(orderId);
-        await this.processFollowupScript(results.scriptText, targetCustomerId, orderId);
-        processResults.followupScript = {
-          success: true,
-          data: results.scriptText,
-          message: "随访话术处理成功"
-        };
+        if (!skipSave) {
+          const targetCustomerId = customerId || await this.getCustomerIdFromOrder(orderId);
+          await this.processFollowupScript(results.scriptText, targetCustomerId, orderId);
+          processResults.followupScript = {
+            success: true,
+            data: results.scriptText,
+            message: "随访话术处理成功"
+          };
+        } else {
+          processResults.followupScript = {
+            success: true,
+            data: results.scriptText,
+            message: "随访话术生成成功（未保存）"
+          };
+        }
       } catch (error) {
         this.logger.error(`随访话术处理失败: ${error.message}`, error.stack);
         processResults.followupScript = {
