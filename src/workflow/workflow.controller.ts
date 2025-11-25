@@ -25,7 +25,7 @@ export class WorkflowController {
    */
   @ApiOperation({
     summary: '处理订单的统一工作流',
-    description: '调用统一工作流，同时生成健康分析和随访话术',
+    description: '调用统一工作流，同时生成健康分析和随访话术。支持skipSave参数控制是否保存到数据库',
   })
   @ApiResponse({
     status: 200,

@@ -92,6 +92,7 @@ import { TaskModule } from "./task/task.module";
 import { CustomerPhoneModule } from "./customer-phone/customer-phone.module";
 import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quick-option.module";
 import { TcccGetRecordModule } from "./tccc-get-record/tccc-get-record.module";
+import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prompt-template.module";
 
 @Module({
   imports: [
@@ -215,6 +216,7 @@ import { TcccGetRecordModule } from "./tccc-get-record/tccc-get-record.module";
     CustomerPhoneModule,
     FollowupQuickOptionModule,
     TcccGetRecordModule,
+    ScriptPromptTemplateModule,
   ],
   controllers: [
     AppController,

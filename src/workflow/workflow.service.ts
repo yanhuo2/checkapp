@@ -66,7 +66,8 @@ export class WorkflowService {
       const processResult = await this.processWorkflowResults(
         workflowResponse, 
         params.orderId, 
-        params.customerId
+        params.customerId,
+        params.skipSave
       );
       
       return {
@@ -164,7 +165,7 @@ export class WorkflowService {
     this.logger.log(`健康档案数据已上传，文件ID: ${healthRecordFileId}，包含体检对比数据: ${!!healthRecordData.examComparisonData}`);
 
     // 构建输入参数
-    return {
+    const inputs: Record<string, any> = {
       customerFileJson: {
         transfer_method: "local_file",
         upload_file_id: healthRecordFileId,
@@ -175,6 +176,14 @@ export class WorkflowService {
       fieldsInfo: params.fieldsInfo || "",
       source: params.source, // 传递调用来源到工作流
     };
+
+    // 传递自定义提示词到工作流
+    if (params.customPrompts) {
+      inputs.customPrompts = JSON.stringify(params.customPrompts);
+      this.logger.log(`自定义提示词已添加到工作流输入: ${JSON.stringify(params.customPrompts)}`);
+    }
+
+    return inputs;
   }
 
   /**
@@ -199,7 +208,8 @@ export class WorkflowService {
   private async processWorkflowResults(
     results: WorkflowResponse, 
     orderId: number, 
-    customerId?: number
+    customerId?: number,
+    skipSave?: boolean
   ): Promise<{
     healthAnalysis?: ProcessResult;
     followupScript?: ProcessResult;
@@ -209,11 +219,19 @@ export class WorkflowService {
     // 处理健康分析结果
     if (results.text) {
       try {
-        await this.processHealthAnalysis(results.text, orderId);
-        processResults.healthAnalysis = {
-          success: true,
-          message: "健康分析结果处理成功"
-        };
+        if (!skipSave) {
+          await this.processHealthAnalysis(results.text, orderId);
+          processResults.healthAnalysis = {
+            success: true,
+            message: "健康分析结果处理成功"
+          };
+        } else {
+          processResults.healthAnalysis = {
+            success: true,
+            data: results.text,
+            message: "健康分析结果生成成功（未保存）"
+          };
+        }
       } catch (error) {
         this.logger.error(`健康分析结果处理失败: ${error.message}`, error.stack);
         processResults.healthAnalysis = {
@@ -227,13 +245,21 @@ export class WorkflowService {
     // 处理随访话术结果
     if (results.scriptText) {
       try {
-        const targetCustomerId = customerId || await this.getCustomerIdFromOrder(orderId);
-        await this.processFollowupScript(results.scriptText, targetCustomerId, orderId);
-        processResults.followupScript = {
-          success: true,
-          data: results.scriptText,
-          message: "随访话术处理成功"
-        };
+        if (!skipSave) {
+          const targetCustomerId = customerId || await this.getCustomerIdFromOrder(orderId);
+          await this.processFollowupScript(results.scriptText, targetCustomerId, orderId);
+          processResults.followupScript = {
+            success: true,
+            data: results.scriptText,
+            message: "随访话术处理成功"
+          };
+        } else {
+          processResults.followupScript = {
+            success: true,
+            data: results.scriptText,
+            message: "随访话术生成成功（未保存）"
+          };
+        }
       } catch (error) {
         this.logger.error(`随访话术处理失败: ${error.message}`, error.stack);
         processResults.followupScript = {

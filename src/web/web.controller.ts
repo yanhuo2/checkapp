@@ -586,6 +586,22 @@ export class WebController {
     });
   }
 
+  @Get('/customer-script-generator')
+  @Render('customer-script-generator')
+  customerScriptGenerator(@Req() req: Request) {
+    return {
+      title: '话术提示词模板管理',
+      session: req.session,
+      user: {
+        id: req.session?.['userId'] || null,
+        name: req.session?.['userName'] || '用户',
+        role: req.session?.['userRole'] || '健管师'
+      },
+      currentPage: 'admin',
+      systemConfig: {}
+    };
+  }
+
   @Get('/wechat/motion')
   @Render('wechat/motion')
   wechatMotionGet(@Req() req: Request) {
