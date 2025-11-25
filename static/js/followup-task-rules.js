@@ -274,8 +274,18 @@ function showTestResult(result) {
     const matchedClass = result.matched ? 'success' : 'warning';
     const matchedIcon = result.matched ? 'check-circle' : 'times-circle';
     const matchedText = result.matched ? '匹配成功' : '不匹配';
+    const titleText = result.taskDictName || result.description || `规则 #${result.ruleId}`;
+    const subText = result.taskDictName ? `规则ID: ${result.ruleId}` : '';
 
     let html = `
+        <div class="alert alert-info mb-3">
+            <h6 class="mb-0 d-flex align-items-center">
+                <i class="fas fa-file-code me-2"></i>${titleText}
+                ${subText ? `<span class="small opacity-75 ms-2">(${subText})</span>` : ''}
+            </h6>
+            ${result.description && result.description !== titleText ? `<div class="mt-1 small">${result.description}</div>` : ''}
+        </div>
+
         <div class="alert alert-${matchedClass} d-flex align-items-center mb-3">
             <i class="fas fa-${matchedIcon} me-2"></i>
             <div>
@@ -296,6 +306,7 @@ function showTestResult(result) {
         </div>
         <table class="table table-sm table-bordered">
             <tr><th width="150">规则ID</th><td>${result.ruleId}</td></tr>
+            ${result.taskDictName ? `<tr><th>任务类型</th><td>${result.taskDictName}</td></tr>` : ''}
             <tr><th>执行时间</th><td>${result.executionTime}ms</td></tr>
             <tr><th>生成任务数</th><td>${result.tasksGenerated}</td></tr>
         </table>
@@ -612,18 +623,22 @@ function showAllTestResults(results, triggerType) {
         const matchedText = result.matched ? '匹配成功' : '不匹配';
         const statusBadgeClass = result.matched ? 'success' : 'warning';
 
+        const displayName = result.taskDictName || result.description || `规则 #${result.ruleId}`;
+        const idInfo = result.ruleId ? ` <span class="small opacity-75 ms-2">(ID: ${result.ruleId})</span>` : '';
+
         html += `
             <div class="rule-result-card">
                 <div class="rule-header ${matchedClass}">
                     <div class="d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0">
-                            <i class="fas fa-file-code me-2"></i>规则 #${result.ruleId}
+                        <h6 class="mb-0 d-flex align-items-center">
+                            <i class="fas fa-file-code me-2"></i>${displayName}${idInfo}
                         </h6>
                         <span class="status-badge ${statusBadgeClass}">
                             <i class="fas fa-${matchedIcon}"></i>
                             ${matchedText}
                         </span>
                     </div>
+                    ${result.description && result.description !== displayName ? `<div class="small mt-1 opacity-75">${result.description}</div>` : ''}
         `;
 
         // 如果不匹配，显示原因

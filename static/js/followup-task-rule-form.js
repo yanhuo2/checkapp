@@ -625,9 +625,15 @@ function displayTestResults(results, triggerType) {
         console.log(`处理结果 ${index + 1}:`, result);
 
         if (results.length > 1) {
-            const ruleTitle = result.ruleId ? `规则 #${result.ruleId}` : `规则 ${index + 1}`;
+            const displayName = result.taskDictName || result.description || (result.ruleId ? `规则 #${result.ruleId}` : `规则 ${index + 1}`);
+            const idInfo = result.ruleId ? ` <span class="small opacity-75 ms-2">#${result.ruleId}</span>` : '';
+
             html += `<div class="alert alert-info mb-3">`;
-            html += `<h6 class="mb-0"><i class="fas fa-file-code me-2"></i>${ruleTitle}</h6>`;
+            html += `<h6 class="mb-0 d-flex align-items-center"><i class="fas fa-file-code me-2"></i>${displayName}${idInfo}</h6>`;
+
+            if (result.description && result.description !== displayName) {
+                html += `<div class="mt-1 small text-muted">${result.description}</div>`;
+            }
             html += `</div>`;
         }
 
@@ -658,6 +664,14 @@ function displayTestResults(results, triggerType) {
 
         if (result.ruleId) {
             html += `<tr><th width="150">规则ID</th><td>${result.ruleId}</td></tr>`;
+        }
+
+        if (result.taskDictName) {
+            html += `<tr><th>任务类型</th><td>${result.taskDictName}</td></tr>`;
+        }
+
+        if (result.description && results.length === 1) {
+            html += `<tr><th>描述</th><td>${result.description}</td></tr>`;
         }
 
         if (result.executionTime !== undefined) {

@@ -20,6 +20,8 @@ export interface RuleExecutionResult {
   error?: string;
   reason?: string; // 不匹配或跳过的原因
   executionTime: number;
+  taskDictName?: string;
+  description?: string;
 }
 
 /**
@@ -138,6 +140,8 @@ export class RuleExecutorService {
     const startTime = Date.now();
     const result: RuleExecutionResult = {
       ruleId: rule.id,
+      description: rule.description,
+      taskDictName: rule.taskDict?.name || `任务类型${rule.task_dict_id}`,
       matched: false,
       tasksGenerated: 0,
       tasks: [],
@@ -434,6 +438,7 @@ export class RuleExecutorService {
   ): Promise<{
     ruleId: number;
     description: string;
+    taskDictName?: string;
     matched: boolean;
     tasksGenerated: number;
     executionTime: number;
@@ -470,6 +475,7 @@ export class RuleExecutorService {
   ): Promise<{
     ruleId: number;
     description: string;
+    taskDictName?: string;
     matched: boolean;
     tasksGenerated: number;
     executionTime: number;
@@ -501,6 +507,7 @@ export class RuleExecutorService {
       const result = {
         ruleId: rule.id,
         description: rule.description,
+        taskDictName: rule.taskDict?.name || `任务类型${rule.task_dict_id}`,
         matched: scriptResult.matched,
         tasksGenerated: 0,
         executionTime: Date.now() - startTime,
@@ -556,6 +563,8 @@ export class RuleExecutorService {
   ): Promise<
     Array<{
       ruleId: number;
+      description?: string;
+      taskDictName?: string;
       matched: boolean;
       tasksGenerated: number;
       executionTime: number;
@@ -609,6 +618,8 @@ export class RuleExecutorService {
 
         const result = {
           ruleId: rule.id,
+          description: rule.description,
+          taskDictName: rule.taskDict?.name || `任务类型${rule.task_dict_id}`,
           matched: scriptResult.matched,
           tasksGenerated: 0,
           executionTime: 0,
