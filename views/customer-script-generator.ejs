@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>客户话术生成</title>
+  <title>话术提示词管理</title>
   <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
   <link href="/static/css/fonts.css" rel="stylesheet">
@@ -17,8 +17,9 @@
       --selected-bg: #E6F7FF;
       --border-color: #dee2e6;
     }
-    body { background-color: var(--secondary-color); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
-    .main-container { height: 100vh; display: flex; flex-direction: column; padding: 20px; max-width: 100%; }
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    body { background-color: var(--secondary-color); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .main-container { position: absolute; top: 100px; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 20px; overflow: hidden; }
     .page-header { background: white; padding: 15px 30px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); flex-shrink: 0; }
     .page-header h1 { margin: 0; font-size: 22px; color: #333; font-weight: 600; }
     .content-wrapper { display: flex; gap: 15px; flex: 1; min-height: 0; overflow: hidden; }
@@ -58,8 +59,8 @@
     .prompt-label i { color: var(--primary-color); font-size: 14px; }
     .prompt-label .required { color: var(--error-color); margin-left: 2px; }
     .prompt-textarea.error, .prompt-textareab.error { border-color: var(--error-color); }
-    .prompt-textarea { width: 100%; height: 40vh; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; font-family: inherit; resize: none; transition: all 0.3s; }
-    .prompt-textareab { width: 100%; height: 10vh; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; font-family: inherit; resize: none; transition: all 0.3s; }
+    .prompt-textarea { width: 100%; height: 35vh; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; font-family: inherit; resize: none; transition: all 0.3s; }
+    .prompt-textareab { width: 100%; height: 8vh; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; font-family: inherit; resize: none; transition: all 0.3s; }
     .prompt-textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1); }
     .prompt-textarea::placeholder { color: #999; }
     .button-group { display: flex; gap: 10px; margin-top: 15px; flex-shrink: 0; }
@@ -129,9 +130,20 @@
   </style>
 </head>
 <body>
+  <!-- 引入导航栏 -->
+  <%- include('partials/navigation', { 
+    currentPage: 'admin', 
+    user: { 
+      name: session && session.userName ? session.userName : 'Admin',
+      role: '系统管理员' 
+    },
+    session: session || {},
+    systemConfig: systemConfig || {}
+  }) %>
+
   <div class="main-container">
     <div class="page-header">
-      <h1><i class="fas fa-comments"></i> 客户话术生成</h1>
+      <h1><i class="fas fa-comments"></i> 话术提示词模板管理</h1>
     </div>
 
     <div class="content-wrapper">
@@ -310,5 +322,13 @@
     function showToast(message,type='success'){const toast=document.getElementById('toastMessage');const textEl=document.getElementById('toastText');const iconEl=toast.querySelector('i');textEl.textContent=message;toast.className=`toast-message ${type} show`;if(type==='success'){iconEl.className='fas fa-check-circle';}else{iconEl.className='fas fa-exclamation-circle';}setTimeout(()=>{toast.classList.remove('show');},3000);}
     function escapeHtml(text){const div=document.createElement('div');div.textContent=text;return div.innerHTML;}
   </script>
+
+  <!-- 导航栏所需的脚本 -->
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/public/js/session-check.js"></script>
+  <script src="/public/js/update-navigation.js"></script>
+  <script src="/public/js/update-system-config.js"></script>
+  <script src="/public/js/nav-icon-fixer.js"></script>
 </body>
 </html>

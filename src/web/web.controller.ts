@@ -590,13 +590,15 @@ export class WebController {
   @Render('customer-script-generator')
   customerScriptGenerator(@Req() req: Request) {
     return {
-      title: '客户话术生成系统',
+      title: '话术提示词模板管理',
       session: req.session,
       user: {
         id: req.session?.['userId'] || null,
         name: req.session?.['userName'] || '用户',
         role: req.session?.['userRole'] || '健管师'
-      }
+      },
+      currentPage: 'admin',
+      systemConfig: {}
     };
   }
 
