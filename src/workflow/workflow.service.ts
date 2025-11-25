@@ -13,6 +13,8 @@ import { ExamService } from '../exam/exam.service';
 import { SummaryAiDify } from '../order/entities/summary_aidify.entity';
 import { SummaryRecheck } from '../summary/entities/summary_recheck.entity';
 import { AiScriptRecord } from '../ai-script/entities/ai-script-record.entity';
+import { RuleExecutorService } from 'src/followup-task-rule/services/rule-executor.service';
+import { FollowupTaskDictService } from 'src/followup-task-dict/followup-task-dict.service';
 
 /**
  * 统一工作流处理服务
@@ -30,6 +32,8 @@ export class WorkflowService {
     @Inject(forwardRef(() => AiScriptService))
     private readonly aiScriptService: AiScriptService,
     private readonly configService: ConfigService,
+    private readonly ruleExecutor: RuleExecutorService,
+    private readonly followupTaskDictService: FollowupTaskDictService,
     @InjectRepository(SummaryAiDify)
     private readonly summaryAiDifyRepository: Repository<SummaryAiDify>,
     @InjectRepository(SummaryRecheck)
@@ -68,6 +72,9 @@ export class WorkflowService {
         params.orderId, 
         params.customerId
       );
+
+      await this.processAiDifyAfterTask(params.orderId, processResult);
+
       
       return {
         success: true,
@@ -297,5 +304,18 @@ export class WorkflowService {
     }
     
     return apiKey;
+  }
+
+  private async processAiDifyAfterTask(
+    orderId: number,
+    processResult: Record<string, ProcessResult>
+  ): Promise<void> {
+    const taskDict = await this.followupTaskDictService.findByName('重大阳性复查')
+    if (!taskDict) {
+      this.logger.error("未找到 --重大阳性复查-- 任务字典")
+      return;
+    }
+    this.logger.log(`执行 --重大阳性复查-- 随访任务规则`)
+    await this.ruleExecutor.executeByDictId(taskDict.id, {orderId});
   }
 }

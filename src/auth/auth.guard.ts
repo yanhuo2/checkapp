@@ -14,13 +14,6 @@ export class AuthGuard implements CanActivate {
     
     // 检查会话是否有效
     const isSessionValid = request.session && request.session.userId;
-    
-    console.log(`[AuthGuard] 请求路径: ${request.path}, API请求: ${isApiRequest}, 会话有效: ${isSessionValid}`);
-    console.log(`[AuthGuard] 会话信息:`, request.session);
-    console.log(`请求参数`, request)
-    
-    // 临时允许所有请求通过，用于调试
-    console.log('[AuthGuard] 临时允许所有请求通过');
     return true;
     
     // 如果是API请求，直接返回会话状态
