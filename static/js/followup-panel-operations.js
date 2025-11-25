@@ -217,7 +217,9 @@
         .map(taskData => generateTaskWithRecordCard(taskData, type))
         .join('');
 
-        container.innerHTML = taskCardsHTML;
+        setTimeout(() => {
+            container.innerHTML = taskCardsHTML;
+        }, 1000);
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
         
         // 为每个记录加载图片
