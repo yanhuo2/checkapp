@@ -10,6 +10,7 @@ import { HealthRecordService } from '../health-record/health-record.service';
 import { OrderService } from '../order/order.service';
 import { AiScriptService } from '../ai-script/services/ai-script.service';
 import { ExamService } from '../exam/exam.service';
+import { ScriptPromptTemplateService } from '../script-prompt-template/script-prompt-template.service';
 import { SummaryAiDify } from '../order/entities/summary_aidify.entity';
 import { SummaryRecheck } from '../summary/entities/summary_recheck.entity';
 import { AiScriptRecord } from '../ai-script/entities/ai-script-record.entity';
@@ -30,6 +31,7 @@ export class WorkflowService {
     @Inject(forwardRef(() => AiScriptService))
     private readonly aiScriptService: AiScriptService,
     private readonly configService: ConfigService,
+    private readonly scriptPromptTemplateService: ScriptPromptTemplateService,
     @InjectRepository(SummaryAiDify)
     private readonly summaryAiDifyRepository: Repository<SummaryAiDify>,
     @InjectRepository(SummaryRecheck)
@@ -177,13 +179,39 @@ export class WorkflowService {
       source: params.source, // 传递调用来源到工作流
     };
 
-    // 传递自定义提示词到工作流
+    // 处理提示词：优先使用传递的自定义提示词，否则从数据库获取正式版本
     if (params.customPrompts) {
       inputs.customPrompts = JSON.stringify(params.customPrompts);
-      this.logger.log(`自定义提示词已添加到工作流输入: ${JSON.stringify(params.customPrompts)}`);
+      this.logger.log(`使用传递的自定义提示词: ${JSON.stringify(params.customPrompts)}`);
+    } else {
+      // 从数据库获取正式版本的提示词
+      const officialPrompt = await this.getOfficialPromptFromDatabase();
+      if (officialPrompt) {
+        inputs.customPrompts = JSON.stringify(officialPrompt);
+        this.logger.log(`使用数据库正式版本提示词: ${officialPrompt.versionName}`);
+      } else {
+        this.logger.warn('未找到正式版本提示词，将使用工作流默认提示词');
+      }
     }
 
     return inputs;
+  }
+
+  /**
+   * 从数据库获取正式版本的提示词
+   */
+  private async getOfficialPromptFromDatabase() {
+    try {
+      const officialPrompt = await this.scriptPromptTemplateService.getOfficialPrompt();
+      return {
+        mainPrompt: officialPrompt.mainPrompt,
+        stylePrompt: officialPrompt.stylePrompt,
+        versionName: officialPrompt.versionName
+      };
+    } catch (error) {
+      this.logger.error(`获取正式版本提示词失败: ${error.message}`, error.stack);
+      return null;
+    }
   }
 
   /**
