@@ -82,12 +82,8 @@ export class WorkflowService {
       
     } catch (error) {
       this.logger.error(`统一工作流处理失败: ${error.message}`, error.stack);
-      return {
-        success: false,
-        orderId: params.orderId.toString(),
-        error: error.message,
-        message: `统一工作流处理失败: ${error.message}`
-      };
+      // 抛出异常，让调用方处理（队列会进入失败队列，HTTP会返回错误）
+      throw error;
     }
   }
 

@@ -99,22 +99,15 @@ export class HealthRecordProcessor extends WorkerHost {
       });
 
       
+      // 调用统一工作流（如果失败会直接抛出异常）
       const workflowResult = await this.workflowService.processUnifiedWorkflow({
         orderId: orderId,
         fieldsInfo,
         source: WorkflowCallSource.SCHEDULED_TASK // 队列任务来源
       });
 
-      // 转换为兼容的返回格式
-      const result = {
-        success: workflowResult.success,
-        orderId: workflowResult.orderId,
-        message: workflowResult.success ? "统一工作流处理完成" : workflowResult.error,
-        error: workflowResult.success ? undefined : workflowResult.error
-      };
-
       this.logger.log(
-        `🔄 [统一工作流] 订单${orderId}统一工作流处理${result.success ? "成功" : "失败"}`
+        `🔄 [统一工作流] 订单${orderId}统一工作流处理成功`
       );
 
       // 更新任务进度到完成
@@ -122,10 +115,14 @@ export class HealthRecordProcessor extends WorkerHost {
 
       const duration = Date.now() - startTime;
       this.logger.log(
-        `✅ [并发处理] 队列任务完成: 订单${orderId}处理结果 - ${result.success ? "成功" : "失败"} (耗时: ${duration}ms) [任务ID: ${job.id}]`
+        `✅ [并发处理] 队列任务完成: 订单${orderId}处理成功 (耗时: ${duration}ms) [任务ID: ${job.id}]`
       );
 
-      return result;
+      return {
+        success: true,
+        orderId: workflowResult.orderId,
+        message: "统一工作流处理完成"
+      };
     } catch (error) {
       const duration = Date.now() - startTime;
       this.logger.error(
