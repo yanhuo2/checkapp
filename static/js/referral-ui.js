@@ -1785,11 +1785,18 @@ class ReferralUI {
                 <div class="history-section">
                     <div class="history-section-title">
                         <i class="fas fa-undo text-warning"></i>
-                        <span>撤回原因</span>
+                        <span>撤回详情</span>
                     </div>
                     <div class="history-section-body">
                         <p class="history-paragraph">${this.escapeHtml(referral.revokeReason)}</p>
-                        <small class="text-muted">撤回时间：${this.manager.formatDateTime(referral.revokedAt)}</small>
+                        <div class="d-flex justify-content-between mt-2 pt-2 border-top border-light">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>撤回人：${this.escapeHtml(referral?.revokedBy?.name || '未知')}
+                            </small>
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>撤回时间：${this.manager.formatDateTime(referral.revokedAt)}
+                            </small>
+                        </div>
                     </div>
                 </div>
             `

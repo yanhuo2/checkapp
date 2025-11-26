@@ -269,6 +269,24 @@ export class ReferralRecord {
   revokeReason: string;
 
   /**
+   * 撤回人ID
+   */
+  @Column({
+    name: "revoked_by_id",
+    type: "int",
+    nullable: true,
+    comment: "撤回人ID（关联 users 表）",
+  })
+  revokedById: number;
+
+  /**
+   * 撤回人实体
+   */
+  @ManyToOne(() => User)
+  @JoinColumn({ name: "revoked_by_id" })
+  revokedBy: User;
+
+  /**
    * 删除时间（软删除）
    */
   @Column({

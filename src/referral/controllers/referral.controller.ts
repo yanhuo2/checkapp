@@ -51,10 +51,11 @@ export class ReferralController {
     operatorName?: string;
     ipAddress?: string;
   } {
-    const user = (req as any).user;
+    const session = (req as any).session;
+    console.log(req.session, "user");
     return {
-      operatorId: user?.id,
-      operatorName: user?.name,
+      operatorId: session?.userId,
+      operatorName: session?.userName,
       ipAddress: req.ip || req.connection.remoteAddress,
     };
   }
