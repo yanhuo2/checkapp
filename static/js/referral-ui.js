@@ -1696,7 +1696,13 @@ class ReferralUI {
                 page: 1,
                 pageSize: 1000, // 设置较大的值以获取所有记录
             });
-            this.renderReferralHistory(result.data || []);
+
+            const referrals = result.data || [];
+            this.renderReferralHistory(referrals);
+
+            // 更新转诊建议图标状态
+            this.referralHistoryCount = referrals.length;
+            this.updateReferralSuggestionIcon();
 
             // 同时加载转诊异常概览
             await this.loadReferralReasonsToAbnormalOverview();
@@ -1706,10 +1712,58 @@ class ReferralUI {
     }
 
     /**
+     * 更新转诊建议图标显示状态
+     * 逻辑：如果有异常数据且没有转诊历史，显示图标；否则隐藏
+     */
+    updateReferralSuggestionIcon() {
+        const icon = document.getElementById('referral-suggestion-icon');
+        console.log(icon, 'icon')
+        if (!icon) return;
+
+        // 检查是否有异常数据（abnormalCount 需要在 loadReferralReasonsToAbnormalOverview 中维护）
+        const hasAbnormal = (this.abnormalCount || 0) > 0;
+        // 检查是否有转诊历史
+        const hasHistory = (this.referralHistoryCount || 0) > 0;
+
+        if (hasAbnormal && !hasHistory) {
+            // 显示图标（绝对定位元素）
+            icon.style.display = 'block';
+
+            // 绑定点击事件（如果还没绑定）
+            if (!icon.dataset.clickBound) {
+                icon.addEventListener('click', () => {
+                    const tab = document.querySelector('a[href="#referral-tab"]');
+                    if (tab) {
+                        // 尝试触发 Tab 切换
+                        // 方法1: Bootstrap API
+                        if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+                            const tabInstance = bootstrap.Tab.getOrCreateInstance(tab);
+                            tabInstance.show();
+                        } else {
+                            // 方法2: click 事件
+                            tab.click();
+                        }
+                    }
+                });
+                icon.dataset.clickBound = 'true';
+            }
+        } else {
+            icon.style.display = 'none';
+        }
+    }
+
+    /**
      * 渲染转诊历史
      */
     renderReferralHistory(referrals) {
         console.log('📋 渲染转诊历史，记录数:', referrals.length);
+
+        // 更新Tab上的计数Badge
+        const countBadge = document.getElementById('referral-history-count');
+        if (countBadge) {
+            countBadge.textContent = referrals.length;
+            countBadge.style.display = referrals.length > 0 ? 'inline-block' : 'none';
+        }
 
         // 尝试两个可能的容器ID
         let container = document.getElementById('referral-history-list');
@@ -2526,6 +2580,10 @@ class ReferralUI {
 
             // 获取转诊原因
             const savedReasons = await this.manager.getReasonsByOrder(orderId);
+
+            // 记录异常数量并更新图标状态
+            this.abnormalCount = savedReasons ? savedReasons.length : 0;
+            this.updateReferralSuggestionIcon();
 
             if (!savedReasons || savedReasons.length === 0) {
                 container.innerHTML = `
