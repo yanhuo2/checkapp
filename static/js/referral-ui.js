@@ -374,6 +374,16 @@ class ReferralUI {
             const descriptionValue = descriptionInput ? descriptionInput.value.trim() : '';
             const notesValue = notesInput ? notesInput.value.trim() : '';
             const priorityValue = priorityInput ? priorityInput.value : 'normal';
+            const referralDateValue = referralDateInput?.value?.trim() || '';
+            const expectedVisitDateValue = expectedVisitDateInput?.value?.trim() || '';
+            if (!referralDateValue) {
+                throw new Error('请选择转诊日期');
+            }
+            if (!expectedVisitDateValue) {
+                throw new Error('请选择期望就诊时间');
+            }
+            const formattedReferralDate = this.formatDateTimeForApi(referralDateValue);
+            const formattedExpectedVisitDate = this.formatDateTimeForApi(expectedVisitDateValue);
             if (!selectedDeptInput || !selectedDeptInput.value) {
                 throw new Error('请选择转入科室');
             }
@@ -387,15 +397,10 @@ class ReferralUI {
                     departmentName: selectedDeptInput.value.trim(),
                     referralDescription: descriptionValue,
                     notes: notesValue,
-                    priority: priorityValue
+                    priority: priorityValue,
+                    referralDate: formattedReferralDate,
+                    expectedVisitDate: formattedExpectedVisitDate
                 };
-                // 如果日期字段有值，则格式化后添加；如果为空，则不传递（保持原值）
-                if (referralDateInput?.value && referralDateInput.value.trim()) {
-                    updatePayload.referralDate = this.formatDateTimeForApi(referralDateInput.value);
-                }
-                if (expectedVisitDateInput?.value && expectedVisitDateInput.value.trim()) {
-                    updatePayload.expectedVisitDate = this.formatDateTimeForApi(expectedVisitDateInput.value);
-                }
                 console.log('📤 更新转诊数据:', updatePayload, 'ID:', this.currentReferralId);
                 const result = await this.manager.updateReferral(this.currentReferralId, updatePayload);
                 console.log('✅ 转诊更新成功:', result);
@@ -438,8 +443,8 @@ class ReferralUI {
                 customerId: this.manager.currentCustomerId,
                 departmentName: selectedDeptInput.value.trim(),
                 doctorId: userId,
-                referralDate: referralDateInput ? this.formatDateTimeForApi(referralDateInput.value) : null,
-                expectedVisitDate: expectedVisitDateInput ? this.formatDateTimeForApi(expectedVisitDateInput.value) : null,
+                referralDate: formattedReferralDate,
+                expectedVisitDate: formattedExpectedVisitDate,
                 referralDescription: descriptionValue,
                 notes: notesValue,
                 priority: priorityValue
