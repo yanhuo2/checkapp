@@ -1988,67 +1988,131 @@
     color: #856404;
 }
 
+/* 转诊信息卡片容器 - 现代设计 */
 .referral-info-card {
-    margin-bottom: 16px;
-    background: #fff;
-    border: 1px solid #e3e6f0;
-    border-radius: 8px;
+    margin-bottom: 20px;
+    background: #ffffff;
+    border: 1px solid #e8eaed;
+    border-radius: 12px;
     overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.referral-info-card:hover {
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
 }
 
 .card-header-custom {
-    background: #f8f9fa;
-    border-bottom: 1px solid #e3e6f0;
-    padding: 12px 16px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border-bottom: 2px solid #e8eaed;
+    padding: 14px 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    position: relative;
+}
+
+.card-header-custom::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(180deg, #3182ce 0%, #2563eb 100%);
 }
 
 .header-content {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+}
+
+.header-content i {
+    font-size: 18px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(49, 130, 206, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.referral-info-card:hover .header-content i {
+    transform: scale(1.1) rotate(5deg);
 }
 
 .header-content h5 {
     margin: 0;
     font-size: 16px;
-    color: #495057;
+    font-weight: 600;
+    color: #2d3748;
+    letter-spacing: -0.02em;
 }
 
 .header-badge {
-    background: #6c757d;
+    background: linear-gradient(135deg, #3182ce 0%, #2563eb 100%);
     color: white;
-    padding: 2px 8px;
-    border-radius: 12px;
+    padding: 4px 12px;
+    border-radius: 14px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(49, 130, 206, 0.3);
+    letter-spacing: 0.3px;
+    min-width: 24px;
+    text-align: center;
+    animation: pulse-badge 2s ease-in-out infinite;
+}
+
+@keyframes pulse-badge {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
 }
 
 .header-actions {
     display: flex;
-    gap: 4px;
+    gap: 6px;
 }
 
 .btn-icon-mini {
-    background: none;
-    border: 1px solid #dee2e6;
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    border: 1.5px solid #e8eaed;
     color: #6c757d;
-    border-radius: 4px;
-    padding: 4px 6px;
+    border-radius: 8px;
+    padding: 6px 8px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     font-size: 12px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
 }
 
 .btn-icon-mini:hover {
-    background: #f8f9fa;
-    color: #007bff;
+    background: linear-gradient(135deg, #3182ce 0%, #2563eb 100%);
+    color: white;
+    border-color: #3182ce;
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 12px rgba(49, 130, 206, 0.3);
+}
+
+.btn-icon-mini i {
+    transition: transform 0.3s ease;
+}
+
+.btn-icon-mini:hover i.fa-sync-alt {
+    transform: rotate(180deg);
+}
+
+.btn-icon-mini:hover i.fa-external-link-alt {
+    transform: translateX(2px) translateY(-2px);
 }
 
 .card-body-custom {
-    padding: 16px;
+    padding: 18px;
+    background: #fafbfc;
 }
 
 .abnormal-items-list {
@@ -2057,16 +2121,417 @@
 
 .referral-history-list {
     min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
+/* 转诊历史项样式 - 现代卡片设计 */
+.referral-history-item {
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    border: 1px solid #e8eaed;
+    border-radius: 12px;
+    padding: 14px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.referral-history-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(135deg, #3182ce 0%, #2563eb 100%);
+    transition: width 0.3s ease;
+}
+
+.referral-history-item:hover {
+    transform: translateX(2px);
+    box-shadow: 0 6px 20px rgba(49, 130, 206, 0.12);
+    border-color: #3182ce;
+}
+
+.referral-history-item:hover::before {
+    width: 6px;
+}
+
+/* 转诊历史项头部 */
+.history-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f1f3f4;
+}
+
+.history-item-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.history-item-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.history-item-no {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #3182ce;
+    background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+    padding: 4px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    border: 1px solid #90caf9;
+}
+
+.history-item-header .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+    text-transform: none;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* 转诊历史信息区 */
+.history-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.history-item-info .info-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #495057;
+    line-height: 1.4;
+}
+
+.history-item-info .info-row i {
+    width: 16px;
+    text-align: center;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.history-item-info .info-row.text-muted {
+    color: #6c757d !important;
+}
+
+.history-item-info .info-row.text-muted small {
+    font-size: 12px;
+}
+
+.history-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+@media (max-width: 576px) {
+    .history-info-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.history-info-block {
+    background: linear-gradient(135deg, rgba(226, 232, 240, 0.4) 0%, rgba(240, 249, 255, 0.9) 100%);
+    border: 1px dashed rgba(59, 130, 246, 0.35);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.history-info-block .info-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #2563eb;
+}
+
+.history-info-block .info-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+    line-height: 1.4;
+}
+
+.history-section {
+    margin-bottom: 16px;
+}
+
+.history-section:last-of-type {
+    margin-bottom: 12px;
+}
+
+.history-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 8px;
+}
+
+.history-section-title i {
+    font-size: 14px;
+}
+
+.history-section-body {
+    background: #ffffff;
+    border: 1px solid rgba(229, 231, 235, 0.8);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.history-paragraph {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #374151;
+    white-space: nowrap;      /* 禁止换行 */
+    overflow: hidden;         /* 隐藏溢出内容 */
+    text-overflow: ellipsis;  /* 溢出部分用省略号表示 */
+}
+
+.history-reasons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.history-reason-card {
+    background: linear-gradient(135deg, rgba(236, 254, 255, 0.8) 0%, rgba(240, 249, 255, 0.95) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.08);
+}
+
+.reason-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.reason-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+    flex: 1;
+}
+
+.reason-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #1d4ed8;
+    background: rgba(191, 219, 254, 0.45);
+    border-radius: 999px;
+    padding: 4px 10px;
+    margin-bottom: 6px;
+}
+
+.reason-suggestion {
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.history-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.meta-item {
+    background: #f8fafc;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.meta-label {
+    font-size: 12px;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+
+.meta-label i {
+    font-size: 13px;
+}
+
+.meta-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f2937;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.history-actions {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.history-action-btn {
+    min-width: 80px;
+}
+
+.badge-priority-urgent {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: #ffffff;
+}
+
+.badge-priority-high {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+    color: #ffffff;
+}
+
+.badge-priority-normal {
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    color: #ffffff;
+}
+
+.badge-priority-low {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+    color: #ffffff;
+}
+
+.badge-status-success {
+    background: rgba(187, 247, 208, 0.85);
+    color: #166534;
+}
+
+.badge-status-warning {
+    background: rgba(254, 240, 138, 0.85);
+    color: #92400e;
+}
+
+.badge-status-danger {
+    background: rgba(254, 202, 202, 0.85);
+    color: #b91c1c;
+}
+
+.badge-status-secondary {
+    background: rgba(226, 232, 240, 0.9);
+    color: #475569;
+}
+
+/* 查看详情按钮美化 */
+.referral-history-item .btn {
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    border: 1.5px solid #3182ce;
+    color: #3182ce;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(49, 130, 206, 0.1);
+}
+
+.referral-history-item .btn:hover {
+    background: linear-gradient(135deg, #3182ce 0%, #2c5aa0 100%);
+    border-color: #3182ce;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(49, 130, 206, 0.3);
+}
+
+.referral-history-item .btn i {
+    font-size: 11px;
+    transition: transform 0.3s ease;
+}
+
+.referral-history-item .btn:hover i {
+    transform: scale(1.1);
+}
+
+/* 状态徽章颜色增强 */
+.history-item-header .badge.bg-info {
+    background: linear-gradient(135deg, #17a2b8 0%, #138496 100%) !important;
+}
+
+.history-item-header .badge.bg-warning {
+    background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%) !important;
+}
+
+.history-item-header .badge.bg-success {
+    background: linear-gradient(135deg, #28a745 0%, #218838 100%) !important;
+}
+
+.history-item-header .badge.bg-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%) !important;
+}
+
+.history-item-header .badge.bg-secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%) !important;
+}
+
+/* 空状态样式美化 */
 .empty-state-mini {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    padding: 20px;
+    flex-direction: column;
+    gap: 10px;
+    padding: 32px 20px;
     color: #6c757d;
     font-style: italic;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 12px;
+    border: 2px dashed #dee2e6;
+    text-align: center;
+}
+
+.empty-state-mini i {
+    font-size: 32px;
+    opacity: 0.4;
+    animation: fadeInOut 2s ease-in-out infinite;
+}
+
+.empty-state-mini span {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+@keyframes fadeInOut {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.6; }
 }
 
 /* 视图内容样式 */
@@ -2349,6 +2814,84 @@
     .assignment-actions {
         flex-direction: column;
     }
+    
+    /* 转诊历史在移动端的优化 */
+    .referral-info-card {
+        margin-bottom: 16px;
+        border-radius: 10px;
+    }
+    
+    .card-header-custom {
+        padding: 12px 14px;
+    }
+    
+    .header-content h5 {
+        font-size: 14px;
+    }
+    
+    .header-content i {
+        width: 28px;
+        height: 28px;
+        font-size: 14px;
+    }
+    
+    .header-badge {
+        font-size: 10px;
+        padding: 3px 8px;
+    }
+    
+    .header-actions {
+        gap: 4px;
+    }
+    
+    .btn-icon-mini {
+        padding: 5px 6px;
+        font-size: 11px;
+    }
+    
+    .card-body-custom {
+        padding: 14px;
+    }
+    
+    .referral-history-item {
+        padding: 12px;
+        border-radius: 10px;
+    }
+    
+    .history-item-no {
+        font-size: 11px;
+        padding: 3px 8px;
+    }
+    
+    .history-item-header .badge {
+        font-size: 10px;
+        padding: 3px 8px;
+    }
+    
+    .history-item-info .info-row {
+        font-size: 12px;
+    }
+    
+    .history-item-info .info-row i {
+        font-size: 11px;
+    }
+    
+    .referral-history-item .btn {
+        font-size: 11px;
+        padding: 7px 10px;
+    }
+    
+    .empty-state-mini {
+        padding: 24px 16px;
+    }
+    
+    .empty-state-mini i {
+        font-size: 28px;
+    }
+    
+    .empty-state-mini span {
+        font-size: 13px;
+    }
 }
 
 @media (max-width: 480px) {
@@ -2593,32 +3136,122 @@
 
 /* 转诊原因分析相关样式 - 与原型保持一致 */
 .clinical-finding-item {
-    background: #f8f9fa;
+    background: #ffffff;
     border-radius: 8px;
-    padding: 12px;
-    margin-bottom: 8px;
-    border-left: 4px solid #dee2e6;
+    padding: 16px;
+    margin-bottom: 12px;
+    border: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     transition: all 0.3s ease;
+    position: relative;
+}
+
+/* 标题样式 */
+.clinical-finding-item strong {
+    font-size: 16px;
+    font-weight: 600;
+    color: #212529;
+}
+
+/* 检查结果和描述文本样式 */
+.clinical-finding-item .text-muted {
+    font-size: 13px;
+    color: #6c757d;
+    line-height: 1.5;
 }
 
 .clinical-finding-item:hover {
-    transform: translateX(2px);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
+/* 重度异常 - 浅红/粉色渐变背景 */
 .clinical-finding-item.severe {
-    border-left-color: #dc3545;
-    background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
 }
 
+.clinical-finding-item.severe .badge {
+    background-color: #dc3545 !important;
+    color: white !important;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 中度异常 - 浅黄/橙色渐变背景 */
 .clinical-finding-item.moderate {
-    border-left-color: #fd7e14;
-    background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
 }
 
+.clinical-finding-item.moderate .badge {
+    background-color: #ff9800 !important;
+    color: white !important;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 轻度异常 - 浅黄色背景 */
 .clinical-finding-item.mild {
-    border-left-color: #ffc107;
-    background: linear-gradient(135deg, #fff3cd, #fcf4a3);
+    background: linear-gradient(135deg, #fff3cd 0%, #fcf4a3 100%);
+}
+
+.clinical-finding-item.mild .badge {
+    background-color: #ffc107 !important;
+    color: #212529 !important;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* 建议文本样式 */
+.clinical-finding-item .suggestion-text {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    font-size: 14px;
+    line-height: 1.6;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.clinical-finding-item.severe .suggestion-text {
+    color: #dc3545;
+    border-top-color: rgba(220, 53, 69, 0.2);
+}
+
+.clinical-finding-item.moderate .suggestion-text {
+    color: #ff9800;
+    border-top-color: rgba(255, 152, 0, 0.2);
+}
+
+.clinical-finding-item.mild .suggestion-text {
+    color: #856404;
+    border-top-color: rgba(255, 193, 7, 0.2);
+}
+
+/* 图标样式调整 */
+.clinical-finding-item.severe .suggestion-text .fas.fa-exclamation-triangle {
+    color: #dc3545;
+    font-size: 16px;
+    margin-top: 2px;
+}
+
+.clinical-finding-item.moderate .suggestion-text .fas.fa-info-circle,
+.clinical-finding-item.mild .suggestion-text .fas.fa-info-circle {
+    font-size: 16px;
+    margin-top: 2px;
+}
+
+.clinical-finding-item.moderate .suggestion-text .fas.fa-info-circle {
+    color: #ff9800;
+}
+
+.clinical-finding-item.mild .suggestion-text .fas.fa-info-circle {
+    color: #ffc107;
 }
 
 /* 严重程度徽章样式 */
