@@ -2307,7 +2307,9 @@
     font-size: 13px;
     line-height: 1.6;
     color: #374151;
-    white-space: pre-line;
+    white-space: nowrap;      /* 禁止换行 */
+    overflow: hidden;         /* 隐藏溢出内容 */
+    text-overflow: ellipsis;  /* 溢出部分用省略号表示 */
 }
 
 .history-reasons {
@@ -2402,7 +2404,7 @@
 }
 
 .history-action-btn {
-    min-width: 120px;
+    min-width: 80px;
 }
 
 .badge-priority-urgent {

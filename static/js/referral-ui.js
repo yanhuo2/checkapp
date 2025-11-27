@@ -413,8 +413,10 @@ class ReferralUI {
                 throw new Error('请填写转诊描述');
             }
 
+            let result;
+
             if (isEditing) {
-                // 构建更新载荷，只包含有值的字段（undefined 会被 Object.assign 跳过，保持原值）
+                // 构建更新载荷
                 const updatePayload = {
                     departmentName: selectedDeptInput.value.trim(),
                     referralDescription: descriptionValue,
@@ -424,58 +426,37 @@ class ReferralUI {
                     expectedVisitDate: formattedExpectedVisitDate
                 };
                 console.log('📤 更新转诊数据:', updatePayload, 'ID:', this.currentReferralId);
-                const result = await this.manager.updateReferral(this.currentReferralId, updatePayload);
+                result = await this.manager.updateReferral(this.currentReferralId, updatePayload);
                 console.log('✅ 转诊更新成功:', result);
-                if (typeof showMessage === 'function') {
-                    showMessage('转诊记录已更新', 'success');
-                }
                 this.editingReferral = result;
-                this.currentReferralId = result.id;
-                await this.loadReferralHistory();
-                // 关闭模态框（编辑模式下不显示成功提示模态框）
-                const referralModalEl = document.getElementById('referralModal');
-                if (referralModalEl) {
-                    let referralModal = this.referralModalInstance || bootstrap.Modal.getInstance(referralModalEl);
-                    if (!referralModal) {
-                        referralModal = bootstrap.Modal.getOrCreateInstance(referralModalEl);
-                    }
-                    if (referralModal) {
-                        // 临时移除 backdrop: 'static' 限制，允许关闭
-                        if (referralModal._config && referralModal._config.backdrop === 'static') {
-                            referralModal._config.backdrop = true;
-                        }
-                        referralModal.hide();
-                    }
+            } else {
+                if (!this.manager.currentOrderId) {
+                    throw new Error('缺少订单信息，请刷新页面重试');
                 }
-                return;
+                if (!this.manager.currentCustomerId) {
+                    throw new Error('缺少客户信息，请刷新页面重试');
+                }
+
+                const userId = window.currentUserId || window.user?.userId || 1;
+
+                // 转诊单号由后端自动生成，前端不再传递
+                const referralData = {
+                    orderId: this.manager.currentOrderId,
+                    customerId: this.manager.currentCustomerId,
+                    departmentName: selectedDeptInput.value.trim(),
+                    doctorId: userId,
+                    referralDate: formattedReferralDate,
+                    expectedVisitDate: formattedExpectedVisitDate,
+                    referralDescription: descriptionValue,
+                    notes: notesValue,
+                    priority: priorityValue
+                };
+
+                console.log('📤 提交转诊数据:', referralData);
+
+                result = await this.manager.createReferral(referralData);
+                console.log('✅ 转诊创建成功:', result);
             }
-
-            if (!this.manager.currentOrderId) {
-                throw new Error('缺少订单信息，请刷新页面重试');
-            }
-            if (!this.manager.currentCustomerId) {
-                throw new Error('缺少客户信息，请刷新页面重试');
-            }
-
-            const userId = window.currentUserId || window.user?.userId || 1;
-
-            // 转诊单号由后端自动生成，前端不再传递
-            const referralData = {
-                orderId: this.manager.currentOrderId,
-                customerId: this.manager.currentCustomerId,
-                departmentName: selectedDeptInput.value.trim(),
-                doctorId: userId,
-                referralDate: formattedReferralDate,
-                expectedVisitDate: formattedExpectedVisitDate,
-                referralDescription: descriptionValue,
-                notes: notesValue,
-                priority: priorityValue
-            };
-
-            console.log('📤 提交转诊数据:', referralData);
-
-            const result = await this.manager.createReferral(referralData);
-            console.log('✅ 转诊创建成功:', result);
 
             this.currentReferralId = result.id;
 
@@ -492,14 +473,8 @@ class ReferralUI {
             const referralModalEl = document.getElementById('referralModal');
             const successModalEl = document.getElementById('referralSuccessModal');
 
-            // 显示成功模态框的函数（仅在创建模式下显示，编辑模式不显示）
-                const showSuccessModal = () => {
-                // 双重检查：确保不是编辑状态
-                const isCurrentlyEditing = this.isEditMode && !!this.currentReferralId;
-                if (isCurrentlyEditing) {
-                    console.log('📝 编辑模式下不显示成功提示模态框');
-                    return;
-                }
+            // 显示成功模态框的函数
+            const showSuccessModal = () => {
                 this.cleanupModalBackdrops();
                 setTimeout(() => {
                     this.cleanupModalBackdrops();
