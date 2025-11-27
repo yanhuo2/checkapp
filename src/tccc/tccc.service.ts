@@ -436,6 +436,111 @@ export class TcccService {
   }
 
   /**
+   * 暂停自动外呼任务
+   * @param taskId - 任务ID
+   */
+  async pauseAutoCalloutTask(taskId: number): Promise<{ RequestId: string }> {
+    try {
+      this.logger.log(`开始暂停自动外呼任务，TaskId: ${taskId}`);
+
+      const response = await this.rateLimiter.execute(async () => {
+        const client = this.createCccClient();
+        const params = {
+          SdkAppId: parseInt(this.config.sdkAppId),
+          TaskId: taskId,
+        };
+
+        this.logger.debug(
+          `调用 PauseAutoCalloutTask，参数: ${JSON.stringify(params)}`
+        );
+
+        const result = await client.PauseAutoCalloutTask(params);
+        this.logger.log(`自动外呼任务暂停成功，TaskId: ${taskId}`);
+
+        return result;
+      });
+
+      return response;
+    } catch (error) {
+      this.logger.error(
+        `暂停自动外呼任务失败: ${error.message}`,
+        error.stack
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * 恢复暂停的自动外呼任务
+   * @param taskId - 任务ID
+   */
+  async resumeAutoCalloutTask(taskId: number): Promise<{ RequestId: string }> {
+    try {
+      this.logger.log(`开始恢复自动外呼任务，TaskId: ${taskId}`);
+
+      const response = await this.rateLimiter.execute(async () => {
+        const client = this.createCccClient();
+        const params = {
+          SdkAppId: parseInt(this.config.sdkAppId),
+          TaskId: taskId,
+        };
+
+        this.logger.debug(
+          `调用 ResumeAutoCalloutTask，参数: ${JSON.stringify(params)}`
+        );
+
+        const result = await client.ResumeAutoCalloutTask(params);
+        this.logger.log(`自动外呼任务恢复成功，TaskId: ${taskId}`);
+
+        return result;
+      });
+
+      return response;
+    } catch (error) {
+      this.logger.error(
+        `恢复自动外呼任务失败: ${error.message}`,
+        error.stack
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * 停止自动外呼任务
+   * @param taskId - 任务ID
+   */
+  async stopAutoCalloutTask(taskId: number): Promise<{ RequestId: string }> {
+    try {
+      this.logger.log(`开始停止自动外呼任务，TaskId: ${taskId}`);
+
+      const response = await this.rateLimiter.execute(async () => {
+        const client = this.createCccClient();
+        const params = {
+          SdkAppId: parseInt(this.config.sdkAppId),
+          TaskId: taskId,
+        };
+
+        this.logger.debug(
+          `调用 StopAutoCalloutTask，参数: ${JSON.stringify(params)}`
+        );
+
+        const result = await client.StopAutoCalloutTask(params);
+        this.logger.log(`自动外呼任务停止成功，TaskId: ${taskId}`);
+
+        return result;
+      });
+
+      return response;
+    } catch (error) {
+      this.logger.error(
+        `停止自动外呼任务失败: ${error.message}`,
+        error.stack
+      );
+      throw error;
+    }
+  }
+
+  /**
    * 工具方法：掩码字符串（隐藏敏感信息）
    */
   private maskString(str: string): string {

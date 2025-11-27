@@ -15,6 +15,7 @@ import {
 import { AutoCalloutTaskService } from '../services/auto-callout-task.service';
 import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
 import { TcccGetRecordService } from '../../tccc-get-record/tccc-get-record.service';
+import { TcccService } from '../../tccc/tccc.service';
 
 /**
  * 自动外呼任务控制器
@@ -25,6 +26,7 @@ export class AutoCalloutTaskController {
   constructor(
     private readonly autoCalloutTaskService: AutoCalloutTaskService,
     private readonly tcccGetRecordService: TcccGetRecordService,
+    private readonly tcccService: TcccService,
   ) {}
 
   /**
@@ -334,6 +336,81 @@ export class AutoCalloutTaskController {
         {
           success: false,
           message: error.message || '检查任务是否有子任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 暂停自动外呼任务（API）
+   */
+  @Post('api/:id/pause')
+  async pauseTask(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      // 获取任务信息以获取TCCC的TaskId
+      const task = await this.autoCalloutTaskService.findOne(id);
+      const result = await this.tcccService.pauseAutoCalloutTask(task.taskId);
+      return {
+        success: true,
+        message: '任务已暂停',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '暂停任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 恢复暂停的自动外呼任务（API）
+   */
+  @Post('api/:id/resume')
+  async resumeTask(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      // 获取任务信息以获取TCCC的TaskId
+      const task = await this.autoCalloutTaskService.findOne(id);
+      const result = await this.tcccService.resumeAutoCalloutTask(task.taskId);
+      return {
+        success: true,
+        message: '任务已恢复',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '恢复任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 停止自动外呼任务（API）
+   */
+  @Post('api/:id/stop')
+  async stopTask(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      // 获取任务信息以获取TCCC的TaskId
+      const task = await this.autoCalloutTaskService.findOne(id);
+      const result = await this.tcccService.stopAutoCalloutTask(task.taskId);
+      return {
+        success: true,
+        message: '任务已停止',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '停止任务失败',
         },
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );
