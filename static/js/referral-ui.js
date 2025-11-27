@@ -350,6 +350,27 @@ class ReferralUI {
     }
 
     /**
+     * 启用成功模态框的背景暗色
+     */
+    showSuccessOverlay() {
+        let overlay = document.getElementById('referral-success-overlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'referral-success-overlay';
+            overlay.className = 'referral-success-overlay';
+            document.body.appendChild(overlay);
+        }
+        overlay.style.display = 'block';
+    }
+
+    hideSuccessOverlay() {
+        const overlay = document.getElementById('referral-success-overlay');
+        if (overlay) {
+            overlay.style.display = 'none';
+        }
+    }
+
+    /**
      * 提交转诊
      */
     async submitReferral() {
@@ -471,7 +492,7 @@ class ReferralUI {
             const successModalEl = document.getElementById('referralSuccessModal');
 
             // 显示成功模态框的函数（仅在创建模式下显示，编辑模式不显示）
-            const showSuccessModal = () => {
+                const showSuccessModal = () => {
                 // 双重检查：确保不是编辑状态
                 const isCurrentlyEditing = this.isEditMode && !!this.currentReferralId;
                 if (isCurrentlyEditing) {
@@ -483,13 +504,11 @@ class ReferralUI {
                     this.cleanupModalBackdrops();
                     if (successModalEl) {
                         const successModal = new bootstrap.Modal(successModalEl);
-                        successModalEl.addEventListener('shown.bs.modal', () => {
-                            setTimeout(() => {
-                                this.cleanupModalBackdrops();
-                            }, 100);
+                        successModalEl.addEventListener('show.bs.modal', () => {
+                            this.showSuccessOverlay();
                         }, { once: true });
                         successModalEl.addEventListener('hidden.bs.modal', () => {
-                            this.cleanupModalBackdrops();
+                            this.hideSuccessOverlay();
                         }, { once: true });
                         successModal.show();
                     }
