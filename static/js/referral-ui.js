@@ -172,14 +172,6 @@ class ReferralUI {
                 submitBtn.innerHTML = this.defaultSubmitLabel;
             }
         }
-        const previewBtn = document.getElementById('btn-preview-referral');
-        if (previewBtn) {
-            if (mode === 'edit') {
-                previewBtn.style.display = 'inline-block';
-            } else {
-                previewBtn.style.display = 'none';
-            }
-        }
         const modalTitle = document.querySelector('#referralModal .modal-title');
         if (modalTitle) {
             let badgeElement = modalTitle.querySelector('.referral-mode-badge');
@@ -653,33 +645,51 @@ class ReferralUI {
      */
     async previewReferral() {
         console.log('🔍 预览转诊单');
-
-        // 模式1: 预览已保存的转诊记录
-        if (this.currentReferralId) {
-            console.log('📋 预览已保存的转诊记录，ID:', this.currentReferralId);
-            const referralUrl = `/referral-print?id=${this.currentReferralId}`;
-            const printWindow = window.open(
-                referralUrl,
-                'referral-preview',
-                'width=1200,height=800,scrollbars=yes,resizable=yes',
-            );
-            if (printWindow) {
-                printWindow.focus();
+        if (!this.currentReferralId) {
+            if (typeof showMessage === 'function') {
+                showMessage('请先提交转诊单后再进行预览', 'warning');
             } else {
-                if (typeof showMessage === 'function') {
-                    showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
-                } else {
-                    alert('无法打开预览窗口，请检查浏览器弹窗设置');
-                }
+                alert('请先提交转诊单后再进行预览');
             }
             return;
         }
+        console.log('📋 预览已保存的转诊记录，ID:', this.currentReferralId);
+        this.openReferralPreviewWindow(this.currentReferralId);
+    }
 
-        // 模式2: 创建模式不支持预览
-        if (typeof showMessage === 'function') {
-            showMessage('请先提交转诊单后再进行预览', 'warning');
+    /**
+     * 预览指定的转诊记录
+     */
+    previewReferralRecord(referralId) {
+        console.log('🔍 预览转诊记录:', referralId);
+        const normalizedId = String(referralId || '').trim();
+        if (!normalizedId || normalizedId === 'undefined' || normalizedId === 'null') {
+            if (typeof showMessage === 'function') {
+                showMessage('无法获取有效的转诊记录ID', 'warning');
+            }
+            return;
+        }
+        this.openReferralPreviewWindow(normalizedId);
+    }
+
+    /**
+     * 打开转诊单预览页面
+     */
+    openReferralPreviewWindow(referralId) {
+        const referralUrl = `/referral-print?id=${encodeURIComponent(referralId)}`;
+        const printWindow = window.open(
+            referralUrl,
+            'referral-preview',
+            'width=1200,height=800,scrollbars=yes,resizable=yes',
+        );
+        if (printWindow) {
+            printWindow.focus();
         } else {
-            alert('请先提交转诊单后再进行预览');
+            if (typeof showMessage === 'function') {
+                showMessage('无法打开预览窗口，请检查浏览器弹窗设置', 'warning');
+            } else {
+                alert('无法打开预览窗口，请检查浏览器弹窗设置');
+            }
         }
     }
 
@@ -1908,6 +1918,9 @@ class ReferralUI {
             : '';
         // 根据状态生成操作按钮
         let actionButtons = `
+            <button class="btn btn-sm btn-outline-info history-action-btn" onclick="referralUI.previewReferralRecord(${referral?.id})">
+                <i class="fas fa-eye"></i> 预览转诊单
+            </button>
             <button class="btn btn-sm btn-outline-primary history-action-btn" onclick="referralUI.viewReferralDetail(${referral?.id})">
                 <i class="fas fa-eye"></i> 查看详情
             </button>
