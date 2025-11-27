@@ -1,5 +1,6 @@
 import { ExcelRowDto } from "./excel-row.dto";
 import { IsBoolean, IsOptional, IsNumber } from "class-validator";
+import { ImportedCustomerSummary } from "../models/imported-customer-summary.model";
 
 /**
  * 导入冲突信息
@@ -35,6 +36,8 @@ export interface ImportResultData {
   conflicts: ConflictInfo[];
   errors: ErrorInfo[];
   updated?: number;
+  customerSummaries?: ImportedCustomerSummary[];
+  batchId?: string;
 }
 
 /**

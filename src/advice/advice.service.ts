@@ -527,7 +527,7 @@ export class AdviceService {
   async getByCustomerNumber(customerNumber: string): Promise<Advice[]> {
     try {
       const customer = await this.customerRepository.findOne({
-        where: { customerId: customerNumber }
+        where: { customerNumber }
       });
       
       if (!customer) {

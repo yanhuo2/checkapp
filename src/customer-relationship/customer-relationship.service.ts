@@ -424,7 +424,7 @@ export class CustomerRelationshipService {
             // relatedCustomer字段始终是关系的另一方，并添加手机号和身份证号
             relatedCustomer: {
               ...relatedCustomerObj,
-              customerNumber: relatedCustomerObj.customerId, // 身份证号
+              customerNumber: relatedCustomerObj.customerNumber, // 身份证号
               phone: relatedCustomerPhone, // 从Customer_Phone表获取的手机号
             },
             // 根据查看者视角调整关系类型显示

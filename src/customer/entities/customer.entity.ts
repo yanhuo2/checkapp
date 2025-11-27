@@ -22,9 +22,6 @@ export class Customer {
   @PrimaryGeneratedColumn({ name: 'ID' })
   ID: number;
 
-  @Column({ unique: true, name: 'Customer_Number' })
-  customerId: string;
-
   @Column({ length: 100 })
   name: string;
 
