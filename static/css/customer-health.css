@@ -1590,7 +1590,7 @@
 }
 
 .collapse-card-body.expanded {
-    max-height: 20000000000px;
+    max-height: 20000000000px !important;
     padding: 24px;
     opacity: 1;
     border-top: 1px solid rgba(0, 0, 0, 0.04);
