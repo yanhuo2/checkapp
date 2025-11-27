@@ -874,11 +874,35 @@ function setupAjaxInterceptor() {
   // 保存原始的 fetch 方法
   const originalFetch = window.fetch;
 
+  // 判断是否为第三方URL（外部URL）
+  function isExternalUrl(url) {
+    if (!url) return false;
+    // 如果是字符串类型的URL
+    const urlStr = typeof url === 'string' ? url : (url.url || '');
+    // 以 http:// 或 https:// 开头，但不是本站域名的URL视为第三方URL
+    if (urlStr.startsWith('http://') || urlStr.startsWith('https://')) {
+      try {
+        const urlObj = new URL(urlStr);
+        // 如果域名不是当前站点，则为第三方URL
+        return urlObj.origin !== window.location.origin;
+      } catch (e) {
+        return false;
+      }
+    }
+    return false;
+  }
+
   // 重写 fetch 方法
   window.fetch = function () {
     const fetchArgs = arguments;
     const url = arguments[0];
     const options = arguments[1] || {};
+
+    // 如果是第三方URL，不拦截（直接使用原始fetch）
+    if (isExternalUrl(url)) {
+      debugLog('第三方URL请求，跳过拦截:', url);
+      return originalFetch.apply(this, arguments);
+    }
 
     // 如果是密码验证接口，不拦截401响应
     if (url.includes('/api/auth/validate-password')) {
@@ -954,6 +978,12 @@ function setupAjaxInterceptor() {
 
       options = options || {};
       const requestUrl = options.url || url;
+
+      // 如果是第三方URL，不拦截（直接使用原始ajax）
+      if (isExternalUrl(requestUrl)) {
+        debugLog('第三方URL请求，跳过jQuery拦截:', requestUrl);
+        return originalAjax.apply($, [url, options]);
+      }
 
       // 如果是密码验证接口，不拦截401响应
       if (requestUrl && requestUrl.includes('/api/auth/validate-password')) {
