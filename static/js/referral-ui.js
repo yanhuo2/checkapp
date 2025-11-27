@@ -1691,11 +1691,23 @@ class ReferralUI {
                 console.warn('未设置客户ID，无法加载转诊历史');
                 return;
             }
-            const result = await this.manager.getReferralList({
+
+            // 构建查询参数
+            const params = {
                 customerId: this.manager.currentCustomerId,
                 page: 1,
                 pageSize: 1000, // 设置较大的值以获取所有记录
-            });
+            };
+
+            // 如果有订单ID，则按订单筛选（实现“仅显示当前订单的转诊记录”）
+            if (this.manager.currentOrderId) {
+                params.orderId = this.manager.currentOrderId;
+                console.log(`  - 按订单筛选: ${this.manager.currentOrderId}`);
+            } else {
+                console.warn('  ⚠️ 未设置订单ID，将显示该客户所有历史转诊');
+            }
+
+            const result = await this.manager.getReferralList(params);
 
             const referrals = result.data || [];
             this.renderReferralHistory(referrals);
