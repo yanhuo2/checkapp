@@ -23,14 +23,17 @@
             background: white;
             color: #333;
             line-height: 1.6;
+            overflow-wrap: break-word;
         }
 
         .referral-document {
-            max-width: 800px;
+            width: 100%;
+            max-width: 700px;
             margin: 0 auto;
-            padding: 40px;
+            padding: 30px;
             border: 2px solid #333;
             background: white;
+            box-sizing: border-box;
         }
 
         .header {
@@ -92,6 +95,8 @@
             padding: 8px 12px;
             border: 1px solid #ddd;
             vertical-align: top;
+            word-break: break-word;
+            overflow-wrap: break-word;
         }
 
         .info-table .label {
@@ -113,6 +118,8 @@
             padding: 8px;
             border-left: 3px solid #fd7e14;
             background-color: #fff;
+            page-break-inside: avoid;
+            word-break: break-word;
         }
 
         .finding-item.severe {
@@ -178,6 +185,7 @@
 
         .recommendations li {
             margin-bottom: 5px;
+            word-break: break-word;
         }
 
         .footer {
@@ -225,6 +233,14 @@
             }
         }
 
+        /* 导出PDF时隐藏边框 */
+        .pdf-mode {
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+        }
+
+        /* 打印控制按钮 */
         .print-controls {
             text-align: center;
             margin: 20px 0;
@@ -413,7 +429,7 @@
             <div class="section-title">转诊原因及建议</div>
             <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
                 <p><strong>转诊原因：</strong></p>
-                <p id="referral-reason-text" style="white-space: pre-wrap;">-</p>
+                <p id="referral-reason-text" style="white-space: pre-wrap; word-break: break-word;">-</p>
 
                 <p><strong>临床建议：</strong></p>
             </div>
@@ -452,7 +468,7 @@
         <div class="section">
             <div class="section-title">附加信息</div>
             <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px;" id="additional-info">
-                <p><strong>备注：</strong><span id="notes-text">无</span></p>
+                <p><strong>备注：</strong><span id="notes-text" style="word-break: break-word;">无</span></p>
             </div>
         </div>
 
@@ -963,6 +979,10 @@
          */
         function downloadPDF() {
             const element = document.getElementById('referral-document');
+
+            // 添加PDF模式样式
+            element.classList.add('pdf-mode');
+
             const options = {
                 margin: 0.5,
                 filename: `转诊单_${referralData?.referral?.referralNo || referralId || new Date().getTime()}.pdf`,
@@ -986,7 +1006,15 @@
             }
 
             html2pdf().set(options).from(element).save().then(() => {
-                // 恢复打印控制按钮
+                // 恢复样式和按钮
+                element.classList.remove('pdf-mode');
+                if (printControls) {
+                    printControls.style.display = 'block';
+                }
+            }).catch(err => {
+                console.error('PDF导出失败:', err);
+                // 出错也要恢复
+                element.classList.remove('pdf-mode');
                 if (printControls) {
                     printControls.style.display = 'block';
                 }
