@@ -1024,11 +1024,11 @@
 
             // 任务状态映射
             const taskStateMap = {
-                0: { text: '初始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-hourglass-start' },
-                1: { text: '运行中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-play-circle' },
+                0: { text: '待开始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-hourglass-start' },
+                1: { text: '进行中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-play-circle' },
                 2: { text: '已完成', color: '#10b981', bgColor: '#d1fae5', icon: 'fa-check-circle' },
                 3: { text: '结束中', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-spinner' },
-                4: { text: '已终止', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-stop-circle' },
+                4: { text: '已中止', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-stop-circle' },
                 5: { text: '已暂停', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-pause-circle' }
             };
 
@@ -1048,23 +1048,20 @@
 
             // 生成控制按钮HTML
             function getControlButtons(state) {
-                if (state === 1) {
-                    // 运行中：显示暂停+终止
+                if (state === 0 || state === 1) {
+                    // 初始/运行中：显示暂停+中止
                     return '<button class="btn btn-warning" onclick="pauseTask()" id="pauseBtn" style="border-radius: 10px; font-weight: 600;">' +
                         '<i class="fas fa-pause me-1"></i>暂停任务</button>' +
                         '<button class="btn btn-danger" onclick="stopTask()" id="stopBtn" style="border-radius: 10px; font-weight: 600;">' +
-                        '<i class="fas fa-stop me-1"></i>终止任务</button>';
+                        '<i class="fas fa-stop me-1"></i>中止任务</button>';
                 } else if (state === 5) {
-                    // 已暂停：显示继续+终止
+                    // 已暂停：显示继续+中止
                     return '<button class="btn btn-success" onclick="resumeTask()" id="resumeBtn" style="border-radius: 10px; font-weight: 600;">' +
                         '<i class="fas fa-play me-1"></i>继续任务</button>' +
                         '<button class="btn btn-danger" onclick="stopTask()" id="stopBtn" style="border-radius: 10px; font-weight: 600;">' +
-                        '<i class="fas fa-stop me-1"></i>终止任务</button>';
-                } else if (state === 0) {
-                    // 初始：显示终止
-                    return '<button class="btn btn-danger" onclick="stopTask()" id="stopBtn" style="border-radius: 10px; font-weight: 600;">' +
-                        '<i class="fas fa-stop me-1"></i>终止任务</button>';
+                        '<i class="fas fa-stop me-1"></i>中止任务</button>';
                 }
+                // 其他状态（已完成2、结束中3、已中止4）：不显示按钮
                 return '';
             }
 
@@ -2147,17 +2144,17 @@
         }
 
         /**
-         * 终止任务
+         * 中止任务
          */
         async function stopTask() {
             const result = await Swal.fire({
-                title: '确认终止任务',
-                html: '<p>终止后任务将<strong class="text-danger">无法恢复</strong>，未完成的号码将不再外呼</p>',
+                title: '确认中止任务',
+                html: '<p>中止后任务将<strong class="text-danger">无法恢复</strong>，未完成的号码将不再外呼</p>',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#ef4444',
                 cancelButtonColor: '#6b7280',
-                confirmButtonText: '确认终止',
+                confirmButtonText: '确认中止',
                 cancelButtonText: '取消'
             });
 
@@ -2165,7 +2162,7 @@
 
             try {
                 Swal.fire({
-                    title: '正在终止任务...',
+                    title: '正在中止任务...',
                     allowOutsideClick: false,
                     didOpen: () => Swal.showLoading()
                 });
@@ -2178,24 +2175,24 @@
                 const data = await response.json();
 
                 if (!data.success) {
-                    throw new Error(data.message || '终止任务失败');
+                    throw new Error(data.message || '中止任务失败');
                 }
 
                 Swal.fire({
                     icon: 'success',
-                    title: '任务已终止',
-                    text: '任务已成功终止',
+                    title: '任务已中止',
+                    text: '任务已成功中止',
                     confirmButtonText: '刷新页面'
                 }).then(() => {
                     location.reload();
                 });
 
             } catch (error) {
-                console.error('终止任务失败:', error);
+                console.error('中止任务失败:', error);
                 Swal.fire({
                     icon: 'error',
-                    title: '终止失败',
-                    text: error.message || '无法终止任务，请稍后重试'
+                    title: '中止失败',
+                    text: error.message || '无法中止任务，请稍后重试'
                 });
             }
         }
