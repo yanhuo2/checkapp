@@ -14,6 +14,7 @@ class ReferralUI {
         this.defaultSubmitLabel = '<i class="fas fa-paper-plane"></i> 提交转诊';
         this.defaultSaveLabel = '<i class="fas fa-save"></i> 保存修改';
         this.systemConfig = null; // 系统配置
+        this.isLoadingDetail = false; // 防止重复点击查看详情
         this.loadSystemConfig(); // 加载系统配置
     }
 
@@ -2049,6 +2050,12 @@ class ReferralUI {
     async viewReferralDetail(id) {
         console.log('👁️ 查看转诊详情 - 传入参数:', id, '类型:', typeof id);
 
+        // 防止重复点击：如果正在加载中，直接返回
+        if (this.isLoadingDetail) {
+            console.log('⏳ 正在加载详情中，忽略重复点击');
+            return;
+        }
+
         if (!id || id === 'undefined' || id === 'null') {
             console.error('❌ 无效的转诊记录ID:', id);
             if (typeof showMessage === 'function') {
@@ -2065,6 +2072,21 @@ class ReferralUI {
             }
             return;
         }
+
+        // 检查模态框是否已经打开，如果已打开则先关闭
+        const referralModalEl = document.getElementById('referralModal');
+        if (referralModalEl && referralModalEl.classList.contains('show')) {
+            console.log('⚠️ 模态框已打开，先关闭再重新打开');
+            const existingModal = bootstrap.Modal.getInstance(referralModalEl);
+            if (existingModal) {
+                existingModal.hide();
+                // 等待模态框完全关闭
+                await new Promise(resolve => setTimeout(resolve, 350));
+            }
+        }
+
+        // 设置加载状态
+        this.isLoadingDetail = true;
 
         try {
             console.log('📍 设置 currentReferralId 为:', numericId);
@@ -2090,6 +2112,9 @@ class ReferralUI {
             } else {
                 alert('加载转诊详情失败: ' + (error.message || error));
             }
+        } finally {
+            // 重置加载状态
+            this.isLoadingDetail = false;
         }
     }
 
