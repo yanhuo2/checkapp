@@ -1489,6 +1489,13 @@
             }
             
             const sessionsHtml = sessions.map((session, index) => {
+                // 录音地址优先使用本地地址，如果没有本地地址再使用云端地址
+                // 本地地址需要拼接当前域名
+                const localUrl = session.local_record_url 
+                    ? (session.local_record_url.startsWith('http') ? session.local_record_url : '/' + session.local_record_url)
+                    : null;
+                const audioUrl = localUrl || session.record_url;
+                
                 // 转换通话时长为分钟
                 const durationMinutes = session.duration ? (session.duration / 60).toFixed(2) : 0;
                 const durationDisplay = session.duration 
@@ -1618,9 +1625,9 @@
                                 </div>
                             </div>
                             
-                            ${session.record_url ? `
+                            ${audioUrl ? `
                                 <div class="audio-player-container">
-                                    <div class="audio-player" data-audio-url="${escapeHtml(session.record_url)}" data-session-id="${escapeHtml(session.session_id || '')}">
+                                    <div class="audio-player" data-audio-url="${escapeHtml(audioUrl)}" data-session-id="${escapeHtml(session.session_id || '')}">
                                         <!-- 播放控制按钮 -->
                                         <div class="audio-main-controls">
                                             <button class="audio-control-btn play-btn" onclick="togglePlay(this)">
@@ -1666,7 +1673,7 @@
                                                 <i class="fas fa-volume-up volume-icon" onclick="toggleMute(this)"></i>
                                                 <input type="range" class="volume-slider" min="0" max="100" value="80" oninput="changeVolume(this)">
                                             </div>
-                                            <a href="${escapeHtml(session.record_url)}" download class="download-link">
+                                            <a href="${escapeHtml(audioUrl)}" download class="download-link">
                                                 <i class="fas fa-download"></i>下载录音
                                             </a>
                                         </div>
