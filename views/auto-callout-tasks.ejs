@@ -755,16 +755,64 @@
                 const hasChildTasks = Boolean(task.hasChildTasks);
                 const showReplayChainBtn = hasSourceTasks || hasChildTasks;
                 
+                // 任务状态映射
+                const taskState = task.statistics ? task.statistics.taskState : -1;
+                const taskStateMap = {
+                   0: { text: '待开始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-hourglass-start' },
+                   1: { text: '进行中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-play-circle' },
+                   2: { text: '已完成', color: '#10b981', bgColor: '#d1fae5', icon: 'fa-check-circle' },
+                   3: { text: '结束中', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-spinner' },
+                   4: { text: '已中止', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-stop-circle' },
+                   5: { text: '已暂停', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-pause-circle' },
+                   '-1': { text: '未知', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-question-circle' }
+                };
+                const stateInfo = taskStateMap[taskState] || taskStateMap['-1'];
+
                 return `
                     <div class="task-card">
-                        <div class="task-header">
-                            <div>
-                                <h3 class="task-title">${escapeHtml(task.name)}</h3>
+                        <div class="task-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div style="flex: 1;">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <h3 class="task-title mb-0">${escapeHtml(task.name)}</h3>
+                                    <span class="task-state-badge" style="
+                                        display: inline-flex;
+                                        align-items: center;
+                                        gap: 4px;
+                                        padding: 4px 12px;
+                                        border-radius: 20px;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        background: ${stateInfo.bgColor};
+                                        color: ${stateInfo.color};
+                                    ">
+                                        <i class="fas ${stateInfo.icon}"></i>
+                                        ${stateInfo.text}
+                                    </span>
+                                </div>
                                 <div class="task-id">
                                     <i class="fas fa-tag me-1"></i>
                                     任务ID: ${task.taskId}
                                     ${task.requestId ? `| 请求ID: ${task.requestId}` : ''}
                                 </div>
+                            </div>
+                            <!-- 任务控制按钮 - 右上角 -->
+                            <div class="task-control-buttons d-flex gap-2">
+                                ${(taskState === 0 || taskState === 1) ? `
+                                    <button onclick="event.stopPropagation(); pauseTaskFromList(${task.id})" class="btn btn-sm btn-warning" title="暂停任务">
+                                        <i class="fas fa-pause me-1"></i>暂停
+                                    </button>
+                                    <button onclick="event.stopPropagation(); stopTaskFromList(${task.id})" class="btn btn-sm btn-danger" title="中止任务">
+                                        <i class="fas fa-stop me-1"></i>中止
+                                    </button>
+                                ` : ''}
+                                ${taskState === 5 ? `
+                                    <button onclick="event.stopPropagation(); resumeTaskFromList(${task.id})" class="btn btn-sm btn-success" title="继续任务">
+                                        <i class="fas fa-play me-1"></i>继续
+                                    </button>
+                                    <button onclick="event.stopPropagation(); stopTaskFromList(${task.id})" class="btn btn-sm btn-danger" title="中止任务">
+                                        <i class="fas fa-stop me-1"></i>中止
+                                    </button>
+                                ` : ''}
                             </div>
                         </div>
 
@@ -866,15 +914,18 @@
                             </div>
                         </div>
 
-                        <div class="mt-3 pt-3 border-top d-flex justify-content-end gap-2">
-                            ${showReplayChainBtn ? `
-                                <button onclick="showReplayChain(${task.id})" class="btn btn-sm" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none;">
-                                    <i class="fas fa-sitemap me-1"></i>查看溯源
-                                </button>
-                            ` : ''}
-                            <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm btn-outline-primary">
-                                <i class="fas fa-eye me-1"></i>查看详情
-                            </a>
+                        <div class="mt-3 pt-3 border-top d-flex justify-content-end align-items-center">
+                            <!-- 查看按钮 -->
+                            <div class="d-flex gap-2">
+                                ${showReplayChainBtn ? `
+                                    <button onclick="showReplayChain(${task.id})" class="btn btn-sm" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none;">
+                                        <i class="fas fa-sitemap me-1"></i>查看溯源
+                                    </button>
+                                ` : ''}
+                                <a href="/auto-callout-tasks/${task.id}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye me-1"></i>查看详情
+                                </a>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -893,6 +944,173 @@
                 "'": '&#039;'
             };
             return text ? text.replace(/[&<>"']/g, m => map[m]) : '';
+        }
+
+        // ==================== 任务控制函数 ====================
+
+        /**
+         * 从列表页暂停任务
+         * @param {number} taskId - 任务ID
+         */
+        async function pauseTaskFromList(taskId) {
+            const result = await Swal.fire({
+                title: '确认暂停任务',
+                text: '暂停后任务将停止外呼，可以稍后继续',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#f59e0b',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '确认暂停',
+                cancelButtonText: '取消'
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                Swal.fire({
+                    title: '正在暂停任务...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                const response = await fetch(`/auto-callout-tasks/api/${taskId}/pause`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || '暂停任务失败');
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: '任务已暂停',
+                    text: '任务已成功暂停',
+                    confirmButtonText: '确定'
+                }).then(() => {
+                    loadTasks(currentPage);
+                });
+
+            } catch (error) {
+                console.error('暂停任务失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '暂停失败',
+                    text: error.message || '无法暂停任务，请稍后重试'
+                });
+            }
+        }
+
+        /**
+         * 从列表页恢复任务
+         * @param {number} taskId - 任务ID
+         */
+        async function resumeTaskFromList(taskId) {
+            const result = await Swal.fire({
+                title: '确认继续任务',
+                text: '将恢复任务执行，继续外呼剩余号码',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '确认继续',
+                cancelButtonText: '取消'
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                Swal.fire({
+                    title: '正在恢复任务...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                const response = await fetch(`/auto-callout-tasks/api/${taskId}/resume`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || '恢复任务失败');
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: '任务已恢复',
+                    text: '任务已成功恢复执行',
+                    confirmButtonText: '确定'
+                }).then(() => {
+                    loadTasks(currentPage);
+                });
+
+            } catch (error) {
+                console.error('恢复任务失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '恢复失败',
+                    text: error.message || '无法恢复任务，请稍后重试'
+                });
+            }
+        }
+
+        /**
+         * 从列表页中止任务
+         * @param {number} taskId - 任务ID
+         */
+        async function stopTaskFromList(taskId) {
+            const result = await Swal.fire({
+                title: '确认中止任务',
+                html: '<p>终止后任务将<strong class="text-danger">无法恢复</strong>，未完成的号码将不再外呼</p>',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '确认终止',
+                cancelButtonText: '取消'
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                Swal.fire({
+                    title: '正在中止任务...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                const response = await fetch(`/auto-callout-tasks/api/${taskId}/stop`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || '中止任务失败');
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: '任务已终止',
+                    text: '任务已成功终止',
+                    confirmButtonText: '确定'
+                }).then(() => {
+                    loadTasks(currentPage);
+                });
+
+            } catch (error) {
+                console.error('中止任务失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '终止失败',
+                    text: error.message || '无法中止任务，请稍后重试'
+                });
+            }
         }
 
         // 渲染分页

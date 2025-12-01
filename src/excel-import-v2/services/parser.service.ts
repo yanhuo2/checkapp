@@ -1,12 +1,29 @@
-import { Injectable, Logger } from '@nestjs/common';
-import * as fs from 'fs';
-import * as Excel from 'exceljs';
-import { ExcelRowDto } from '../dto/excel-row.dto';
-import { ParseResultDto } from '../dto/import-result.dto';
+import { Injectable, Logger } from "@nestjs/common";
+import * as fs from "fs";
+import * as Excel from "exceljs";
+import { ExcelRowDto } from "../dto/excel-row.dto";
+import { ParseResultDto } from "../dto/import-result.dto";
 
 @Injectable()
 export class ParserService {
   private readonly logger = new Logger(ParserService.name);
+  private readonly textColumns: ReadonlySet<string> = new Set([
+    "name",
+    "phone",
+    "remark",
+    "customer_id",
+    "gender",
+    "order_code",
+    "order_type",
+    "check_group_id",
+    "check_group_name",
+    "pkg_id",
+    "pkg_name",
+    "diagnosis_code",
+    "diagnosis_name",
+    "summary_advise",
+    "consult_advise",
+  ]);
 
   /**
    * 解析上传的Excel文件
@@ -108,31 +125,31 @@ export class ParserService {
 
       // 中文表头到英文字段的映射
       const headerMapping = {
-        姓名: 'name',
-        电话: 'phone',
-        备注: 'remark',
-        身份证号: 'customer_id',
-        性别: 'gender',
-        出生日期: 'birthday',
-        订单号: 'order_code',
-        订单时间: 'order_time',
-        订单类型: 'order_type',
-        团检组ID: 'check_group_id',
-        团检组名称: 'check_group_name',
-        套餐ID: 'pkg_id',
-        套餐名称: 'pkg_name',
-        体检日期: 'exam_date',
-        '身高(cm)': 'height',
-        '体重(kg)': 'weight',
-        '胸围(cm)': 'bust',
-        '腰围(cm)': 'waist',
-        '臀围(cm)': 'hip',
-        '收缩压(mmHg)': 'systolic_pressure',
-        '舒张压(mmHg)': 'diastolic_pressure',
-        诊断代码: 'diagnosis_code',
-        诊断名称: 'diagnosis_name',
-        总结建议: 'summary_advise',
-        咨询建议: 'consult_advise',
+        姓名: "name",
+        电话: "phone",
+        备注: "remark",
+        身份证号: "customer_id",
+        性别: "gender",
+        出生日期: "birthday",
+        订单号: "order_code",
+        订单时间: "order_time",
+        订单类型: "order_type",
+        团检组ID: "check_group_id",
+        团检组名称: "check_group_name",
+        套餐ID: "pkg_id",
+        套餐名称: "pkg_name",
+        体检日期: "exam_date",
+        "身高(cm)": "height",
+        "体重(kg)": "weight",
+        "胸围(cm)": "bust",
+        "腰围(cm)": "waist",
+        "臀围(cm)": "hip",
+        "收缩压(mmHg)": "systolic_pressure",
+        "舒张压(mmHg)": "diastolic_pressure",
+        诊断代码: "diagnosis_code",
+        诊断名称: "diagnosis_name",
+        总结建议: "summary_advise",
+        咨询建议: "consult_advise",
       };
 
       // 获取表头
@@ -151,7 +168,7 @@ export class ParserService {
           }
           
           // 移除表头中的星号
-          const headerText = cell.value.toString().replace('*', '');
+          const headerText = cell.value.toString().replace("*", "");
           // 使用映射转换为英文字段名，如果没有映射则保持原样
           headers[colNumber - 1] = headerMapping[headerText] || headerText;
           this.logger.debug(`表头映射: ${headerText} -> ${headers[colNumber - 1]}`);
@@ -243,7 +260,11 @@ export class ParserService {
                 }
               }
 
-              rowData[header] = value;
+              rowData[header] = this.normalizeCellValue(
+                header,
+                value,
+                typeof cell.text === "string" ? cell.text : null
+              );
             });
             
             // 只有当行数据不为空时才添加
@@ -342,4 +363,31 @@ export class ParserService {
       };
     }
   }
-} 
+
+  /**
+   * 将单元格值标准化为字符串或原始值
+   * @param header 字段名
+   * @param rawValue 原始值
+   * @param textValue 单元格显示文本
+   * @returns 格式化后的值
+   */
+  private normalizeCellValue(
+    header: string,
+    rawValue: Excel.CellValue,
+    textValue: string | null
+  ): Excel.CellValue {
+    if (this.textColumns.has(header)) {
+      if (textValue) {
+        return textValue.trim();
+      }
+      if (rawValue === null || rawValue === undefined) {
+        return "";
+      }
+      if (typeof rawValue === "string") {
+        return rawValue.trim();
+      }
+      return rawValue.toString().trim();
+    }
+    return rawValue;
+  }
+}

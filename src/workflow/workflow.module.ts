@@ -12,6 +12,8 @@ import { AiScriptModule } from "../ai-script/ai-script.module";
 import { ExamModule } from "../exam/exam.module";
 import { FollowupTaskRuleModule } from "src/followup-task-rule/followup-task-rule.module";
 import { FollowupTaskDictModule } from "src/followup-task-dict/followup-task-dict.module";
+import { ReferralModule } from "../referral/referral.module";
+import { ScriptPromptTemplateModule } from '../script-prompt-template/script-prompt-template.module';
 
 /**
  * 统一工作流模块
@@ -22,6 +24,8 @@ import { FollowupTaskDictModule } from "src/followup-task-dict/followup-task-dic
     DifyModule,
     HealthRecordModule,
     ExamModule,
+    ReferralModule,
+    ScriptPromptTemplateModule,
     forwardRef(() => OrderModule),
     forwardRef(() => AiScriptModule),
     forwardRef(() => FollowupTaskRuleModule),

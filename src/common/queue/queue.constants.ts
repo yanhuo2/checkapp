@@ -34,6 +34,6 @@ export const QUEUE_CONFIG = {
   DEFAULT_DELAY: 1000, // 默认延迟1秒
   RETRY_ATTEMPTS: 3, // 重试次数
   RETRY_DELAY: 2000, // 重试延迟2秒
-  PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS: 0, // 健康记录处理重试次数：0次（即总共执行1次）
+  PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS: 1, // 健康记录处理重试次数：1次（即总共执行2次：首次+1次重试）
   GENERATE_FOLLOWUP_TASK_ATTEMPTS: 0, // 生成随访任务处理重试次数：0次（即总共执行1次）
 } as const;

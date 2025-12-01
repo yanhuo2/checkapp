@@ -121,6 +121,16 @@
             border-left: 5px solid #dc3545;
         }
 
+        /* 限制客户列表可视行数，超过五条时显示滚动条 */
+        .customer-selection-wrapper {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .customer-selection-wrapper table {
+            margin-bottom: 0;
+        }
+
         .conflict-field {
             margin-bottom: 8px;
             padding: 4px 0;
@@ -534,6 +544,12 @@
                                         </div>
                                         <div class="step-text">导入完成</div>
                                     </div>
+                                    <div class="step" id="step5">
+                                        <div class="step-icon">
+                                            <i class="bi bi-5-circle-fill"></i>
+                                        </div>
+                                        <div class="step-text">添加随访任务</div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -771,8 +787,126 @@
                                 </div>
 
                                 <div class="text-center mt-4">
-                                    <button class="btn btn-primary" onclick="resetImport()">
+                                    <button class="btn btn-primary me-2" onclick="goToAddFollowupTasks()">
+                                        <i class="bi bi-calendar-plus me-2"></i>给导入客户添加随访任务
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="resetImport()">
                                         <i class="bi bi-arrow-repeat me-2"></i>重新导入
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 步骤5：添加随访任务 -->
+                            <div id="step5-content" class="step-content d-none">
+                                <div class="card mb-4">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0">
+                                            <i class="bi bi-calendar-plus me-2"></i>给导入客户添加随访任务
+                                        </h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- 客户选择区域 -->
+                                        <div class="mb-4">
+                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                                <h6 class="mb-0">选择客户</h6>
+                                                <div>
+                                                    <button class="btn btn-sm btn-outline-primary me-2" onclick="selectAllCustomers()">
+                                                        <i class="bi bi-check-all me-1"></i>全选
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-secondary" onclick="deselectAllCustomers()">
+                                                        <i class="bi bi-x-square me-1"></i>取消全选
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="alert alert-info">
+                                                <i class="bi bi-info-circle me-2"></i>
+                                                已选择 <strong id="selectedCustomerCount">0</strong> 个客户
+                                            </div>
+                                            <div class="table-responsive customer-selection-wrapper">
+                                                <table class="table table-hover">
+                                                    <thead class="table-light sticky-top">
+                                                        <tr>
+                                                            <th style="width: 50px;">
+                                                                <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" checked>
+                                                            </th>
+                                                            <th>姓名</th>
+                                                            <th>电话</th>
+                                                            <th>订单号</th>
+                                                            <th>订单时间</th>
+                                                            <th>团检组</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="importedCustomersTable">
+                                                        <tr>
+                                                            <td colspan="6" class="text-center text-muted">
+                                                                <i class="bi bi-hourglass-split me-2"></i>正在加载客户数据...
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        <hr>
+
+                                        <!-- 随访任务表单 -->
+                                        <div class="mb-4">
+                                            <h6 class="mb-3">随访任务信息</h6>
+                                            <form id="addFollowupTaskForm">
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label for="followupTaskType" class="form-label">随访任务类型 <span class="text-danger">*</span></label>
+                                                        <select class="form-select" id="followupTaskType" required>
+                                                            <option value="">请选择随访任务类型</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="followupStaff" class="form-label">负责人员 <span class="text-danger">*</span></label>
+                                                        <select class="form-select" id="followupStaff" required>
+                                                            <option value="">请选择负责人员</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="followupStartTime" class="form-label">任务起始时间 <span class="text-danger">*</span></label>
+                                                        <input type="datetime-local" class="form-control" id="followupStartTime" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="followupEndTime" class="form-label">任务截止时间 <span class="text-danger">*</span></label>
+                                                        <input type="datetime-local" class="form-control" id="followupEndTime" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="followupPriority" class="form-label">优先级</label>
+                                                        <select class="form-select" id="followupPriority">
+                                                            <option value="low">低</option>
+                                                            <option value="medium" selected>中</option>
+                                                            <option value="high">高</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="followupContactMethod" class="form-label">联系方式</label>
+                                                        <select class="form-select" id="followupContactMethod">
+                                                            <option value="phone">电话</option>
+                                                            <option value="wechat">微信</option>
+                                                            <option value="sms">短信</option>
+                                                            <option value="email">邮件</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label for="followupNotes" class="form-label">备注</label>
+                                                        <textarea class="form-control" id="followupNotes" rows="3" placeholder="请输入备注信息"></textarea>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button class="btn btn-secondary" onclick="showStep(4)">
+                                        <i class="bi bi-arrow-left"></i> 上一步
+                                    </button>
+                                    <button class="btn btn-primary" id="submitFollowupBtn" onclick="submitFollowupTasksForImported()">
+                                        <i class="bi bi-check-circle me-1"></i>确认添加
                                     </button>
                                 </div>
                             </div>
@@ -795,6 +929,8 @@
             // 全局变量
             let parsedData = [];
             let conflicts = [];
+            let importedCustomers = []; // 存储导入的客户数据
+            let currentBatchId = null; // 当前导入批次ID
 
             // 显示指定步骤
             function showStep(stepNumber) {
@@ -818,6 +954,17 @@
                         el.classList.remove('active', 'completed');
                     }
                 });
+
+                // 如果是步骤5，调整步骤指示器的宽度
+                if (stepNumber === 5) {
+                    document.querySelectorAll('.step').forEach(el => {
+                        el.style.width = '20%';
+                    });
+                } else {
+                    document.querySelectorAll('.step').forEach(el => {
+                        el.style.width = '';
+                    });
+                }
 
                 // 当用户从数据预览步骤(3)回到上传文件步骤(2)时，清除冲突信息和预览数据
                 if (stepNumber === 2 && document.getElementById('step3').classList.contains('completed')) {
@@ -1810,6 +1957,11 @@
                             document.getElementById('updatedCount').textContent = data.data.updated || 0;
                             document.getElementById('failedCount').textContent = data.data.failed || 0;
 
+                            // 保存批次ID
+                            if (data.data.batchId) {
+                                currentBatchId = data.data.batchId;
+                            }
+
                             // 显示完成步骤
                             showStep(4);
 
@@ -1861,6 +2013,309 @@
                         console.error('导入数据时出错:', error);
                         showError('导入失败: ' + error.message);
                     });
+            }
+
+            // 进入添加随访任务步骤
+            function goToAddFollowupTasks() {
+                showStep(5);
+                loadImportedCustomers();
+            }
+
+            // 加载导入的客户数据
+            async function loadImportedCustomers() {
+                try {
+                    const tbody = document.getElementById('importedCustomersTable');
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted"><i class="bi bi-hourglass-split me-2"></i>正在加载客户数据...</td></tr>';
+
+                    const url = currentBatchId 
+                        ? `/excel-import-v2/recent-customers?batchId=${currentBatchId}`
+                        : '/excel-import-v2/recent-customers';
+
+                    const response = await fetch(url);
+                    const result = await response.json();
+
+                    if (result.code === 200 && result.data && result.data.customers) {
+                        importedCustomers = result.data.customers;
+                        renderImportedCustomersTable();
+                        loadFollowupTaskTypes();
+                        loadFollowupStaff();
+                        setDefaultFollowupTimes();
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">加载客户数据失败: ' + (result.message || '未知错误') + '</td></tr>';
+                    }
+                } catch (error) {
+                    console.error('加载导入客户失败:', error);
+                    const tbody = document.getElementById('importedCustomersTable');
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">加载客户数据失败: ' + error.message + '</td></tr>';
+                }
+            }
+
+            // 渲染导入的客户表格
+            function renderImportedCustomersTable() {
+                const tbody = document.getElementById('importedCustomersTable');
+                tbody.innerHTML = '';
+
+                if (!importedCustomers || importedCustomers.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">没有可用的客户数据</td></tr>';
+                    updateSelectedCount();
+                    return;
+                }
+
+                importedCustomers.forEach((customer, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>
+                            <input type="checkbox" class="customer-checkbox" data-customer-id="${customer.customerId}" checked onchange="updateSelectedCount()">
+                        </td>
+                        <td>${escapeHtml(customer.customerName || '')}</td>
+                        <td>${escapeHtml(customer.phone || '')}</td>
+                        <td>${escapeHtml(customer.orderCode || '-')}</td>
+                        <td>${customer.orderTime ? formatDateTime(customer.orderTime) : '-'}</td>
+                        <td>${escapeHtml(customer.groupName || '-')}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                // 更新全选复选框状态
+                const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+                if (selectAllCheckbox) {
+                    selectAllCheckbox.checked = true;
+                }
+
+                updateSelectedCount();
+            }
+
+            // 转义HTML
+            function escapeHtml(text) {
+                if (!text) return '';
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // 格式化日期时间
+            function formatDateTime(dateString) {
+                if (!dateString) return '-';
+                try {
+                    const date = new Date(dateString);
+                    return date.toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                } catch (e) {
+                    return dateString;
+                }
+            }
+
+            // 全选客户
+            function selectAllCustomers() {
+                document.querySelectorAll('.customer-checkbox').forEach(checkbox => {
+                    checkbox.checked = true;
+                });
+                const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+                if (selectAllCheckbox) {
+                    selectAllCheckbox.checked = true;
+                }
+                updateSelectedCount();
+            }
+
+            // 取消全选客户
+            function deselectAllCustomers() {
+                document.querySelectorAll('.customer-checkbox').forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+                const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+                if (selectAllCheckbox) {
+                    selectAllCheckbox.checked = false;
+                }
+                updateSelectedCount();
+            }
+
+            // 切换全选
+            function toggleSelectAll(checkbox) {
+                document.querySelectorAll('.customer-checkbox').forEach(cb => {
+                    cb.checked = checkbox.checked;
+                });
+                updateSelectedCount();
+            }
+
+            // 更新选中数量
+            function updateSelectedCount() {
+                const selectedCheckboxes = document.querySelectorAll('.customer-checkbox:checked');
+                const count = selectedCheckboxes.length;
+                document.getElementById('selectedCustomerCount').textContent = count;
+            }
+
+            // 加载随访任务类型
+            async function loadFollowupTaskTypes() {
+                try {
+                    const response = await fetch('/api/followup-task-dict');
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const taskTypes = await response.json();
+
+                    const select = document.getElementById('followupTaskType');
+                    select.innerHTML = '<option value="">请选择随访任务类型</option>';
+
+                    if (Array.isArray(taskTypes) && taskTypes.length > 0) {
+                        taskTypes.forEach(type => {
+                            const option = document.createElement('option');
+                            option.value = type.id;
+                            option.textContent = type.name;
+                            select.appendChild(option);
+                        });
+                    } else {
+                        const option = document.createElement('option');
+                        option.value = '';
+                        option.textContent = '暂无随访任务类型数据';
+                        option.disabled = true;
+                        select.appendChild(option);
+                    }
+                } catch (error) {
+                    console.error('加载随访任务类型失败:', error);
+                    const select = document.getElementById('followupTaskType');
+                    select.innerHTML = '<option value="">加载失败，请刷新重试</option>';
+                }
+            }
+
+            // 加载负责人员
+            async function loadFollowupStaff() {
+                try {
+                    const response = await fetch('/api/users');
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const users = await response.json();
+
+                    const select = document.getElementById('followupStaff');
+                    select.innerHTML = '<option value="">请选择负责人员</option>';
+
+                    if (Array.isArray(users) && users.length > 0) {
+                        const activeUsers = users.filter(user => user.enable);
+                        if (activeUsers.length > 0) {
+                            activeUsers.forEach(user => {
+                                const option = document.createElement('option');
+                                option.value = user.ID;
+                                option.textContent = user.name;
+                                select.appendChild(option);
+                            });
+                        } else {
+                            const option = document.createElement('option');
+                            option.value = '';
+                            option.textContent = '暂无启用的用户';
+                            option.disabled = true;
+                            select.appendChild(option);
+                        }
+                    } else {
+                        const option = document.createElement('option');
+                        option.value = '';
+                        option.textContent = '暂无用户数据';
+                        option.disabled = true;
+                        select.appendChild(option);
+                    }
+
+                    // 设置当前用户为默认选中
+                    try {
+                        const userIdMeta = document.getElementById('user-id-meta');
+                        const currentUserId = userIdMeta ? userIdMeta.getAttribute('content') : null;
+                        if (currentUserId) {
+                            select.value = currentUserId;
+                        }
+                    } catch (error) {
+                        console.error('设置当前用户失败:', error);
+                    }
+                } catch (error) {
+                    console.error('加载负责人员失败:', error);
+                    const select = document.getElementById('followupStaff');
+                    select.innerHTML = '<option value="">加载失败，请刷新重试</option>';
+                }
+            }
+
+            // 设置默认时间
+            function setDefaultFollowupTimes() {
+                const now = new Date();
+                const startTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                const endTime = new Date(now.getTime() + 24 * 60 * 60 * 1000 - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+                const startTimeInput = document.getElementById('followupStartTime');
+                const endTimeInput = document.getElementById('followupEndTime');
+                if (startTimeInput) {
+                    startTimeInput.value = startTime;
+                }
+                if (endTimeInput) {
+                    endTimeInput.value = endTime;
+                }
+            }
+
+            // 提交随访任务（为导入的客户）
+            async function submitFollowupTasksForImported() {
+                const form = document.getElementById('addFollowupTaskForm');
+                if (!form.checkValidity()) {
+                    form.reportValidity();
+                    return;
+                }
+
+                // 获取选中的客户ID
+                const selectedCheckboxes = document.querySelectorAll('.customer-checkbox:checked');
+                const selectedCustomerIds = Array.from(selectedCheckboxes).map(cb => parseInt(cb.dataset.customerId));
+
+                if (selectedCustomerIds.length === 0) {
+                    alert('请至少选择一个客户');
+                    return;
+                }
+
+                // 获取提交按钮并设置loading状态
+                const submitBtn = document.getElementById('submitFollowupBtn');
+                const originalContent = submitBtn.innerHTML;
+
+                if (submitBtn.disabled) {
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>提交中...';
+
+                const formData = {
+                    dictId: document.getElementById('followupTaskType').value,
+                    staffId: document.getElementById('followupStaff').value,
+                    startDateTime: document.getElementById('followupStartTime').value,
+                    endDateTime: document.getElementById('followupEndTime').value,
+                    priority: document.getElementById('followupPriority').value,
+                    contactMethod: document.getElementById('followupContactMethod').value,
+                    notes: document.getElementById('followupNotes').value,
+                    mode: 'selection',
+                    selectedCustomerIds: selectedCustomerIds
+                };
+
+                try {
+                    const response = await fetch('/followup-task/batch-create', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(formData)
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        alert(`成功添加 ${result.successCount} 个随访任务`);
+                        // 返回步骤4
+                        showStep(4);
+                    } else {
+                        alert('添加随访任务失败: ' + (result.message || '未知错误'));
+                    }
+                } catch (error) {
+                    console.error('提交随访任务失败:', error);
+                    alert('提交失败，请重试');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalContent;
+                }
             }
         </script>
 </body>

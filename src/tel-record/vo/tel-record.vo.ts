@@ -124,6 +124,12 @@ export class TelRecordVo {
   @ApiProperty({ description: "本地录音信息URL", required: false })
   local_record_url?: string;
 
+  @ApiProperty({ description: "转录文本", required: false })
+  transcription?: string;
+
+  @ApiProperty({ description: "转录时间", required: false })
+  transcription_date?: Date;
+
   constructor(partial: Partial<TelRecordVo>) {
     Object.assign(this, partial);
   }

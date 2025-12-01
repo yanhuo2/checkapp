@@ -256,6 +256,7 @@ export class AutoCalloutTaskService {
     calling: number;
     retry: number;
     connectRate: string;
+    taskState: number; // 任务状态：0-初始 1-运行中 2-已完成 3-结束中 4-已终止 5-已暂停
   }> {
     try {
       // 从腾讯API获取任务详情
@@ -280,6 +281,7 @@ export class AutoCalloutTaskService {
         calling: stats[3], // 呼叫中
         retry: stats[4], // 待重试
         connectRate,
+        taskState: tcccTaskDetail.State, // 任务状态
       };
     } catch (error) {
       this.logger.error(`获取任务 ${taskId} 统计信息失败: ${error.message}`);
@@ -292,6 +294,7 @@ export class AutoCalloutTaskService {
         calling: 0,
         retry: 0,
         connectRate: '0.00',
+        taskState: -1, // 未知状态
       };
     }
   }
@@ -319,6 +322,7 @@ export class AutoCalloutTaskService {
               calling: 0,
               retry: 0,
               connectRate: '0.00',
+              taskState: -1, // 未知状态
             }
           };
         }

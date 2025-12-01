@@ -69,7 +69,7 @@
     "sqlite3": "^5.1.7",
     "swagger-ui-express": "^5.0.1",
     "sweetalert2": "^11.25.0",
-    "tencentcloud-sdk-nodejs": "^4.1.103",
+    "tencentcloud-sdk-nodejs": "^4.1.150",
     "typeorm": "^0.3.20",
     "uuid": "^11.1.0",
     "vm2": "^3.10.0",
