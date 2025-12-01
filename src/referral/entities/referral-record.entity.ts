@@ -24,7 +24,6 @@ import { ReferralOperationLog } from "./referral-operation-log.entity";
 @Index(["customerId"])
 @Index(["createdAt"])
 @Index(["referralNo"])
-@Index(["doctorId"])
 export class ReferralRecord {
   /**
    * 主键ID
@@ -95,21 +94,14 @@ export class ReferralRecord {
   departmentName: string;
 
   /**
-   * 申请医生ID
+   * 转诊医生
    */
   @Column({
-    name: "doctor_id",
-    type: "int",
-    comment: "申请医生ID（关联 users 表）",
+    type: "varchar",
+    length: 255,
+    comment: "转诊医生",
   })
-  doctorId: number;
-
-  /**
-   * 申请医生实体
-   */
-  @ManyToOne(() => User)
-  @JoinColumn({ name: "doctor_id" })
-  doctor: User;
+  doctor: string;
 
   /**
    * 转诊日期

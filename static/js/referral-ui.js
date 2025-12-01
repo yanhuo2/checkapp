@@ -226,7 +226,7 @@ class ReferralUI {
         }
         const doctorInput = document.getElementById('referral-doctor');
         if (doctorInput) {
-            doctorInput.value = referral?.doctor?.name || referral?.doctorName || '';
+            doctorInput.value = referral?.doctor || '';
         }
         const notesInput = document.getElementById('referral-notes');
         if (notesInput) {
@@ -398,6 +398,9 @@ class ReferralUI {
             const priorityValue = priorityInput ? priorityInput.value : 'normal';
             const referralDateValue = referralDateInput?.value?.trim() || '';
             const expectedVisitDateValue = expectedVisitDateInput?.value?.trim() || '';
+            const referralDoctorInput = document.getElementById('referral-doctor');
+            console.log('👨‍⚕️ 获取到的转诊医生输入框值:', referralDoctorInput?.value);
+
             if (!referralDateValue) {
                 throw new Error('请选择转诊日期');
             }
@@ -419,6 +422,7 @@ class ReferralUI {
                 // 构建更新载荷
                 const updatePayload = {
                     departmentName: selectedDeptInput.value.trim(),
+                    doctor: referralDoctorInput.value.trim(), // 确保更新医生姓名
                     referralDescription: descriptionValue,
                     notes: notesValue,
                     priority: priorityValue,
@@ -444,7 +448,7 @@ class ReferralUI {
                     orderId: this.manager.currentOrderId,
                     customerId: this.manager.currentCustomerId,
                     departmentName: selectedDeptInput.value.trim(),
-                    doctorId: userId,
+                    doctor: referralDoctorInput.value.trim(), // 使用填写的医生姓名
                     referralDate: formattedReferralDate,
                     expectedVisitDate: formattedExpectedVisitDate,
                     referralDescription: descriptionValue,
@@ -1839,7 +1843,7 @@ class ReferralUI {
         const referralDate = this.manager.formatDateTime(referral?.referralDate);
         const expectedVisitDate = this.manager.formatDateTime(referral?.expectedVisitDate);
         const departmentName = this.escapeHtml(referral?.departmentName || '未填写');
-        const doctorName = this.escapeHtml(referral?.doctor?.name || '健康管理师');
+        const doctorName = this.escapeHtml(referral?.doctor || '健康管理师');
         const appointmentPhone = this.escapeHtml(referral?.appointmentPhone || '未填写');
         const appointmentStatusMeta = this.getAppointmentStatusMeta(referral?.appointmentStatus);
         const notificationStatusMeta = this.getNotificationStatusMeta(referral?.notificationStatus);

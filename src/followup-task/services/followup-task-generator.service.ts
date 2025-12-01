@@ -171,9 +171,9 @@ export class FollowupTaskGeneratorService {
         })
         .getOne();
 
-      if (existingTodayTask) {
+      if (existingTask) {
         this.logger.log(
-          `客户${customer.ID}当天已存在随访任务[ID:${existingTodayTask.id}]，跳过订单${orderId}的任务生成`
+          `订单${orderId}已存在随访任务[ID:${existingTask.id}]，跳过任务生成`
         );
         return false;
       }

@@ -267,7 +267,7 @@ export class ReferralController {
         aiSuggestion: referral.aiSuggestion,
         notes: referral.notes,
         referralDescription: referral.referralDescription || "",
-        healthManagerName: referral.doctor?.name || "健康管理师",
+        healthManagerName: referral.doctor || "健康管理师",
       },
       customer: {
         name: referral.customer?.name || "",
@@ -297,8 +297,8 @@ export class ReferralController {
       },
       recommendedDepartment: null,
       doctor: {
-        id: referral.doctor?.ID,
-        name: referral.doctor?.name || "",
+        id: null,
+        name: referral.doctor || "",
       },
       reasons: (reasonsByOrder || []).map((reason) => ({
         id: reason.id,
