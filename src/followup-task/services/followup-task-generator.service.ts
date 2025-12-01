@@ -95,29 +95,19 @@ export class FollowupTaskGeneratorService {
 
       const HospitalConfig = await this.systemConfigService.findByKey("org.hospital_name")
 
-      // 检查当天是否已为该客户生成过随访任务
-      const today = new Date();
-      const dayStart = new Date(today);
-      dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(today);
-      dayEnd.setHours(23, 59, 59, 999);
-
-      const existingTodayTask = await this.followupTaskRepository
-        .createQueryBuilder('task')
-        .leftJoin('task.dict', 'dict')
-        .where('task.customer_id = :customerId', { customerId: customer.ID })
-        .andWhere('task.create_time >= :dayStart AND task.create_time <= :dayEnd', {
-          dayStart,
-          dayEnd,
-        })
-        .andWhere('dict.code IN (:...taskCodes)', {
-          taskCodes: ['serious_abnormal', 'vip_followup', 'normal_followup'],
+      // 检查该订单是否已存在随访任务
+      const existingTask = await this.followupTaskRepository
+        .createQueryBuilder("task")
+        .leftJoin("task.dict", "dict")
+        .where("task.order_id = :orderId", { orderId })
+        .andWhere("dict.code IN (:...taskCodes)", {
+          taskCodes: ["serious_abnormal", "vip_followup", "normal_followup"],
         })
         .getOne();
 
-      if (existingTodayTask) {
+      if (existingTask) {
         this.logger.log(
-          `客户${customer.ID}当天已存在随访任务[ID:${existingTodayTask.id}]，跳过订单${orderId}的任务生成`
+          `订单${orderId}已存在随访任务[ID:${existingTask.id}]，跳过任务生成`
         );
         return false;
       }
