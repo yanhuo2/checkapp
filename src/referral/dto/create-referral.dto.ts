@@ -97,12 +97,13 @@ export class CreateReferralDto {
   departmentName: string;
 
   @ApiProperty({
-    description: "申请医生ID",
-    example: 1,
+    description: "转诊医生",
+    example: "张三",
   })
-  @IsNumber()
-  @IsNotEmpty({ message: "申请医生ID不能为空" })
-  doctorId: number;
+  @IsString()
+  @IsNotEmpty({ message: "转诊医生不能为空" })
+  @MaxLength(255, { message: "转诊医生不能超过255个字符" })
+  doctor: string;
 
   @ApiProperty({
     description: "转诊日期",

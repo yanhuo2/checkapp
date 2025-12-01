@@ -4,6 +4,7 @@ import {
   IsDateString,
   IsEnum,
   MaxLength,
+  IsNotEmpty,
 } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
 
@@ -20,6 +21,15 @@ export class UpdateReferralDto {
   @MaxLength(255, { message: "转诊科室名称不能超过255个字符" })
   @IsOptional()
   departmentName?: string;
+
+  @ApiProperty({
+    description: "转诊医生",
+    example: "张三",
+  })
+  @IsString()
+  @IsNotEmpty({ message: "转诊医生不能为空" })
+  @MaxLength(255, { message: "转诊医生不能超过255个字符" })
+  doctor: string;
 
   @ApiProperty({
     description: "转诊日期",
