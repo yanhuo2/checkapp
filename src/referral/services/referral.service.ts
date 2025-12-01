@@ -204,11 +204,8 @@ export class ReferralService {
     } = queryDto;
     const queryBuilder = this.referralRepository
       .createQueryBuilder("referral")
-      .leftJoinAndSelect("referral.doctor", "doctor")
       .leftJoinAndSelect("referral.revokedBy", "revokedBy")
       .leftJoinAndSelect("referral.customer", "customer")
-      .leftJoinAndSelect("referral.order", "order")
-      .leftJoinAndSelect("referral.reasons", "reasons")
       .where("referral.status IN (:...statuses)", {
         statuses: ["submitted", "revoked"],
       })
@@ -259,7 +256,7 @@ export class ReferralService {
   async findOne(id: number): Promise<ReferralRecord> {
     const referral = await this.referralRepository.findOne({
       where: { id },
-      relations: ["doctor", "customer", "order", "reasons", "revokedBy"],
+      relations: ["customer", "order", "reasons", "revokedBy"],
     });
     if (!referral) {
       throw new NotFoundException(`转诊记录不存在（ID: ${id}）`);
@@ -273,7 +270,7 @@ export class ReferralService {
   async findByReferralNo(referralNo: string): Promise<ReferralRecord> {
     const referral = await this.referralRepository.findOne({
       where: { referralNo },
-      relations: ["doctor", "customer", "order", "reasons", "revokedBy"],
+      relations: ["customer", "order", "reasons", "revokedBy"],
     });
     if (!referral) {
       throw new NotFoundException(`转诊记录不存在（转诊单号: ${referralNo}）`);
