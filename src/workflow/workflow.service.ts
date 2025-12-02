@@ -67,7 +67,7 @@ export class WorkflowService {
       // 4. 调用统一工作流
       const workflowResponse = await this.callUnifiedWorkflow(workflowInputs);
 
-      // 处理一建转诊
+      // 处理转诊
       if (workflowResponse.referral_reasons) {
         await this.processReferralWorkflowResult(workflowResponse.referral_reasons, params.orderId);
       }
@@ -183,20 +183,36 @@ export class WorkflowService {
       source: params.source, // 传递调用来源到工作流
     };
 
+    // 组装工作流配置对象
+    const workflowConfig: Record<string, any> = {};
+
     // 处理提示词：优先使用传递的自定义提示词，否则从数据库获取正式版本
     if (params.customPrompts) {
-      inputs.customPrompts = JSON.stringify(params.customPrompts);
+      workflowConfig.customPrompts = params.customPrompts;
       this.logger.log(`使用传递的自定义提示词: ${JSON.stringify(params.customPrompts)}`);
     } else {
       // 从数据库获取正式版本的提示词
       const officialPrompt = await this.getOfficialPromptFromDatabase();
       if (officialPrompt) {
-        inputs.customPrompts = JSON.stringify(officialPrompt);
+        workflowConfig.customPrompts = officialPrompt;
         this.logger.log(`使用数据库正式版本提示词: ${officialPrompt.versionName}`);
       } else {
         this.logger.warn('未找到正式版本提示词，将使用工作流默认提示词');
       }
     }
+
+    // 添加功能配置（控制是否跳过解读、转诊）
+    const features = params.features || {};
+    workflowConfig.skipHealthAnalysis = features.skipHealthAnalysis === true; // 默认false（不跳过）
+    workflowConfig.skipReferral = features.skipReferral === true; // 默认false（不跳过）
+    
+    this.logger.log(
+      `工作流功能配置 - 健康解读: ${workflowConfig.skipHealthAnalysis ? '跳过' : '生成'}, ` +
+      `转诊建议: ${workflowConfig.skipReferral ? '跳过' : '生成'}`
+    );
+
+    // 将配置对象序列化后传递
+    inputs.workflow_config = JSON.stringify(workflowConfig);
 
     return inputs;
   }
