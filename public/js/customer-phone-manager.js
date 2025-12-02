@@ -156,7 +156,7 @@ async function showAddPhoneForm() {
         html: `
             <div class="form-group mb-3">
                 <label for="phone-input" class="form-label">手机号码</label>
-                <input type="tel" id="phone-input" class="swal2-input" placeholder="请输入手机号码" pattern="1[3-9]\\d{9}">
+                <input type="tel" id="phone-input" class="swal2-input" placeholder="请输入手机号码或座机号码">
             </div>
             <div class="form-group mb-3">
                 <label for="label-input" class="form-label">联系人标签</label>
@@ -181,10 +181,11 @@ async function showAddPhoneForm() {
                 return false;
             }
 
-            // 验证手机号格式
-            const phonePattern = /^1[3-9]\d{9}$/;
-            if (!phonePattern.test(phone)) {
-                Swal.showValidationMessage('手机号码格式不正确');
+            // 验证手机号格式（支持手机号和座机号）
+            const mobilePattern = /^1[3-9]\d{9}$/;
+            const landlinePattern = /^0\d{2,3}-?\d{7,8}$/;
+            if (!mobilePattern.test(phone) && !landlinePattern.test(phone)) {
+                Swal.showValidationMessage('电话号码格式不正确，请输入11位手机号或座机号码');
                 return false;
             }
 
@@ -247,7 +248,7 @@ async function editPhone(phoneId, currentPhone, currentLabel) {
         html: `
             <div class="form-group mb-3">
                 <label for="phone-input" class="form-label">手机号码</label>
-                <input type="tel" id="phone-input" class="swal2-input" value="${currentPhone}" pattern="1[3-9]\\d{9}">
+                <input type="tel" id="phone-input" class="swal2-input" value="${currentPhone}" placeholder="请输入手机号码或座机号码">
             </div>
             <div class="form-group mb-3">
                 <label for="label-input" class="form-label">联系人标签</label>
@@ -267,10 +268,11 @@ async function editPhone(phoneId, currentPhone, currentLabel) {
                 return false;
             }
 
-            // 验证手机号格式
-            const phonePattern = /^1[3-9]\d{9}$/;
-            if (!phonePattern.test(phone)) {
-                Swal.showValidationMessage('手机号码格式不正确');
+            // 验证手机号格式（支持手机号和座机号）
+            const mobilePattern = /^1[3-9]\d{9}$/;
+            const landlinePattern = /^0\d{2,3}-?\d{7,8}$/;
+            if (!mobilePattern.test(phone) && !landlinePattern.test(phone)) {
+                Swal.showValidationMessage('电话号码格式不正确，请输入11位手机号或座机号码');
                 return false;
             }
 
@@ -459,7 +461,7 @@ function renderEditPhonesList() {
                 <span class="text-muted" style="min-width: 40px;">号码${index + 1}</span>
                 <input type="tel" class="form-control phone-input" value="${phoneValue}" 
                        data-temp-id="${phone.tempId || phone.ID}"
-                       placeholder="请输入手机号" required>
+                       placeholder="请输入手机号或座机号" required>
                 <input type="text" class="form-control phone-label-input" value="${label}" 
                        placeholder="如：本人、儿子、女儿、父亲、母亲等" required>
                 <div class="phone-action-buttons">
@@ -488,7 +490,7 @@ function renderEditPhonesList() {
 }
 
 /**
- * 验证手机号码格式
+ * 验证手机号码格式（支持手机号和座机号）
  */
 function validatePhoneNumber(input) {
     const phoneNumber = input.value.trim();
@@ -500,9 +502,11 @@ function validatePhoneNumber(input) {
     }
     
     // 验证手机号码格式：1开头，第二位是3-9，后面9位数字
-    const phonePattern = /^1[3-9]\d{9}$/;
+    // 或座机号码格式：0开头，2-3位区号，7-8位号码（支持带横线）
+    const mobilePattern = /^1[3-9]\d{9}$/;
+    const landlinePattern = /^0\d{2,3}-?\d{7,8}$/;
     
-    if (phonePattern.test(phoneNumber)) {
+    if (mobilePattern.test(phoneNumber) || landlinePattern.test(phoneNumber)) {
         input.classList.remove('is-invalid');
         input.classList.add('is-valid');
         return true;
@@ -674,8 +678,10 @@ async function saveAllPhoneChanges() {
                 return;
             }
             
-            const phonePattern = /^1[3-9]\d{9}$/;
-            if (!phonePattern.test(phone)) {
+            // 验证手机号格式（支持手机号和座机号）
+            const mobilePattern = /^1[3-9]\d{9}$/;
+            const landlinePattern = /^0\d{2,3}-?\d{7,8}$/;
+            if (!mobilePattern.test(phone) && !landlinePattern.test(phone)) {
                 input.classList.add('is-invalid');
                 hasError = true;
                 return;
@@ -704,7 +710,7 @@ async function saveAllPhoneChanges() {
         });
         
         if (hasError) {
-            showMessage('请填写所有必填项，手机号必须是11位数字', 'error');
+            showMessage('请填写所有必填项，电话号码格式不正确（支持11位手机号或座机号码）', 'error');
             return false;
         }
         
@@ -842,11 +848,12 @@ async function updatePhoneInModal(phoneId, phone, label) {
     if (phone !== null) {
         const trimmedPhone = phone.trim();
         
-        // 只有非空号码才验证格式
+        // 只有非空号码才验证格式（支持手机号和座机号）
         if (trimmedPhone) {
-            const phonePattern = /^1[3-9]\d{9}$/;
-            if (!phonePattern.test(trimmedPhone)) {
-                showMessage('手机号码格式不正确，应为1开头的11位数字', 'error');
+            const mobilePattern = /^1[3-9]\d{9}$/;
+            const landlinePattern = /^0\d{2,3}-?\d{7,8}$/;
+            if (!mobilePattern.test(trimmedPhone) && !landlinePattern.test(trimmedPhone)) {
+                showMessage('电话号码格式不正确，请输入11位手机号或座机号码', 'error');
                 // 重新加载以恢复原值
                 await loadCustomerPhones(customerId);
                 renderEditPhonesList();
