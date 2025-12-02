@@ -248,6 +248,7 @@ export class WorkflowService {
     followupScript?: ProcessResult;
   }> {
     const processResults: any = {};
+    const errors: string[] = [];
 
     // 处理健康分析结果
     if (results.text) {
@@ -267,6 +268,7 @@ export class WorkflowService {
         }
       } catch (error) {
         this.logger.error(`健康分析结果处理失败: ${error.message}`, error.stack);
+        errors.push(`健康分析失败: ${error.message}`);
         processResults.healthAnalysis = {
           success: false,
           error: error.message,
@@ -295,12 +297,18 @@ export class WorkflowService {
         }
       } catch (error) {
         this.logger.error(`随访话术处理失败: ${error.message}`, error.stack);
+        errors.push(`随访话术失败: ${error.message}`);
         processResults.followupScript = {
           success: false,
           error: error.message,
           message: `随访话术处理失败: ${error.message}`
         };
       }
+    }
+
+    // 如果有任何错误，抛出异常
+    if (errors.length > 0) {
+      throw new Error(`工作流结果处理失败: ${errors.join('; ')}`);
     }
 
     return processResults;
