@@ -39,11 +39,12 @@ export class CustomerEditService {
       // 验证输入数据
       this.logger.debug('开始验证客户信息更新数据');
       
-      // 验证手机号（如果提供）
+      // 验证手机号（如果提供，支持手机号和座机号）
       if (phone) {
-        const phoneRegex = /^1[3-9]\d{9}$/;
-        if (!phoneRegex.test(phone)) {
-          throw new Error('手机号格式不正确，请输入有效的11位手机号码');
+        const mobilePattern = /^1[3-9]\d{9}$/;
+        const landlinePattern = /^0\d{2,3}-?\d{7,8}$/;
+        if (!mobilePattern.test(phone) && !landlinePattern.test(phone)) {
+          throw new Error('电话号码格式不正确，请输入有效的11位手机号码或座机号码');
         }
       }
       
