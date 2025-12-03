@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, In } from "typeorm";
+import { Repository, In, Like } from "typeorm";
 import { CreateFollowupTaskDictDto } from "./dto/create-followup-task-dict.dto";
 import { UpdateFollowupTaskDictDto } from "./dto/update-followup-task-dict.dto";
 import { FollowupTaskDict } from "./entities/followup-task-dict.entity";
@@ -94,6 +94,18 @@ export class FollowupTaskDictService {
 
     if (!taskDict) {
       throw new NotFoundException(`随访任务字典ID ${id} 不存在`);
+    }
+
+    return taskDict;
+  }
+
+  async findByName(name: string): Promise<FollowupTaskDict> {
+    const taskDict = await this.followupTaskDictRepository.findOne({
+      where: { name: Like(`%${name}%`), is_active: true },
+    });
+
+    if (!taskDict) {
+      throw new NotFoundException(`随访任务字典名称 ${name} 不存在`);
     }
 
     return taskDict;

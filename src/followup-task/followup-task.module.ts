@@ -26,6 +26,7 @@ import { SeriousAbnormalFollowupHandler } from "./services/handlers/serious-abno
 import { VipFollowupHandler } from "./services/handlers/vip-followup.handler";
 import { NormalFollowupHandler } from "./services/handlers/normal-followup.handler";
 import { SystemConfigModule } from "src/system-config/system-config.module";
+import { FollowupTaskRuleModule } from "../followup-task-rule/followup-task-rule.module";
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { SystemConfigModule } from "src/system-config/system-config.module";
       OrderExam,
     ]),
     FollowupTaskDictModule,
+    FollowupTaskRuleModule,
     BullModule.registerQueue({
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),

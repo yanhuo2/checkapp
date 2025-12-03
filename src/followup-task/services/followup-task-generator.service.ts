@@ -1,32 +1,36 @@
-import { Injectable, Logger, Inject } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { FollowupTask } from '../entities/followup-task.entity';
-import { FollowupTaskGenerateLog } from '../entities/followup-task-generate-log.entity';
-import { FollowupTaskDict } from '../../followup-task-dict/entities/followup-task-dict.entity';
-import { Order } from '../../order/entities/order.entity';
-import { Customer } from '../../customer/entities/customer.entity';
-import { Summary } from '../../summary/entities/summary.entity';
-import { ReviewSummary } from '../../review-summary/entities/review-summary.entity';
-import { Review } from '../../review/entities/review.entity';
-import { OrderExam } from '../../exam/entities/order-exam.entity';
+import { Injectable, Logger, Inject } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { FollowupTask } from "../entities/followup-task.entity";
+import { FollowupTaskGenerateLog } from "../entities/followup-task-generate-log.entity";
+import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
+import { Order } from "../../order/entities/order.entity";
+import { Customer } from "../../customer/entities/customer.entity";
+import { Summary } from "../../summary/entities/summary.entity";
+import { ReviewSummary } from "../../review-summary/entities/review-summary.entity";
+import { Review } from "../../review/entities/review.entity";
+import { OrderExam } from "../../exam/entities/order-exam.entity";
 import {
   FollowupHandlerContext,
   IFollowupTaskHandler,
   TaskGenerateLogParams,
-} from '../types/followup-task-generator.types';
-import { SeriousAbnormalFollowupHandler } from './handlers/serious-abnormal-followup.handler';
-import { VipFollowupHandler } from './handlers/vip-followup.handler';
-import { NormalFollowupHandler } from './handlers/normal-followup.handler';
-import { SystemConfigService } from 'src/system-config/system-config.service';
+} from "../types/followup-task-generator.types";
+import { SeriousAbnormalFollowupHandler } from "./handlers/serious-abnormal-followup.handler";
+import { VipFollowupHandler } from "./handlers/vip-followup.handler";
+import { NormalFollowupHandler } from "./handlers/normal-followup.handler";
+import { SystemConfigService } from "src/system-config/system-config.service";
+import { RuleExecutorService } from "../../followup-task-rule/services/rule-executor.service";
 
 /**
  * 随访任务生成器服务
  * 负责协调各种类型的随访任务生成
+ *
+ * @deprecated 传统Handler模式已废弃，现已完全使用规则引擎模式
  */
 @Injectable()
 export class FollowupTaskGeneratorService {
   private readonly logger = new Logger(FollowupTaskGeneratorService.name);
+  // 保留handlers属性以便回退（已废弃）
   private readonly handlers: IFollowupTaskHandler[];
 
   constructor(
@@ -48,22 +52,30 @@ export class FollowupTaskGeneratorService {
     private readonly reviewRepository: Repository<Review>,
     @InjectRepository(OrderExam)
     private readonly orderExamRepository: Repository<OrderExam>,
-    // 注入所有Handler
+    // 保留Handler依赖注入以便回退（已废弃）
     private readonly seriousAbnormalHandler: SeriousAbnormalFollowupHandler,
     private readonly vipHandler: VipFollowupHandler,
     private readonly normalHandler: NormalFollowupHandler,
     private readonly systemConfigService: SystemConfigService,
+    // 规则执行引擎（新模式）
+    private readonly ruleExecutor: RuleExecutorService
   ) {
-    // 初始化Handler列表并按Sort值排序
+    // ========== 传统Handler初始化（已废弃，保留以便回退） ==========
+    /*
     this.handlers = [
       this.seriousAbnormalHandler,
       this.vipHandler,
       this.normalHandler,
     ].sort((a, b) => a.sort - b.sort);
-    
+
     this.logger.log(
-      `随访任务Handler已初始化，顺序: ${this.handlers.map(h => `${h.name}(Sort=${h.sort})`).join(' -> ')}`
+      `随访任务Handler已初始化，顺序: ${this.handlers.map((h) => `${h.name}(Sort=${h.sort})`).join(" -> ")}`
     );
+    */
+
+    // 规则引擎模式初始化
+    this.handlers = []; // 空数组，不再使用Handler
+    this.logger.log("随访任务生成器已启用规则引擎模式");
   }
 
   /**
@@ -74,9 +86,49 @@ export class FollowupTaskGeneratorService {
    */
   async generateFollowupTask(
     orderId: number,
-    username: string = 'system',
+    username: string = "system"
   ): Promise<boolean> {
     try {
+      // ========== 规则引擎模式（已完全替代传统Handler模式） ==========
+      this.logger.log(`订单${orderId}开始执行规则引擎生成任务`);
+
+      const ruleResults = await this.ruleExecutor.executeForOrderSync(
+        orderId,
+        username
+      );
+
+      if (ruleResults && ruleResults.length > 0) {
+        const successCount = ruleResults.filter(
+          (r) => r.matched && r.tasksGenerated > 0
+        ).length;
+        const totalTasks = ruleResults.reduce(
+          (sum, r) => sum + r.tasksGenerated,
+          0
+        );
+
+        if (totalTasks > 0) {
+          this.logger.log(
+            `订单${orderId}通过规则引擎成功生成${totalTasks}个任务（${successCount}条规则匹配）`
+          );
+          return true;
+        }
+      }
+
+      this.logger.log(`订单${orderId}未匹配任何规则，跳过任务生成`);
+      return false;
+
+      /* ========== 传统Handler模式（已废弃，改用规则引擎） ==========
+       * 如需临时回退到传统模式，可以取消下方注释
+       *
+       * 迁移说明：
+       * 1. 重大阳性随访 (SeriousAbnormalFollowupHandler) -> 创建对应的ORDER_SYNC规则
+       * 2. VIP随访 (VipFollowupHandler) -> 创建对应的ORDER_SYNC规则
+       * 3. 普通随访 (NormalFollowupHandler) -> 创建对应的ORDER_SYNC规则
+       *
+       * 规则配置路径: /followup-task-rules
+       */
+
+      /*
       // 加载订单信息
       const order = await this.loadOrderWithRelations(orderId);
       if (!order) {
@@ -93,13 +145,27 @@ export class FollowupTaskGeneratorService {
         return false;
       }
 
-      const HospitalConfig = await this.systemConfigService.findByKey("org.hospital_name")
+      const HospitalConfig =
+        await this.systemConfigService.findByKey("org.hospital_name");
 
-      // 检查该订单是否已存在随访任务
-      const existingTask = await this.followupTaskRepository
+      // 检查当天是否已为该客户生成过随访任务
+      const today = new Date();
+      const dayStart = new Date(today);
+      dayStart.setHours(0, 0, 0, 0);
+      const dayEnd = new Date(today);
+      dayEnd.setHours(23, 59, 59, 999);
+
+      const existingTodayTask = await this.followupTaskRepository
         .createQueryBuilder("task")
         .leftJoin("task.dict", "dict")
-        .where("task.order_id = :orderId", { orderId })
+        .where("task.customer_id = :customerId", { customerId: customer.ID })
+        .andWhere(
+          "task.create_time >= :dayStart AND task.create_time <= :dayEnd",
+          {
+            dayStart,
+            dayEnd,
+          }
+        )
         .andWhere("dict.code IN (:...taskCodes)", {
           taskCodes: ["after_check_critical", "after_check_vip", "after_check_normal"],
         })
@@ -137,33 +203,33 @@ export class FollowupTaskGeneratorService {
           const canHandle = await handler.canHandle(context);
           if (canHandle) {
             this.logger.log(
-              `Handler[${handler.name}]开始处理订单${orderId}的随访任务生成`,
+              `Handler[${handler.name}]开始处理订单${orderId}的随访任务生成`
             );
             await handler.process(context);
 
             // 如果Handler成功处理了任务，立即创建任务并返回
             if (context.handled && context.taskTypeCode) {
               this.logger.log(
-                `Handler[${handler.name}]成功处理订单${orderId}，任务类型：${context.taskTypeCode}`,
+                `Handler[${handler.name}]成功处理订单${orderId}，任务类型：${context.taskTypeCode}`
               );
-              
+
               const success = await this.createTask(
                 order,
                 customer,
                 context.taskTypeCode,
-                context.priority || 'normal',
-                context.notes || '',
-                username,
+                context.priority || "normal",
+                context.notes || "",
+                username
               );
 
               if (success) {
                 this.logger.log(
-                  `Handler[${handler.name}]成功为订单${orderId}创建随访任务，不再执行其他Handler`,
+                  `Handler[${handler.name}]成功为订单${orderId}创建随访任务，不再执行其他Handler`
                 );
                 return true;
               } else {
                 this.logger.warn(
-                  `Handler[${handler.name}]处理成功但任务创建失败，继续尝试其他Handler`,
+                  `Handler[${handler.name}]处理成功但任务创建失败，继续尝试其他Handler`
                 );
                 // 重置handled状态，允许其他Handler继续处理
                 context.handled = false;
@@ -176,19 +242,20 @@ export class FollowupTaskGeneratorService {
         } catch (error) {
           this.logger.error(
             `Handler[${handler.name}]处理订单${orderId}时发生错误: ${error.message}`,
-            error.stack,
+            error.stack
           );
           // 单个Handler失败不影响其他Handler
           continue;
         }
       }
-      console.log('不满足随访任务生成条件，跳过')
+      this.logger.log("不满足随访任务生成条件，跳过");
 
       return false;
+      */
     } catch (error) {
       this.logger.error(
         `生成订单${orderId}的随访任务时发生错误: ${error.message}`,
-        error.stack,
+        error.stack
       );
       return false;
     }
@@ -210,7 +277,7 @@ export class FollowupTaskGeneratorService {
     taskTypeCode: string,
     priority: string,
     notes: string,
-    username: string,
+    username: string
   ): Promise<boolean> {
     try {
       // 查询任务类型字典
@@ -220,12 +287,12 @@ export class FollowupTaskGeneratorService {
 
       if (!taskDict) {
         this.logger.warn(
-          `任务类型[${taskTypeCode}]不存在或未启用，跳过任务创建`,
+          `任务类型[${taskTypeCode}]不存在或未启用，跳过任务创建`
         );
         await this.logTaskGeneration({
           title: `订单${order.ID}的${taskTypeCode}任务生成`,
           count: 0,
-          status: 'failed',
+          status: "failed",
           username,
           mark: `任务类型[${taskTypeCode}]不存在或未启用`,
         });
@@ -241,24 +308,24 @@ export class FollowupTaskGeneratorService {
         },
       });
 
-      let logDetail = '';
+      let logDetail = "";
 
       // 如果存在pending状态的任务，先删除
       if (existingTask) {
-        if (existingTask.status === 'pending') {
+        if (existingTask.status === "pending") {
           this.logger.log(
-            `删除客户${customer.ID}的已存在pending任务[ID:${existingTask.id}, 类型:${taskDict.name}]`,
+            `删除客户${customer.ID}的已存在pending任务[ID:${existingTask.id}, 类型:${taskDict.name}]`
           );
           await this.followupTaskRepository.remove(existingTask);
           logDetail = `删除原有任务[ID:${existingTask.id}]并重新创建`;
         } else {
           this.logger.warn(
-            `客户${customer.ID}已存在非pending状态的${taskDict.name}任务，跳过创建`,
+            `客户${customer.ID}已存在非pending状态的${taskDict.name}任务，跳过创建`
           );
           await this.logTaskGeneration({
             title: `订单${order.ID}的${taskDict.name}任务生成`,
             count: 0,
-            status: 'cancelled',
+            status: "cancelled",
             username,
             mark: `已存在非pending状态的任务[ID:${existingTask.id}]`,
           });
@@ -272,9 +339,9 @@ export class FollowupTaskGeneratorService {
         dict_id: taskDict.id,
         customer_id: customer.ID,
         staff_id: 0, // 暂不分配客服，后续手动分配
-        status: 'pending',
+        status: "pending",
         priority,
-        contact_method: 'phone',
+        contact_method: "phone",
         notes,
         weight_score: taskDict.weight_score || 0,
         order_id: order.ID,
@@ -288,7 +355,7 @@ export class FollowupTaskGeneratorService {
       await this.followupTaskRepository.save(task);
 
       this.logger.log(
-        `成功为客户${customer.name}(ID:${customer.ID})创建${taskDict.name}任务[ID:${task.id}]`,
+        `成功为客户${customer.name}(ID:${customer.ID})创建${taskDict.name}任务[ID:${task.id}]`
       );
 
       // 记录生成日志
@@ -296,21 +363,18 @@ export class FollowupTaskGeneratorService {
       await this.logTaskGeneration({
         title: `订单${order.ID}的${taskDict.name}任务生成`,
         count: 1,
-        status: 'completed',
+        status: "completed",
         username,
         mark: `${finalLogDetail}，客户:${customer.name}(ID:${customer.ID})，订单:${order.orderCode}`,
       });
 
       return true;
     } catch (error) {
-      this.logger.error(
-        `创建任务时发生错误: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`创建任务时发生错误: ${error.message}`, error.stack);
       await this.logTaskGeneration({
         title: `订单${order.ID}的任务生成`,
         count: 0,
-        status: 'failed',
+        status: "failed",
         username,
         mark: `错误: ${error.message}`,
       });
@@ -325,10 +389,10 @@ export class FollowupTaskGeneratorService {
    */
   private async loadOrderWithRelations(orderId: number): Promise<Order | null> {
     return await this.orderRepository
-    .createQueryBuilder('order')
-    .leftJoinAndSelect('order.customer', 'customer')
-    .where('order.ID = :orderId', { orderId })
-    .getOne();
+      .createQueryBuilder("order")
+      .leftJoinAndSelect("order.customer", "customer")
+      .where("order.ID = :orderId", { orderId })
+      .getOne();
   }
 
   /**
@@ -351,7 +415,7 @@ export class FollowupTaskGeneratorService {
     } catch (error) {
       this.logger.error(
         `加载订单${orderId}的小结信息时发生错误: ${error.message}`,
-        error.stack,
+        error.stack
       );
       return [];
     }
@@ -372,7 +436,7 @@ export class FollowupTaskGeneratorService {
     } catch (error) {
       this.logger.error(
         `记录任务生成日志时发生错误: ${error.message}`,
-        error.stack,
+        error.stack
       );
     }
   }
@@ -383,14 +447,11 @@ export class FollowupTaskGeneratorService {
    * @param afterDateTime 在此时间之后
    * @returns 复查判断结果
    */
-  async hasReviewed(
-    customerId: number,
-    afterDateTime: Date,
-  ): Promise<boolean> {
+  async hasReviewed(customerId: number, afterDateTime: Date): Promise<boolean> {
     const count = await this.orderRepository
-      .createQueryBuilder('order')
-      .where('order.Customer_ID = :customerId', { customerId })
-      .andWhere('order.Order_Time > :afterDateTime', { afterDateTime })
+      .createQueryBuilder("order")
+      .where("order.Customer_ID = :customerId", { customerId })
+      .andWhere("order.Order_Time > :afterDateTime", { afterDateTime })
       .getCount();
 
     return count > 0;
@@ -404,13 +465,13 @@ export class FollowupTaskGeneratorService {
    */
   async hasYearlyReviewed(
     customerId: number,
-    afterDateTime: Date,
+    afterDateTime: Date
   ): Promise<boolean> {
     // 查询在指定时间之后的订单
     const orders = await this.orderRepository
-      .createQueryBuilder('order')
-      .where('order.Customer_ID = :customerId', { customerId })
-      .andWhere('order.Order_Time > :afterDateTime', { afterDateTime })
+      .createQueryBuilder("order")
+      .where("order.Customer_ID = :customerId", { customerId })
+      .andWhere("order.Order_Time > :afterDateTime", { afterDateTime })
       .getMany();
 
     if (!orders || orders.length === 0) {
@@ -455,4 +516,3 @@ export class FollowupTaskGeneratorService {
     return nextDay;
   }
 }
-
