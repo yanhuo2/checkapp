@@ -94,6 +94,7 @@ import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quic
 import { ReferralModule } from "./referral/referral.module";
 import { TcccGetRecordModule } from "./tccc-get-record/tccc-get-record.module";
 import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prompt-template.module";
+import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.module";
 
 @Module({
   imports: [
@@ -219,6 +220,7 @@ import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prom
     ReferralModule,
     TcccGetRecordModule,
     ScriptPromptTemplateModule,
+    PromptEditorAuthModule,
   ],
   controllers: [
     AppController,
