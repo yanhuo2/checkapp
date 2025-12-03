@@ -101,7 +101,7 @@ export class FollowupTaskGeneratorService {
         .leftJoin("task.dict", "dict")
         .where("task.order_id = :orderId", { orderId })
         .andWhere("dict.code IN (:...taskCodes)", {
-          taskCodes: ["serious_abnormal", "vip_followup", "normal_followup"],
+          taskCodes: ["after_check_critical", "after_check_vip", "after_check_normal"],
         })
         .getOne();
 

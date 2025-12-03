@@ -27,6 +27,7 @@ import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
 import { SeriousReminderService } from "./services/serious-reminder.service";
 import { YearlyReminderService } from "./services/yearly-reminder.service";
+import { FollowupTaskGeneratorService } from "./services/followup-task-generator.service";
 
 @ApiTags("随访任务管理")
 @Controller("followup-task")
@@ -36,6 +37,7 @@ export class FollowupTaskController {
     private readonly FollowupTaskService: FollowupTaskService,
     private readonly seriousReminderService: SeriousReminderService,
     private readonly yearlyReminderService: YearlyReminderService,
+    private readonly followupTaskGeneratorService: FollowupTaskGeneratorService
   ) {}
 
   @Post()
@@ -92,9 +94,7 @@ export class FollowupTaskController {
     status: 200,
     description: "获取成功",
   })
-  async getCategoriesStatistics(
-    @Query() filterDto: FollowupTaskStatisticsDto
-  ) {
+  async getCategoriesStatistics(@Query() filterDto: FollowupTaskStatisticsDto) {
     return this.FollowupTaskService.getCategoriesStatistics(filterDto);
   }
 
@@ -278,16 +278,16 @@ export class FollowupTaskController {
 
   @Post("batch-assign")
   @ApiOperation({ summary: "批量分配任务给健管师" })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: "批量分配成功",
     schema: {
-      type: 'object',
+      type: "object",
       properties: {
-        updated: { type: 'number', description: '更新数量' },
-        message: { type: 'string', description: '提示信息' }
-      }
-    }
+        updated: { type: "number", description: "更新数量" },
+        message: { type: "string", description: "提示信息" },
+      },
+    },
   })
   @ApiResponse({ status: 400, description: "请求参数错误" })
   async batchAssign(@Body() batchAssignDto: BatchAssignDto): Promise<{
@@ -299,16 +299,16 @@ export class FollowupTaskController {
 
   @Post("batch-assign-v2")
   @ApiOperation({ summary: "批量分配任务V2 - 支持多健管师" })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: "批量分配成功",
     schema: {
-      type: 'object',
+      type: "object",
       properties: {
-        updated: { type: 'number', description: '更新数量' },
-        message: { type: 'string', description: '提示信息' }
-      }
-    }
+        updated: { type: "number", description: "更新数量" },
+        message: { type: "string", description: "提示信息" },
+      },
+    },
   })
   @ApiResponse({ status: 400, description: "请求参数错误" })
   async batchAssignV2(@Body() batchAssignV2Dto: any): Promise<{
@@ -320,16 +320,16 @@ export class FollowupTaskController {
 
   @Post("batch-unassign")
   @ApiOperation({ summary: "批量取消任务分配" })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: "批量取消分配成功",
     schema: {
-      type: 'object',
+      type: "object",
       properties: {
-        updated: { type: 'number', description: '更新数量' },
-        message: { type: 'string', description: '提示信息' }
-      }
-    }
+        updated: { type: "number", description: "更新数量" },
+        message: { type: "string", description: "提示信息" },
+      },
+    },
   })
   @ApiResponse({ status: 400, description: "请求参数错误" })
   async batchUnassign(@Body() body: { task_ids: number[] }): Promise<{
@@ -337,6 +337,13 @@ export class FollowupTaskController {
     message: string;
   }> {
     return this.FollowupTaskService.batchUnassign(body.task_ids);
+  }
+
+  @Post("generate-followup-task")
+  @ApiOperation({ summary: "生成随访任务" })
+  @ApiResponse({ status: 200, description: "生成成功" })
+  async generateFollowupTask(@Body() body: { orderId: number }) {
+    return this.followupTaskGeneratorService.generateFollowupTask(body.orderId);
   }
 
   @Post("generate-serious-reminder")
@@ -347,8 +354,9 @@ export class FollowupTaskController {
     count: number;
     message: string;
   }> {
-    const username = body?.username || 'admin';
-    const count = await this.seriousReminderService.generateSeriousReminderTasks(username);
+    const username = body?.username || "admin";
+    const count =
+      await this.seriousReminderService.generateSeriousReminderTasks(username);
     return {
       success: true,
       count,
@@ -364,8 +372,9 @@ export class FollowupTaskController {
     count: number;
     message: string;
   }> {
-    const username = body?.username || 'admin';
-    const count = await this.yearlyReminderService.generateYearlyReminderTasks(username);
+    const username = body?.username || "admin";
+    const count =
+      await this.yearlyReminderService.generateYearlyReminderTasks(username);
     return {
       success: true,
       count,
