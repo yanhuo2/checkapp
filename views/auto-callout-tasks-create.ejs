@@ -1996,7 +1996,9 @@
                                     <option value="">请选择转换类型</option>
                                     <option value="idCardToGender">身份证 → 性别</option>
                                     <option value="idCardToTitle">身份证 → 性别称呼（先生/女士）</option>
+                                    <option value="genderToTitle">性别 → 称呼（男→先生，女→女士）</option>
                                     <option value="setFixedValue">设置固定值</option>
+                                    <option value="customJs">自定义JS转换</option>
                                 </select>
                                 <div class="invalid-feedback">
                                     请选择转换类型
@@ -2010,6 +2012,35 @@
                                 <input type="text" class="form-control" id="fixedValue" placeholder="请输入要设置的固定值">
                                 <div class="invalid-feedback">
                                     请输入固定值
+                                </div>
+                            </div>
+                            
+                            <div class="col-12" id="customJsGroup" style="display: none;">
+                                <label for="customJsCode" class="form-label">
+                                    自定义JS代码 <span class="text-danger">*</span>
+                                </label>
+                                <textarea class="form-control" id="customJsCode" rows="6" placeholder="// 可用变量：
+// value - 源列的值
+// row - 当前行的完整数据对象（可通过 row.列名 访问其他列）
+// 
+// 示例1：性别转换
+// return value === '男' ? '先生' : value === '女' ? '女士' : value;
+//
+// 示例2：组合多列
+// return row.姓名 + (row.性别 === '男' ? '先生' : '女士');
+//
+// 示例3：条件判断
+// if (value > 60) return '老年';
+// else if (value > 18) return '成年';
+// else return '未成年';
+
+return value;"></textarea>
+                                <div class="invalid-feedback">
+                                    请输入自定义JS代码
+                                </div>
+                                <div class="form-text text-muted">
+                                    <i class="fas fa-lightbulb me-1"></i>
+                                    代码必须使用 <code>return</code> 语句返回转换后的值。可以访问 <code>value</code>（源列值）和 <code>row</code>（整行数据）。
                                 </div>
                             </div>
                             
@@ -2060,7 +2091,9 @@
                             <ul class="mb-0 mt-2">
                                 <li><strong>身份证 → 性别：</strong>根据身份证号码（第17位）判断性别，奇数为男，偶数为女</li>
                                 <li><strong>身份证 → 性别称呼：</strong>男性转换为"先生"，女性转换为"女士"</li>
+                                <li><strong>性别 → 称呼：</strong>将"男"转换为"先生"，将"女"转换为"女士"</li>
                                 <li><strong>设置固定值：</strong>将所有行的目标列设置为相同的固定值（可用于批量设置标签、分类等字段）</li>
+                                <li><strong>自定义JS转换：</strong>使用自定义JavaScript代码进行灵活的数据转换，可访问当前行的所有列数据</li>
                             </ul>
                         </div>
                     </form>
@@ -4350,8 +4383,16 @@
             handleTransformTypeChange(transformType) {
                 const sourceColumnGroup = document.getElementById('sourceColumn').closest('.col-md-6');
                 const fixedValueGroup = document.getElementById('fixedValueGroup');
+                const customJsGroup = document.getElementById('customJsGroup');
                 const sourceColumn = document.getElementById('sourceColumn');
                 const fixedValue = document.getElementById('fixedValue');
+                const customJsCode = document.getElementById('customJsCode');
+                
+                // 重置所有特殊输入区域
+                fixedValueGroup.style.display = 'none';
+                customJsGroup.style.display = 'none';
+                fixedValue.required = false;
+                customJsCode.required = false;
                 
                 if (transformType === 'setFixedValue') {
                     // 设置固定值模式：源列变为可选，显示固定值输入框
@@ -4364,11 +4405,20 @@
                     if (sourceLabel && sourceLabel.tagName === 'LABEL') {
                         sourceLabel.innerHTML = '源数据列（可选）';
                     }
-                } else {
-                    // 其他转换类型：源列必填，隐藏固定值输入框
+                } else if (transformType === 'customJs') {
+                    // 自定义JS模式：源列必填，显示JS代码输入框
                     sourceColumn.required = true;
-                    fixedValue.required = false;
-                    fixedValueGroup.style.display = 'none';
+                    customJsCode.required = true;
+                    customJsGroup.style.display = 'block';
+                    
+                    // 恢复源列标签
+                    const sourceLabel = sourceColumn.previousElementSibling;
+                    if (sourceLabel && sourceLabel.tagName === 'LABEL') {
+                        sourceLabel.innerHTML = '源数据列 <span class="text-danger">*</span>';
+                    }
+                } else {
+                    // 其他转换类型：源列必填，隐藏所有特殊输入框
+                    sourceColumn.required = true;
                     
                     // 恢复源列标签
                     const sourceLabel = sourceColumn.previousElementSibling;
@@ -4439,8 +4489,9 @@
                 const newColumnName = document.getElementById('newColumnName').value.trim();
                 const targetColumnKey = document.getElementById('targetColumn').value;
                 const fixedValue = document.getElementById('fixedValue').value.trim();
+                const customJsCode = document.getElementById('customJsCode').value.trim();
                 
-                console.log('转换参数:', { sourceColumnKey, transformType, outputMode, newColumnName, targetColumnKey, fixedValue });
+                console.log('转换参数:', { sourceColumnKey, transformType, outputMode, newColumnName, targetColumnKey, fixedValue, customJsCode });
                 
                 // 表单验证
                 let isValid = true;
@@ -4459,6 +4510,12 @@
                 // 设置固定值时，必须输入固定值
                 if (transformType === 'setFixedValue' && !fixedValue) {
                     document.getElementById('fixedValue').classList.add('is-invalid');
+                    isValid = false;
+                }
+                
+                // 自定义JS转换时，必须输入JS代码
+                if (transformType === 'customJs' && !customJsCode) {
+                    document.getElementById('customJsCode').classList.add('is-invalid');
                     isValid = false;
                 }
                 
@@ -4512,6 +4569,37 @@
                             row[targetKey] = fixedValue;
                             successCount++;
                             console.log(`行 ${index + 1} 设置固定值:`, fixedValue);
+                        });
+                    } else if (transformType === 'customJs') {
+                        // 自定义JS转换：设置JS代码并传入完整行数据
+                        this.dataTransformer.setCustomJsCode(customJsCode);
+                        
+                        this.rows.forEach((row, index) => {
+                            const sourceValue = row[sourceColumnKey];
+                            
+                            // 设置当前行数据，供自定义JS使用
+                            // 构建一个以列名为key的对象，方便JS代码访问
+                            const rowDataByName = {};
+                            this.columns.forEach(col => {
+                                rowDataByName[col.name] = row[col.key];
+                            });
+                            this.dataTransformer.setCustomJsRowData(rowDataByName);
+                            
+                            try {
+                                const transformedValue = this.dataTransformer.transform(transformType, sourceValue);
+                                
+                                if (transformedValue !== null && transformedValue !== undefined && transformedValue !== '') {
+                                    row[targetKey] = transformedValue;
+                                    successCount++;
+                                    console.log(`行 ${index + 1} 自定义JS转换成功:`, sourceValue, '->', transformedValue);
+                                } else {
+                                    skipCount++;
+                                    console.warn(`行 ${index + 1} 自定义JS转换返回空值:`, sourceValue);
+                                }
+                            } catch (error) {
+                                skipCount++;
+                                console.error(`行 ${index + 1} 自定义JS转换出错:`, error);
+                            }
                         });
                     } else {
                         // 其他转换类型：基于源列数据转换
