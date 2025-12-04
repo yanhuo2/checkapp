@@ -41,10 +41,15 @@ services:
       # 系统时区设置
       TZ: Asia/Shanghai
       
-      # 腾讯云呼叫配置
+      # 腾讯云呼叫配置（座席外呼等）
       TCCC_SDK_APP_ID: 1400802616
       TCCC_SECRET_ID: AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle
       TCCC_SECRET_KEY: lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY
+      
+      # 腾讯云AI自动外呼配置（独立配置）
+      TCCC_SDK_APP_ID_AI: 1400802616
+      TCCC_SECRET_ID_AI: AKID9UaR8WKmfKnzvboPghU5QUR9k54ndcle
+      TCCC_SECRET_KEY_AI: lGVcaKo9FSP9TXLs87jmY7P2PVAajcDY
       
       # Redis配置 - 外部Redis服务
       REDIS_HOST: 192.168.247.220

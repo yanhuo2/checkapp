@@ -128,7 +128,7 @@ import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.
       }),
     }),
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, "..", "static"),
+      rootPath: join(process.cwd(), "static"),
       serveRoot: "/static/",
     }),
     ServeStaticModule.forRoot({
