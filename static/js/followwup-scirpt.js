@@ -1279,7 +1279,11 @@ async function callUnifiedWorkflowScript(params) {
             orderId: orderId,
             customerId: customerId,
             fieldsInfo: params.fieldsInfo, // 传递拼接后的字段信息给后端AI服务使用
-            source: 'scheduled_task' //  manual_click ==> 手动点击界面调用
+            source: 'manual_click', //  manual_click ==> 手动点击界面调用
+            features: {
+                skipHealthAnalysis: true,  // 手动调用时跳过健康解读
+                skipReferral: true         // 手动调用时跳过转诊建议
+            }
         };
         
         console.log('发送到统一工作流接口的数据:', requestData);

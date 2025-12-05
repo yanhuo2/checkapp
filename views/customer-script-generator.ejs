@@ -127,6 +127,8 @@
     .delete-modal-footer { padding: 15px 25px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
     .official-note { font-size: 12px; color: #ff4d4f; margin-top: 4px; font-weight: normal; }
     .highlight-change { color: #ff4d4f; font-weight: bold; }
+    /* 二级密码验证 - 页面隐藏样式 */
+    .page-hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -141,7 +143,7 @@
     systemConfig: systemConfig || {}
   }) %>
 
-  <div class="main-container">
+  <div class="main-container page-hidden" id="mainContainer">
     <div class="page-header">
       <h1><i class="fas fa-comments"></i> 话术提示词模板管理</h1>
     </div>
@@ -290,7 +292,22 @@
   <script src="/static/vendor/tinymce/tinymce.min.js"></script>
   <script>
     let currentPage=1,totalPages=1,totalRecords=0,pageSize=10,selectedCustomer=null,searchTimeout=null,generatedScript=null,previewEditor=null,currentSearchKeyword='',templateVersions=[],originalPrompts={mainPrompt:'',stylePrompt:''},currentEditingVersionId=null,deleteVersionId=null;
-    window.onload=function(){loadTemplateVersions();loadCustomers(1);initPreviewEditor();document.getElementById('searchInput').addEventListener('input',handleSearch);document.getElementById('versionSelect').addEventListener('change',handleMainVersionChange);document.getElementById('modalVersionSelect').addEventListener('change',handleModalVersionChange);document.getElementById('deleteVersionBtn').addEventListener('click',openDeleteModal);document.getElementById('savePromptsBtn').addEventListener('click',openSaveModal);document.getElementById('generateBtn').addEventListener('click',generateScript);document.getElementById('previewBtn').addEventListener('click',openPreview);document.getElementById('prevBtn').addEventListener('click',()=>loadCustomers(currentPage-1));document.getElementById('nextBtn').addEventListener('click',()=>loadCustomers(currentPage+1));document.getElementById('mainPrompt').addEventListener('input',trackPromptChanges);document.getElementById('stylePrompt').addEventListener('input',trackPromptChanges);};
+    window.onload=async function(){
+      // 1. 先检查是否已授权
+      const isAuthorized=await checkAuth();
+      if(!isAuthorized){
+        // 2. 未授权，弹出密码输入框
+        try{
+          await promptForPassword();
+        }catch(error){
+          // 用户取消授权或验证失败，不继续加载
+          return;
+        }
+      }
+      // 3. 授权成功，显示页面并加载功能
+      document.getElementById('mainContainer').classList.remove('page-hidden');
+      loadTemplateVersions();loadCustomers(1);initPreviewEditor();document.getElementById('searchInput').addEventListener('input',handleSearch);document.getElementById('versionSelect').addEventListener('change',handleMainVersionChange);document.getElementById('modalVersionSelect').addEventListener('change',handleModalVersionChange);document.getElementById('deleteVersionBtn').addEventListener('click',openDeleteModal);document.getElementById('savePromptsBtn').addEventListener('click',openSaveModal);document.getElementById('generateBtn').addEventListener('click',generateScript);document.getElementById('previewBtn').addEventListener('click',openPreview);document.getElementById('prevBtn').addEventListener('click',()=>loadCustomers(currentPage-1));document.getElementById('nextBtn').addEventListener('click',()=>loadCustomers(currentPage+1));document.getElementById('mainPrompt').addEventListener('input',trackPromptChanges);document.getElementById('stylePrompt').addEventListener('input',trackPromptChanges);
+    };
     function initPreviewEditor(){tinymce.init({selector:'#scriptPreviewContent',height:450,menubar:false,plugins:['textcolor'],toolbar:'bold forecolor',toolbar_mode:'wrap',readonly:false,language:'zh_CN',branding:false,resize:false,statusbar:false,content_style:'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;margin:8px;}',color_map:['#FF0000','红色','#000000','黑色','#FF6600','橙色','#FFFF00','黄色','#008000','绿色','#0000FF','蓝色','#800080','紫色'],color_default_foreground:'#FF0000',init_instance_callback:function(editor){previewEditor=editor;}});}
     async function loadCustomers(page=1){try{const params=new URLSearchParams({page:page,limit:pageSize,endDate:'2030-12-31'});if(currentSearchKeyword){params.append('customerName',currentSearchKeyword);}const response=await fetch(`/api/customers/past-day?${params}`);if(!response.ok){throw new Error('加载客户列表失败');}const result=await response.json();if(result.pagination){currentPage=result.pagination.currentPage;totalPages=result.pagination.totalPages;totalRecords=result.pagination.total;pageSize=result.pagination.limit;}renderCustomerList(result.data||[]);renderPagination();}catch(error){console.error('加载客户列表失败:',error);showError('加载客户列表失败：'+error.message);renderCustomerList([]);}}
     function renderCustomerList(customers){const listEl=document.getElementById('customerList');if(!customers||customers.length===0){listEl.innerHTML='<div class="empty-state"><i class="fas fa-user-slash"></i><p>暂无客户数据</p></div>';return;}listEl.innerHTML=customers.map(customer=>{const gender=customer.gender||'未知';const age=customer.birthday?calculateAge(customer.birthday):'未知';return `<div class="customer-row"><div class="customer-info" onclick="selectCustomer(${customer.ID},${customer.latest_order_id},'${escapeHtml(customer.name)}','${escapeHtml(customer.phone||'')}')"><div class="customer-name">${escapeHtml(customer.name||'未知')}</div><div class="customer-details"><span class="customer-phone">${escapeHtml(customer.phone||'无手机号')}</span><span class="customer-detail-divider">|</span><span class="customer-gender">${gender}</span><span class="customer-detail-divider">|</span><span class="customer-age">${age}岁</span></div></div><button class="btn-view-detail" onclick="viewCustomerDetail(${customer.ID})"><i class="fas fa-external-link-alt"></i> 详情</button></div>`;}).join('');}
@@ -299,7 +316,14 @@
     function viewCustomerDetail(customerId){window.open(`/customer-health?customerId=${customerId}`,'_blank');}
     function calculateAge(birthday){if(!birthday)return '未知';const birthDate=new Date(birthday);const today=new Date();let age=today.getFullYear()-birthDate.getFullYear();const monthDiff=today.getMonth()-birthDate.getMonth();if(monthDiff<0||(monthDiff===0&&today.getDate()<birthDate.getDate())){age--;}return age>0?age:'未知';}
     function handleSearch(event){const keyword=event.target.value.trim();clearTimeout(searchTimeout);searchTimeout=setTimeout(()=>{currentSearchKeyword=keyword;loadCustomers(1);},500);}
-    async function generateScript(){if(!selectedCustomer){showError('请先选择一个客户');return;}const mainPromptEl=document.getElementById('mainPrompt');const mainPrompt=mainPromptEl.value.trim();if(!mainPrompt){mainPromptEl.classList.add('error');showError('请填写主提示词');setTimeout(()=>mainPromptEl.classList.remove('error'),3000);return;}mainPromptEl.classList.remove('error');const stylePrompt=document.getElementById('stylePrompt').value.trim();const requestData={orderId:selectedCustomer.orderId,customerId:selectedCustomer.customerId,source:'manual_click',fieldsInfo:'',skipSave:true,customPrompts:{mainPrompt:mainPrompt||'请生成专业的随访话术',stylePrompt:stylePrompt||'语气要温和亲切'}};console.log('调用工作流参数:',requestData);showLoading();try{const response=await fetch('/api/workflow/process-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestData)});if(!response.ok){throw new Error('生成话术请求失败');}const result=await response.json();console.log('工作流返回结果:',result);if(result.success&&result.followupScript?.data){generatedScript=result.followupScript.data;document.getElementById('previewBtn').classList.add('show');showSuccess('话术生成成功！点击「预览话术」查看');}else{showError(result.message||'生成失败，请重试');}}catch(error){console.error('生成话术失败:',error);showError('网络错误：'+error.message);}finally{hideLoading();}}
+    async function generateScript(){if(!selectedCustomer){showError('请先选择一个客户');return;}const mainPromptEl=document.getElementById('mainPrompt');const mainPrompt=mainPromptEl.value.trim();if(!mainPrompt){mainPromptEl.classList.add('error');showError('请填写主提示词');setTimeout(()=>mainPromptEl.classList.remove('error'),3000);return;}mainPromptEl.classList.remove('error');
+      // 清空上一次生成的话术
+      generatedScript=null;
+      document.getElementById('previewBtn').classList.remove('show');
+      if(previewEditor){previewEditor.setContent('');}
+      // 关闭预览模态框（如果打开着）
+      document.getElementById('previewModal').classList.remove('show');
+      const stylePrompt=document.getElementById('stylePrompt').value.trim();const requestData={orderId:selectedCustomer.orderId,customerId:selectedCustomer.customerId,source:'manual_click',fieldsInfo:'',skipSave:true,customPrompts:{mainPrompt:mainPrompt||'请生成专业的随访话术',stylePrompt:stylePrompt||'语气要温和亲切'},features:{skipHealthAnalysis:true,skipReferral:true}};console.log('调用工作流参数:',requestData);showLoading();try{const response=await fetch('/api/workflow/process-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestData)});if(!response.ok){throw new Error('生成话术请求失败');}const result=await response.json();console.log('工作流返回结果:',result);if(result.success&&result.followupScript?.data){generatedScript=result.followupScript.data;document.getElementById('previewBtn').classList.add('show');showSuccess('话术生成成功！点击「预览话术」查看');}else{showError(result.message||'生成失败，请重试');}}catch(error){console.error('生成话术失败:',error);showError('网络错误：'+error.message);}finally{hideLoading();}}
     function openPreview(){if(!generatedScript){showError('没有可预览的话术');return;}if(previewEditor){previewEditor.setContent(generatedScript);}document.getElementById('previewModal').classList.add('show');}
     function closePreview(){document.getElementById('previewModal').classList.remove('show');}
     async function loadTemplateVersions(){try{const response=await fetch('/api/script-prompt-template');if(!response.ok){throw new Error('获取版本列表失败');}const result=await response.json();if(result.success){templateVersions=result.data||[];renderVersionSelect();}else{showError(result.message||'获取版本列表失败');}}catch(error){console.error('加载版本列表失败:',error);showError('加载版本列表失败：'+error.message);}}
@@ -309,9 +333,17 @@
     async function handleMainVersionChange(){const selectEl=document.getElementById('versionSelect');const selectedId=selectEl.value;if(window.hasUnsavedChanges){const currentMain=document.getElementById('mainPrompt').value;const currentStyle=document.getElementById('stylePrompt').value;const hasMainChange=currentMain!==originalPrompts.mainPrompt;const hasStyleChange=currentStyle!==originalPrompts.stylePrompt;let changeText='';if(hasMainChange&&hasStyleChange){changeText='当前<span class="highlight-change">主提示词</span>和<span class="highlight-change">样式提示词</span>有<span class="highlight-change">调整</span>没有保存，是否要切换？';}else if(hasMainChange){changeText='当前<span class="highlight-change">主提示词</span>有<span class="highlight-change">调整</span>没有保存，是否要切换？';}else if(hasStyleChange){changeText='当前<span class="highlight-change">样式提示词</span>有<span class="highlight-change">调整</span>没有保存，是否要切换？';}if(!confirm(changeText.replace(/<[^>]*>/g,''))){selectEl.value=currentEditingVersionId||'';return;}}if(!selectedId){document.getElementById('mainPrompt').value='';document.getElementById('stylePrompt').value='';originalPrompts={mainPrompt:'',stylePrompt:''};currentEditingVersionId=null;updateDeleteButtonVisibility();window.hasUnsavedChanges=false;return;}await loadVersionContent(selectedId);}
     async function loadVersionContent(versionId){try{const response=await fetch(`/api/script-prompt-template/${versionId}`);if(!response.ok){throw new Error('获取版本详情失败');}const result=await response.json();if(result.success&&result.data){document.getElementById('mainPrompt').value=result.data.mainPrompt||'';document.getElementById('stylePrompt').value=result.data.stylePrompt||'';originalPrompts={mainPrompt:result.data.mainPrompt||'',stylePrompt:result.data.stylePrompt||''};currentEditingVersionId=versionId;updateDeleteButtonVisibility();window.hasUnsavedChanges=false;showSuccess(`已加载版本：${result.data.versionName}`);}else{showError(result.message||'获取版本详情失败');}}catch(error){console.error('加载版本详情失败:',error);showError('加载版本详情失败：'+error.message);}}
     function handleModalVersionChange(){const modalSelectEl=document.getElementById('modalVersionSelect');const selectedId=modalSelectEl.value;const saveBtn=document.getElementById('saveConfirmBtn');const modalTitle=document.querySelector('#saveModal .save-modal-header h3');const versionNameInput=document.getElementById('versionNameInput');if(selectedId){const selectedVersion=templateVersions.find(v=>v.id==selectedId);if(selectedVersion){versionNameInput.value=selectedVersion.versionName;versionNameInput.disabled=true;saveBtn.textContent='更新';modalTitle.innerHTML='<i class="fas fa-edit me-2"></i>更新提示词';}}else{versionNameInput.value='';versionNameInput.disabled=false;saveBtn.textContent='保存';modalTitle.innerHTML='<i class="fas fa-save me-2"></i>保存提示词';}}
-    function openSaveModal(){const mainPrompt=document.getElementById('mainPrompt').value.trim();if(!mainPrompt){showError('请先填写主提示词');return;}const modalSelectEl=document.getElementById('modalVersionSelect');if(currentEditingVersionId){modalSelectEl.value=currentEditingVersionId;}else{modalSelectEl.value='';}handleModalVersionChange();document.getElementById('isOfficialInput').checked=false;document.getElementById('saveModal').classList.add('show');}
+    function openSaveModal(){const mainPrompt=document.getElementById('mainPrompt').value.trim();if(!mainPrompt){showError('请先填写主提示词');return;}const modalSelectEl=document.getElementById('modalVersionSelect');if(currentEditingVersionId){modalSelectEl.value=currentEditingVersionId;}else{modalSelectEl.value='';}handleModalVersionChange();
+      // 回显正式版状态：如果当前编辑的版本是正式版，自动勾选
+      if(currentEditingVersionId){const currentVersion=templateVersions.find(v=>v.id==currentEditingVersionId);if(currentVersion&&currentVersion.isOfficial){document.getElementById('isOfficialInput').checked=true;}else{document.getElementById('isOfficialInput').checked=false;}}else{document.getElementById('isOfficialInput').checked=false;}
+      document.getElementById('saveModal').classList.add('show');}
     function closeSaveModal(){document.getElementById('saveModal').classList.remove('show');}
-    async function confirmSave(){const modalSelectEl=document.getElementById('modalVersionSelect');const selectedVersionId=modalSelectEl.value;const versionName=document.getElementById('versionNameInput').value.trim();const isOfficial=document.getElementById('isOfficialInput').checked;const mainPrompt=document.getElementById('mainPrompt').value.trim();const stylePrompt=document.getElementById('stylePrompt').value.trim();if(!mainPrompt){showError('请填写主提示词');return;}if(!selectedVersionId&&!versionName){showError('请输入版本名称');return;}try{let response,result;if(selectedVersionId){response=await fetch(`/api/script-prompt-template/${selectedVersionId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({mainPrompt:mainPrompt,stylePrompt:stylePrompt,isOfficial:isOfficial})});result=await response.json();if(result.success){showSuccess('提示词更新成功！');}}else{response=await fetch('/api/script-prompt-template',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({versionName:versionName,mainPrompt:mainPrompt,stylePrompt:stylePrompt,isOfficial:isOfficial})});result=await response.json();if(result.success){showSuccess('提示词保存成功！');}}if(result.success){closeSaveModal();await loadTemplateVersions();originalPrompts={mainPrompt:mainPrompt,stylePrompt:stylePrompt};window.hasUnsavedChanges=false;}else{showError(result.message||'操作失败');}}catch(error){console.error('保存提示词失败:',error);showError('操作失败：'+error.message);}}
+    async function confirmSave(){const modalSelectEl=document.getElementById('modalVersionSelect');const selectedVersionId=modalSelectEl.value;const versionName=document.getElementById('versionNameInput').value.trim();const isOfficial=document.getElementById('isOfficialInput').checked;const mainPrompt=document.getElementById('mainPrompt').value.trim();const stylePrompt=document.getElementById('stylePrompt').value.trim();if(!mainPrompt){showError('请填写主提示词');return;}if(!selectedVersionId&&!versionName){showError('请输入版本名称');return;}
+      // 如果是更新操作，检查是否取消正式版
+      if(selectedVersionId){const currentVersion=templateVersions.find(v=>v.id==selectedVersionId);if(currentVersion&&currentVersion.isOfficial&&!isOfficial){
+        // 原来是正式版，现在取消勾选，需要校验
+        try{const validateResponse=await fetch('/api/script-prompt-template/validate-cancel-official',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({versionId:parseInt(selectedVersionId)})});const validateResult=await validateResponse.json();if(validateResult.success&&validateResult.data){if(!validateResult.data.canCancel){showError(validateResult.data.message||'不能取消正式版');return;}}}catch(error){console.error('校验失败:',error);showError('校验失败：'+error.message);return;}}}
+      try{let response,result;if(selectedVersionId){response=await fetch(`/api/script-prompt-template/${selectedVersionId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({mainPrompt:mainPrompt,stylePrompt:stylePrompt,isOfficial:isOfficial})});result=await response.json();if(result.success){showSuccess('提示词更新成功！');}}else{response=await fetch('/api/script-prompt-template',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({versionName:versionName,mainPrompt:mainPrompt,stylePrompt:stylePrompt,isOfficial:isOfficial})});result=await response.json();if(result.success){showSuccess('提示词保存成功！');}}if(result.success){closeSaveModal();await loadTemplateVersions();originalPrompts={mainPrompt:mainPrompt,stylePrompt:stylePrompt};window.hasUnsavedChanges=false;}else{showError(result.message||'操作失败');}}catch(error){console.error('保存提示词失败:',error);showError('操作失败：'+error.message);}}
     function openDeleteModal(){const selectEl=document.getElementById('versionSelect');const selectedId=selectEl.value;if(!selectedId){showError('请先选择要删除的版本');return;}const selectedVersion=templateVersions.find(v=>v.id==selectedId);if(!selectedVersion){showError('找不到选中的版本');return;}deleteVersionId=selectedId;document.getElementById('deleteVersionName').textContent=selectedVersion.versionName;document.getElementById('deleteModal').classList.add('show');}
     function closeDeleteModal(){document.getElementById('deleteModal').classList.remove('show');deleteVersionId=null;}
     async function confirmDelete(){if(!deleteVersionId)return;try{const response=await fetch(`/api/script-prompt-template/${deleteVersionId}`,{method:'DELETE'});const result=await response.json();if(result.success){showSuccess('版本删除成功！');closeDeleteModal();document.getElementById('versionSelect').value='';document.getElementById('mainPrompt').value='';document.getElementById('stylePrompt').value='';originalPrompts={mainPrompt:'',stylePrompt:''};currentEditingVersionId=null;window.hasUnsavedChanges=false;await loadTemplateVersions();}else{showError(result.message||'删除失败');}}catch(error){console.error('删除版本失败:',error);showError('删除失败：'+error.message);}}
@@ -321,6 +353,58 @@
     function showError(message){showToast(message,'error');}
     function showToast(message,type='success'){const toast=document.getElementById('toastMessage');const textEl=document.getElementById('toastText');const iconEl=toast.querySelector('i');textEl.textContent=message;toast.className=`toast-message ${type} show`;if(type==='success'){iconEl.className='fas fa-check-circle';}else{iconEl.className='fas fa-exclamation-circle';}setTimeout(()=>{toast.classList.remove('show');},3000);}
     function escapeHtml(text){const div=document.createElement('div');div.textContent=text;return div.innerHTML;}
+    
+    // ============ 二级密码验证相关函数 ============
+    async function checkAuth(){
+      try{
+        const response=await fetch('/api/prompt-editor/check-auth');
+        const result=await response.json();
+        return result.authorized===true;
+      }catch(error){
+        console.error('检查授权状态失败:',error);
+        return false;
+      }
+    }
+    
+    async function promptForPassword(){
+      while(true){
+        const password=prompt('请输入提示词编辑授权密码：');
+        
+        // 用户点击取消 - 直接返回上一页，不弹窗提示
+        if(password===null){
+          window.history.back();
+          throw new Error('用户取消授权');
+        }
+        
+        // 用户未输入
+        if(!password||password.trim()===''){
+          alert('密码不能为空');
+          continue;
+        }
+        
+        // 验证密码
+        try{
+          const response=await fetch('/api/prompt-editor/verify-password',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({password:password.trim()})
+          });
+          
+          const result=await response.json();
+          
+          if(result.success){
+            // 验证成功，退出循环
+            return;
+          }else{
+            // 验证失败，提示重新输入
+            alert('密码错误，请重新输入');
+          }
+        }catch(error){
+          console.error('验证密码失败:',error);
+          alert('验证失败，请稍后重试');
+        }
+      }
+    }
   </script>
 
   <!-- 导航栏所需的脚本 -->

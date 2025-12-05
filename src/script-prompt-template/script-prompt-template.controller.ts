@@ -222,4 +222,26 @@ export class ScriptPromptTemplateController {
       };
     }
   }
+
+  @Post('validate-cancel-official')
+  @ApiOperation({ summary: '校验是否可以取消正式版' })
+  @ApiResponse({ status: 200, description: '校验成功' })
+  async validateCancelOfficial(@Body() body: { versionId: number }) {
+    this.logger.log(`校验取消正式版请求，版本ID: ${body.versionId}`);
+    
+    try {
+      const result = await this.scriptPromptTemplateService.validateCancelOfficial(body.versionId);
+      return {
+        success: true,
+        data: result
+      };
+    } catch (error) {
+      this.logger.error(`校验失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        message: error.message,
+        data: { canCancel: false, message: '校验失败' }
+      };
+    }
+  }
 }
