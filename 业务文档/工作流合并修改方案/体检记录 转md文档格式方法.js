@@ -1,7 +1,7 @@
 /**
- * 体检对比数据转MD文档格式 - 修复版
+ * 体检对比数据转MD文档格式 - 优化版
  * 输入: 传入客户历史体检的数据
- * 输出: 格式化的Markdown文档字符串
+ * 输出: 两份格式化的Markdown文档字符串（完整版和最新版）
  */
 
 
@@ -15,16 +15,21 @@ function main({ jsonData }) {
 
     const cData = customerData.examComparisonData;
 
-    const mdText = convertExamDataToMarkdown(cData);
+    // 生成完整版文档
+    const mdTextFull = convertExamDataToMarkdown(cData, false);
+    
+    // 生成仅最新订单版文档
+    const mdTextLatest = convertExamDataToMarkdown(cData, true);
     
     return {
-        examComparisonData: mdText
+        examComparisonData: mdTextFull,
+        examComparisonDataLatestOnly: mdTextLatest
     };
 }
 
 
 
-function convertExamDataToMarkdown(examComparisonData) {
+function convertExamDataToMarkdown(examComparisonData, latestOnly = false) {
     const data = examComparisonData;
     const now = new Date();
     const reportDate = now.toLocaleDateString("zh-CN", {
@@ -36,7 +41,7 @@ function convertExamDataToMarkdown(examComparisonData) {
     let markdown = "";
 
     // 文档标题和基本信息
-    markdown += `# 体检记录档案\n\n`;
+    markdown += `# 体检记录档案${latestOnly ? '（最新体检）' : ''}\n\n`;
     markdown += `**生成日期**: ${reportDate}\n\n`;
     markdown += `---\n\n`;
 
@@ -103,14 +108,21 @@ function convertExamDataToMarkdown(examComparisonData) {
 
     // 体检记录部分
     if (data.orders && data.orders.length > 0) {
-        markdown += `## 📅 体检记录\n\n`;
-        markdown += `> 共 ${data.orders.length} 次体检记录\n\n`;
-
-        // 按时间倒序排序，最新的在前面，但编号按实际时间顺序
+        // 按时间倒序排序，最新的在前面
         const sortedOrders = [...data.orders].sort((a, b) => new Date(b.Order_Time) - new Date(a.Order_Time));
         
+        // 如果只需要最新订单，则只取第一个
+        const ordersToProcess = latestOnly ? [sortedOrders[0]] : sortedOrders;
+        
+        markdown += `## 📅 体检记录\n\n`;
+        if (latestOnly) {
+            markdown += `> 最新体检记录（共 ${data.orders.length} 次体检，仅显示最新一次）\n\n`;
+        } else {
+            markdown += `> 共 ${data.orders.length} 次体检记录\n\n`;
+        }
+        
         // 计算每个订单的实际序号（按时间正序）
-        const ordersWithIndex = sortedOrders.map(order => {
+        const ordersWithIndex = ordersToProcess.map(order => {
             const allOrdersSorted = [...data.orders].sort((a, b) => new Date(a.Order_Time) - new Date(b.Order_Time));
             const actualIndex = allOrdersSorted.findIndex(o => o.ID === order.ID) + 1;
             return { ...order, actualIndex };
@@ -259,22 +271,45 @@ function convertExamDataToMarkdown(examComparisonData) {
     markdown += `- ✅ 病史记录: ${data.medicalHistory?.length || 0}条\n`;
     markdown += `- ✅ 用药记录: ${data.medication?.length || 0}条\n`;
     markdown += `- ✅ 生活方式: ${data.lifestyle?.length || 0}条\n`;
-    markdown += `- ✅ 体检次数: ${data.orders?.length || 0}次\n`;
-    markdown += `- ✅ 体格测量: ${data.physicalExamRecords?.length || 0}次记录\n`;
     
-    const totalExamItems = data.orders?.reduce((total, order) => total + (order.examItems?.length || 0), 0) || 0;
-    markdown += `- ✅ 检查项目: 共${totalExamItems}项检查\n`;
-    
-    const totalExamDetails = data.orders?.reduce((total, order) => 
-        total + (order.examItems?.reduce((itemTotal, item) => 
-            itemTotal + (item.details?.length || 0), 0) || 0), 0) || 0;
-    markdown += `- ✅ 检查详情: 共${totalExamDetails}项详细结果\n`;
-    
-    const totalSummaries = data.orders?.reduce((total, order) => total + (order.summaries?.length || 0), 0) || 0;
-    markdown += `- ✅ 诊断摘要: 共${totalSummaries}条诊断\n`;
-    
-    const totalAiSummaries = data.orders?.reduce((total, order) => total + (order.summariesAiDify?.length || 0), 0) || 0;
-    markdown += `- ✅ AI健康分析: 共${totalAiSummaries}条分析\n\n`;
+    // 根据latestOnly参数决定统计范围
+    if (latestOnly && data.orders && data.orders.length > 0) {
+        const sortedOrders = [...data.orders].sort((a, b) => new Date(b.Order_Time) - new Date(a.Order_Time));
+        const latestOrder = sortedOrders[0];
+        
+        markdown += `- ✅ 体检次数: 共${data.orders.length}次（本文档仅显示最新1次）\n`;
+        markdown += `- ✅ 体格测量: ${latestOrder.physicalRecord ? "1次记录" : "暂无记录"}\n`;
+        
+        const examItems = latestOrder.examItems?.length || 0;
+        markdown += `- ✅ 检查项目: ${examItems}项检查\n`;
+        
+        const examDetails = latestOrder.examItems?.reduce((total, item) => 
+            total + (item.details?.length || 0), 0) || 0;
+        markdown += `- ✅ 检查详情: ${examDetails}项详细结果\n`;
+        
+        const summaries = latestOrder.summaries?.length || 0;
+        markdown += `- ✅ 诊断摘要: ${summaries}条诊断\n`;
+        
+        const aiSummaries = latestOrder.summariesAiDify?.length || 0;
+        markdown += `- ✅ AI健康分析: ${aiSummaries}条分析\n\n`;
+    } else {
+        markdown += `- ✅ 体检次数: ${data.orders?.length || 0}次\n`;
+        markdown += `- ✅ 体格测量: ${data.physicalExamRecords?.length || 0}次记录\n`;
+        
+        const totalExamItems = data.orders?.reduce((total, order) => total + (order.examItems?.length || 0), 0) || 0;
+        markdown += `- ✅ 检查项目: 共${totalExamItems}项检查\n`;
+        
+        const totalExamDetails = data.orders?.reduce((total, order) => 
+            total + (order.examItems?.reduce((itemTotal, item) => 
+                itemTotal + (item.details?.length || 0), 0) || 0), 0) || 0;
+        markdown += `- ✅ 检查详情: 共${totalExamDetails}项详细结果\n`;
+        
+        const totalSummaries = data.orders?.reduce((total, order) => total + (order.summaries?.length || 0), 0) || 0;
+        markdown += `- ✅ 诊断摘要: 共${totalSummaries}条诊断\n`;
+        
+        const totalAiSummaries = data.orders?.reduce((total, order) => total + (order.summariesAiDify?.length || 0), 0) || 0;
+        markdown += `- ✅ AI健康分析: 共${totalAiSummaries}条分析\n\n`;
+    }
 
     markdown += `> **注意**: 本报告由系统自动生成，仅供参考。如有疑问，请咨询专业医护人员。\n\n`;
     markdown += `**报告生成时间**: ${new Date().toLocaleString("zh-CN")}\n`;
