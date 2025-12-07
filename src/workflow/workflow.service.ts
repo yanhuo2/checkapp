@@ -84,8 +84,6 @@ export class WorkflowService {
         params.skipSave
       );
 
-      await this.processAiDifyAfterTask(params.orderId, processResult);
-
       
       return {
         success: true,
@@ -389,18 +387,6 @@ export class WorkflowService {
     return apiKey;
   }
 
-  private async processAiDifyAfterTask(
-    orderId: number,
-    processResult: Record<string, ProcessResult>
-  ): Promise<void> {
-    const taskDict = await this.followupTaskDictService.findByName('重大阳性复查')
-    if (!taskDict) {
-      this.logger.error("未找到 --重大阳性复查-- 任务字典")
-      return;
-    }
-    this.logger.log(`执行 --重大阳性复查-- 随访任务规则`)
-    await this.ruleExecutor.executeByDictId(taskDict.id, { orderId });
-  }
   /**
    * 处理一建转诊结果
    * 将转诊原因保存到数据库

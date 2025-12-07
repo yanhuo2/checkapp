@@ -111,6 +111,77 @@ export class RuleExecutorService {
   }
 
   /**
+   * 检查订单是否匹配任何ORDER_SYNC规则（仅判断，不生成任务）
+   * @param orderId - 订单ID
+   * @returns 是否匹配任何规则
+   */
+  async checkRulesMatch(orderId: number): Promise<boolean> {
+    try {
+      // 1. 获取所有启用的订单同步规则，按优先级排序
+      const rules = await this.ruleRepository.find({
+        where: {
+          trigger_type: "ORDER_SYNC",
+          enabled: true,
+        },
+        order: {
+          priority: "ASC",
+        },
+        relations: ["taskDict"],
+      });
+
+      if (rules.length === 0) {
+        this.logger.log(`订单 ${orderId} 没有找到启用的订单同步规则`);
+        return false;
+      }
+
+      // 2. 检查是否有任何规则匹配
+      for (const rule of rules) {
+        try {
+          // 加载数据
+          const context = await this.dataLoader.loadForOrderSync(
+            orderId,
+            rule.data_source_config
+          );
+
+          // 如果客户不存在，跳过
+          if (!context.customer) {
+            continue;
+          }
+
+          // 执行脚本判断是否匹配
+          const scriptResult = await this.scriptExecutor.execute(
+            rule.script,
+            context,
+            rule.security_config
+          );
+
+          if (scriptResult.matched) {
+            this.logger.log(
+              `订单 ${orderId} 匹配规则 ${rule.id} (${rule.description})`
+            );
+            return true;
+          }
+        } catch (error) {
+          this.logger.error(
+            `检查订单 ${orderId} 的规则 ${rule.id} 时发生错误: ${error.message}`,
+            error.stack
+          );
+          // 继续检查下一个规则
+        }
+      }
+
+      this.logger.log(`订单 ${orderId} 不匹配任何规则`);
+      return false;
+    } catch (error) {
+      this.logger.error(
+        `检查订单 ${orderId} 的规则匹配时发生错误: ${error.message}`,
+        error.stack
+      );
+      return false;
+    }
+  }
+
+  /**
    * 执行单个规则（公开方法，用于测试）
    * @param rule - 规则对象
    * @param orderId - 订单ID

@@ -16,6 +16,8 @@ import { QueueConfigService } from "../../queue-config/queue-config.service";
 import { WorkflowService } from "../../workflow/workflow.service";
 import { WorkflowCallSource } from "../../workflow/types/workflow.types";
 import concatenateAIScriptFields from "../../../utils/AiDifyScript";
+import { RuleExecutorService } from "../../followup-task-rule/services/rule-executor.service";
+import { FollowupTaskGenerationJob } from "../../followup-task/processors/followup-task-generation.processor";
 
 /**
  * 健康记录处理任务的数据接口
@@ -38,7 +40,10 @@ export class HealthRecordProcessor extends WorkerHost {
     @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
     private readonly queueConfigService: QueueConfigService,
-    private readonly workflowService: WorkflowService
+    private readonly workflowService: WorkflowService,
+    private readonly ruleExecutor: RuleExecutorService,
+    @InjectQueue(getQueueNames().FOLLOWUP_TASK_GENERATION)
+    private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>
   ) {
     super();
   }
@@ -86,6 +91,24 @@ export class HealthRecordProcessor extends WorkerHost {
         );
       }
 
+      // 1. 先判断订单是否匹配任何规则
+      this.logger.log(`🔍 [规则判断] 开始检查订单${orderId}是否匹配随访任务规则`);
+      const hasMatchingRules = await this.ruleExecutor.checkRulesMatch(orderId);
+      
+      if (!hasMatchingRules) {
+        this.logger.log(
+          `⏭️  [规则判断] 订单${orderId}不匹配任何随访任务规则，跳过话术生成 [任务ID: ${job.id}]`
+        );
+        return {
+          success: true,
+          skipped: true,
+          message: "订单不匹配任何随访任务规则",
+        };
+      }
+      
+      this.logger.log(`✅ [规则判断] 订单${orderId}匹配随访任务规则，继续生成话术`);
+      await job.updateProgress(20);
+
       // 使用统一工作流处理（包含健康分析和随访话术生成）
       this.logger.log(`🔄 [统一工作流] 开始处理订单${orderId}的统一工作流`);
 
@@ -110,6 +133,12 @@ export class HealthRecordProcessor extends WorkerHost {
         `🔄 [统一工作流] 订单${orderId}统一工作流处理成功`
       );
 
+      await job.updateProgress(90);
+
+      // 2. 话术生成成功后，触发随访任务生成队列
+      this.logger.log(`📋 [触发队列] 订单${orderId}话术生成成功，触发随访任务生成队列`);
+      await this.addFollowupTaskGenerationTask(orderId);
+
       // 更新任务进度到完成
       await job.updateProgress(100);
 
@@ -121,7 +150,7 @@ export class HealthRecordProcessor extends WorkerHost {
       return {
         success: true,
         orderId: workflowResult.orderId,
-        message: "统一工作流处理完成"
+        message: "统一工作流处理完成，已触发随访任务生成"
       };
     } catch (error) {
       const duration = Date.now() - startTime;
@@ -170,5 +199,41 @@ export class HealthRecordProcessor extends WorkerHost {
       `💥 [并发处理] 队列任务失败: 订单${orderId}的健康记录分析任务处理失败 - ${error.message} [任务ID: ${job.id}]`,
       error.stack
     );
+  }
+
+  /**
+   * 添加随访任务生成队列任务
+   * @param orderId 订单ID
+   */
+  private async addFollowupTaskGenerationTask(orderId: number): Promise<void> {
+    try {
+      const job = await this.followupTaskGenerationQueue.add(
+        JOB_TYPES.GENERATE_FOLLOWUP_TASK,
+        {
+          orderId,
+          isUpdate: false,
+        },
+        {
+          removeOnComplete: 10,
+          removeOnFail: 50,
+          attempts: QUEUE_CONFIG.GENERATE_FOLLOWUP_TASK_ATTEMPTS,
+          backoff: {
+            type: "exponential",
+            delay: QUEUE_CONFIG.RETRY_DELAY,
+          },
+          delay: QUEUE_CONFIG.DEFAULT_DELAY,
+        }
+      );
+
+      this.logger.log(
+        `📋 [健康记录处理] 已为订单${orderId}添加随访任务生成队列 [任务ID: ${job.id}]`
+      );
+    } catch (error) {
+      this.logger.error(
+        `❌ [健康记录处理] 为订单${orderId}添加随访任务生成队列失败: ${error.message}`,
+        error.stack
+      );
+      throw error;
+    }
   }
 }

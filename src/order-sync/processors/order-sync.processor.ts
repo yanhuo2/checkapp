@@ -12,7 +12,7 @@ import {
   QUEUE_CONFIG,
 } from "../../common/queue/queue.constants";
 import { OrderSyncJobData, OrderSyncAction } from "../order-sync.types";
-import { FollowupTaskGenerationJob } from "../../followup-task/processors/followup-task-generation.processor";
+import { HealthRecordProcessJob } from "../../order/processors/health-record.processor";
 import { QueueConfigService } from "../../queue-config/queue-config.service";
 
 /**
@@ -26,8 +26,8 @@ export class OrderSyncProcessor extends WorkerHost {
   private readonly logger = new Logger(OrderSyncProcessor.name);
 
   constructor(
-    @InjectQueue(getQueueNames().FOLLOWUP_TASK_GENERATION)
-    private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>,
+    @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
+    private readonly healthRecordProcessingQueue: Queue<HealthRecordProcessJob>,
     private readonly queueConfigService: QueueConfigService
   ) {
     super();
@@ -118,9 +118,9 @@ export class OrderSyncProcessor extends WorkerHost {
           result: result,
         });
 
-        // 订单同步成功后，添加随访任务生成队列
-        // 随访任务生成完成后会自动触发健康记录处理队列
-        await this.addFollowupTaskGenerationIfNeeded(
+        // 订单同步成功后，添加健康记录处理队列（话术生成）
+        // 话术生成完成后会自动触发随访任务生成队列
+        await this.addHealthRecordProcessingIfNeeded(
           order.id,
           order.action,
           apiId
@@ -259,30 +259,25 @@ export class OrderSyncProcessor extends WorkerHost {
   }
 
   /**
-   * 根据action类型决定是否创建随访任务生成队列
-   * new为false, updated/force_updated为true, unchanged不创建
+   * 根据action类型决定是否创建健康记录处理队列（话术生成）
+   * new/updated/force_updated都创建, unchanged不创建
    * @param orderId 订单ID
    * @param action 操作类型
    * @param apiId API标识
    */
-  private async addFollowupTaskGenerationIfNeeded(
+  private async addHealthRecordProcessingIfNeeded(
     orderId: number,
     action: string,
     apiId?: string
   ): Promise<void> {
     try {
       let shouldCreate = false;
-      let isUpdate = false;
 
       switch (action as OrderSyncAction) {
         case "new":
-          shouldCreate = true;
-          isUpdate = false;
-          break;
         case "updated":
         case "force_updated":
           shouldCreate = true;
-          isUpdate = true;
           break;
         case "unchanged":
           // unchanged不创建队列任务
@@ -295,36 +290,34 @@ export class OrderSyncProcessor extends WorkerHost {
 
       if (!shouldCreate) {
         this.logger.log(
-          `⏭️ [订单同步] 订单${orderId}的action为${action}，跳过随访任务生成队列创建`
+          `⏭️ [订单同步] 订单${orderId}的action为${action}，跳过健康记录处理队列创建`
         );
         return;
       }
 
-      const job = await this.followupTaskGenerationQueue.add(
-        JOB_TYPES.GENERATE_FOLLOWUP_TASK,
+      const job = await this.healthRecordProcessingQueue.add(
+        JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD,
         {
           orderId,
-          apiId: apiId ? parseInt(apiId) : undefined,
-          isUpdate,
         },
         {
           removeOnComplete: 10,
           removeOnFail: 50,
-          attempts: QUEUE_CONFIG.GENERATE_FOLLOWUP_TASK_ATTEMPTS,
+          attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS,
           backoff: {
             type: "exponential",
             delay: QUEUE_CONFIG.RETRY_DELAY,
           },
-          delay: QUEUE_CONFIG.DEFAULT_DELAY + 500,
+          delay: QUEUE_CONFIG.DEFAULT_DELAY,
         }
       );
 
       this.logger.log(
-        `📋 [订单同步] 已为订单${orderId}添加随访任务生成队列 (action: ${action}, isUpdate: ${isUpdate}) [任务ID: ${job.id}]`
+        `📋 [订单同步] 已为订单${orderId}添加健康记录处理队列 (action: ${action}) [任务ID: ${job.id}]`
       );
     } catch (error) {
       this.logger.error(
-        `❌ [订单同步] 为订单${orderId}添加随访任务生成队列失败: ${error.message}`,
+        `❌ [订单同步] 为订单${orderId}添加健康记录处理队列失败: ${error.message}`,
         error.stack
       );
     }
