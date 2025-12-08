@@ -23,6 +23,7 @@ import { getQueueNames } from '../common/queue/queue.constants';
 import { HealthRecordProcessor } from './processors/health-record.processor';
 import { QueueConfigModule } from '../queue-config/queue-config.module';
 import { WorkflowModule } from '../workflow/workflow.module';
+import { FollowupTaskRuleModule } from '../followup-task-rule/followup-task-rule.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { WorkflowModule } from '../workflow/workflow.module';
     ConfigModule,
     QueueConfigModule,
     WorkflowModule,
+    FollowupTaskRuleModule,
   ],
   controllers: [OrderController, OrderCustomPromptController],
   providers: [OrderService, OrderCustomPromptService, HealthRecordProcessor],
