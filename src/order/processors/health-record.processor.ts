@@ -216,7 +216,9 @@ export class HealthRecordProcessor extends WorkerHost {
         {
           removeOnComplete: 10,
           removeOnFail: 50,
-          attempts: QUEUE_CONFIG.GENERATE_FOLLOWUP_TASK_ATTEMPTS,
+          // attempts 表示总执行次数（首次 + 重试次数）
+          // GENERATE_FOLLOWUP_TASK_ATTEMPTS = 0 表示不重试，所以总共执行1次
+          attempts: QUEUE_CONFIG.GENERATE_FOLLOWUP_TASK_ATTEMPTS + 1,
           backoff: {
             type: "exponential",
             delay: QUEUE_CONFIG.RETRY_DELAY,

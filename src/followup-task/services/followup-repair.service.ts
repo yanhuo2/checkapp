@@ -231,7 +231,8 @@ export class FollowupRepairService {
         {
           removeOnComplete: 10,
           removeOnFail: 50,
-          attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS,
+          // attempts 表示总执行次数（首次 + 重试次数）
+          attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS + 1,
           backoff: {
             type: 'exponential',
             delay: QUEUE_CONFIG.RETRY_DELAY,
@@ -268,7 +269,8 @@ export class FollowupRepairService {
         {
           removeOnComplete: 10,
           removeOnFail: 50,
-          attempts: QUEUE_CONFIG.GENERATE_FOLLOWUP_TASK_ATTEMPTS,
+          // attempts 表示总执行次数（首次 + 重试次数）
+          attempts: QUEUE_CONFIG.GENERATE_FOLLOWUP_TASK_ATTEMPTS + 1,
           backoff: {
             type: 'exponential',
             delay: QUEUE_CONFIG.RETRY_DELAY,

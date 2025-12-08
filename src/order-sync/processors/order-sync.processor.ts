@@ -303,7 +303,9 @@ export class OrderSyncProcessor extends WorkerHost {
         {
           removeOnComplete: 10,
           removeOnFail: 50,
-          attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS,
+          // attempts 表示总执行次数（首次 + 重试次数）
+          // PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS = 1 表示重试1次，所以总共执行2次
+          attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS + 1,
           backoff: {
             type: "exponential",
             delay: QUEUE_CONFIG.RETRY_DELAY,
