@@ -17,7 +17,7 @@
 
     <!-- 客户健康管理样式 -->
     <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="/static/css/customer-health.css">
+    <link rel="stylesheet" href="/static/css/customer-health.css?v=20251209">
     <link rel="stylesheet" href="/static/css/customer-health/layout.css">
     <link rel="stylesheet" href="/static/css/followup-operations.css">
     <link rel="stylesheet" href="/static/css/tccc-integration.css">
@@ -1426,7 +1426,7 @@
                     <script src="/static/js/customer-medical-records.js"></script>
                     <!-- 直接初始化随访任务功能 -->
                     <!-- 随访操作面板功能模块  -->
-                    <script src="/static/js/followup-panel-operations.js"></script>
+                    <script src="/static/js/followup-panel-operations.js?v=20251209"></script>
                     <!-- 随访记录增强功能 - 图片上传和快捷选择 -->
                     <script src="/static/js/followup-record-enhancements.js"></script>
 
@@ -3236,45 +3236,53 @@
 
                     <!-- 录音播放模态框 -->
                     <div class="modal fade" id="recordingPlayerModal" tabindex="-1">
-                        <div class="modal-dialog modal-lg modal-dialog-centered">
+                        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
                             <div class="modal-content">
                                 <div class="modal-header">
                                     <h5 class="modal-title">
-                                        <i class="fas fa-play-circle me-2"></i>通话录音播放
+                                        <i class="fas fa-phone-volume me-2"></i>通话录音
                                     </h5>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                 </div>
                                 <div class="modal-body">
-                                    <div class="recording-info mb-3" id="recording-info">
+                                    <!-- 录音基本信息 -->
+                                    <div class="recording-basic-info mb-3" id="recording-basic-info">
                                         <!-- 录音信息将通过JS动态生成 -->
                                     </div>
 
-                                    <div class="audio-player-container">
-                                        <audio id="recording-audio" controls style="width: 100%; margin-bottom: 16px;">
-                                            您的浏览器不支持音频播放。
-                                        </audio>
+                    <!-- 音频播放器 -->
+                    <div class="audio-player-section mb-3">
+                        <div class="audio-player-header mb-2">
+                            <i class="fas fa-headphones me-2"></i>
+                            <span class="fw-bold">录音播放</span>
+                        </div>
+                        <audio id="recording-audio" controls style="width: 100%;">
+                            您的浏览器不支持音频播放。
+                        </audio>
+                    </div>
 
-                                        <div class="player-controls">
-
-                                            <div class="recording-actions">
-                                                <button class="btn btn-outline-primary btn-sm"
-                                                    onclick="downloadRecording()">
-                                                    <i class="fas fa-download me-1"></i>下载录音
-                                                </button>
-                                                <button class="btn btn-outline-info btn-sm"
-                                                    onclick="viewTranscription()">
-                                                    <i class="fas fa-file-alt me-1"></i>查看转文字
-                                                </button>
-                                                <button class="btn btn-outline-success btn-sm"
-                                                    onclick="exportRecording()">
-                                                    <i class="fas fa-file-export me-1"></i>导出
-                                                </button>
+                                    <!-- 转录内容 -->
+                                    <div class="transcription-section" id="transcription-section">
+                                        <div class="transcription-header mb-3">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                <div>
+                                                    <i class="fas fa-comments me-2"></i>
+                                                    <span class="fw-bold">通话内容</span>
+                                                </div>
+                                                <span class="badge bg-secondary" id="transcription-status-badge">
+                                                    <!-- 转录状态将通过JS动态生成 -->
+                                                </span>
                                             </div>
+                                        </div>
+                                        <div class="transcription-content-wrapper" id="transcription-content-wrapper">
+                                            <!-- 转录内容将通过JS动态生成 -->
                                         </div>
                                     </div>
                                 </div>
                                 <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                        <i class="fas fa-times me-1"></i>关闭
+                                    </button>
                                 </div>
                             </div>
                         </div>

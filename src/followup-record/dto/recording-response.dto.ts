@@ -25,4 +25,13 @@ export class RecordingResponseDto {
 
   /** 被叫号码 */
   callee: string;
+
+  /** 录音转文字内容 */
+  transcription?: string;
+
+  /** 转文字时间 */
+  transcriptionDate?: Date;
+
+  /** 通话接听时间戳（秒），来源 Tel_Record.accept_timestamp */
+  acceptTimestamp?: number;
 }

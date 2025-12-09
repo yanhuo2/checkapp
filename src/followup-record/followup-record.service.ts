@@ -366,6 +366,9 @@ export class FollowupRecordService {
       direction: telRecord.direction || 0,
       caller: telRecord.caller || '',
       callee: telRecord.callee || '',
+      transcription: telRecord.transcription || undefined,
+      transcriptionDate: telRecord.transcriptionDate || undefined,
+      acceptTimestamp: telRecord.acceptTimestamp || undefined,
     };
 
     console.log('录音信息获取成功:', response);
