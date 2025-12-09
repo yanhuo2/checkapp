@@ -4,7 +4,6 @@
  * 输出: 两份格式化的Markdown文档字符串（完整版和最新版）
  */
 
-
 /**
  * 主函数入口 - 兼容现有格式
  */
@@ -195,54 +194,41 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false) {
                 markdown += `> 暂无检查项目数据\n\n`;
             }
 
-            // 诊断摘要
+            // 阳性小结（作为当前体检记录下的子标题）
             if (order.summaries && order.summaries.length > 0) {
-                markdown += `#### 📋 诊断摘要\n\n`;
-                markdown += `> 共 ${order.summaries.length} 条诊断\n\n`;
+                // 第X次体检 是 ###，这里用 #### 保证折叠结构从属于本次体检
+                markdown += `#### ⚠️ 阳性小结\n\n`;
+                markdown += `> 共 ${order.summaries.length} 条阳性小结记录\n\n`;
                 
                 order.summaries.forEach((summary, index) => {
-                    markdown += `**${index + 1}. ${summary.diagnosisName || "未知诊断"}**\n\n`;
+                    // 单条阳性小结再往下一层
+                    markdown += `##### ${index + 1}. - **阳性小结ID**: ${summary.id || "N/A"}\n`;
+                    markdown += `- **阳性小结名称**: ${summary.diagnosisName || "未知阳性小结"}\n`;
                     if (summary.summaryAdvise) {
                         markdown += `- **建议**: ${summary.summaryAdvise}\n`;
                     }
                     if (summary.rechecks && summary.rechecks.length > 0) {
-                        markdown += `- **复查**: `;
-                        const recheckInfo = summary.rechecks.map(r => `${r.months}个月后复查${r.union_name || ""}`).join(", ");
-                        markdown += `${recheckInfo}\n`;
-                    }
-                    markdown += `\n`;
-                });
-            } else {
-                markdown += `#### 📋 诊断摘要\n\n`;
-                markdown += `> 暂无诊断摘要\n\n`;
-            }
+                        markdown += `\n###### 复查建议\n\n`;
+                        summary.rechecks.forEach((recheck, recheckIndex) => {
+                            const dataSourceLabel = recheck.data_source === 'DataSync'
+                                ? '数据同步'
+                                : recheck.data_source === 'AiGenerated'
+                                    ? 'AI生成'
+                                    : (recheck.data_source || 'N/A');
 
-            // AI诊断
-            if (order.summariesAiDify && order.summariesAiDify.length > 0) {
-                markdown += `#### 🤖 AI健康分析\n\n`;
-                markdown += `> 共 ${order.summariesAiDify.length} 条AI分析\n\n`;
-                
-                order.summariesAiDify.forEach((aiSummary, index) => {
-                    markdown += `**${index + 1}. ${aiSummary.diagnosisName || "未知诊断"}**\n\n`;
-                    if (aiSummary.content) {
-                        markdown += `- **分析**: ${aiSummary.content}\n`;
-                    }
-                    if (aiSummary.food) {
-                        markdown += `- **饮食建议**: ${aiSummary.food}\n`;
-                    }
-                    if (aiSummary.exercise) {
-                        markdown += `- **运动建议**: ${aiSummary.exercise}\n`;
-                    }
-                    if (aiSummary.rechecks && aiSummary.rechecks.length > 0) {
-                        markdown += `- **复查**: `;
-                        const recheckInfo = aiSummary.rechecks.map(r => `${r.months}个月后复查${r.union_name || ""}`).join(", ");
-                        markdown += `${recheckInfo}\n`;
+                            markdown += `${recheckIndex + 1}. **复查间隔月数**: ${recheck.months}个月\n`;
+                            markdown += `   - **复查建议ID**: ${recheck.ID || "N/A"}\n`;
+                            markdown += `   - **复查项目名称**: ${recheck.union_name || "N/A"}\n`;
+                            markdown += `   - **关联阳性小结ID**: ${recheck.summary_id || "N/A"}\n`;
+                            markdown += `   - **数据来源**: ${dataSourceLabel}\n\n`;
+                        });
+                    } else {
+                        markdown += `\n###### 复查建议\n\n> 暂无复查建议\n\n`;
                     }
                     markdown += `\n`;
                 });
             } else {
-                markdown += `#### 🤖 AI健康分析\n\n`;
-                markdown += `> 暂无AI分析\n\n`;
+                markdown += `#### ⚠️ 阳性小结\n\n> 暂无阳性指标\n\n`;
             }
 
             markdown += `---\n\n`;
@@ -288,10 +274,7 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false) {
         markdown += `- ✅ 检查详情: ${examDetails}项详细结果\n`;
         
         const summaries = latestOrder.summaries?.length || 0;
-        markdown += `- ✅ 诊断摘要: ${summaries}条诊断\n`;
-        
-        const aiSummaries = latestOrder.summariesAiDify?.length || 0;
-        markdown += `- ✅ AI健康分析: ${aiSummaries}条分析\n\n`;
+        markdown += `- ✅ 阳性小结: ${summaries}条阳性小结\n\n`;
     } else {
         markdown += `- ✅ 体检次数: ${data.orders?.length || 0}次\n`;
         markdown += `- ✅ 体格测量: ${data.physicalExamRecords?.length || 0}次记录\n`;
@@ -305,10 +288,7 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false) {
         markdown += `- ✅ 检查详情: 共${totalExamDetails}项详细结果\n`;
         
         const totalSummaries = data.orders?.reduce((total, order) => total + (order.summaries?.length || 0), 0) || 0;
-        markdown += `- ✅ 诊断摘要: 共${totalSummaries}条诊断\n`;
-        
-        const totalAiSummaries = data.orders?.reduce((total, order) => total + (order.summariesAiDify?.length || 0), 0) || 0;
-        markdown += `- ✅ AI健康分析: 共${totalAiSummaries}条分析\n\n`;
+        markdown += `- ✅ 阳性小结: 共${totalSummaries}条阳性小结\n\n`;
     }
 
     markdown += `> **注意**: 本报告由系统自动生成，仅供参考。如有疑问，请咨询专业医护人员。\n\n`;
