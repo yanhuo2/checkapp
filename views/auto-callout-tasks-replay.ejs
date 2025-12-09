@@ -4476,8 +4476,8 @@ return value;"></textarea>
                 // 添加时间段配置（如果有）
                 if (this.timeRanges.length > 0) {
                     config.availableTime = this.timeRanges.map(range => ({
-                        StartTime: range.beginTime,  // 腾讯云 API 使用 StartTime 字段
-                        EndTime: range.endTime        // 腾讯云 API 使用 EndTime 字段
+                        StartTime: range.beginTime,  // 外呼系统 API 使用 StartTime 字段
+                        EndTime: range.endTime        // 外呼系统 API 使用 EndTime 字段
                     }));
                 }
                 
