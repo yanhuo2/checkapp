@@ -570,7 +570,7 @@
                                 <button class="btn btn-outline-danger btn-xs" onclick="deleteInlineRecord(${record.id})" title="删除记录">
                                     <i class="fas fa-trash me-1"></i>删除
                                 </button>
-                                <button class="btn btn-outline-success btn-xs" onclick="playRecording(${record.id})" title="查看录音">
+                                <button class="btn btn-outline-success btn-xs btn-view-recording" data-record-id="${record.id}" onclick="playRecording(${record.id})" title="查看录音">
                                     <i class="fas fa-play me-1"></i>查看录音
                                 </button>
                             </div>
@@ -3750,7 +3750,21 @@
             const recordingData = await loadRecordingInfo(recordId);
 
             if (!recordingData) {
-                showMessage('录音文件不存在或加载失败', 'error');
+                console.warn('⚠️ 未获取到录音数据，recordId:', recordId);
+                if (typeof showMessage === 'function') {
+                    showMessage('未获取到录音', 'error');
+                }
+                try {
+                    // 找到对应的“查看录音”按钮并置为禁用
+                    var recordingButton = document.querySelector('button.btn-view-recording[data-record-id=\"' + recordId + '\"]');
+                    if (recordingButton) {
+                        recordingButton.disabled = true;
+                        recordingButton.classList.add('disabled');
+                        recordingButton.title = '未获取到录音';
+                    }
+                } catch (e) {
+                    console.warn('⚠️ 更新查看录音按钮状态失败:', e);
+                }
                 return;
             }
 
@@ -3919,6 +3933,8 @@
                     return createChatMessage(message);
                 }).join('');
                 console.log('✅ 转录内容已渲染，共', messages.length, '条消息');
+                // 绑定点击跳转音频的事件
+                attachTranscriptionSeekHandler(contentWrapper);
                 return;
             }
             console.warn('⚠️ 解析后消息数组为空，回退为原始文本展示');
@@ -3941,6 +3957,69 @@
                 + '    <p class="mb-0">暂无转录内容</p>'
                 + '</div>';
         }
+    }
+
+    /**
+     * 为转录消息绑定点击跳转音频事件
+     * - 支持点击整条消息跳转到对应音频时间
+     * - 如果当前正在选择文本，则不触发跳转，保证文本可复制粘贴
+     * @param {HTMLElement} wrapper - 承载消息的容器元素
+     */
+    function attachTranscriptionSeekHandler(wrapper) {
+        if (!wrapper) {
+            return;
+        }
+        if (wrapper.dataset.seekBound === 'true') {
+            return;
+        }
+        wrapper.addEventListener('click', function (event) {
+            var messageElement = event.target.closest('.chat-message');
+            if (!messageElement) {
+                return;
+            }
+
+            // 如果用户正在进行文本选择，则不进行跳转
+            var selection = window.getSelection ? window.getSelection() : null;
+            if (selection && selection.type === 'Range' && selection.toString()) {
+                return;
+            }
+
+            var offsetStr = messageElement.getAttribute('data-offset-seconds');
+            var offsetSeconds = offsetStr ? parseFloat(offsetStr) : 0;
+            if (isNaN(offsetSeconds) || offsetSeconds < 0) {
+                return;
+            }
+
+            var audio = document.getElementById('recording-audio');
+            if (!audio || typeof audio.currentTime !== 'number') {
+                console.warn('⚠️ 未找到音频播放器，无法跳转');
+                return;
+            }
+
+            try {
+                var duration = isNaN(audio.duration) ? null : audio.duration;
+                var targetTime = offsetSeconds;
+                if (duration && duration > 0) {
+                    if (targetTime > duration) {
+                        targetTime = duration - 0.5;
+                    }
+                    if (targetTime < 0) {
+                        targetTime = 0;
+                    }
+                }
+                audio.currentTime = targetTime;
+                var playPromise = audio.play && audio.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.catch(function (err) {
+                        console.warn('⚠️ 自动播放失败:', err);
+                    });
+                }
+                console.log('🎯 点击转录消息，跳转到音频时间:', targetTime);
+            } catch (error) {
+                console.error('跳转音频失败:', error);
+            }
+        });
+        wrapper.dataset.seekBound = 'true';
     }
 
     /**
@@ -4069,7 +4148,7 @@
         const timestampText = message.absoluteTime || message.timeRange || '';
         
         return ''
-            + '<div class="chat-message ' + message.role + '">'
+            + '<div class="chat-message ' + message.role + '" data-offset-seconds="' + (message.offsetSeconds || 0) + '">'
             + '  <div class="chat-avatar">' + escapeHtml(avatarText) + '</div>'
             + '  <div class="chat-content">'
             + '    <div class="chat-bubble">' + escapeHtml(message.text) + '</div>'
