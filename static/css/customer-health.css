@@ -4689,6 +4689,17 @@
             text-align: right;
         }
 
+        /* 当前播放中的消息高亮 */
+        .chat-message.active .chat-bubble {
+            box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.8);
+        }
+
+        /* 无录音时的查看录音按钮样式（灰色禁用态，但仍可点击提示） */
+        .recording-unavailable {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         /* 空状态 */
         .transcription-empty {
             text-align: center;
