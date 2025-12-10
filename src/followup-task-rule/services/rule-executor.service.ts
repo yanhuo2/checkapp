@@ -224,7 +224,28 @@ export class RuleExecutorService {
           throw new Error(`任务类型 ${rule.task_dict_id} 不存在`);
         }
 
+        // 获取需要检查的任务类型列表
+        const checkTaskCodes = rule.check_task_codes || [taskDict.code];
+
         for (const taskData of scriptResult.tasks) {
+          // 按日期范围去重检查（如果任务提供了时间范围）
+          if (taskData.startDateTime && taskData.endDateTime) {
+            const shouldGenerate =
+              await this.deduplicationService.shouldGenerateTaskByDateRange(
+                context.customer.ID,
+                taskData.startDateTime,
+                taskData.endDateTime,
+                checkTaskCodes
+              );
+
+            if (!shouldGenerate) {
+              this.logger.debug(
+                `任务已存在（${taskData.startDateTime.toISOString()} - ${taskData.endDateTime.toISOString()}），跳过创建`
+              );
+              continue; // 跳过此任务
+            }
+          }
+
           await this.createTask(
             taskDict,
             context.customer,

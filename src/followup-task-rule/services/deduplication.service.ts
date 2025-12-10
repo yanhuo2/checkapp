@@ -154,6 +154,47 @@ export class DeduplicationService {
   }
 
   /**
+   * 检查指定日期范围内是否已有任务
+   * @param customerId - 客户ID
+   * @param startDateTime - 任务开始时间
+   * @param endDateTime - 任务结束时间
+   * @param taskTypeCodes - 需要检查的任务类型编码列表
+   * @returns 是否应该生成任务（true=应该生成，false=已存在）
+   */
+  async shouldGenerateTaskByDateRange(
+    customerId: number,
+    startDateTime: Date,
+    endDateTime: Date,
+    taskTypeCodes: string[]
+  ): Promise<boolean> {
+    if (!taskTypeCodes || taskTypeCodes.length === 0) {
+      return true;
+    }
+
+    const count = await this.taskRepository
+      .createQueryBuilder("task")
+      .leftJoin("task.dict", "dict")
+      .where("task.customer_id = :customerId", { customerId })
+      .andWhere(
+        "(task.startDateTime <= :endDateTime AND task.endDateTime >= :startDateTime)",
+        {
+          startDateTime,
+          endDateTime,
+        }
+      )
+      .andWhere("dict.code IN (:...taskTypeCodes)", { taskTypeCodes })
+      .andWhere("task.status = :status", { status: "pending" })
+      .getCount();
+
+    this.logger.debug(
+      `客户 ${customerId} 在 ${startDateTime.toISOString()} - ${endDateTime.toISOString()} 已有 ${count} 个任务（类型: ${taskTypeCodes.join(", ")}）`
+    );
+
+    // 如果已存在任务，则不应该生成
+    return count === 0;
+  }
+
+  /**
    * 批量检查多个客户的去重情况
    */
   async batchCheck(
