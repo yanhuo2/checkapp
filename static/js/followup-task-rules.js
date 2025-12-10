@@ -476,7 +476,9 @@ function showAllTestResults(results, triggerType) {
 
     let html = '';
     const totalMatched = results.filter(r => r.matched).length;
+    // 实际生成的任务数
     const totalTasks = results.reduce((sum, r) => sum + r.tasksGenerated, 0);
+    // 被跳过的任务数（从 reason 中提取不太准确，这里主要展示生成的）
     const totalTime = results.reduce((sum, r) => sum + r.executionTime, 0);
 
     // 美化的汇总卡片
@@ -534,8 +536,17 @@ function showAllTestResults(results, triggerType) {
             .rule-header.matched {
                 background: linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%);
             }
+            .rule-header.partial-skipped {
+                background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            }
+            .rule-header.skipped {
+                background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            }
             .rule-header.not-matched {
                 background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            }
+            .rule-header.error {
+                background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
             }
             .status-badge {
                 padding: 0.5rem 1rem;
@@ -618,10 +629,52 @@ function showAllTestResults(results, triggerType) {
 
     // 每个规则的结果
     results.forEach((result, index) => {
-        const matchedClass = result.matched ? 'matched' : 'not-matched';
-        const matchedIcon = result.matched ? 'check-circle' : 'times-circle';
-        const matchedText = result.matched ? '匹配成功' : '不匹配';
-        const statusBadgeClass = result.matched ? 'success' : 'warning';
+        // 调试每个规则的数据
+        console.log(`规则 ${result.ruleId} 数据:`, {
+            matched: result.matched,
+            tasksGenerated: result.tasksGenerated,
+            type: typeof result.tasksGenerated,
+            reason: result.reason
+        });
+
+        let matchedClass = 'not-matched';
+        let matchedIcon = 'times-circle';
+        let matchedText = '不匹配';
+        let statusBadgeClass = 'secondary';
+
+        // 确保是数字
+        const tasksGen = result.tasksGenerated !== undefined ? Number(result.tasksGenerated) : 0;
+
+        // 判断状态
+        if (result.error) {
+            matchedClass = 'error';
+            matchedIcon = 'exclamation-triangle';
+            matchedText = '执行错误';
+            statusBadgeClass = 'danger';
+        } else if (result.matched) {
+            if (tasksGen > 0) {
+                // 有任务生成
+                if (result.reason && result.reason.includes('部分任务被跳过')) {
+                    // 部分跳过
+                    matchedClass = 'partial-skipped';
+                    matchedIcon = 'check-circle'; // 还是算匹配成功
+                    matchedText = '部分生成';
+                    statusBadgeClass = 'info';
+                } else {
+                    // 全部成功
+                    matchedClass = 'matched';
+                    matchedIcon = 'check-circle';
+                    matchedText = '匹配成功';
+                    statusBadgeClass = 'success';
+                }
+            } else {
+                // 匹配但无任务（全部跳过或脚本未返回）
+                matchedClass = 'skipped';
+                matchedIcon = 'minus-circle';
+                matchedText = '全部跳过';
+                statusBadgeClass = 'warning';
+            }
+        }
 
         const displayName = result.taskDictName || result.description || `规则 #${result.ruleId}`;
         const idInfo = result.ruleId ? ` <span class="small opacity-75 ms-2">(ID: ${result.ruleId})</span>` : '';
@@ -641,12 +694,25 @@ function showAllTestResults(results, triggerType) {
                     ${result.description && result.description !== displayName ? `<div class="small mt-1 opacity-75">${result.description}</div>` : ''}
         `;
 
-        // 如果不匹配，显示原因
-        if (!result.matched && result.reason) {
+        // 显示原因（如果不匹配、跳过或有特殊说明）
+        if (result.reason) {
+            let reasonIcon = 'info-circle';
+            let reasonClass = 'text-muted';
+
+            if (!result.matched) reasonClass = 'text-warning';
+            else if (result.tasksGenerated === 0) {
+                reasonIcon = 'exclamation-circle';
+                reasonClass = 'text-danger'; // 跳过原因用红色强调
+            }
+            else if (result.reason.includes('部分任务被跳过')) {
+                reasonIcon = 'exclamation-circle';
+                reasonClass = 'text-primary';
+            }
+
             html += `
                     <div class="mt-2 p-2 bg-white bg-opacity-75 rounded" style="font-size: 0.875rem;">
-                        <i class="fas fa-info-circle me-1 text-warning"></i>
-                        <strong>原因：</strong>${result.reason}
+                        <i class="fas fa-${reasonIcon} me-1 ${reasonClass}"></i>
+                        <strong>说明：</strong>${result.reason}
                     </div>
             `;
         }
