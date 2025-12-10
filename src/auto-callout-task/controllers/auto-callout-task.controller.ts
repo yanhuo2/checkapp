@@ -46,13 +46,13 @@ export class AutoCalloutTaskController {
         );
       }
 
-      // 从环境变量获取 SDKAppID
-      const sdkAppId = process.env.TCCC_SDK_APP_ID;
+      // 从TcccService获取AI自动外呼专用的SDKAppID
+      const sdkAppId = this.tcccService.getAiSdkAppId();
       if (!sdkAppId) {
         throw new HttpException(
           {
             success: false,
-            message: '未配置 TCCC_SDK_APP_ID 环境变量',
+            message: '未配置 TCCC_SDK_APP_ID_AI 环境变量',
           },
           HttpStatus.INTERNAL_SERVER_ERROR,
         );

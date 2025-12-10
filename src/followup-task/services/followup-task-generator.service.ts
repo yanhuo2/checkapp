@@ -167,7 +167,7 @@ export class FollowupTaskGeneratorService {
           }
         )
         .andWhere("dict.code IN (:...taskCodes)", {
-          taskCodes: ["serious_abnormal", "vip_followup", "normal_followup"],
+          taskCodes: ["after_check_critical", "after_check_vip", "after_check_normal"],
         })
         .getOne();
 

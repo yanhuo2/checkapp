@@ -1749,7 +1749,7 @@
                 if (session.asr_url) {
                     transcriptionButtons += `
                         <button class="btn btn-sm btn-outline-primary me-2" style="border-radius: 20px;" onclick="showAsrText('${escapeHtml(session.asr_url)}')">
-                            <i class="fas fa-cloud me-1"></i> 腾讯云转录
+                            <i class="fas fa-cloud me-1"></i> 云端通话转录
                         </button>
                     `;
                 }
@@ -2216,7 +2216,7 @@
                 let displayText = text;
                 try {
                     const json = JSON.parse(text);
-                    // 腾讯云ASR通常返回JSON，包含 FlashResult 或类似字段
+                    // 外呼ASR服务通常返回JSON，包含 FlashResult 或类似字段
                     if (json.FlashResult && Array.isArray(json.FlashResult)) {
                         displayText = json.FlashResult.map(item => `[${item.channel_id === 0 ? '坐席' : '用户'}] ${item.text}`).join('\n');
                     } else if (json.Response && json.Response.RequestId) {
