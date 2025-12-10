@@ -69,6 +69,20 @@ export class DataLoaderService {
         this.logger.debug(
           `通过 joins 配置加载到 ${queryResults.length} 条记录`
         );
+
+        // 如果是重大阳性复查规则（isCritical = 1），同时加载普通复查数据
+        const isCriticalRecheckRule = dataSourceConfig.joins.some(
+          (join: any) => join.on && join.on.includes("isCritical = 1")
+        );
+
+        if (isCriticalRecheckRule) {
+          const normalRecheckResults =
+            await this.loadNormalRecheckData(orderId);
+          context.normalRecheckResults = normalRecheckResults;
+          this.logger.debug(
+            `额外加载普通复查记录: ${normalRecheckResults.length} 条`
+          );
+        }
       }
 
       return context;
@@ -389,6 +403,36 @@ export class DataLoaderService {
     } catch (error) {
       this.logger.error(`使用 joins 配置加载数据失败: ${error.message}`);
       throw error;
+    }
+  }
+
+  /**
+   * 加载普通复查数据（用于重大阳性复查任务合并）
+   * @param orderId - 订单ID
+   * @returns 普通复查记录
+   */
+  private async loadNormalRecheckData(orderId: number): Promise<any[]> {
+    try {
+      const query = `
+        SELECT 
+          s.ID as summaryId,
+          s.diagnosisName,
+          s.isCritical,
+          sr.ID as recheckId,
+          sr.months,
+          sr.union_name as recheckItems
+        FROM Order_Summary os
+        LEFT JOIN Summary s ON s.ID = os.SummaryID AND s.isCritical = 0
+        LEFT JOIN Summary_Recheck sr ON sr.summary_id = s.ID AND sr.months IS NOT NULL
+        WHERE os.OrderID = ?
+      `;
+
+      const results = await this.dataSource.query(query, [orderId]);
+      this.logger.debug(`加载普通复查记录: ${results.length} 条`);
+      return results;
+    } catch (error) {
+      this.logger.error(`加载普通复查数据失败: ${error.message}`);
+      return [];
     }
   }
 }
