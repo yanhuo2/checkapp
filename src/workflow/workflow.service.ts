@@ -71,11 +71,6 @@ export class WorkflowService {
       // 4. 调用统一工作流
       const workflowResponse = await this.callUnifiedWorkflow(workflowInputs);
 
-      // 处理转诊
-      if (workflowResponse.referral_reasons) {
-        await this.processReferralWorkflowResult(workflowResponse.referral_reasons, params.orderId);
-      }
-      
       // 5. 处理工作流结果
       const processResult = await this.processWorkflowResults(
         workflowResponse, 
@@ -323,6 +318,34 @@ export class WorkflowService {
           success: false,
           error: error.message,
           message: `随访话术处理失败: ${error.message}`
+        };
+      }
+    }
+
+    // 处理转诊结果
+    if (results.referral_reasons) {
+      try {
+        if (!skipSave) {
+          await this.processReferralWorkflowResult(results.referral_reasons, orderId);
+          processResults.referral = {
+            success: true,
+            data: results.referral_reasons,
+            message: "转诊处理成功"
+          };
+        } else {
+          processResults.referral = {
+            success: true,
+            data: results.referral_reasons,
+            message: "转诊信息生成成功（未保存）"
+          };
+        }
+      } catch (error) {
+        this.logger.error(`转诊处理失败: ${error.message}`, error.stack);
+        errors.push(`转诊失败: ${error.message}`);
+        processResults.referral = {
+          success: false,
+          error: error.message,
+          message: `转诊处理失败: ${error.message}`
         };
       }
     }
