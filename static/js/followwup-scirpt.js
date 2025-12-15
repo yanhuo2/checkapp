@@ -1663,7 +1663,7 @@ async function createFloatingScript(scriptContent) {
         ">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <i class="fas fa-grip-vertical" style="opacity: 0.8;"></i>
-                <span style="font-weight: 600;">随访话术</span>
+                <span style="font-weight: 600;">随访报告</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
                 <!-- 提交按钮 -->
@@ -1681,7 +1681,7 @@ async function createFloatingScript(scriptContent) {
                     font-size: 11px;
                     white-space: nowrap;
                     font-weight: 500;
-                " onmouseover="this.style.background='rgba(76, 175, 80, 1)'" onmouseout="this.style.background='rgba(76, 175, 80, 0.9)'" title="提交随访话术">
+                " onmouseover="this.style.background='rgba(76, 175, 80, 1)'" onmouseout="this.style.background='rgba(76, 175, 80, 0.9)'" title="提交随访报告">
                     <i class="fas fa-paper-plane" style="margin-right: 4px; font-size: 10px;"></i>提交
                 </button>
                 <!-- 记住位置按钮 -->
