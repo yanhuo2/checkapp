@@ -17,7 +17,7 @@ export class CreateFollowupTaskDictDto {
   category: string;
 
   @ApiProperty({
-    description: '任务编码，唯一标识，由系统自动生成',
+    description: "任务编码，唯一标识，由系统自动生成",
     example: "after_check_vip",
     required: false,
   })
@@ -46,6 +46,15 @@ export class CreateFollowupTaskDictDto {
   })
   @IsNumber()
   weight_score: number;
+
+  @ApiProperty({
+    description: "合并优先级：数值越大，优先级越高",
+    example: 0,
+    required: false,
+  })
+  @IsNumber()
+  @IsOptional()
+  merge_priority?: number;
 
   @ApiProperty({
     description: "显示排序顺序",

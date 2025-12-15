@@ -297,6 +297,30 @@
                         </div>
                     </div>
 
+                    <!-- 合并策略配置 -->
+                    <div class="form-section">
+                        <div class="form-section-title">
+                            <i class="fas fa-code-branch me-2"></i>合并策略配置
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="form-label">合并策略</label>
+                                <select class="form-select" id="merge-strategy">
+                                    <option value="SKIP">跳过（保留高优先级）</option>
+                                    <option value="OVERWRITE">覆盖</option>
+                                    <option value="ALWAYS_CREATE">总是创建</option>
+                                </select>
+                                <div class="help-text">当存在更高或同等优先级的任务时的处理策略</div>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">备注合并模板</label>
+                                <input type="text" class="form-control" id="merge-note-template"
+                                    placeholder="[${taskName}] ${note}">
+                                <div class="help-text">合并备注时的格式模板，支持 ${taskName} 和 ${note} 占位符</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- 数据源配置 -->
                     <div class="form-section">
                         <div class="form-section-title">

@@ -207,6 +207,8 @@ function setDefaultValues() {
     $('#deduplication-strategy').val('NONE');
     $('#enabled').prop('checked', true);
     $('#stop-on-match').prop('checked', false);
+    $('#merge-strategy').val('SKIP');
+    $('#merge-note-template').val('');
 }
 
 function loadRule(id) {
@@ -233,6 +235,15 @@ function fillForm(rule) {
     $('#deduplication-strategy').val(rule.deduplication_strategy);
     $('#enabled').prop('checked', rule.enabled);
     $('#stop-on-match').prop('checked', rule.stop_on_match);
+
+    // 合并策略
+    if (rule.merge_config) {
+        $('#merge-strategy').val(rule.merge_config.strategy || 'SKIP');
+        $('#merge-note-template').val(rule.merge_config.note_template || '');
+    } else {
+        $('#merge-strategy').val('SKIP');
+        $('#merge-note-template').val('');
+    }
 
     // 设置多选框的选中状态
     if (rule.check_task_codes && Array.isArray(rule.check_task_codes)) {
@@ -326,6 +337,10 @@ function saveRule(callback) {
         enabled: $('#enabled').is(':checked'),
         deduplication_strategy: $('#deduplication-strategy').val(),
         check_task_codes: checkTaskCodes,
+        merge_config: {
+            strategy: $('#merge-strategy').val(),
+            note_template: $('#merge-note-template').val()
+        },
         data_source_config: dataSourceConfig,
         script: script,
         security_config: {

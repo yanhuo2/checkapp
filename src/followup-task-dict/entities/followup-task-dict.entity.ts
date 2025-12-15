@@ -6,11 +6,11 @@ export class FollowupTaskDict {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ 
-    name: "category", 
+  @Column({
+    name: "category",
     type: "varchar",
     length: 50,
-    comment: '任务类别，如"检前提醒"、"检后随访"等' 
+    comment: '任务类别，如"检前提醒"、"检后随访"等',
   })
   category: string;
 
@@ -31,45 +31,54 @@ export class FollowupTaskDict {
   })
   name: string;
 
-  @Column({ 
-    name: "is_auto", 
+  @Column({
+    name: "is_auto",
     type: "tinyint",
     width: 1,
-    comment: "是否有系统自动生成：1-是，0-否" 
+    comment: "是否有系统自动生成：1-是，0-否",
   })
   is_auto: boolean;
 
-  @Column({ 
-    name: "weight_score", 
+  @Column({
+    name: "weight_score",
     type: "decimal",
     precision: 5,
     scale: 2,
     nullable: true,
-    comment: "任务权重分值，用于工作量计算" 
+    comment: "任务权重分值，用于工作量计算",
   })
   weight_score: number;
 
-  @Column({ 
-    name: "sort_order", 
+  @Column({
+    name: "merge_priority",
     type: "int",
-    comment: "显示排序顺序" 
+    default: 0,
+    comment:
+      "合并优先级：数值越大，优先级越高。用于在任务去重时决定保留哪个任务。",
+  })
+  merge_priority: number;
+
+  @Column({
+    name: "sort_order",
+    type: "int",
+    comment: "显示排序顺序",
   })
   sort_order: number;
 
-  @Column({ 
-    name: "is_active", 
+  @Column({
+    name: "is_active",
     type: "tinyint",
     width: 1,
     default: 1,
-    comment: "是否启用：1-启用，0-禁用" 
+    comment: "是否启用：1-启用，0-禁用",
   })
   is_active: boolean;
 
-  @Column({ 
-    name: "parent_id", 
+  @Column({
+    name: "parent_id",
     type: "int",
     nullable: true,
-    comment: "父级任务ID，用于构建任务层级关系" 
+    comment: "父级任务ID，用于构建任务层级关系",
   })
   parent_id: number;
 
@@ -82,38 +91,38 @@ export class FollowupTaskDict {
   })
   icon: string;
 
-  @Column({ 
-    name: "color", 
+  @Column({
+    name: "color",
     type: "varchar",
     length: 20,
     nullable: true,
-    comment: '任务颜色代码，如"#dc3545"' 
+    comment: '任务颜色代码，如"#dc3545"',
   })
   color: string;
 
-  @Column({ 
-    name: "filter_json", 
+  @Column({
+    name: "filter_json",
     type: "varchar",
     length: 255,
     nullable: true,
-    comment: "筛选条件" 
+    comment: "筛选条件",
   })
   filter_json: string;
 
-  @Column({ 
-    name: "create_time", 
+  @Column({
+    name: "create_time",
     type: "datetime",
     default: () => "CURRENT_TIMESTAMP",
-    comment: "创建时间" 
+    comment: "创建时间",
   })
   create_time: Date;
 
-  @Column({ 
-    name: "update_time", 
+  @Column({
+    name: "update_time",
     type: "datetime",
     default: () => "CURRENT_TIMESTAMP",
     onUpdate: "CURRENT_TIMESTAMP",
-    comment: "更新时间" 
+    comment: "更新时间",
   })
   update_time: Date;
 }

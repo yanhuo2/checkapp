@@ -71,6 +71,17 @@ export class FollowupTaskRule {
   })
   check_task_codes: string[];
 
+  @Column({
+    type: "json",
+    nullable: true,
+    comment:
+      "合并配置：{ strategy: 'SKIP', note_template: '[${taskName}] ${note}' }",
+  })
+  merge_config: {
+    strategy?: "SKIP" | "OVERWRITE" | "ALWAYS_CREATE";
+    note_template?: string;
+  };
+
   @Column({ type: "json", comment: "数据源配置" })
   data_source_config: any;
 
