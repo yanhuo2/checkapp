@@ -3901,10 +3901,15 @@ return value;"></textarea>
                             return;
                         }
                         
-                        // 将所有单元格数据转换为字符串类型
+                        // 将所有单元格数据转换为字符串类型，并清理特殊字符
                         const convertToString = (value) => {
                             if (value === null || value === undefined) return '';
-                            return String(value);
+                            let str = String(value);
+                            // 清理换行符、回车符、制表符等特殊字符
+                            str = str.replace(/[\r\n\t]/g, '');
+                            // 清理多余的空格
+                            str = str.trim();
+                            return str;
                         };
                         
                         const headers = (jsonData[0] || []).map(convertToString);
@@ -4146,11 +4151,13 @@ return value;"></textarea>
                         body: JSON.stringify(requestData),
                     });
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-                    }
-
                     const result = await response.json();
+                    
+                    if (!response.ok || !result.success) {
+                        // 显示详细的错误信息
+                        const errorMsg = result.message || result.error || `HTTP ${response.status}: ${response.statusText}`;
+                        throw new Error(errorMsg);
+                    }
 
                     const data= result.data;
                     
