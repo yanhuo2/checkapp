@@ -372,7 +372,7 @@ export class FollowupTaskController {
   }
 
   @Post("generate-serious-reminder")
-  @ApiOperation({ summary: "生成重大阳性复查提醒任务（定时任务）" })
+  @ApiOperation({ summary: "生成重要异常复查提醒任务（定时任务）" })
   @ApiResponse({ status: 200, description: "生成成功" })
   async generateSeriousReminder(@Body() body?: { username?: string }): Promise<{
     success: boolean;
@@ -385,7 +385,7 @@ export class FollowupTaskController {
     return {
       success: true,
       count,
-      message: `成功生成${count}个重大阳性复查提醒任务`,
+      message: `成功生成${count}个重要异常复查提醒任务`,
     };
   }
 

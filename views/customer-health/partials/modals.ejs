@@ -209,12 +209,12 @@
     </div>
 </div>
 
-<!-- AI生成随访话术模态框 -->
+<!-- AI生成随访报告模态框 -->
 <div class="modal fade" id="aiScriptModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-robot me-2"></i>AI生成随访话术</h5>
+                <h5 class="modal-title"><i class="fas fa-robot me-2"></i>AI生成随访报告</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -237,7 +237,7 @@
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">话术语调</label>
+                                <label class="form-label">报告语调</label>
                                 <select class="form-select" id="ai-script-tone">
                                     <option value="professional">专业医学</option>
                                     <option value="friendly">亲切友好</option>
@@ -248,7 +248,7 @@
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">话术长度</label>
+                                <label class="form-label">报告长度</label>
                                 <select class="form-select" id="ai-script-length">
                                     <option value="short">简短（1-2分钟）</option>
                                     <option value="medium">中等（3-5分钟）</option>
@@ -277,7 +277,7 @@
                 </form>
                 <div id="ai-script-preview">
                     <div class="mb-3">
-                        <label class="form-label"><i class="fas fa-edit me-2"></i>随访话术</label>
+                        <label class="form-label"><i class="fas fa-edit me-2"></i>随访报告</label>
                         <div id="ai-script-content" style="min-height: 200px; border: 1px solid #ced4da; border-radius: 0.375rem;"></div>
                         <div class="form-text">支持文字加粗、颜色设置等富文本格式</div>
                     </div>
@@ -286,14 +286,14 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
                 <button type="button" class="btn btn-primary" id="generate-ai-script-btn" onclick="generateAIScripta()" style="display: none;">
-                    <i class="fas fa-robot me-1"></i>生成话术
+                    <i class="fas fa-robot me-1"></i>生成报告
                 </button>
                 <button type="button" class="btn btn-success" id="use-ai-script-btn" onclick="useAIScript()"
                     style="display: none;">
-                    <i class="fas fa-check me-1"></i>使用此话术
+                    <i class="fas fa-check me-1"></i>使用此报告
                 </button>
                 <button type="button" class="btn btn-info" id="submit-ai-script-btn" onclick="submitAIScript()">
-                    <i class="fas fa-paper-plane me-1"></i>提交随访话术
+                    <i class="fas fa-paper-plane me-1"></i>提交随访报告
                 </button>
             </div>
         </div>
