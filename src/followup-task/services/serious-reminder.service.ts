@@ -14,13 +14,13 @@ import { TaskGenerateLogParams } from "../types/followup-task-generator.types";
 import { SystemConfigService } from "src/system-config/system-config.service";
 
 /**
- * 重大阳性复查提醒任务生成服务
+ * 重要异常复查提醒任务生成服务
  *
  * 生成规则:
  * - 时间范围：查前一天（北京时间）基于 Orders.Order_Time
- * - 条件：存在重大阳性 Summary (isCritical = 1) 且存在 Summary_Recheck.months 不为空
+ * - 条件：存在重要异常 Summary (isCritical = 1) 且存在 Summary_Recheck.months 不为空
  * - 若一个 Summary 存在多个 Recheck 记录，则对 months 去重；相同 months 不重复创建，不同 months 需可区分
- * - 同一客户同一天只生成一次"重大阳性复查随访任务"；若存在非 pending 状态，跳过
+ * - 同一客户同一天只生成一次"重要异常复查随访任务"；若存在非 pending 状态，跳过
  * - 任务开始时间：startDateTime = order.Order_Time + months(月)
  */
 @Injectable()
@@ -50,7 +50,7 @@ export class SeriousReminderService {
   ) {}
 
   /**
-   * 生成重大阳性复查提醒任务
+   * 生成重要异常复查提醒任务
    * @param username 操作人
    * @returns 生成的任务数量
    */
@@ -58,7 +58,7 @@ export class SeriousReminderService {
     username: string = "system"
   ): Promise<number> {
     try {
-      this.logger.log("开始生成重大阳性复查随访任务（前一天窗口）");
+      this.logger.log("开始生成重要异常复查随访任务（前一天窗口）");
 
       // 计算北京时间“昨天”的 00:00:00 ~ 23:59:59 对应的 UTC 时间范围
       const now = new Date();
@@ -97,7 +97,7 @@ export class SeriousReminderService {
         `查找时间范围（北京时间昨日）: ${startDate.toISOString()} 至 ${endDate.toISOString()}`
       );
 
-      // 查找在时间范围内，存在重大阳性且有 Summary_Recheck.months 的订单记录（含复查间隔）
+      // 查找在时间范围内，存在重要异常且有 Summary_Recheck.months 的订单记录（含复查间隔）
       const orderIntervalRows = await this.findCriticalOrdersWithIntervals(
         startDate,
         endDate
@@ -202,7 +202,7 @@ export class SeriousReminderService {
           // 当天同一客户仅生成一个任务：若已存在则跳过
           if (existedCustomersToday.has(info.customerId)) {
             this.logger.log(
-              `客户${info.customerId}当天已存在重大阳性复查任务，跳过订单${info.orderId}`
+              `客户${info.customerId}当天已存在重要异常复查任务，跳过订单${info.orderId}`
             );
             skipCount++;
             continue;
@@ -257,7 +257,7 @@ export class SeriousReminderService {
 
       // 记录生成日志
       await this.logTaskGeneration({
-        title: "重大阳性复查提醒任务批量生成",
+        title: "重要异常复查提醒任务批量生成",
         count: successCount,
         status: "completed",
         username,
@@ -265,18 +265,18 @@ export class SeriousReminderService {
       });
 
       this.logger.log(
-        `重大阳性复查提醒任务生成完成: 成功${successCount}个，跳过${skipCount}个`
+        `重要异常复查提醒任务生成完成: 成功${successCount}个，跳过${skipCount}个`
       );
 
       return successCount;
     } catch (error) {
       this.logger.error(
-        `生成重大阳性复查提醒任务时发生错误: ${error.message}`,
+        `生成重要异常复查提醒任务时发生错误: ${error.message}`,
         error.stack
       );
 
       await this.logTaskGeneration({
-        title: "重大阳性复查提醒任务批量生成",
+        title: "重要异常复查提醒任务批量生成",
         count: 0,
         status: "failed",
         username,
@@ -288,7 +288,7 @@ export class SeriousReminderService {
   }
 
   /**
-   * 查找重大阳性订单及其复查信息
+   * 查找重要异常订单及其复查信息
    * @param startDate 开始日期
    * @param endDate 结束日期
    * @returns 订单列表
@@ -437,7 +437,7 @@ export class SeriousReminderService {
       const startDateTime = this.addMonths(orderTime, intervalMonths);
 
       // 构建任务备注，包含诊断名称和复查项目
-      let notes = `重大阳性发现: ${diagnosisNames}；间隔${intervalMonths}月复查`;
+      let notes = `重要异常发现: ${diagnosisNames}；间隔${intervalMonths}月复查`;
       if (recheckItems) {
         notes += `；复查项目: ${recheckItems}`;
       }
@@ -463,12 +463,12 @@ export class SeriousReminderService {
       await this.followupTaskRepository.save(task);
 
       this.logger.log(
-        `成功为客户${customer.name}(ID:${customer.ID})创建重大阳性复查任务[ID:${task.id}]，开始时间: ${startDateTime.toISOString()}`
+        `成功为客户${customer.name}(ID:${customer.ID})创建重要异常复查任务[ID:${task.id}]，开始时间: ${startDateTime.toISOString()}`
       );
 
       // 记录生成日志
       await this.logTaskGeneration({
-        title: `订单${orderId}的重大阳性复查任务生成`,
+        title: `订单${orderId}的重要异常复查任务生成`,
         count: 1,
         status: "completed",
         username,

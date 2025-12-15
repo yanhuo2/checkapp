@@ -3,15 +3,15 @@ import { BaseFollowupHandler } from "./base-followup-handler";
 import { FollowupHandlerContext } from "../../types/followup-task-generator.types";
 
 /**
- * 重大阳性随访任务Handler
+ * 重要异常随访任务Handler
  * 优先级: 3
  * 生成条件:
  * - 必须存在小结报告
- * - 小结报告标记为重大阳性(isCritical = 1)
+ * - 小结报告标记为重要异常(isCritical = 1)
  */
 @Injectable()
 export class SeriousAbnormalFollowupHandler extends BaseFollowupHandler {
-  readonly name = "重大阳性随访任务Handler";
+  readonly name = "重要异常随访任务Handler";
   readonly sort = 3;
 
   /**
@@ -23,12 +23,12 @@ export class SeriousAbnormalFollowupHandler extends BaseFollowupHandler {
       return false;
     }
 
-    // 判断是否存在重大阳性小结
+    // 判断是否存在重要异常小结
     const hasCritical = context.summaries.some(
       (summary) => summary.isCritical === 1
     );
 
-    // 如果没有重大阳性，直接返回false
+    // 如果没有重要异常，直接返回false
     if (!hasCritical) {
       return false;
     }
@@ -59,13 +59,13 @@ export class SeriousAbnormalFollowupHandler extends BaseFollowupHandler {
       .map((s) => s.diagnosisName)
       .join("、");
 
-    const notes = `重大阳性发现: ${diagnosisNames}`;
+    const notes = `重要异常发现: ${diagnosisNames}`;
 
     this.logger.log(
-      `订单${context.order.ID}存在重大阳性发现，生成重大阳性随访任务`
+      `订单${context.order.ID}存在重要异常发现，生成重要异常随访任务`
     );
 
-    // 标记为已处理，使用重大阳性随访任务类型
+    // 标记为已处理，使用重要异常随访任务类型
     this.markAsHandled(
       context,
       "after_check_critical", // 任务类型编码

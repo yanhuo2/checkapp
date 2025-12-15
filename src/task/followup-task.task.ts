@@ -17,9 +17,9 @@ export class FollowupTaskTask {
   ) {}
 
   /**
-   * 生成重大阳性复查提醒任务
+   * 生成重要异常复查提醒任务
    * 执行时间：每天北京时间凌晨1点
-   * 查找4个月前有重大阳性发现且未复查的客户
+   * 查找4个月前有重要异常发现且未复查的客户
    */
   @Cron("0 0 1 * * *", {
     name: "serious-reminder-task",
@@ -30,7 +30,7 @@ export class FollowupTaskTask {
     const now = new Date();
     
     this.logger.log(
-      `⏰ [定时任务] 开始执行重大阳性复查提醒任务 (北京时间: ${now.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })})`
+      `⏰ [定时任务] 开始执行重要异常复查提醒任务 (北京时间: ${now.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })})`
     );
 
     try {
@@ -38,12 +38,12 @@ export class FollowupTaskTask {
       
       const duration = Date.now() - startTime;
       this.logger.log(
-        `✅ [定时任务] 重大阳性复查提醒任务执行完成: 成功生成${count}个任务 (耗时: ${duration}ms)`
+        `✅ [定时任务] 重要异常复查提醒任务执行完成: 成功生成${count}个任务 (耗时: ${duration}ms)`
       );
     } catch (error) {
       const duration = Date.now() - startTime;
       this.logger.error(
-        `❌ [定时任务] 重大阳性复查提醒任务执行失败 (耗时: ${duration}ms): ${error.message}`,
+        `❌ [定时任务] 重要异常复查提醒任务执行失败 (耗时: ${duration}ms): ${error.message}`,
         error.stack
       );
     }

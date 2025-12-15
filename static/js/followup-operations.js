@@ -1242,13 +1242,13 @@ async function loadTaskTypes() {
             console.error('获取任务类型失败:', response.status, response.statusText);
             // 提供默认选项
             const select = document.getElementById('taskType');
-            select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重大阳性检后随访任务</option><option value="2">普通检后随访任务</option>';
+            select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重要异常检后随访任务</option><option value="2">普通检后随访任务</option>';
         }
     } catch (error) {
         console.error('加载任务类型失败:', error);
         // 提供默认选项
         const select = document.getElementById('taskType');
-        select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重大阳性检后随访任务</option><option value="2">普通检后随访任务</option>';
+        select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重要异常检后随访任务</option><option value="2">普通检后随访任务</option>';
     }
 }
 
