@@ -314,8 +314,9 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">配置分类 <span class="text-danger">*</span></label>
-                                <select class="form-select" id="create_category" required>
-                                    <option value="">请选择分类</option>
+                                <input type="text" class="form-control" id="create_category" required 
+                                       list="categoryOptions" placeholder="选择或输入新分类">
+                                <datalist id="categoryOptions">
                                     <option value="system">系统基础</option>
                                     <option value="organization">机构信息</option>
                                     <option value="ai">AI服务</option>
@@ -325,6 +326,9 @@
                                     <option value="security">安全配置</option>
                                     <option value="upload">文件上传</option>
                                     <option value="ui">界面显示</option>
+                                    <option value="appointment">预约体检</option>
+                                </datalist>
+                                <small class="text-muted">可以选择已有分类或输入新分类名称</small>
                                     <option value="referral">一键转诊</option>
                                     <option value="workflow">工作流配置</option>
                                 </select>
@@ -416,6 +420,9 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">配置分类 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_category" required 
+                                       list="categoryOptions" placeholder="选择或输入新分类">
+                                <small class="text-muted">可以选择已有分类或输入新分类名称</small>
                                 <select class="form-select" id="edit_category" required>
                                     <option value="">请选择分类</option>
                                     <option value="system">系统基础</option>
@@ -604,6 +611,7 @@
             'security': '安全配置',
             'upload': '文件上传',
             'ui': '界面显示',
+            'appointment': '预约体检',
             'referral': '一键转诊',
             'workflow': '工作流配置'
         };
@@ -619,7 +627,9 @@
             'security': 'fa-shield-alt',
             'upload': 'fa-upload',
             'ui': 'fa-palette',
-            'referral': 'fa-hospital'
+            'appointment': 'fa-calendar-check', 
+            'referral': 'fa-hospital',
+            'workflow': 'fa-workflow'
         };
 
         // 页面加载时初始化
@@ -919,9 +929,15 @@
                 return;
             }
 
-            // 验证配置键格式
-            if (!/^[a-z_]+\.[a-z_]+$/.test(configKey)) {
+            // 验证配置键格式（允许多级键名）
+            if (!/^[a-z_]+(\.[a-z_]+)+$/.test(configKey)) {
                 alert('配置键格式不正确！建议格式: category.name（小写字母和下划线）');
+                return;
+            }
+            
+            // 验证分类名称格式
+            if (!/^[a-z_]+$/.test(category)) {
+                alert('分类名称格式不正确！只能使用小写字母和下划线');
                 return;
             }
 
@@ -989,9 +1005,15 @@
                 return;
             }
 
-            // 验证配置键格式
-            if (!/^[a-z_]+\.[a-z_]+$/.test(configKey)) {
+            // 验证配置键格式（允许多级键名）
+            if (!/^[a-z_]+(\.[a-z_]+)+$/.test(configKey)) {
                 alert('配置键格式不正确！建议格式: category.name（小写字母和下划线）');
+                return;
+            }
+            
+            // 验证分类名称格式
+            if (!/^[a-z_]+$/.test(category)) {
+                alert('分类名称格式不正确！只能使用小写字母和下划线');
                 return;
             }
 
