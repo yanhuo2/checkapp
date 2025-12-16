@@ -2,7 +2,7 @@ import { Injectable, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, Connection } from "typeorm";
 import { Customer, CustomerPhone } from "./entities/customer.entity";
-import * as ExcelJS from 'exceljs';
+import * as ExcelJS from "exceljs";
 
 @Injectable()
 export class CustomerService {
@@ -26,7 +26,7 @@ export class CustomerService {
   async findOne(id: number): Promise<Customer> {
     // 首先确保企业微信字段存在
     await this.ensureEnterpriseWechatField();
-    
+
     return this.customerRepository.findOne({ where: { ID: id } });
   }
 
@@ -366,7 +366,7 @@ export class CustomerService {
       const customer = customers[0];
 
       // 获取身份证后6位作为密码，并转换为大写
-      const correctPassword = customer.customerId.slice(-6).toUpperCase();
+      const correctPassword = customer.customerNumber.slice(-6).toUpperCase();
       const inputPassword = password.toUpperCase();
 
       // 验证密码
@@ -451,7 +451,7 @@ export class CustomerService {
       }
 
       // 返回用户信息时删除敏感字段
-      delete customer.customerId;
+      delete customer.customerNumber;
 
       // 添加文章URL到返回数据
       customer.articleUrl = articleUrl;
@@ -484,6 +484,8 @@ export class CustomerService {
     customerPhone?: string,
     orderType?: string,
     groupName?: string,
+    bizType?: string,
+    subBizType?: string,
     diagnosisName?: string,
     gender?: string,
     minAge?: string,
@@ -563,6 +565,18 @@ export class CustomerService {
         queryParams.push(`%${groupName}%`);
       }
 
+      // 体检类型筛选条件
+      if (bizType) {
+        whereConditions.push("latest_order.bizType LIKE ?");
+        queryParams.push(`%${bizType}%`);
+      }
+
+      // 体检类别筛选条件
+      if (subBizType) {
+        whereConditions.push("latest_order.subBizType LIKE ?");
+        queryParams.push(`%${subBizType}%`);
+      }
+
       // 诊断名称筛选条件 - 支持逗号分隔和or/&操作符，支持叹号排除操作符
       if (diagnosisName) {
         const diagnosisCondition =
@@ -587,11 +601,11 @@ export class CustomerService {
       }
 
       // 体检次数筛选条件 - 优化性能，使用JOIN而不是子查询
-      let examCountJoin = '';
+      let examCountJoin = "";
       if (examCountMin || examCountMax) {
         const minCount = examCountMin ? parseInt(examCountMin) : 0;
         const maxCount = examCountMax ? parseInt(examCountMax) : 999999;
-        
+
         examCountJoin = `
           INNER JOIN (
             SELECT Customer_ID, COUNT(DISTINCT o_count.ID) as exam_count
@@ -600,9 +614,11 @@ export class CustomerService {
             HAVING exam_count >= ? AND exam_count <= ?
           ) exam_filter ON c.ID = exam_filter.Customer_ID
         `;
-        
+
         // 注意：examCount参数将在构建最终参数时处理，不在这里添加到queryParams
-        this.logger.log(`体检次数筛选条件: 最小${minCount}次, 最大${maxCount}次`);
+        this.logger.log(
+          `体检次数筛选条件: 最小${minCount}次, 最大${maxCount}次`
+        );
       }
 
       // 医院筛选条件
@@ -636,16 +652,18 @@ export class CustomerService {
 
       // 随访任务类型筛选条件
       if (followupTaskType) {
-        const taskTypeIds = followupTaskType.split(',').filter(id => id.trim());
+        const taskTypeIds = followupTaskType
+          .split(",")
+          .filter((id) => id.trim());
         if (taskTypeIds.length > 0) {
-          const placeholders = taskTypeIds.map(() => '?').join(',');
+          const placeholders = taskTypeIds.map(() => "?").join(",");
           whereConditions.push(`EXISTS (
             SELECT 1 FROM Followup_Task ft_filter 
             WHERE ft_filter.customer_id = c.ID 
             AND ft_filter.dict_id IN (${placeholders})
           )`);
-          queryParams.push(...taskTypeIds.map(id => parseInt(id)));
-          this.logger.log(`随访任务类型筛选条件: ${taskTypeIds.join(',')}`);
+          queryParams.push(...taskTypeIds.map((id) => parseInt(id)));
+          this.logger.log(`随访任务类型筛选条件: ${taskTypeIds.join(",")}`);
         }
       }
 
@@ -656,7 +674,7 @@ export class CustomerService {
 
       // 检查是否有复杂筛选条件
       const hasComplexFilters = whereConditions.length > 1 || examCountJoin;
-      
+
       // 获取总记录数 - 优化版本
       const countStartTime = Date.now();
 
@@ -693,14 +711,17 @@ export class CustomerService {
           ${whereClause}
         `;
         // 构建参数数组：examCount参数 + 时间参数 + 其他WHERE条件参数
-        const examCountParams = (examCountMin || examCountMax) ? [
-          examCountMin ? parseInt(examCountMin) : 0,
-          examCountMax ? parseInt(examCountMax) : 999999
-        ] : [];
+        const examCountParams =
+          examCountMin || examCountMax
+            ? [
+                examCountMin ? parseInt(examCountMin) : 0,
+                examCountMax ? parseInt(examCountMax) : 999999,
+              ]
+            : [];
         const timeParams = startDate ? [startDate, endDate] : [endDate];
         countParams = [...examCountParams, ...timeParams, ...queryParams];
       }
-      
+
       const countResult = await this.customerRepository.query(
         countQuery,
         countParams
@@ -816,7 +837,7 @@ export class CustomerService {
             latest_order.api_id,
             COALESCE(hsa.name, '-') as data_source_name,
             -- 体检次数（如果有体检次数筛选，直接使用JOIN的结果）
-            ${examCountJoin ? 'exam_filter.exam_count' : '(SELECT COUNT(DISTINCT o2.ID) FROM Orders o2 WHERE o2.Customer_ID = c.ID)'} as exam_count,
+            ${examCountJoin ? "exam_filter.exam_count" : "(SELECT COUNT(DISTINCT o2.ID) FROM Orders o2 WHERE o2.Customer_ID = c.ID)"} as exam_count,
             -- 历史体检记录（最近3次）
             (SELECT GROUP_CONCAT(
               CONCAT(COALESCE(o3.Order_Type, '个检'), '|', DATE_FORMAT(o3.Order_Time, '%Y-%m-%d %H:%i:%s'), '|', COALESCE(o3.pkg_name, '体检套餐'))
@@ -849,7 +870,16 @@ export class CustomerService {
             GROUP BY Customer_ID
           ) cp ON c.ID = cp.Customer_ID
           LEFT JOIN (
-            SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
+            SELECT 
+              o.Customer_ID, 
+              o.ID, 
+              o.Order_Time, 
+              o.Order_Type, 
+              o.Check_Group_ID, 
+              o.Check_Group_Name, 
+              o.api_id,
+              o.bizType,
+              o.subBizType
             FROM Orders o
             INNER JOIN (
               SELECT Customer_ID, MAX(Order_Time) as max_time
@@ -864,10 +894,13 @@ export class CustomerService {
           LIMIT ? OFFSET ?
         `;
         // 构建参数数组：examCount参数 + 时间参数 + 其他WHERE条件参数 + 分页参数
-        const examCountParams = (examCountMin || examCountMax) ? [
-          examCountMin ? parseInt(examCountMin) : 0,
-          examCountMax ? parseInt(examCountMax) : 999999
-        ] : [];
+        const examCountParams =
+          examCountMin || examCountMax
+            ? [
+                examCountMin ? parseInt(examCountMin) : 0,
+                examCountMax ? parseInt(examCountMax) : 999999,
+              ]
+            : [];
         const timeParams = startDate ? [startDate, endDate] : [endDate];
         dataParams = [
           ...examCountParams,
@@ -1111,10 +1144,12 @@ export class CustomerService {
     const trimmedDiagnosis = diagnosisName.trim();
 
     // 检查是否包含#无异常符号，排除没有阳性指标的客户
-    if (trimmedDiagnosis.includes('#无异常')) {
-      const cleanQuery = trimmedDiagnosis.replace(/#无异常/g, '').trim();
-      const baseCondition = cleanQuery ? this.buildDiagnosisSearchCondition(cleanQuery) : { condition: '1=1', params: [] };
-      
+    if (trimmedDiagnosis.includes("#无异常")) {
+      const cleanQuery = trimmedDiagnosis.replace(/#无异常/g, "").trim();
+      const baseCondition = cleanQuery
+        ? this.buildDiagnosisSearchCondition(cleanQuery)
+        : { condition: "1=1", params: [] };
+
       // 排除诊断结果为空或正常的客户
       const emptyExcludeCondition = `EXISTS (
         SELECT 1 FROM Order_Summary os_exclude 
@@ -1126,29 +1161,30 @@ export class CustomerService {
         AND s_exclude.diagnosisName NOT LIKE '%无异常%'
         AND s_exclude.diagnosisName NOT LIKE '%未见异常%'
       )`;
-      
-      if (baseCondition.condition !== '1=1') {
+
+      if (baseCondition.condition !== "1=1") {
         return {
           condition: `(${baseCondition.condition}) AND ${emptyExcludeCondition}`,
-          params: baseCondition.params
+          params: baseCondition.params,
         };
       } else {
         return {
           condition: emptyExcludeCondition,
-          params: []
+          params: [],
         };
       }
     }
 
     // 分离包含条件和排除条件
-    const { includeTerms, excludeTerms } = this.parseIncludeExcludeTerms(trimmedDiagnosis);
+    const { includeTerms, excludeTerms } =
+      this.parseIncludeExcludeTerms(trimmedDiagnosis);
 
     const conditions: string[] = [];
     const params: string[] = [];
 
     // 构建包含条件
     if (includeTerms.length > 0) {
-      const includeStr = includeTerms.join(',');
+      const includeStr = includeTerms.join(",");
       const includeCondition = this.buildConditionForTerms(includeStr);
       conditions.push(`(${includeCondition.condition})`);
       params.push(...includeCondition.params);
@@ -1156,16 +1192,17 @@ export class CustomerService {
 
     // 构建排除条件（如果有排除条件，排除逻辑优先）
     if (excludeTerms.length > 0) {
-      const excludeConditions = excludeTerms.map(() => 
-        `NOT EXISTS (
+      const excludeConditions = excludeTerms.map(
+        () =>
+          `NOT EXISTS (
           SELECT 1 FROM Order_Summary os_exclude 
           JOIN Summary s_exclude ON os_exclude.SummaryID = s_exclude.ID 
           WHERE os_exclude.OrderID = latest_order.ID 
           AND s_exclude.diagnosisName LIKE ?
         )`
       );
-      conditions.push(`(${excludeConditions.join(' AND ')})`);
-      params.push(...excludeTerms.map(term => `%${term}%`));
+      conditions.push(`(${excludeConditions.join(" AND ")})`);
+      params.push(...excludeTerms.map((term) => `%${term}%`));
     }
 
     // 如果没有任何条件，返回总是为真的条件
@@ -1175,8 +1212,8 @@ export class CustomerService {
 
     // 合并条件：包含条件 AND 排除条件
     return {
-      condition: conditions.join(' AND '),
-      params
+      condition: conditions.join(" AND "),
+      params,
     };
   }
 
@@ -1193,26 +1230,36 @@ export class CustomerService {
     // 首先处理叹号排除逻辑
     // 将字符串按照 ! 或 ！ 分割，但保留分隔符
     const parts = diagnosisName.split(/([!！])/);
-    
-    let currentMode = 'include'; // include 或 exclude
-    let currentText = '';
-    
+
+    let currentMode = "include"; // include 或 exclude
+    let currentText = "";
+
     for (const part of parts) {
-      if (part === '!' || part === '！') {
+      if (part === "!" || part === "！") {
         // 处理之前累积的文本
         if (currentText.trim()) {
-          this.processTermsForMode(currentText, currentMode, includeTerms, excludeTerms);
+          this.processTermsForMode(
+            currentText,
+            currentMode,
+            includeTerms,
+            excludeTerms
+          );
         }
-        currentText = '';
-        currentMode = 'exclude';
+        currentText = "";
+        currentMode = "exclude";
       } else {
         currentText += part;
       }
     }
-    
+
     // 处理最后剩余的文本
     if (currentText.trim()) {
-      this.processTermsForMode(currentText, currentMode, includeTerms, excludeTerms);
+      this.processTermsForMode(
+        currentText,
+        currentMode,
+        includeTerms,
+        excludeTerms
+      );
     }
 
     return { includeTerms, excludeTerms };
@@ -1221,12 +1268,20 @@ export class CustomerService {
   /**
    * 根据模式处理搜索词
    */
-  private processTermsForMode(text: string, mode: string, includeTerms: string[], excludeTerms: string[]): void {
+  private processTermsForMode(
+    text: string,
+    mode: string,
+    includeTerms: string[],
+    excludeTerms: string[]
+  ): void {
     // 按照逗号或中文逗号分割
-    const terms = text.split(/[,，]/).map(term => term.trim()).filter(term => term.length > 0);
-    
+    const terms = text
+      .split(/[,，]/)
+      .map((term) => term.trim())
+      .filter((term) => term.length > 0);
+
     for (const term of terms) {
-      if (mode === 'exclude') {
+      if (mode === "exclude") {
         excludeTerms.push(term);
       } else {
         includeTerms.push(term);
@@ -1242,20 +1297,11 @@ export class CustomerService {
     params: string[];
   } {
     // 检查是否包含 or 或 & 操作符
-    if (
-      termsString.includes(" or ") ||
-      termsString.includes(" OR ")
-    ) {
+    if (termsString.includes(" or ") || termsString.includes(" OR ")) {
       return this.buildOrCondition(termsString);
-    } else if (
-      termsString.includes("&") ||
-      termsString.includes(" AND ")
-    ) {
+    } else if (termsString.includes("&") || termsString.includes(" AND ")) {
       return this.buildAndCondition(termsString);
-    } else if (
-      termsString.includes(",") ||
-      termsString.includes("，")
-    ) {
+    } else if (termsString.includes(",") || termsString.includes("，")) {
       // 默认逗号分隔为或关系
       return this.buildCommaSeparatedCondition(termsString);
     } else {
@@ -1392,6 +1438,8 @@ export class CustomerService {
     customerPhone?: string;
     orderType?: string;
     groupName?: string;
+    bizType?: string;
+    subBizType?: string;
     diagnosisName?: string;
     gender?: string;
     minAge?: string;
@@ -1404,10 +1452,10 @@ export class CustomerService {
   }): Promise<Buffer> {
     const startTime = Date.now();
     let totalRecords = 0;
-    
+
     try {
-      this.logger.log('开始导出客户列表到Excel');
-      
+      this.logger.log("开始导出客户列表到Excel");
+
       // 确保导出使用和页面完全相同的查询逻辑
       // 使用10条记录进行估算，而不是1条，获得更准确的统计
       const estimateResult = await this.getCustomersByDate(
@@ -1419,6 +1467,8 @@ export class CustomerService {
         filters.customerPhone,
         filters.orderType,
         filters.groupName,
+        filters.bizType,
+        filters.subBizType,
         filters.diagnosisName,
         filters.gender,
         filters.minAge,
@@ -1434,60 +1484,64 @@ export class CustomerService {
 
       const estimatedTotal = estimateResult.pagination?.total || 0;
       totalRecords = estimatedTotal;
-      
-      this.logger.log(`数据总量估算 - 使用查询条件: startDate=${filters.startDate}, endDate=${filters.endDate}, 其他筛选条件数量: ${Object.values(filters).filter(v => v && v !== '').length - 2}`);
+
+      this.logger.log(
+        `数据总量估算 - 使用查询条件: startDate=${filters.startDate}, endDate=${filters.endDate}, 其他筛选条件数量: ${Object.values(filters).filter((v) => v && v !== "").length - 2}`
+      );
       this.logger.log(`估算结果: ${estimatedTotal} 条记录`);
-      
+
       // 设置导出限制
       const MAX_EXPORT_RECORDS = 50000; // 最大导出5万条记录
       if (totalRecords > MAX_EXPORT_RECORDS) {
-        throw new Error(`数据量过大，当前查询结果有 ${totalRecords} 条记录，超过最大导出限制 ${MAX_EXPORT_RECORDS} 条。请增加筛选条件以减少数据量。`);
+        throw new Error(
+          `数据量过大，当前查询结果有 ${totalRecords} 条记录，超过最大导出限制 ${MAX_EXPORT_RECORDS} 条。请增加筛选条件以减少数据量。`
+        );
       }
 
       if (totalRecords === 0) {
-        throw new Error('没有找到符合条件的数据，请检查筛选条件。');
+        throw new Error("没有找到符合条件的数据，请检查筛选条件。");
       }
 
       this.logger.log(`预计导出 ${totalRecords} 条记录`);
-      
+
       // 创建工作簿
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = '健康管理系统';
+      workbook.creator = "健康管理系统";
       workbook.created = new Date();
       workbook.modified = new Date();
 
       // 创建工作表
-      const worksheet = workbook.addWorksheet('客户列表');
+      const worksheet = workbook.addWorksheet("客户列表");
 
       // 设置列定义
       worksheet.columns = [
-        { header: '序号', key: 'serialNumber', width: 8 },
-        { header: '客户姓名', key: 'name', width: 15 },
-        { header: '手机号', key: 'phone', width: 15 },
-        { header: '性别', key: 'gender', width: 8 },
-        { header: '年龄', key: 'age', width: 8 },
-        { header: '出生日期', key: 'birthday', width: 12 },
-        { header: '最新体检时间', key: 'checkDate', width: 20 },
-        { header: '最新订单类型', key: 'orderType', width: 15 },
-        { header: '体检次数', key: 'examCount', width: 10 },
-        { header: '历史体检记录', key: 'examHistory', width: 50 },
-        { header: '随访任务', key: 'followupTasks', width: 50 },
-        { header: '团检组织', key: 'groupName', width: 20 },
-        { header: '数据来源', key: 'dataSource', width: 20 },
-        { header: '诊断结果', key: 'diagnosisNames', width: 50 },
-        { header: '健康管理模块', key: 'adviceModule', width: 20 },
-        { header: '客户ID', key: 'customerId', width: 12 },
+        { header: "序号", key: "serialNumber", width: 8 },
+        { header: "客户姓名", key: "name", width: 15 },
+        { header: "手机号", key: "phone", width: 15 },
+        { header: "性别", key: "gender", width: 8 },
+        { header: "年龄", key: "age", width: 8 },
+        { header: "出生日期", key: "birthday", width: 12 },
+        { header: "最新体检时间", key: "checkDate", width: 20 },
+        { header: "最新订单类型", key: "orderType", width: 15 },
+        { header: "体检次数", key: "examCount", width: 10 },
+        { header: "历史体检记录", key: "examHistory", width: 50 },
+        { header: "随访任务", key: "followupTasks", width: 50 },
+        { header: "团检组织", key: "groupName", width: 20 },
+        { header: "数据来源", key: "dataSource", width: 20 },
+        { header: "诊断结果", key: "diagnosisNames", width: 50 },
+        { header: "健康管理模块", key: "adviceModule", width: 20 },
+        { header: "客户ID", key: "customerId", width: 12 },
       ];
 
       // 设置表头样式
       const headerRow = worksheet.getRow(1);
-      headerRow.font = { bold: true, color: { argb: 'FFFFFF' } };
+      headerRow.font = { bold: true, color: { argb: "FFFFFF" } };
       headerRow.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: '366092' }
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "366092" },
       };
-      headerRow.alignment = { horizontal: 'center', vertical: 'middle' };
+      headerRow.alignment = { horizontal: "center", vertical: "middle" };
       headerRow.height = 25;
 
       // 分批获取所有数据（避免内存问题）
@@ -1498,7 +1552,7 @@ export class CustomerService {
 
       while (hasMoreData) {
         this.logger.log(`正在导出第 ${currentPage} 批数据...`);
-        
+
         const result = await this.getCustomersByDate(
           filters.startDate,
           filters.endDate,
@@ -1508,6 +1562,8 @@ export class CustomerService {
           filters.customerPhone,
           filters.orderType,
           filters.groupName,
+          filters.bizType,
+          filters.subBizType,
           filters.diagnosisName,
           filters.gender,
           filters.minAge,
@@ -1529,33 +1585,36 @@ export class CustomerService {
         // 处理当前批次的数据
         for (const customer of result.data) {
           // 计算年龄
-          let age = '';
+          let age = "";
           if (customer.birthday) {
             const birthDate = new Date(customer.birthday);
             const today = new Date();
             let calculatedAge = today.getFullYear() - birthDate.getFullYear();
             const monthDiff = today.getMonth() - birthDate.getMonth();
-            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+            if (
+              monthDiff < 0 ||
+              (monthDiff === 0 && today.getDate() < birthDate.getDate())
+            ) {
               calculatedAge--;
             }
-            age = calculatedAge + '岁';
+            age = calculatedAge + "岁";
           }
 
           // 格式化性别
-          let genderDisplay = customer.gender || '';
-          if (genderDisplay === 'M' || genderDisplay === 'm') {
-            genderDisplay = '男';
-          } else if (genderDisplay === 'F' || genderDisplay === 'f') {
-            genderDisplay = '女';
+          let genderDisplay = customer.gender || "";
+          if (genderDisplay === "M" || genderDisplay === "m") {
+            genderDisplay = "男";
+          } else if (genderDisplay === "F" || genderDisplay === "f") {
+            genderDisplay = "女";
           }
 
           // 格式化体检时间
-          let checkDate = '';
+          let checkDate = "";
           if (customer.Check_Date) {
             try {
               const date = new Date(customer.Check_Date);
               if (!isNaN(date.getTime())) {
-                checkDate = date.toISOString().slice(0, 19).replace('T', ' ');
+                checkDate = date.toISOString().slice(0, 19).replace("T", " ");
               }
             } catch (e) {
               checkDate = customer.Check_Date.toString();
@@ -1563,7 +1622,7 @@ export class CustomerService {
           }
 
           // 格式化出生日期
-          let birthday = '';
+          let birthday = "";
           if (customer.birthday) {
             try {
               const date = new Date(customer.birthday);
@@ -1576,61 +1635,74 @@ export class CustomerService {
           }
 
           // 完整显示诊断结果（每个诊断换行显示）
-          let fullDiagnosisNames = customer.diagnosisNames || '';
-          if (fullDiagnosisNames && fullDiagnosisNames !== '-') {
+          let fullDiagnosisNames = customer.diagnosisNames || "";
+          if (fullDiagnosisNames && fullDiagnosisNames !== "-") {
             // 将各种分隔符替换为换行符
             fullDiagnosisNames = fullDiagnosisNames
               .split(/[，,、；;]/)
-              .filter(d => d.trim())
-              .map(d => d.trim())
-              .join('\n');
+              .filter((d) => d.trim())
+              .map((d) => d.trim())
+              .join("\n");
           }
 
           // 处理历史体检记录
-          let examHistoryDisplay = '';
+          let examHistoryDisplay = "";
           if (customer.exam_history) {
-            const historyItems = customer.exam_history.split(';;').filter(item => item.trim());
-            examHistoryDisplay = historyItems.map(item => {
-              const [orderType, date, groupName] = item.split('|');
-              return `${date} ${orderType || ''} ${groupName || ''}`.trim();
-            }).join('\n');
+            const historyItems = customer.exam_history
+              .split(";;")
+              .filter((item) => item.trim());
+            examHistoryDisplay = historyItems
+              .map((item) => {
+                const [orderType, date, groupName] = item.split("|");
+                return `${date} ${orderType || ""} ${groupName || ""}`.trim();
+              })
+              .join("\n");
           }
 
           // 处理随访任务数据
-          let followupTasksDisplay = '-';
+          let followupTasksDisplay = "-";
           if (customer.followup_tasks) {
-            followupTasksDisplay = customer.followup_tasks.split(';;').map(task => {
-              const [name, date, status] = task.split('|');
-              const statusText = status === 'completed' ? '已完成' : 
-                               status === 'processing' ? '进行中' : '待处理';
-              return `${date} ${name} ${statusText}`;
-            }).join('\n');
+            followupTasksDisplay = customer.followup_tasks
+              .split(";;")
+              .map((task) => {
+                const [name, date, status] = task.split("|");
+                const statusText =
+                  status === "completed"
+                    ? "已完成"
+                    : status === "processing"
+                      ? "进行中"
+                      : "待处理";
+                return `${date} ${name} ${statusText}`;
+              })
+              .join("\n");
           }
 
           // 添加行数据
           const row = worksheet.addRow({
             serialNumber: serialNumber++,
-            name: customer.name || '',
-            phone: customer.phone || '',
+            name: customer.name || "",
+            phone: customer.phone || "",
             gender: genderDisplay,
             age: age,
             birthday: birthday,
             checkDate: checkDate,
-            orderType: customer.Order_Type || '',
+            orderType: customer.Order_Type || "",
             examCount: customer.exam_count || 0,
             examHistory: examHistoryDisplay,
             followupTasks: followupTasksDisplay,
-            groupName: customer.Check_Group_Name || '',
-            dataSource: customer.data_source_name || '',
+            groupName: customer.Check_Group_Name || "",
+            dataSource: customer.data_source_name || "",
             diagnosisNames: fullDiagnosisNames,
-            adviceModule: customer.AdviceModuleName || '',
-            customerId: customer.ID || customer.Customer_ID || '',
+            adviceModule: customer.AdviceModuleName || "",
+            customerId: customer.ID || customer.Customer_ID || "",
           });
-
         }
 
         // 检查是否还有更多数据
-        if (result.data.length < batchSize || currentPage >= (result.pagination?.totalPages || 1)) {
+        if (
+          result.data.length < batchSize ||
+          currentPage >= (result.pagination?.totalPages || 1)
+        ) {
           hasMoreData = false;
         } else {
           currentPage++;
@@ -1639,59 +1711,73 @@ export class CustomerService {
 
       // 设置数据行样式
       worksheet.eachRow((row, rowNumber) => {
-        if (rowNumber > 1) { // 跳过表头
-          row.alignment = { horizontal: 'left', vertical: 'top' };
-          
+        if (rowNumber > 1) {
+          // 跳过表头
+          row.alignment = { horizontal: "left", vertical: "top" };
+
           let maxLineCount = 1;
-          
+
           // 检查历史体检记录列是否需要增加行高
           const examHistoryCell = row.getCell(10); // 历史体检记录是第10列
           const examHistoryValue = examHistoryCell.value;
-          if (examHistoryValue && typeof examHistoryValue === 'string' && examHistoryValue.includes('\n')) {
+          if (
+            examHistoryValue &&
+            typeof examHistoryValue === "string" &&
+            examHistoryValue.includes("\n")
+          ) {
             const lineCount = (examHistoryValue.match(/\n/g) || []).length + 1;
             maxLineCount = Math.max(maxLineCount, lineCount);
             examHistoryCell.alignment = {
-              horizontal: 'left',
-              vertical: 'top',
-              wrapText: true
+              horizontal: "left",
+              vertical: "top",
+              wrapText: true,
             };
           }
-          
+
           // 检查随访任务列是否需要增加行高
           const followupTasksCell = row.getCell(11); // 随访任务是第11列
           const followupTasksValue = followupTasksCell.value;
-          if (followupTasksValue && typeof followupTasksValue === 'string' && followupTasksValue.includes('\n')) {
-            const lineCount = (followupTasksValue.match(/\n/g) || []).length + 1;
+          if (
+            followupTasksValue &&
+            typeof followupTasksValue === "string" &&
+            followupTasksValue.includes("\n")
+          ) {
+            const lineCount =
+              (followupTasksValue.match(/\n/g) || []).length + 1;
             maxLineCount = Math.max(maxLineCount, lineCount);
             followupTasksCell.alignment = {
-              horizontal: 'left',
-              vertical: 'top',
-              wrapText: true
+              horizontal: "left",
+              vertical: "top",
+              wrapText: true,
             };
           }
-          
+
           // 检查诊断结果列是否需要增加行高
           const diagnosisCell = row.getCell(14); // 诊断结果是第14列
           const diagnosisValue = diagnosisCell.value;
-          if (diagnosisValue && typeof diagnosisValue === 'string' && diagnosisValue.includes('\n')) {
+          if (
+            diagnosisValue &&
+            typeof diagnosisValue === "string" &&
+            diagnosisValue.includes("\n")
+          ) {
             const lineCount = (diagnosisValue.match(/\n/g) || []).length + 1;
             maxLineCount = Math.max(maxLineCount, lineCount);
             diagnosisCell.alignment = {
-              horizontal: 'left',
-              vertical: 'top',
-              wrapText: true
+              horizontal: "left",
+              vertical: "top",
+              wrapText: true,
             };
           }
-          
+
           // 设置行高（取最大行数）
           row.height = Math.max(20, maxLineCount * 18);
-          
+
           // 设置奇偶行背景色
           if (rowNumber % 2 === 0) {
             row.fill = {
-              type: 'pattern',
-              pattern: 'solid',
-              fgColor: { argb: 'F8F9FA' }
+              type: "pattern",
+              pattern: "solid",
+              fgColor: { argb: "F8F9FA" },
             };
           }
         }
@@ -1701,42 +1787,45 @@ export class CustomerService {
       worksheet.eachRow((row, rowNumber) => {
         row.eachCell((cell) => {
           cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' }
+            top: { style: "thin" },
+            left: { style: "thin" },
+            bottom: { style: "thin" },
+            right: { style: "thin" },
           };
         });
       });
 
       // 冻结首行
-      worksheet.views = [{ state: 'frozen', ySplit: 1 }];
+      worksheet.views = [{ state: "frozen", ySplit: 1 }];
 
       // 添加筛选条件说明工作表
-      const conditionsSheet = workbook.addWorksheet('导出条件');
+      const conditionsSheet = workbook.addWorksheet("导出条件");
       conditionsSheet.columns = [
-        { header: '筛选条件', key: 'condition', width: 20 },
-        { header: '筛选值', key: 'value', width: 30 }
+        { header: "筛选条件", key: "condition", width: 20 },
+        { header: "筛选值", key: "value", width: 30 },
       ];
 
       // 添加筛选条件数据
       const conditionsData = [
-        { condition: '导出时间', value: new Date().toLocaleString('zh-CN') },
-        { condition: '开始日期', value: filters.startDate || '不限' },
-        { condition: '结束日期', value: filters.endDate || '不限' },
-        { condition: '客户姓名', value: filters.customerName || '不限' },
-        { condition: '手机号', value: filters.customerPhone || '不限' },
-        { condition: '性别', value: filters.gender || '不限' },
-        { condition: '最小年龄', value: filters.minAge || '不限' },
-        { condition: '最大年龄', value: filters.maxAge || '不限' },
-        { condition: '订单类型', value: filters.orderType || '不限' },
-        { condition: '体检次数范围', value: `${filters.examCountMin || '不限'} - ${filters.examCountMax || '不限'}` },
-        { condition: '团检组织', value: filters.groupName || '不限' },
-        { condition: '诊断结果', value: filters.diagnosisName || '不限' },
-        { condition: '医院名称', value: filters.hospitalName || '不限' },
+        { condition: "导出时间", value: new Date().toLocaleString("zh-CN") },
+        { condition: "开始日期", value: filters.startDate || "不限" },
+        { condition: "结束日期", value: filters.endDate || "不限" },
+        { condition: "客户姓名", value: filters.customerName || "不限" },
+        { condition: "手机号", value: filters.customerPhone || "不限" },
+        { condition: "性别", value: filters.gender || "不限" },
+        { condition: "最小年龄", value: filters.minAge || "不限" },
+        { condition: "最大年龄", value: filters.maxAge || "不限" },
+        { condition: "订单类型", value: filters.orderType || "不限" },
+        {
+          condition: "体检次数范围",
+          value: `${filters.examCountMin || "不限"} - ${filters.examCountMax || "不限"}`,
+        },
+        { condition: "团检组织", value: filters.groupName || "不限" },
+        { condition: "诊断结果", value: filters.diagnosisName || "不限" },
+        { condition: "医院名称", value: filters.hospitalName || "不限" },
       ];
 
-      conditionsData.forEach(item => {
+      conditionsData.forEach((item) => {
         conditionsSheet.addRow(item);
       });
 
@@ -1744,49 +1833,62 @@ export class CustomerService {
       const conditionsHeaderRow = conditionsSheet.getRow(1);
       conditionsHeaderRow.font = { bold: true };
       conditionsHeaderRow.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'E9ECEF' }
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "E9ECEF" },
       };
 
       // 生成Excel缓冲区
       const buffer = await workbook.xlsx.writeBuffer();
-      
+
       const duration = (Date.now() - startTime) / 1000;
       const fileSize = (Buffer.byteLength(buffer) / 1024 / 1024).toFixed(2);
       const actualRecords = serialNumber - 1;
-      
-      this.logger.log(`Excel导出完成 - 预估记录数: ${totalRecords}, 实际导出: ${actualRecords}, 文件大小: ${fileSize}MB, 耗时: ${duration.toFixed(2)}秒`);
-      
+
+      this.logger.log(
+        `Excel导出完成 - 预估记录数: ${totalRecords}, 实际导出: ${actualRecords}, 文件大小: ${fileSize}MB, 耗时: ${duration.toFixed(2)}秒`
+      );
+
       // 如果实际记录数与预估不同，记录详细日志
       if (actualRecords !== totalRecords) {
-        this.logger.warn(`导出数据量差异 - 预估: ${totalRecords}条, 实际: ${actualRecords}条, 差异: ${actualRecords - totalRecords}条`);
-        this.logger.warn(`可能原因: 1) 数据在导出过程中发生变化 2) 分页统计与分批查询的逻辑差异 3) 数据库事务隔离级别差异`);
-        
+        this.logger.warn(
+          `导出数据量差异 - 预估: ${totalRecords}条, 实际: ${actualRecords}条, 差异: ${actualRecords - totalRecords}条`
+        );
+        this.logger.warn(
+          `可能原因: 1) 数据在导出过程中发生变化 2) 分页统计与分批查询的逻辑差异 3) 数据库事务隔离级别差异`
+        );
+
         // 更新totalRecords为实际记录数，以便在工作簿属性中显示正确的数量
         totalRecords = actualRecords;
       }
-      
+
       // 添加操作统计信息到工作簿属性
       workbook.company = `导出统计: ${actualRecords}条记录, ${fileSize}MB, ${duration.toFixed(2)}秒`;
-      
-      return buffer as any;
 
+      return buffer as any;
     } catch (error) {
       const duration = (Date.now() - startTime) / 1000;
-      this.logger.error(`导出客户列表到Excel失败 (耗时: ${duration.toFixed(2)}秒):`, error);
-      
+      this.logger.error(
+        `导出客户列表到Excel失败 (耗时: ${duration.toFixed(2)}秒):`,
+        error
+      );
+
       // 根据错误类型提供更友好的错误信息
-      if (error.message.includes('数据量过大')) {
+      if (error.message.includes("数据量过大")) {
         throw new Error(error.message);
-      } else if (error.message.includes('没有找到符合条件的数据')) {
+      } else if (error.message.includes("没有找到符合条件的数据")) {
         throw new Error(error.message);
-      } else if (error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT') {
-        throw new Error('数据库连接超时，请稍后重试或减少查询范围。');
-      } else if (error.message.includes('memory') || error.message.includes('ENOMEM')) {
-        throw new Error('内存不足，请减少导出的数据量。');
+      } else if (error.code === "ECONNRESET" || error.code === "ETIMEDOUT") {
+        throw new Error("数据库连接超时，请稍后重试或减少查询范围。");
+      } else if (
+        error.message.includes("memory") ||
+        error.message.includes("ENOMEM")
+      ) {
+        throw new Error("内存不足，请减少导出的数据量。");
       } else {
-        throw new Error(`导出失败: ${error.message || '未知错误，请联系系统管理员。'}`);
+        throw new Error(
+          `导出失败: ${error.message || "未知错误，请联系系统管理员。"}`
+        );
       }
     }
   }
@@ -1796,7 +1898,7 @@ export class CustomerService {
    */
   async getCustomerExamHistory(customerId: number): Promise<string> {
     this.logger.log(`获取客户 ${customerId} 的完整体检记录`);
-    
+
     try {
       const query = `
         SELECT GROUP_CONCAT(
@@ -1807,14 +1909,14 @@ export class CustomerService {
         WHERE o.Customer_ID = ? 
         ORDER BY o.Order_Time DESC
       `;
-      
+
       const result = await this.connection.query(query, [customerId]);
-      
+
       if (result && result.length > 0) {
-        return result[0].exam_history || '';
+        return result[0].exam_history || "";
       }
-      
-      return '';
+
+      return "";
     } catch (error) {
       this.logger.error(`获取客户体检记录失败:`, error);
       throw new Error(`获取客户体检记录失败: ${error.message}`);
@@ -1824,30 +1926,38 @@ export class CustomerService {
   /**
    * 更新客户企业微信设置
    */
-  async updateEnterpriseWechatSetting(customerId: number, hasEnterpriseWechat: boolean): Promise<any> {
-    this.logger.log(`更新客户 ${customerId} 的企业微信设置: ${hasEnterpriseWechat}`);
-    
+  async updateEnterpriseWechatSetting(
+    customerId: number,
+    hasEnterpriseWechat: boolean
+  ): Promise<any> {
+    this.logger.log(
+      `更新客户 ${customerId} 的企业微信设置: ${hasEnterpriseWechat}`
+    );
+
     try {
       // 首先检查字段是否存在，如果不存在则创建
       await this.ensureEnterpriseWechatField();
-      
+
       const query = `
         UPDATE Customers 
         SET has_enterprise_wechat = ? 
         WHERE ID = ?
       `;
-      
-      const result = await this.connection.query(query, [hasEnterpriseWechat ? 1 : 0, customerId]);
-      
+
+      const result = await this.connection.query(query, [
+        hasEnterpriseWechat ? 1 : 0,
+        customerId,
+      ]);
+
       if (result.affectedRows === 0) {
-        throw new Error('客户不存在或更新失败');
+        throw new Error("客户不存在或更新失败");
       }
-      
+
       return {
         success: true,
         customerId: customerId,
         hasEnterpriseWechat: hasEnterpriseWechat,
-        message: '企业微信设置更新成功'
+        message: "企业微信设置更新成功",
       };
     } catch (error) {
       this.logger.error(`更新客户企业微信设置失败:`, error);
@@ -1858,9 +1968,12 @@ export class CustomerService {
   /**
    * 更新客户基本信息
    */
-  async updateCustomerBasicInfo(customerId: number, updateData: any): Promise<any> {
+  async updateCustomerBasicInfo(
+    customerId: number,
+    updateData: any
+  ): Promise<any> {
     this.logger.log(`更新客户 ${customerId} 的基本信息`);
-    
+
     try {
       // 开始事务
       const queryRunner = this.connection.createQueryRunner();
@@ -1871,12 +1984,12 @@ export class CustomerService {
         // 1. 验证身份证号唯一性（如果提供了新的身份证号）
         if (updateData.customerNumber) {
           const existingCustomer = await queryRunner.query(
-            'SELECT ID FROM Customer WHERE Customer_Number = ? AND ID != ?',
+            "SELECT ID FROM Customer WHERE Customer_Number = ? AND ID != ?",
             [updateData.customerNumber, customerId]
           );
-          
+
           if (existingCustomer.length > 0) {
-            throw new Error('身份证号已存在，请使用其他身份证号');
+            throw new Error("身份证号已存在，请使用其他身份证号");
           }
         }
 
@@ -1886,115 +1999,115 @@ export class CustomerService {
         // 3. 更新Customer表的基本信息
         const customerUpdateFields = [];
         const customerUpdateValues = [];
-        
+
         if (updateData.name) {
-          customerUpdateFields.push('name = ?');
+          customerUpdateFields.push("name = ?");
           customerUpdateValues.push(updateData.name);
         }
-        
+
         if (updateData.gender) {
-          customerUpdateFields.push('gender = ?');
+          customerUpdateFields.push("gender = ?");
           customerUpdateValues.push(updateData.gender);
         }
-        
+
         if (updateData.birthday) {
-          customerUpdateFields.push('birthday = ?');
+          customerUpdateFields.push("birthday = ?");
           customerUpdateValues.push(updateData.birthday);
         }
-        
+
         if (updateData.customerNumber) {
-          customerUpdateFields.push('Customer_Number = ?');
+          customerUpdateFields.push("Customer_Number = ?");
           customerUpdateValues.push(updateData.customerNumber);
         }
-        
+
         if (updateData.email !== undefined) {
-          customerUpdateFields.push('email = ?');
+          customerUpdateFields.push("email = ?");
           customerUpdateValues.push(updateData.email);
         }
-        
+
         if (updateData.address !== undefined) {
-          customerUpdateFields.push('address = ?');
+          customerUpdateFields.push("address = ?");
           customerUpdateValues.push(updateData.address);
         }
-        
+
         if (updateData.occupation !== undefined) {
-          customerUpdateFields.push('occupation = ?');
+          customerUpdateFields.push("occupation = ?");
           customerUpdateValues.push(updateData.occupation);
         }
-        
+
         if (updateData.maritalStatus !== undefined) {
           // 将中文婚姻状况转换为数字
           let maritalStatusValue = null;
           switch (updateData.maritalStatus) {
-            case '未婚':
+            case "未婚":
               maritalStatusValue = 1;
               break;
-            case '已婚':
+            case "已婚":
               maritalStatusValue = 2;
               break;
-            case '离异':
+            case "离异":
               maritalStatusValue = 3;
               break;
-            case '丧偶':
+            case "丧偶":
               maritalStatusValue = 4;
               break;
             default:
               maritalStatusValue = 0; // 未知
           }
-          customerUpdateFields.push('marital_status = ?');
+          customerUpdateFields.push("marital_status = ?");
           customerUpdateValues.push(maritalStatusValue);
         }
-        
+
         if (updateData.bloodType !== undefined) {
-          customerUpdateFields.push('blood_type = ?');
+          customerUpdateFields.push("blood_type = ?");
           customerUpdateValues.push(updateData.bloodType);
         }
-        
+
         if (updateData.emergencyContact !== undefined) {
-          customerUpdateFields.push('emergency_contact = ?');
+          customerUpdateFields.push("emergency_contact = ?");
           customerUpdateValues.push(updateData.emergencyContact);
         }
-        
+
         if (updateData.emergencyPhone !== undefined) {
-          customerUpdateFields.push('emergency_phone = ?');
+          customerUpdateFields.push("emergency_phone = ?");
           customerUpdateValues.push(updateData.emergencyPhone);
         }
-        
+
         if (updateData.insuranceType !== undefined) {
           // 将医保类型字符串转换为数字
           let insuranceTypeValue = null;
           switch (updateData.insuranceType) {
-            case '1':
-            case '城镇职工基本医疗保险':
+            case "1":
+            case "城镇职工基本医疗保险":
               insuranceTypeValue = 1;
               break;
-            case '2':
-            case '城镇居民基本医疗保险':
+            case "2":
+            case "城镇居民基本医疗保险":
               insuranceTypeValue = 2;
               break;
-            case '3':
-            case '新型农村合作医疗':
+            case "3":
+            case "新型农村合作医疗":
               insuranceTypeValue = 3;
               break;
-            case '4':
-            case '商业医疗保险':
+            case "4":
+            case "商业医疗保险":
               insuranceTypeValue = 4;
               break;
-            case '5':
-            case '其他':
+            case "5":
+            case "其他":
               insuranceTypeValue = 5;
               break;
             default:
               insuranceTypeValue = null; // 未知或未选择
           }
-          customerUpdateFields.push('insurance_type = ?');
+          customerUpdateFields.push("insurance_type = ?");
           customerUpdateValues.push(insuranceTypeValue);
         }
 
         // 执行Customer表更新
         if (customerUpdateFields.length > 0) {
           customerUpdateValues.push(customerId);
-          const customerUpdateQuery = `UPDATE Customer SET ${customerUpdateFields.join(', ')} WHERE ID = ?`;
+          const customerUpdateQuery = `UPDATE Customer SET ${customerUpdateFields.join(", ")} WHERE ID = ?`;
           await queryRunner.query(customerUpdateQuery, customerUpdateValues);
         }
 
@@ -2002,27 +2115,30 @@ export class CustomerService {
         if (updateData.phone) {
           // 先检查是否已存在该客户的手机号记录
           const existingPhoneRecord = await queryRunner.query(
-            'SELECT ID FROM Customer_Phone WHERE Customer_ID = ?',
+            "SELECT ID FROM Customer_Phone WHERE Customer_ID = ?",
             [customerId]
           );
 
           if (existingPhoneRecord.length > 0) {
             // 更新现有记录
             await queryRunner.query(
-              'UPDATE Customer_Phone SET Phone = ? WHERE Customer_ID = ?',
+              "UPDATE Customer_Phone SET Phone = ? WHERE Customer_ID = ?",
               [updateData.phone, customerId]
             );
           } else {
             // 插入新记录
             await queryRunner.query(
-              'INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)',
+              "INSERT INTO Customer_Phone (Customer_ID, Phone) VALUES (?, ?)",
               [customerId, updateData.phone]
             );
           }
         }
 
         // 5. 更新身高体重到Physical_Exam_Record表（如果提供了）
-        if (updateData.height !== undefined || updateData.weight !== undefined) {
+        if (
+          updateData.height !== undefined ||
+          updateData.weight !== undefined
+        ) {
           // 获取客户最新的体检记录
           const latestExamQuery = `
             SELECT ID FROM Physical_Exam_Record 
@@ -2030,25 +2146,27 @@ export class CustomerService {
             ORDER BY exam_date DESC 
             LIMIT 1
           `;
-          const latestExam = await queryRunner.query(latestExamQuery, [customerId]);
+          const latestExam = await queryRunner.query(latestExamQuery, [
+            customerId,
+          ]);
 
           if (latestExam.length > 0) {
             const examUpdateFields = [];
             const examUpdateValues = [];
-            
+
             if (updateData.height !== undefined) {
-              examUpdateFields.push('height = ?');
+              examUpdateFields.push("height = ?");
               examUpdateValues.push(updateData.height);
             }
-            
+
             if (updateData.weight !== undefined) {
-              examUpdateFields.push('weight = ?');
+              examUpdateFields.push("weight = ?");
               examUpdateValues.push(updateData.weight);
             }
 
             if (examUpdateFields.length > 0) {
               examUpdateValues.push(latestExam[0].ID);
-              const examUpdateQuery = `UPDATE Physical_Exam_Record SET ${examUpdateFields.join(', ')} WHERE ID = ?`;
+              const examUpdateQuery = `UPDATE Physical_Exam_Record SET ${examUpdateFields.join(", ")} WHERE ID = ?`;
               await queryRunner.query(examUpdateQuery, examUpdateValues);
             }
           }
@@ -2059,14 +2177,13 @@ export class CustomerService {
 
         // 返回更新后的客户信息
         const updatedProfile = await this.getCustomerProfileById(customerId);
-        
+
         this.logger.log(`客户 ${customerId} 基本信息更新成功`);
         return {
           success: true,
-          message: '客户基本信息更新成功',
-          data: updatedProfile
+          message: "客户基本信息更新成功",
+          data: updatedProfile,
         };
-
       } catch (error) {
         // 回滚事务
         await queryRunner.rollbackTransaction();
@@ -2075,7 +2192,6 @@ export class CustomerService {
         // 释放连接
         await queryRunner.release();
       }
-
     } catch (error) {
       this.logger.error(`更新客户基本信息失败:`, error);
       throw new Error(`更新客户基本信息失败: ${error.message}`);
@@ -2095,22 +2211,22 @@ export class CustomerService {
         AND TABLE_NAME = 'Customers' 
         AND COLUMN_NAME = 'has_enterprise_wechat'
       `;
-      
+
       const result = await this.connection.query(checkQuery);
-      
+
       if (result.length === 0) {
         // 字段不存在，创建字段
-        this.logger.log('添加 has_enterprise_wechat 字段到 Customers 表');
+        this.logger.log("添加 has_enterprise_wechat 字段到 Customers 表");
         const alterQuery = `
           ALTER TABLE Customers 
           ADD COLUMN has_enterprise_wechat TINYINT(1) DEFAULT 0 COMMENT '是否添加企业微信'
         `;
-        
+
         await this.connection.query(alterQuery);
-        this.logger.log('has_enterprise_wechat 字段添加成功');
+        this.logger.log("has_enterprise_wechat 字段添加成功");
       }
     } catch (error) {
-      this.logger.error('确保企业微信字段存在失败:', error);
+      this.logger.error("确保企业微信字段存在失败:", error);
       // 如果字段创建失败，不抛出错误，因为可能字段已存在但查询失败
     }
   }

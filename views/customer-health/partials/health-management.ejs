@@ -1,14 +1,14 @@
 <!-- 中栏：健康管理操作 -->
-<div class="health-column center-column">
+<div id="health-column-center" class="health-column center-column ">
     <div class="column-header">
         <h3><i class="fas fa-tools me-2 text-success"></i>健康管理</h3>
-        <div class="subtitle">方案制定 • 内容生成 • 话术准备</div>
+        <div class="subtitle">方案制定 • 内容生成 • 随访报告准备</div>
     </div>
     
     <!-- 中栏选项卡 -->
-    <ul class="nav nav-tabs-custom" role="tablist">
+    <ul class="nav nav-tabs-custom" role="tablist" id="health-management-tabs">
         <li class="nav-item">
-            <a class="nav-link active" data-bs-toggle="tab" href="#health-plan-tab">管理方案</a>
+            <a class="nav-link" data-bs-toggle="tab" href="#health-plan-tab">管理方案</a>
         </li>
         <!-- 暂时隐藏周报月报选项卡 -->
         <!-- <li class="nav-item">
@@ -22,7 +22,7 @@
             <a class="nav-link" data-bs-toggle="tab" href="#checkin-management-tab">打卡管理</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" data-bs-toggle="tab" href="#followup-script-tab">随访话术</a>
+            <a class="nav-link active" data-bs-toggle="tab" href="#followup-script-tab" id="followup-script-tab-link">随访报告</a>
         </li>
         <li class="nav-item">
             <a class="nav-link" data-bs-toggle="tab" href="#sms-notify-tab">短信通知</a>

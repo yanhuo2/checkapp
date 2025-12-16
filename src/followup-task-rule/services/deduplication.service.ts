@@ -1,0 +1,222 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { FollowupTask } from "../../followup-task/entities/followup-task.entity";
+import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
+
+/**
+ * 去重检查服务
+ * 根据不同策略检查是否应该生成任务
+ */
+@Injectable()
+export class DeduplicationService {
+  private readonly logger = new Logger(DeduplicationService.name);
+
+  constructor(
+    @InjectRepository(FollowupTask)
+    private readonly taskRepository: Repository<FollowupTask>,
+    @InjectRepository(FollowupTaskDict)
+    private readonly taskDictRepository: Repository<FollowupTaskDict>
+  ) {}
+
+  /**
+   * 检查是否应该生成任务（去重检查）
+   * @param customerId - 客户ID
+   * @param taskTypeCode - 任务类型编码
+   * @param strategy - 去重策略
+   * @param checkTaskCodes - 需要检查的任务类型编码列表
+   * @returns 是否应该生成任务
+   */
+  async shouldGenerateTask(
+    customerId: number,
+    taskTypeCode: string,
+    strategy:
+      | "NONE"
+      | "CHECK_TODAY"
+      | "CHECK_TODAY_SAME_TYPE"
+      | "CHECK_TODAY_ANY_TYPE",
+    checkTaskCodes?: string[]
+  ): Promise<boolean> {
+    this.logger.debug(
+      `检查客户 ${customerId} 的任务 ${taskTypeCode}，策略: ${strategy}`
+    );
+
+    try {
+      switch (strategy) {
+        case "NONE":
+          // 不检查，直接生成
+          return true;
+
+        case "CHECK_TODAY":
+          // 检查当天是否已有相同类型的任务（任何状态）
+          return await this.checkTodaySameType(customerId, taskTypeCode, false);
+
+        case "CHECK_TODAY_SAME_TYPE":
+          // 检查当天是否已有相同类型的任务（仅pending状态）
+          return await this.checkTodaySameType(customerId, taskTypeCode, true);
+
+        case "CHECK_TODAY_ANY_TYPE":
+          // 检查当天是否已有指定类型列表中的任何任务
+          return await this.checkTodayAnyType(
+            customerId,
+            checkTaskCodes || [taskTypeCode]
+          );
+
+        default:
+          this.logger.warn(`未知的去重策略: ${strategy}`);
+          return true;
+      }
+    } catch (error) {
+      this.logger.error(`去重检查失败: ${error.message}`);
+      // 出错时默认允许生成
+      return true;
+    }
+  }
+
+  /**
+   * 检查当天是否已有相同类型的任务
+   */
+  private async checkTodaySameType(
+    customerId: number,
+    taskTypeCode: string,
+    onlyPending: boolean
+  ): Promise<boolean> {
+    const today = new Date();
+    const dayStart = new Date(today);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(today);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const query = this.taskRepository
+      .createQueryBuilder("task")
+      .leftJoin("task.dict", "dict")
+      .where("task.customer_id = :customerId", { customerId })
+      .andWhere(
+        "task.create_time >= :dayStart AND task.create_time <= :dayEnd",
+        {
+          dayStart,
+          dayEnd,
+        }
+      )
+      .andWhere("dict.code = :taskTypeCode", { taskTypeCode });
+
+    if (onlyPending) {
+      query.andWhere("task.status = :status", { status: "pending" });
+    }
+
+    const count = await query.getCount();
+
+    this.logger.debug(
+      `客户 ${customerId} 当天已有 ${count} 个 ${taskTypeCode} 任务${onlyPending ? "（pending）" : ""}`
+    );
+
+    // 如果已存在，则不应该生成
+    return count === 0;
+  }
+
+  /**
+   * 检查当天是否已有指定类型列表中的任何任务
+   */
+  private async checkTodayAnyType(
+    customerId: number,
+    taskTypeCodes: string[]
+  ): Promise<boolean> {
+    if (!taskTypeCodes || taskTypeCodes.length === 0) {
+      return true;
+    }
+
+    const today = new Date();
+    const dayStart = new Date(today);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(today);
+    dayEnd.setHours(23, 59, 59, 999);
+
+    const count = await this.taskRepository
+      .createQueryBuilder("task")
+      .leftJoin("task.dict", "dict")
+      .where("task.customer_id = :customerId", { customerId })
+      .andWhere(
+        "task.create_time >= :dayStart AND task.create_time <= :dayEnd",
+        {
+          dayStart,
+          dayEnd,
+        }
+      )
+      .andWhere("dict.code IN (:...taskTypeCodes)", { taskTypeCodes })
+      .getCount();
+
+    this.logger.debug(
+      `客户 ${customerId} 当天已有 ${count} 个任务（类型: ${taskTypeCodes.join(", ")}）`
+    );
+
+    // 如果已存在任何一种类型，则不应该生成
+    return count === 0;
+  }
+
+  /**
+   * 检查指定日期范围内是否已有任务
+   * @param customerId - 客户ID
+   * @param startDateTime - 任务开始时间
+   * @param endDateTime - 任务结束时间
+   * @param taskTypeCodes - 需要检查的任务类型编码列表
+   * @returns 是否应该生成任务（true=应该生成，false=已存在）
+   */
+  async shouldGenerateTaskByDateRange(
+    customerId: number,
+    startDateTime: Date,
+    endDateTime: Date,
+    taskTypeCodes: string[]
+  ): Promise<boolean> {
+    if (!taskTypeCodes || taskTypeCodes.length === 0) {
+      return true;
+    }
+
+    const count = await this.taskRepository
+      .createQueryBuilder("task")
+      .leftJoin("task.dict", "dict")
+      .where("task.customer_id = :customerId", { customerId })
+      .andWhere(
+        "(task.startDateTime <= :endDateTime AND task.endDateTime >= :startDateTime)",
+        {
+          startDateTime,
+          endDateTime,
+        }
+      )
+      .andWhere("dict.code IN (:...taskTypeCodes)", { taskTypeCodes })
+      .andWhere("task.status = :status", { status: "pending" })
+      .getCount();
+
+    this.logger.debug(
+      `客户 ${customerId} 在 ${startDateTime.toISOString()} - ${endDateTime.toISOString()} 已有 ${count} 个任务（类型: ${taskTypeCodes.join(", ")}）`
+    );
+
+    // 如果已存在任务，则不应该生成
+    return count === 0;
+  }
+
+  /**
+   * 批量检查多个客户的去重情况
+   */
+  async batchCheck(
+    checks: Array<{
+      customerId: number;
+      taskTypeCode: string;
+      strategy: string;
+      checkTaskCodes?: string[];
+    }>
+  ): Promise<Map<number, boolean>> {
+    const results = new Map<number, boolean>();
+
+    for (const check of checks) {
+      const shouldGenerate = await this.shouldGenerateTask(
+        check.customerId,
+        check.taskTypeCode,
+        check.strategy as any,
+        check.checkTaskCodes
+      );
+      results.set(check.customerId, shouldGenerate);
+    }
+
+    return results;
+  }
+}

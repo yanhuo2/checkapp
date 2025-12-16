@@ -26,6 +26,12 @@
 
         body {
             background-color: #f5f7fa !important;
+            overflow-x: hidden; /* 防止横向滚动 */
+            overflow-y: auto; /* 确保可以垂直滚动 */
+        }
+        
+        html {
+            overflow-y: auto; /* 确保可以垂直滚动 */
         }
 
         /* 基础布局 */
@@ -33,6 +39,7 @@
             min-height: calc(100vh - 99px);
             background-color: #f5f7fa;
             padding: 20px;
+            padding-bottom: 150px; /* 为悬浮按钮留出足够空间，确保内容可以滚动到底部 */
         }
 
         /* 任务卡片样式 */
@@ -1243,9 +1250,9 @@
             z-index: 1;
         }
 
-        /* 为悬浮按钮提供空间 */
+        /* 为悬浮按钮提供空间 - 已在基础样式中设置，这里确保覆盖 */
         .main-content {
-            padding-bottom: 80px; /* 为悬浮按钮留出空间 */
+            padding-bottom: 150px !important; /* 为悬浮按钮留出足够空间，确保内容可以滚动到底部 */
         }
 
         /* 移动端悬浮按钮调整 */
@@ -1264,7 +1271,7 @@
             }
 
             .main-content {
-                padding-bottom: 80px; /* 移动端减少底部空间 */
+                padding-bottom: 120px !important; /* 移动端为悬浮按钮留出足够空间 */
             }
         }
 
@@ -2182,15 +2189,15 @@
 
                             <div class="form-group mb-3">
                                 <label for="tries" class="form-label">
-                                    重试次数 <span class="text-danger">*</span>
+                                    拨打次数 <span class="text-danger">*</span>
                                 </label>
-                                <input type="number" class="form-control" id="tries" min="0" max="10" value="0" required>
+                                <input type="number" class="form-control" id="tries" min="1" max="3" value="1" required>
                                 <div class="invalid-feedback">
-                                    请输入重试次数
+                                    请输入拨打次数（1-3）
                                 </div>
                                 <small class="form-text text-muted">
                                     <i class="fas fa-info-circle me-1"></i>
-                                    未接电话时的重试次数。0=不重试，1=重试1次（共拨打2次），2=重试2次（共拨打3次），以此类推
+                                    未接电话时的拨打次数。1=不重试（仅拨打1次），2=重试1次（共拨打2次），3=重试2次（共拨打3次）
                                 </small>
                             </div>
 
@@ -2357,7 +2364,9 @@
                                     <option value="">请选择转换类型</option>
                                     <option value="idCardToGender">身份证 → 性别</option>
                                     <option value="idCardToTitle">身份证 → 性别称呼（先生/女士）</option>
+                                    <option value="genderToTitle">性别 → 称呼（男→先生，女→女士）</option>
                                     <option value="setFixedValue">设置固定值</option>
+                                    <option value="customJs">自定义JS转换</option>
                                 </select>
                                 <div class="invalid-feedback">
                                     请选择转换类型
@@ -2371,6 +2380,35 @@
                                 <input type="text" class="form-control" id="fixedValue" placeholder="请输入要设置的固定值">
                                 <div class="invalid-feedback">
                                     请输入固定值
+                                </div>
+                            </div>
+                            
+                            <div class="col-12" id="customJsGroup" style="display: none;">
+                                <label for="customJsCode" class="form-label">
+                                    自定义JS代码 <span class="text-danger">*</span>
+                                </label>
+                                <textarea class="form-control" id="customJsCode" rows="6" placeholder="// 可用变量：
+// value - 源列的值
+// row - 当前行的完整数据对象（可通过 row.列名 访问其他列）
+// 
+// 示例1：性别转换
+// return value === '男' ? '先生' : value === '女' ? '女士' : value;
+//
+// 示例2：组合多列
+// return row.姓名 + (row.性别 === '男' ? '先生' : '女士');
+//
+// 示例3：条件判断
+// if (value > 60) return '老年';
+// else if (value > 18) return '成年';
+// else return '未成年';
+
+return value;"></textarea>
+                                <div class="invalid-feedback">
+                                    请输入自定义JS代码
+                                </div>
+                                <div class="form-text text-muted">
+                                    <i class="fas fa-lightbulb me-1"></i>
+                                    代码必须使用 <code>return</code> 语句返回转换后的值。可以访问 <code>value</code>（源列值）和 <code>row</code>（整行数据）。
                                 </div>
                             </div>
                             
@@ -2421,7 +2459,9 @@
                             <ul class="mb-0 mt-2">
                                 <li><strong>身份证 → 性别：</strong>根据身份证号码（第17位）判断性别，奇数为男，偶数为女</li>
                                 <li><strong>身份证 → 性别称呼：</strong>男性转换为"先生"，女性转换为"女士"</li>
+                                <li><strong>性别 → 称呼：</strong>将"男"转换为"先生"，将"女"转换为"女士"</li>
                                 <li><strong>设置固定值：</strong>将所有行的目标列设置为相同的固定值（可用于批量设置标签、分类等字段）</li>
+                                <li><strong>自定义JS转换：</strong>使用自定义JavaScript代码进行灵活的数据转换，可访问当前行的所有列数据</li>
                             </ul>
                         </div>
                     </form>
@@ -3861,10 +3901,15 @@
                             return;
                         }
                         
-                        // 将所有单元格数据转换为字符串类型
+                        // 将所有单元格数据转换为字符串类型，并清理特殊字符
                         const convertToString = (value) => {
                             if (value === null || value === undefined) return '';
-                            return String(value);
+                            let str = String(value);
+                            // 清理换行符、回车符、制表符等特殊字符
+                            str = str.replace(/[\r\n\t]/g, '');
+                            // 清理多余的空格
+                            str = str.trim();
+                            return str;
                         };
                         
                         const headers = (jsonData[0] || []).map(convertToString);
@@ -4106,11 +4151,13 @@
                         body: JSON.stringify(requestData),
                     });
 
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-                    }
-
                     const result = await response.json();
+                    
+                    if (!response.ok || !result.success) {
+                        // 显示详细的错误信息
+                        const errorMsg = result.message || result.error || `HTTP ${response.status}: ${response.statusText}`;
+                        throw new Error(errorMsg);
+                    }
 
                     const data= result.data;
                     
@@ -4418,17 +4465,15 @@
                     taskName = `${this.selectedAiAgentConfig.name}_${Date.now()}`;
                 }
                 
-                // 获取用户填写的重试次数
-                const retryCount = parseInt(document.getElementById('tries').value) || 0;
-                // 转换为总拨打次数：1 + 重试次数（用户填写0表示不重试，后端需要1次拨打）
-                const totalTries = retryCount + 1;
+                // 获取用户填写的拨打次数（1-3）
+                const tries = parseInt(document.getElementById('tries').value) || 1;
                 
-                console.log('重试次数配置: 用户填写=', retryCount, ', 转换为总拨打次数=', totalTries);
+                console.log('拨打次数配置:', tries);
                 
                 const config = {
                     callers: this.selectedCallers,
                     aiAgentId: this.selectedAiAgentConfig ? parseInt(this.selectedAiAgentConfig.aiAgentId) : 0,
-                    tries: totalTries,
+                    tries: tries,
                     name: taskName,
                     description: document.getElementById('taskConfigDescription').value.trim() || undefined,
                     notBefore: TaskUtils.datetimeLocalToTimestamp(document.getElementById('notBefore').value),
@@ -4438,8 +4483,8 @@
                 // 添加时间段配置（如果有）
                 if (this.timeRanges.length > 0) {
                     config.availableTime = this.timeRanges.map(range => ({
-                        StartTime: range.beginTime,  // 腾讯云 API 使用 StartTime 字段
-                        EndTime: range.endTime        // 腾讯云 API 使用 EndTime 字段
+                        StartTime: range.beginTime,  // 外呼系统 API 使用 StartTime 字段
+                        EndTime: range.endTime        // 外呼系统 API 使用 EndTime 字段
                     }));
                 }
                 
@@ -4516,12 +4561,12 @@
                     }
                 });
                 
-                // 单独校验重试次数（允许0，但必须是有效数字）
+                // 单独校验拨打次数（1-3）
                 const triesField = document.getElementById('tries');
                 if (triesField) {
                     const triesValue = triesField.value.trim();
                     const triesNum = parseInt(triesValue);
-                    if (triesValue === '' || isNaN(triesNum) || triesNum < 0) {
+                    if (triesValue === '' || isNaN(triesNum) || triesNum < 1 || triesNum > 3) {
                         triesField.classList.add('is-invalid');
                         isValid = false;
                         console.log('tries 校验失败');
@@ -4629,8 +4674,16 @@
             handleTransformTypeChange(transformType) {
                 const sourceColumnGroup = document.getElementById('sourceColumn').closest('.col-md-6');
                 const fixedValueGroup = document.getElementById('fixedValueGroup');
+                const customJsGroup = document.getElementById('customJsGroup');
                 const sourceColumn = document.getElementById('sourceColumn');
                 const fixedValue = document.getElementById('fixedValue');
+                const customJsCode = document.getElementById('customJsCode');
+                
+                // 重置所有特殊输入区域
+                fixedValueGroup.style.display = 'none';
+                customJsGroup.style.display = 'none';
+                fixedValue.required = false;
+                customJsCode.required = false;
                 
                 if (transformType === 'setFixedValue') {
                     // 设置固定值模式：源列变为可选，显示固定值输入框
@@ -4643,11 +4696,20 @@
                     if (sourceLabel && sourceLabel.tagName === 'LABEL') {
                         sourceLabel.innerHTML = '源数据列（可选）';
                     }
-                } else {
-                    // 其他转换类型：源列必填，隐藏固定值输入框
+                } else if (transformType === 'customJs') {
+                    // 自定义JS模式：源列必填，显示JS代码输入框
                     sourceColumn.required = true;
-                    fixedValue.required = false;
-                    fixedValueGroup.style.display = 'none';
+                    customJsCode.required = true;
+                    customJsGroup.style.display = 'block';
+                    
+                    // 恢复源列标签
+                    const sourceLabel = sourceColumn.previousElementSibling;
+                    if (sourceLabel && sourceLabel.tagName === 'LABEL') {
+                        sourceLabel.innerHTML = '源数据列 <span class="text-danger">*</span>';
+                    }
+                } else {
+                    // 其他转换类型：源列必填，隐藏所有特殊输入框
+                    sourceColumn.required = true;
                     
                     // 恢复源列标签
                     const sourceLabel = sourceColumn.previousElementSibling;
@@ -4718,8 +4780,9 @@
                 const newColumnName = document.getElementById('newColumnName').value.trim();
                 const targetColumnKey = document.getElementById('targetColumn').value;
                 const fixedValue = document.getElementById('fixedValue').value.trim();
+                const customJsCode = document.getElementById('customJsCode').value.trim();
                 
-                console.log('转换参数:', { sourceColumnKey, transformType, outputMode, newColumnName, targetColumnKey, fixedValue });
+                console.log('转换参数:', { sourceColumnKey, transformType, outputMode, newColumnName, targetColumnKey, fixedValue, customJsCode });
                 
                 // 表单验证
                 let isValid = true;
@@ -4738,6 +4801,12 @@
                 // 设置固定值时，必须输入固定值
                 if (transformType === 'setFixedValue' && !fixedValue) {
                     document.getElementById('fixedValue').classList.add('is-invalid');
+                    isValid = false;
+                }
+                
+                // 自定义JS转换时，必须输入JS代码
+                if (transformType === 'customJs' && !customJsCode) {
+                    document.getElementById('customJsCode').classList.add('is-invalid');
                     isValid = false;
                 }
                 
@@ -4791,6 +4860,37 @@
                             row[targetKey] = fixedValue;
                             successCount++;
                             console.log(`行 ${index + 1} 设置固定值:`, fixedValue);
+                        });
+                    } else if (transformType === 'customJs') {
+                        // 自定义JS转换：设置JS代码并传入完整行数据
+                        this.dataTransformer.setCustomJsCode(customJsCode);
+                        
+                        this.rows.forEach((row, index) => {
+                            const sourceValue = row[sourceColumnKey];
+                            
+                            // 设置当前行数据，供自定义JS使用
+                            // 构建一个以列名为key的对象，方便JS代码访问
+                            const rowDataByName = {};
+                            this.columns.forEach(col => {
+                                rowDataByName[col.name] = row[col.key];
+                            });
+                            this.dataTransformer.setCustomJsRowData(rowDataByName);
+                            
+                            try {
+                                const transformedValue = this.dataTransformer.transform(transformType, sourceValue);
+                                
+                                if (transformedValue !== null && transformedValue !== undefined && transformedValue !== '') {
+                                    row[targetKey] = transformedValue;
+                                    successCount++;
+                                    console.log(`行 ${index + 1} 自定义JS转换成功:`, sourceValue, '->', transformedValue);
+                                } else {
+                                    skipCount++;
+                                    console.warn(`行 ${index + 1} 自定义JS转换返回空值:`, sourceValue);
+                                }
+                            } catch (error) {
+                                skipCount++;
+                                console.error(`行 ${index + 1} 自定义JS转换出错:`, error);
+                            }
                         });
                     } else {
                         // 其他转换类型：基于源列数据转换
@@ -5749,14 +5849,6 @@
                         width: 120
                     };
                     
-                    const sourceTaskColumn = {
-                        key: 'sourceTask',
-                        name: '来源任务',
-                        required: false,
-                        editable: false,
-                        width: 180
-                    };
-                    
                     // 收集所有额外属性的键
                     const attributeKeys = new Set();
                     callees.forEach(callee => {
@@ -5778,7 +5870,7 @@
                         width: 120
                     }));
                     
-                    const newColumns = [phoneColumn, nameColumn, sourceTaskColumn, ...attributeColumns];
+                    const newColumns = [phoneColumn, nameColumn, ...attributeColumns];
                     
                     // 根据导入模式处理列配置和数据
                     if (isMergeMode) {
@@ -5796,8 +5888,7 @@
                         callees.forEach(callee => {
                             const rowData = {
                                 phone: callee.phone,
-                                name: callee.name || '',
-                                sourceTask: callee.sourceTaskName || ''
+                                name: callee.name || ''
                             };
                             
                             // 添加额外属性
@@ -5837,8 +5928,7 @@
                         callees.forEach(callee => {
                             const rowData = {
                                 phone: callee.phone,
-                                name: callee.name || '',
-                                sourceTask: callee.sourceTaskName || ''
+                                name: callee.name || ''
                             };
                             
                             // 添加额外属性
@@ -6255,14 +6345,6 @@
                         width: 120
                     };
                     
-                    const sourceTaskColumn = {
-                        key: 'sourceTask',
-                        name: '来源任务',
-                        required: false,
-                        editable: false,
-                        width: 180
-                    };
-                    
                     // 收集所有额外属性的键
                     const attributeKeys = new Set();
                     callees.forEach(callee => {
@@ -6285,7 +6367,7 @@
                     }));
                     
                     // 设置列配置
-                    this.columns = [phoneColumn, nameColumn, sourceTaskColumn, ...attributeColumns];
+                    this.columns = [phoneColumn, nameColumn, ...attributeColumns];
                     
                     // 清空行数据
                     this.rows = [];
@@ -6294,8 +6376,7 @@
                     callees.forEach(callee => {
                         const rowData = {
                             phone: callee.phone,
-                            name: callee.name || '',
-                            sourceTask: callee.sourceTaskName || ''
+                            name: callee.name || ''
                         };
                         
                         // 添加额外属性

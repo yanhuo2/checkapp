@@ -15,14 +15,14 @@
                         <!-- 任务摘要信息 -->
                     </div>
                 </div>
-                
+
                 <div class="execution-steps">
                     <h6>执行步骤</h6>
                     <div class="steps-container" id="steps-container">
                         <!-- 执行步骤 -->
                     </div>
                 </div>
-                
+
                 <div class="quick-actions mt-4">
                     <h6>快速操作</h6>
                     <div class="btn-group" role="group">
@@ -123,7 +123,7 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
@@ -149,24 +149,26 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
                                 <label class="form-label">任务起始时间 <span class="text-danger">*</span></label>
-                                <input type="datetime-local" class="form-control" id="taskStartDateTime" required onchange="validateTaskTimes()">
+                                <input type="datetime-local" class="form-control" id="taskStartDateTime" required
+                                    onchange="validateTaskTimes()">
                                 <small class="form-text text-muted">任务开始的时间</small>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group mb-3">
                                 <label class="form-label">任务截止时间 <span class="text-danger">*</span></label>
-                                <input type="datetime-local" class="form-control" id="taskEndDateTime" required onchange="validateTaskTimes()">
+                                <input type="datetime-local" class="form-control" id="taskEndDateTime" required
+                                    onchange="validateTaskTimes()">
                                 <small class="form-text text-muted">任务结束的时间，必须晚于开始时间</small>
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group mb-3">
@@ -180,12 +182,13 @@
                         <div class="col-md-6">
                             <div class="form-group mb-3">
                                 <label class="form-label">任务权重</label>
-                                <input type="number" class="form-control" id="taskWeight" min="1" max="200" placeholder="任务权重分值" disabled>
+                                <input type="number" class="form-control" id="taskWeight" min="1" max="200"
+                                    placeholder="任务权重分值" disabled>
                                 <small class="form-text text-muted">权重分值将根据任务类型自动填充</small>
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="row">
                         <div class="col-md-12">
                             <div class="form-group mb-3">
@@ -199,10 +202,11 @@
                         </div>
 
                     </div>
-                    
+
                     <div class="form-group mb-3">
                         <label class="form-label">备注</label>
-                        <textarea class="form-control" id="createTaskNotes" rows="3" placeholder="请描述任务的具体内容和要求"></textarea>
+                        <textarea class="form-control" id="createTaskNotes" rows="3"
+                            placeholder="请描述任务的具体内容和要求"></textarea>
                     </div>
                 </form>
             </div>
@@ -235,18 +239,18 @@
                         <!-- 当前归属信息将通过JS动态生成 -->
                     </div>
                 </div>
-                
+
                 <div class="new-assignment">
                     <h6 class="text-muted">选择新的归属客服</h6>
                     <div class="staff-selection" id="staff-selection">
                         <!-- 客服选择列表将通过JS动态生成 -->
                     </div>
                 </div>
-                
+
                 <div class="assignment-reason mt-3">
                     <label for="assignment-reason-input" class="form-label">调整原因</label>
-                    <textarea class="form-control" id="assignment-reason-input" rows="3" 
-                              placeholder="请输入调整归属的原因..."></textarea>
+                    <textarea class="form-control" id="assignment-reason-input" rows="3"
+                        placeholder="请输入调整归属的原因..."></textarea>
                 </div>
             </div>
             <div class="modal-footer">
@@ -276,27 +280,26 @@
                         <!-- 当前微信状态将通过JS动态生成 -->
                     </div>
                 </div>
-                
+
                 <div class="wechat-status-form">
                     <div class="mb-3">
                         <label for="wechat-status-select" class="form-label">微信状态</label>
-                        <select class="form-select" id="wechat-status-select" onchange="toggleWechatIdInput(this.value)">
+                        <select class="form-select" id="wechat-status-select"
+                            onchange="toggleWechatIdInput(this.value)">
                             <option value="not_added">未添加微信</option>
                             <option value="pending">微信待确认</option>
                             <option value="added">已添加微信</option>
                         </select>
                     </div>
-                    
+
                     <div class="mb-3" id="wechat-id-group" style="display: none;">
                         <label for="wechat-id-input" class="form-label">微信号</label>
-                        <input type="text" class="form-control" id="wechat-id-input" 
-                               placeholder="请输入客户微信号">
+                        <input type="text" class="form-control" id="wechat-id-input" placeholder="请输入客户微信号">
                     </div>
-                    
+
                     <div class="mb-3">
                         <label for="wechat-notes" class="form-label">备注说明</label>
-                        <textarea class="form-control" id="wechat-notes" rows="2" 
-                                  placeholder="请输入相关说明..."></textarea>
+                        <textarea class="form-control" id="wechat-notes" rows="2" placeholder="请输入相关说明..."></textarea>
                     </div>
                 </div>
             </div>
@@ -320,7 +323,7 @@
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            
+
             <div class="modal-body">
                 <div class="row">
                     <!-- 左侧：转诊分析 -->
@@ -338,7 +341,7 @@
                                 </div>
                             </div>
                         </div>
-                        
+
                         <!-- 科室选择 -->
                         <div class="card mb-3">
                             <div class="card-header bg-light">
@@ -353,7 +356,7 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- 右侧：转诊信息 -->
                     <div class="col-md-6">
                         <!-- 转诊单信息 -->
@@ -368,7 +371,8 @@
                                     <div class="row">
                                         <div class="col-md-6">
                                             <label class="form-label">转入科室 <span class="text-danger">*</span></label>
-                                            <input type="text" class="form-control" id="selected-department" placeholder="请选择或输入转入科室">
+                                            <input type="text" class="form-control" id="selected-department"
+                                                placeholder="请选择或输入转入科室">
                                         </div>
                                         <div class="col-md-6">
                                             <label class="form-label">优先级 <span class="text-danger">*</span></label>
@@ -379,31 +383,44 @@
                                             </select>
                                         </div>
                                     </div>
-                                    
+
                                     <div class="row mt-3">
                                         <div class="col-md-6">
-                                            <label class="form-label">期望就诊时间</label>
-                                            <input type="date" class="form-control" id="referral-date">
+                                            <label class="form-label">转诊日期 <span class="text-danger">*</span></label>
+                                            <input type="datetime-local" class="form-control" id="referral-date" required>
                                         </div>
                                         <div class="col-md-6">
-                                            <label class="form-label">转诊医生</label>
-                                            <input type="text" class="form-control" id="referral-doctor" placeholder="请输入转诊医生姓名">
+                                            <label class="form-label">期望就诊时间 <span class="text-danger">*</span></label>
+                                            <input type="datetime-local" class="form-control" id="expected-visit-date" required>
                                         </div>
                                     </div>
-                                    
-                                    <div class="mt-3">
-                                        <label class="form-label">转诊描述 <span class="text-danger">*</span></label>
-                                        <textarea class="form-control auto-filled" rows="4" id="referral-description"></textarea>
+
+                                    <div class="row mt-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">转诊医生</label>
+                                            <input type="text" class="form-control" id="referral-doctor"
+                                                placeholder="请输入转诊医生姓名">
+                                        </div>
+                                        <div class="col-md-6"></div>
                                     </div>
-                                    
+
+                                    <div class="mt-3">
+                                        <label class="form-label">
+                                            转诊描述 <span class="text-danger">*</span>
+                                        </label>
+                                        <textarea class="form-control auto-filled" rows="4" id="referral-description"
+                                            placeholder="请输入转诊描述，包括转诊原因、症状、检查结果等..."></textarea>
+                                    </div>
+
                                     <div class="mt-3">
                                         <label class="form-label">附加备注</label>
-                                        <textarea class="form-control" rows="2" id="referral-notes" placeholder="患者既往史、用药情况、其他需要说明的情况..."></textarea>
+                                        <textarea class="form-control" rows="2" id="referral-notes"
+                                            placeholder="患者既往史、用药情况、其他需要说明的情况..."></textarea>
                                     </div>
                                 </form>
                             </div>
                         </div>
-                        
+
                         <!-- 预约和通知选项 -->
                         <div class="card">
                             <div class="card-header bg-light">
@@ -413,14 +430,14 @@
                             </div>
                             <div class="card-body">
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="auto-appointment" checked>
+                                    <input class="form-check-input" type="checkbox" id="auto-appointment">
                                     <label class="form-check-label" for="auto-appointment">
                                         <i class="fas fa-calendar-plus text-primary"></i> 自动预约挂号
                                         <small class="text-muted d-block">系统将尝试自动为患者预约挂号</small>
                                     </label>
                                 </div>
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="patient-notification" checked>
+                                    <input class="form-check-input" type="checkbox" id="patient-notification">
                                     <label class="form-check-label" for="patient-notification">
                                         <i class="fas fa-sms text-success"></i> 短信通知患者
                                         <small class="text-muted d-block">发送转诊通知和就诊提醒短信</small>
@@ -434,7 +451,7 @@
                                     </label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="followup-reminder" checked>
+                                    <input class="form-check-input" type="checkbox" id="followup-reminder">
                                     <label class="form-check-label" for="followup-reminder">
                                         <i class="fas fa-bell text-warning"></i> 设置随访提醒
                                         <small class="text-muted d-block">就诊后1周自动设置随访任务</small>
@@ -445,13 +462,10 @@
                     </div>
                 </div>
             </div>
-            
+
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     <i class="fas fa-times"></i> 取消
-                </button>
-                <button type="button" class="btn btn-primary" onclick="previewReferral()">
-                    <i class="fas fa-eye"></i> 预览转诊单
                 </button>
                 <button type="button" class="btn btn-danger" onclick="submitReferral()">
                     <i class="fas fa-paper-plane"></i> 提交转诊
@@ -461,41 +475,114 @@
     </div>
 </div>
 
-<!-- 转诊成功模态框 -->
-<div class="modal fade" id="successModal" tabindex="-1">
-    <div class="modal-dialog">
+<!-- 转诊成功模态框 - 已移至 customer-health.ejs 主文件中，避免重复定义 -->
+
+<!-- 撤回转诊单模态框 -->
+<div class="modal fade" id="revokeReferralModal" tabindex="-1" aria-labelledby="revokeReferralModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title text-dark fw-bold">
-                    <i class="fas fa-check-circle text-success me-2"></i>转诊成功
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title" id="revokeReferralModalLabel">
+                    <i class="fas fa-undo me-2"></i>撤回转诊单
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="关闭"></button>
             </div>
-            <div class="modal-body text-center">
-                <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
-                <h5>转诊单已成功创建</h5>
-                <p class="text-muted">转诊单号：<strong id="success-referral-id">REF1703500000001</strong></p>
-                <div class="alert alert-info">
-                    <div class="d-flex align-items-center">
-                        <i class="fas fa-info-circle me-2"></i>
-                        <div class="text-start">
-                            <div><strong>已完成操作：</strong></div>
-                            <div class="small">
-                                ✓ 转诊单已发送至目标科室<br>
-                                ✓ 已尝试自动预约挂号<br>
-                                ✓ 短信通知已发送给患者<br>
-                                ✓ 随访提醒已设置
-                            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    撤回后，转诊单状态将变为"已撤回"，您可以稍后重新提交。
+                </div>
+                <form id="revokeReferralForm">
+                    <div class="mb-3">
+                        <label for="revokeReason" class="form-label">
+                            撤回原因 <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control" id="revokeReason" name="revokeReason" rows="4"
+                            placeholder="请详细说明撤回此转诊单的原因..." required maxlength="500"></textarea>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle text-info"></i> 请输入撤回原因（必填，最多500字）
                         </div>
                     </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>取消
+                </button>
+                <button type="button" class="btn btn-warning" onclick="referralUI.confirmRevoke()">
+                    <i class="fas fa-undo me-1"></i>确认撤回
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除转诊单确认模态框 -->
+<div class="modal fade" id="deleteReferralModal" tabindex="-1" aria-labelledby="deleteReferralModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteReferralModalLabel">
+                    <i class="fas fa-trash me-2"></i>删除转诊单
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <strong>警告：</strong>删除后，此转诊单将不再显示在历史记录中。
+                </div>
+                <div class="text-center py-3">
+                    <i class="fas fa-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3">确定要删除此转诊单吗？</h5>
+                    <p class="text-muted mb-0">转诊单号：<span id="deleteReferralNo" class="fw-bold"></span></p>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-primary" onclick="printReferral()">
-                    <i class="fas fa-print"></i> 打印转诊单
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>取消
                 </button>
-                <button type="button" class="btn btn-success" data-bs-dismiss="modal">
-                    <i class="fas fa-check"></i> 确定
+                <button type="button" class="btn btn-danger" onclick="referralUI.confirmDelete()">
+                    <i class="fas fa-trash me-1"></i>确认删除
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 重新提交转诊单确认模态框 -->
+<div class="modal fade" id="resubmitReferralModal" tabindex="-1" aria-labelledby="resubmitReferralModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="resubmitReferralModalLabel">
+                    <i class="fas fa-paper-plane me-2"></i>重新提交转诊单
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    重新提交后，转诊单状态将变为"已提交"，撤回信息将被清除。
+                </div>
+                <div class="text-center py-3">
+                    <i class="fas fa-check-circle text-success" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3">确定要重新提交此转诊单吗？</h5>
+                    <p class="text-muted mb-0">转诊单号：<span id="resubmitReferralNo" class="fw-bold"></span></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>取消
+                </button>
+                <button type="button" class="btn btn-success" onclick="referralUI.confirmResubmit()">
+                    <i class="fas fa-paper-plane me-1"></i>确认提交
                 </button>
             </div>
         </div>

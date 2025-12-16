@@ -235,6 +235,18 @@ export class FollowupTaskService {
       queryParams.push(filterDto.groupId);
     }
 
+    // 体检类型筛选
+    if (filterDto.bizType) {
+      whereConditions.push("o.bizType LIKE ?");
+      queryParams.push(`%${filterDto.bizType}%`);
+    }
+
+    // 体检类别筛选
+    if (filterDto.subBizType) {
+      whereConditions.push("o.subBizType LIKE ?");
+      queryParams.push(`%${filterDto.subBizType}%`);
+    }
+
     // 优先级筛选
     if (filterDto.priority) {
       whereConditions.push("t.priority = ?");
@@ -262,6 +274,7 @@ export class FollowupTaskService {
       SELECT COUNT(*) as total
       FROM Followup_Task t
       LEFT JOIN User u ON t.staff_id = u.ID
+      LEFT JOIN Orders o ON t.order_id = o.ID
       LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
       LEFT JOIN Customer c ON t.customer_id = c.ID
       LEFT JOIN (
@@ -319,6 +332,7 @@ export class FollowupTaskService {
         fr.customer_cooperation
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
+        LEFT JOIN Orders o ON t.order_id = o.ID
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
         LEFT JOIN (
@@ -550,6 +564,53 @@ export class FollowupTaskService {
       group_id: row.group_id,
       followup_type_name: row.followup_type_name,
     }));
+  }
+
+  /**
+   * 获取客户最新订单的随访任务信息
+   * @param customerId 客户ID
+   * @returns 订单和随访任务信息
+   */
+  async getLatestTaskByCustomerId(customerId: number): Promise<any> {
+    this.logger.log(`获取客户 ${customerId} 的最新订单随访任务信息`);
+
+    const query = `
+      SELECT 
+        o.ID as orderId,
+        o.Order_Code as orderCode,
+        o.Order_Time as orderTime,
+        ft.id as taskId,
+        ft.dict_id as dictId,
+        ftd.name as taskName,
+        ftd.code as taskCode,
+        ft.status as taskStatus
+      FROM Orders o
+      LEFT JOIN Followup_Task ft ON o.ID = ft.order_id
+      LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+      WHERE o.Customer_ID = ?
+      ORDER BY o.Order_Time DESC
+      LIMIT 1
+    `;
+
+    const results = await this.FollowupTaskRepository.query(query, [
+      customerId,
+    ]);
+
+    if (!results || results.length === 0) {
+      throw new NotFoundException(`未找到客户ID ${customerId} 的订单信息`);
+    }
+
+    const row = results[0];
+    return {
+      orderId: row.orderId,
+      orderCode: row.orderCode,
+      orderTime: row.orderTime,
+      taskId: row.taskId,
+      dictId: row.dictId,
+      taskName: row.taskName,
+      taskCode: row.taskCode,
+      taskStatus: row.taskStatus,
+    };
   }
 
   async findOne(id: number): Promise<any> {
@@ -890,6 +951,18 @@ export class FollowupTaskService {
       queryParams.push(`%${filters.groupName}%`);
     }
 
+    // 体检类型筛选条件
+    if (filters.bizType) {
+      whereConditions.push("latest_order.bizType LIKE ?");
+      queryParams.push(`%${filters.bizType}%`);
+    }
+
+    // 体检类别筛选条件
+    if (filters.subBizType) {
+      whereConditions.push("latest_order.subBizType LIKE ?");
+      queryParams.push(`%${filters.subBizType}%`);
+    }
+
     // 诊断结果筛选条件 - 支持逗号分隔和or/&操作符
     if (filters.diagnosisName) {
       const diagnosisCondition = this.buildDiagnosisSearchCondition(
@@ -926,7 +999,16 @@ export class FollowupTaskService {
     if (filters.startDate && filters.endDate) {
       latestOrderJoin = `
         LEFT JOIN (
-          SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
+          SELECT 
+            o.Customer_ID, 
+            o.ID, 
+            o.Order_Time, 
+            o.Order_Type, 
+            o.Check_Group_ID, 
+            o.Check_Group_Name, 
+            o.api_id,
+            o.bizType,
+            o.subBizType
           FROM Orders o
           INNER JOIN (
             SELECT Customer_ID, MAX(Order_Time) as max_time
@@ -940,7 +1022,16 @@ export class FollowupTaskService {
     } else if (filters.endDate) {
       latestOrderJoin = `
         LEFT JOIN (
-          SELECT o.Customer_ID, o.ID, o.Order_Time, o.Order_Type, o.Check_Group_ID, o.Check_Group_Name, o.api_id
+          SELECT 
+            o.Customer_ID, 
+            o.ID, 
+            o.Order_Time, 
+            o.Order_Type, 
+            o.Check_Group_ID, 
+            o.Check_Group_Name, 
+            o.api_id,
+            o.bizType,
+            o.subBizType
           FROM Orders o
           INNER JOIN (
             SELECT Customer_ID, MAX(Order_Time) as max_time
@@ -1621,6 +1712,18 @@ export class FollowupTaskService {
         queryParams.push(`%${filterDto.customerPhone}%`);
       }
 
+      // 体检类型筛选
+      if (filterDto.bizType) {
+        whereConditions.push("o.bizType LIKE ?");
+        queryParams.push(`%${filterDto.bizType}%`);
+      }
+
+      // 体检类别筛选
+      if (filterDto.subBizType) {
+        whereConditions.push("o.subBizType LIKE ?");
+        queryParams.push(`%${filterDto.subBizType}%`);
+      }
+
       const whereClause =
         whereConditions.length > 0
           ? "WHERE " + whereConditions.join(" AND ")
@@ -1643,6 +1746,7 @@ export class FollowupTaskService {
         FROM Followup_Task t
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
+        LEFT JOIN Orders o ON t.order_id = o.ID
         ${whereClause}
         GROUP BY DATE(t.startDateTime), t.dict_id, d.name, d.code, d.category, d.icon, d.color, d.sort_order
         ORDER BY DATE(t.startDateTime) DESC, d.sort_order ASC

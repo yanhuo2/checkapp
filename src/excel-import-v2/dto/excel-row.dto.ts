@@ -4,9 +4,9 @@ import { IsNotEmpty, IsOptional, IsString, IsNumber, IsDate, IsEnum } from 'clas
  * 表示Excel中的一行数据
  */
 export class ExcelRowDto {
-  @IsNotEmpty({ message: '身份证号不能为空' })
+  @IsOptional()
   @IsString()
-  customer_id: string;
+  customer_id?: string;
 
   @IsNotEmpty({ message: '姓名不能为空' })
   @IsString()

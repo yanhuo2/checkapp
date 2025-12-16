@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>话术提示词管理</title>
+  <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/fonts.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #4A90E2;
+      --secondary-color: #F5F7FA;
+      --success-color: #52C41A;
+      --error-color: #F5222D;
+      --selected-bg: #E6F7FF;
+      --border-color: #dee2e6;
+    }
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    body { background-color: var(--secondary-color); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .main-container { position: absolute; top: 100px; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 20px; overflow: hidden; }
+    .page-header { background: white; padding: 15px 30px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); flex-shrink: 0; }
+    .page-header h1 { margin: 0; font-size: 22px; color: #333; font-weight: 600; }
+    .content-wrapper { display: flex; gap: 15px; flex: 1; min-height: 0; overflow: hidden; }
+    .customer-list-section { flex: 0 0 40%; background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; overflow: hidden; }
+    .section-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .section-title i { color: var(--primary-color); }
+    .search-box { position: relative; margin-bottom: 12px; flex-shrink: 0; }
+    .search-box input { width: 100%; padding: 8px 35px 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; transition: all 0.3s; }
+    .search-box input:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1); }
+    .search-box i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #999; pointer-events: none; }
+    .customer-list { flex: 1; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 12px; }
+    .customer-row { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; }
+    .customer-row:last-child { border-bottom: none; }
+    .customer-row:hover { background-color: #f8f9fa; }
+    .customer-row.selected { background-color: var(--selected-bg); border-left: 3px solid var(--primary-color); }
+    .customer-info { flex: 1; cursor: pointer; }
+    .customer-name { font-weight: 500; color: #333; margin-bottom: 4px; font-size: 14px; }
+    .customer-details { display: flex; gap: 12px; align-items: center; font-size: 12px; color: #666; }
+    .customer-phone { color: #666; }
+    .customer-gender { color: #666; }
+    .customer-age { color: #666; }
+    .customer-detail-divider { color: #ddd; }
+    .btn-view-detail { padding: 4px 12px; background: var(--primary-color); color: white; border: none; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .btn-view-detail:hover { background: #3a7bc8; transform: translateY(-1px); }
+    .empty-state { text-align: center; padding: 40px 20px; color: #999; }
+    .empty-state i { font-size: 48px; margin-bottom: 15px; opacity: 0.5; }
+    .pagination-wrapper { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border-color); flex-shrink: 0; }
+    .pagination-info { font-size: 12px; color: #666; }
+    .pagination-controls { display: flex; gap: 4px; }
+    .page-btn { padding: 4px 10px; border: 1px solid var(--border-color); background: white; border-radius: 4px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+    .page-btn:hover:not(:disabled) { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+    .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .page-btn.active { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+    .operation-section { flex: 0 0 60%; background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: flex; flex-direction: column; overflow: hidden; }
+    .prompt-group { margin-bottom: 15px; flex-shrink: 0; }
+    .prompt-label { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .prompt-label i { color: var(--primary-color); font-size: 14px; }
+    .prompt-label .required { color: var(--error-color); margin-left: 2px; }
+    .prompt-textarea.error, .prompt-textareab.error { border-color: var(--error-color); }
+    .prompt-textarea { width: 100%; height: 35vh; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; font-family: inherit; resize: none; transition: all 0.3s; }
+    .prompt-textareab { width: 100%; height: 8vh; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; font-family: inherit; resize: none; transition: all 0.3s; }
+    .prompt-textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1); }
+    .prompt-textarea::placeholder { color: #999; }
+    .button-group { display: flex; gap: 10px; margin-top: 15px; flex-shrink: 0; }
+    .btn-primary-custom { flex: 1; padding: 10px 20px; background: var(--primary-color); color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary-custom:hover:not(:disabled) { background: #3a7bc8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3); }
+    .btn-primary-custom:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary-custom { flex: 0 0 auto; padding: 10px 20px; background: #f5f5f5; color: #666; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 8px; }
+    .btn-secondary-custom:hover { background: #e8e8e8; }
+    .btn-preview-custom { flex: 0 0 auto; padding: 10px 20px; background: #52C41A; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.3s; display: none; align-items: center; gap: 8px; }
+    .btn-preview-custom.show { display: flex; }
+    .btn-preview-custom:hover { background: #45a515; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(82, 196, 26, 0.3); }
+    .info-box { flex: 1; display: flex; align-items: center; justify-content: center; background: #f8f9fa; border-radius: 6px; padding: 20px; color: #999; text-align: center; font-size: 14px; }
+    .info-box i { font-size: 48px; display: block; margin-bottom: 10px; opacity: 0.3; }
+    .loading-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; }
+    .loading-overlay.active { display: flex; }
+    .loading-spinner { background: white; padding: 30px 40px; border-radius: 8px; text-align: center; }
+    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary-color); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 15px; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .toast-message { position: fixed; top: 20px; right: 20px; padding: 15px 20px; background: white; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 10000; display: none; align-items: center; gap: 10px; min-width: 250px; animation: slideIn 0.3s ease-out; }
+    @keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast-message.show { display: flex; }
+    .toast-message.success { border-left: 4px solid var(--success-color); }
+    .toast-message.error { border-left: 4px solid var(--error-color); }
+    .toast-message i { font-size: 20px; }
+    .toast-message.success i { color: var(--success-color); }
+    .toast-message.error i { color: var(--error-color); }
+    .preview-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9998; align-items: center; justify-content: center; }
+    .preview-modal.show { display: flex; }
+    .preview-modal-content { background: white; border-radius: 8px; width: 90%; max-width: 900px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    .preview-modal-header { padding: 20px 25px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+    .preview-modal-header h3 { margin: 0; font-size: 18px; font-weight: 600; color: #333; }
+    .preview-modal-close { background: none; border: none; font-size: 24px; color: #999; cursor: pointer; padding: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: all 0.2s; }
+    .preview-modal-close:hover { background: #f5f5f5; color: #333; }
+    .preview-modal-body { flex: 1; padding: 20px 25px; overflow-y: auto; }
+    #scriptPreviewContent { min-height: 400px; border: 1px solid var(--border-color); border-radius: 6px; }
+    .preview-modal-footer { padding: 15px 25px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0; }
+    .version-select-group { margin-bottom: 15px; flex-shrink: 0; }
+    .version-select { width: 100%; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; background: white; transition: all 0.3s; }
+    .version-select:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1); }
+    .save-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center; }
+    .save-modal.show { display: flex; }
+    .save-modal-content { background: white; border-radius: 8px; width: 90%; max-width: 500px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    .save-modal-header { padding: 20px 25px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+    .save-modal-header h3 { margin: 0; font-size: 18px; font-weight: 600; color: #333; }
+    .save-modal-close { background: none; border: none; font-size: 24px; color: #999; cursor: pointer; padding: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: all 0.2s; }
+    .save-modal-close:hover { background: #f5f5f5; color: #333; }
+    .save-modal-body { padding: 20px 25px; }
+    .form-group { margin-bottom: 15px; }
+    .form-label { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 6px; display: block; }
+    .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; transition: all 0.3s; }
+    .form-input:focus { outline: none; border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1); }
+    .form-checkbox { margin-right: 8px; }
+    .save-modal-footer { padding: 15px 25px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
+    .version-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-delete { padding: 6px 12px; background: #ff4d4f; color: white; border: none; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+    .btn-delete:hover { background: #ff7875; }
+    .delete-modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; }
+    .delete-modal.show { display: flex; }
+    .delete-modal-content { background: white; border-radius: 8px; width: 90%; max-width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    .delete-modal-header { padding: 20px 25px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 10px; }
+    .delete-modal-header i { color: #ff4d4f; font-size: 20px; }
+    .delete-modal-header h3 { margin: 0; font-size: 16px; font-weight: 600; color: #333; }
+    .delete-modal-body { padding: 20px 25px; color: #666; line-height: 1.5; }
+    .delete-modal-footer { padding: 15px 25px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
+    .official-note { font-size: 12px; color: #ff4d4f; margin-top: 4px; font-weight: normal; }
+    .highlight-change { color: #ff4d4f; font-weight: bold; }
+    /* 二级密码验证 - 页面隐藏样式 */
+    .page-hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- 引入导航栏 -->
+  <%- include('partials/navigation', { 
+    currentPage: 'admin', 
+    user: { 
+      name: session && session.userName ? session.userName : 'Admin',
+      role: '系统管理员' 
+    },
+    session: session || {},
+    systemConfig: systemConfig || {}
+  }) %>
+
+  <div class="main-container page-hidden" id="mainContainer">
+    <div class="page-header">
+      <h1><i class="fas fa-comments"></i> 话术提示词模板管理</h1>
+    </div>
+
+    <div class="content-wrapper">
+      <!-- 左侧：客户列表 -->
+      <div class="customer-list-section">
+        <div class="section-title">
+          <i class="fas fa-users"></i> 客户列表
+        </div>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="搜索客户姓名或手机号" autocomplete="off">
+          <i class="fas fa-search"></i>
+        </div>
+        <div class="customer-list" id="customerList">
+          <div class="empty-state">
+            <i class="fas fa-user-friends"></i>
+            <p>加载中...</p>
+          </div>
+        </div>
+        <div class="pagination-wrapper">
+          <div class="pagination-info" id="paginationInfo">共 0 条记录</div>
+          <div class="pagination-controls" id="paginationControls">
+            <button class="page-btn" id="prevBtn" disabled><i class="fas fa-chevron-left"></i></button>
+            <span id="pageNumbers"></span>
+            <button class="page-btn" id="nextBtn" disabled><i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：操作区域 -->
+      <div class="operation-section">
+        <div class="section-title">
+          <i class="fas fa-edit"></i> 提示词配置
+        </div>
+        <div class="version-select-group">
+          <div class="prompt-label"><i class="fas fa-list"></i> 选择版本</div>
+          <div class="version-actions">
+            <select id="versionSelect" class="version-select" style="flex: 1;">
+              <option value="">请选择已保存的版本...</option>
+            </select>
+            <button id="deleteVersionBtn" class="btn-delete" style="display: none;" title="删除版本">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+        <div class="prompt-group">
+          <div class="prompt-label"><i class="fas fa-lightbulb"></i> 主提示词<span class="required">*</span></div>
+          <textarea id="mainPrompt" class="prompt-textarea" placeholder="请输入主提示词...(必填)" required></textarea>
+        </div>
+        <div class="prompt-group">
+          <div class="prompt-label"><i class="fas fa-palette"></i> 话术样式提示词</div>
+          <textarea id="stylePrompt" class="prompt-textareab" placeholder="请输入话术样式... 例如：重点内容需要加粗..."></textarea>
+        </div>
+        <div class="button-group">
+          <button class="btn-secondary-custom" id="savePromptsBtn"><i class="fas fa-save"></i> 保存提示词</button>
+          <button class="btn-preview-custom" id="previewBtn"><i class="fas fa-eye"></i> 预览话术</button>
+          <button class="btn-primary-custom" id="generateBtn" disabled><i class="fas fa-magic"></i> 生成话术</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载遮罩 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <div>正在生成话术，请稍候...</div>
+    </div>
+  </div>
+
+  <!-- 提示消息 -->
+  <div class="toast-message" id="toastMessage">
+    <i class="fas fa-check-circle"></i>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- 预览模态框 -->
+  <div class="preview-modal" id="previewModal">
+    <div class="preview-modal-content">
+      <div class="preview-modal-header">
+        <h3><i class="fas fa-file-alt me-2"></i>话术预览</h3>
+        <button class="preview-modal-close" onclick="closePreview()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="preview-modal-body">
+        <div id="scriptPreviewContent"></div>
+      </div>
+      <div class="preview-modal-footer">
+        <button class="btn btn-secondary" onclick="closePreview()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 保存模态框 -->
+  <div class="save-modal" id="saveModal">
+    <div class="save-modal-content">
+      <div class="save-modal-header">
+        <h3><i class="fas fa-save me-2"></i>保存提示词</h3>
+        <button class="save-modal-close" onclick="closeSaveModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="save-modal-body">
+        <div class="form-group">
+          <label class="form-label" for="modalVersionSelect">选择版本</label>
+          <select id="modalVersionSelect" class="form-input">
+            <option value="">新增版本</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="versionNameInput">版本名称 <span class="required">*</span></label>
+          <input type="text" id="versionNameInput" class="form-input" placeholder="请输入版本名称" maxlength="100">
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            <input type="checkbox" id="isOfficialInput" class="form-checkbox">
+            设置为正式版本
+            <div class="official-note">注：勾选后会替换上一次的正式提示词</div>
+          </label>
+        </div>
+      </div>
+      <div class="save-modal-footer">
+        <button class="btn btn-secondary" onclick="closeSaveModal()">取消</button>
+        <button class="btn btn-primary" id="saveConfirmBtn" onclick="confirmSave()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 删除确认模态框 -->
+  <div class="delete-modal" id="deleteModal">
+    <div class="delete-modal-content">
+      <div class="delete-modal-header">
+        <i class="fas fa-exclamation-triangle"></i>
+        <h3>确认删除</h3>
+      </div>
+      <div class="delete-modal-body">
+        <p>您确定要删除版本 <strong id="deleteVersionName"></strong> 吗？</p>
+        <p>此操作不可恢复。</p>
+      </div>
+      <div class="delete-modal-footer">
+        <button class="btn btn-secondary" onclick="closeDeleteModal()">取消</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TinyMCE 富文本编辑器 (本地版本) -->
+  <script src="/static/vendor/tinymce/tinymce.min.js"></script>
+  <script>
+    let currentPage=1,totalPages=1,totalRecords=0,pageSize=10,selectedCustomer=null,searchTimeout=null,generatedScript=null,previewEditor=null,currentSearchKeyword='',templateVersions=[],originalPrompts={mainPrompt:'',stylePrompt:''},currentEditingVersionId=null,deleteVersionId=null;
+    window.onload=async function(){
+      // 1. 先检查是否已授权
+      const isAuthorized=await checkAuth();
+      if(!isAuthorized){
+        // 2. 未授权，弹出密码输入框
+        try{
+          await promptForPassword();
+        }catch(error){
+          // 用户取消授权或验证失败，不继续加载
+          return;
+        }
+      }
+      // 3. 授权成功，显示页面并加载功能
+      document.getElementById('mainContainer').classList.remove('page-hidden');
+      loadTemplateVersions();loadCustomers(1);initPreviewEditor();document.getElementById('searchInput').addEventListener('input',handleSearch);document.getElementById('versionSelect').addEventListener('change',handleMainVersionChange);document.getElementById('modalVersionSelect').addEventListener('change',handleModalVersionChange);document.getElementById('deleteVersionBtn').addEventListener('click',openDeleteModal);document.getElementById('savePromptsBtn').addEventListener('click',openSaveModal);document.getElementById('generateBtn').addEventListener('click',generateScript);document.getElementById('previewBtn').addEventListener('click',openPreview);document.getElementById('prevBtn').addEventListener('click',()=>loadCustomers(currentPage-1));document.getElementById('nextBtn').addEventListener('click',()=>loadCustomers(currentPage+1));document.getElementById('mainPrompt').addEventListener('input',trackPromptChanges);document.getElementById('stylePrompt').addEventListener('input',trackPromptChanges);
+    };
+    function initPreviewEditor(){tinymce.init({selector:'#scriptPreviewContent',height:450,menubar:false,plugins:['textcolor'],toolbar:'bold forecolor',toolbar_mode:'wrap',readonly:false,language:'zh_CN',branding:false,resize:false,statusbar:false,content_style:'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;margin:8px;}',color_map:['#FF0000','红色','#000000','黑色','#FF6600','橙色','#FFFF00','黄色','#008000','绿色','#0000FF','蓝色','#800080','紫色'],color_default_foreground:'#FF0000',init_instance_callback:function(editor){previewEditor=editor;}});}
+    async function loadCustomers(page=1){try{const params=new URLSearchParams({page:page,limit:pageSize,endDate:'2030-12-31'});if(currentSearchKeyword){params.append('customerName',currentSearchKeyword);}const response=await fetch(`/api/customers/past-day?${params}`);if(!response.ok){throw new Error('加载客户列表失败');}const result=await response.json();if(result.pagination){currentPage=result.pagination.currentPage;totalPages=result.pagination.totalPages;totalRecords=result.pagination.total;pageSize=result.pagination.limit;}renderCustomerList(result.data||[]);renderPagination();}catch(error){console.error('加载客户列表失败:',error);showError('加载客户列表失败：'+error.message);renderCustomerList([]);}}
+    function renderCustomerList(customers){const listEl=document.getElementById('customerList');if(!customers||customers.length===0){listEl.innerHTML='<div class="empty-state"><i class="fas fa-user-slash"></i><p>暂无客户数据</p></div>';return;}listEl.innerHTML=customers.map(customer=>{const gender=customer.gender||'未知';const age=customer.birthday?calculateAge(customer.birthday):'未知';return `<div class="customer-row"><div class="customer-info" onclick="selectCustomer(${customer.ID},${customer.latest_order_id},'${escapeHtml(customer.name)}','${escapeHtml(customer.phone||'')}')"><div class="customer-name">${escapeHtml(customer.name||'未知')}</div><div class="customer-details"><span class="customer-phone">${escapeHtml(customer.phone||'无手机号')}</span><span class="customer-detail-divider">|</span><span class="customer-gender">${gender}</span><span class="customer-detail-divider">|</span><span class="customer-age">${age}岁</span></div></div><button class="btn-view-detail" onclick="viewCustomerDetail(${customer.ID})"><i class="fas fa-external-link-alt"></i> 详情</button></div>`;}).join('');}
+    function renderPagination(){const infoEl=document.getElementById('paginationInfo');const numbersEl=document.getElementById('pageNumbers');const prevBtn=document.getElementById('prevBtn');const nextBtn=document.getElementById('nextBtn');infoEl.textContent=`共 ${totalRecords} 条记录`;prevBtn.disabled=currentPage<=1;nextBtn.disabled=currentPage>=totalPages;const pageButtons=[];const maxButtons=5;let startPage=Math.max(1,currentPage-Math.floor(maxButtons/2));let endPage=Math.min(totalPages,startPage+maxButtons-1);if(endPage-startPage<maxButtons-1){startPage=Math.max(1,endPage-maxButtons+1);}for(let i=startPage;i<=endPage;i++){pageButtons.push(`<button class="page-btn ${i===currentPage?'active':''}" onclick="loadCustomers(${i})">${i}</button>`);}numbersEl.innerHTML=pageButtons.join('');}
+    function selectCustomer(customerId,orderId,name,phone){document.querySelectorAll('.customer-row').forEach(row=>{row.classList.remove('selected');});event.target.closest('.customer-row').classList.add('selected');selectedCustomer={customerId:customerId,orderId:orderId,name:name,phone:phone};console.log('选中客户:',selectedCustomer);document.getElementById('generateBtn').disabled=false;}
+    function viewCustomerDetail(customerId){window.open(`/customer-health?customerId=${customerId}`,'_blank');}
+    function calculateAge(birthday){if(!birthday)return '未知';const birthDate=new Date(birthday);const today=new Date();let age=today.getFullYear()-birthDate.getFullYear();const monthDiff=today.getMonth()-birthDate.getMonth();if(monthDiff<0||(monthDiff===0&&today.getDate()<birthDate.getDate())){age--;}return age>0?age:'未知';}
+    function handleSearch(event){const keyword=event.target.value.trim();clearTimeout(searchTimeout);searchTimeout=setTimeout(()=>{currentSearchKeyword=keyword;loadCustomers(1);},500);}
+    async function generateScript(){if(!selectedCustomer){showError('请先选择一个客户');return;}const mainPromptEl=document.getElementById('mainPrompt');const mainPrompt=mainPromptEl.value.trim();if(!mainPrompt){mainPromptEl.classList.add('error');showError('请填写主提示词');setTimeout(()=>mainPromptEl.classList.remove('error'),3000);return;}mainPromptEl.classList.remove('error');
+      // 清空上一次生成的话术
+      generatedScript=null;
+      document.getElementById('previewBtn').classList.remove('show');
+      if(previewEditor){previewEditor.setContent('');}
+      // 关闭预览模态框（如果打开着）
+      document.getElementById('previewModal').classList.remove('show');
+      const stylePrompt=document.getElementById('stylePrompt').value.trim();const requestData={orderId:selectedCustomer.orderId,customerId:selectedCustomer.customerId,source:'manual_click',fieldsInfo:'',skipSave:true,customPrompts:{mainPrompt:mainPrompt||'请生成专业的随访话术',stylePrompt:stylePrompt||'语气要温和亲切'},features:{skipHealthAnalysis:true,skipReferral:true}};console.log('调用工作流参数:',requestData);showLoading();try{const response=await fetch('/api/workflow/process-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestData)});if(!response.ok){throw new Error('生成话术请求失败');}const result=await response.json();console.log('工作流返回结果:',result);if(result.success&&result.followupScript?.data){generatedScript=result.followupScript.data;document.getElementById('previewBtn').classList.add('show');showSuccess('话术生成成功！点击「预览话术」查看');}else{showError(result.message||'生成失败，请重试');}}catch(error){console.error('生成话术失败:',error);showError('网络错误：'+error.message);}finally{hideLoading();}}
+    function openPreview(){if(!generatedScript){showError('没有可预览的话术');return;}if(previewEditor){previewEditor.setContent(generatedScript);}document.getElementById('previewModal').classList.add('show');}
+    function closePreview(){document.getElementById('previewModal').classList.remove('show');}
+    async function loadTemplateVersions(){try{const response=await fetch('/api/script-prompt-template');if(!response.ok){throw new Error('获取版本列表失败');}const result=await response.json();if(result.success){templateVersions=result.data||[];renderVersionSelect();}else{showError(result.message||'获取版本列表失败');}}catch(error){console.error('加载版本列表失败:',error);showError('加载版本列表失败：'+error.message);}}
+    function renderVersionSelect(){const selectEl=document.getElementById('versionSelect');const modalSelectEl=document.getElementById('modalVersionSelect');selectEl.innerHTML='<option value="">请选择已保存的版本...</option>';modalSelectEl.innerHTML='<option value="">新增版本</option>';templateVersions.forEach(version=>{const optionText=`${version.versionName}${version.isOfficial?' (正式版)':''}`;const mainOption=document.createElement('option');mainOption.value=version.id;mainOption.textContent=optionText;selectEl.appendChild(mainOption);const modalOption=document.createElement('option');modalOption.value=version.id;modalOption.textContent=optionText;modalSelectEl.appendChild(modalOption);});updateDeleteButtonVisibility();}
+    function updateDeleteButtonVisibility(){const selectEl=document.getElementById('versionSelect');const deleteBtn=document.getElementById('deleteVersionBtn');deleteBtn.style.display=selectEl.value?'block':'none';}
+    function trackPromptChanges(){const currentMain=document.getElementById('mainPrompt').value;const currentStyle=document.getElementById('stylePrompt').value;window.hasUnsavedChanges=currentMain!==originalPrompts.mainPrompt||currentStyle!==originalPrompts.stylePrompt;}
+    async function handleMainVersionChange(){const selectEl=document.getElementById('versionSelect');const selectedId=selectEl.value;if(window.hasUnsavedChanges){const currentMain=document.getElementById('mainPrompt').value;const currentStyle=document.getElementById('stylePrompt').value;const hasMainChange=currentMain!==originalPrompts.mainPrompt;const hasStyleChange=currentStyle!==originalPrompts.stylePrompt;let changeText='';if(hasMainChange&&hasStyleChange){changeText='当前<span class="highlight-change">主提示词</span>和<span class="highlight-change">样式提示词</span>有<span class="highlight-change">调整</span>没有保存，是否要切换？';}else if(hasMainChange){changeText='当前<span class="highlight-change">主提示词</span>有<span class="highlight-change">调整</span>没有保存，是否要切换？';}else if(hasStyleChange){changeText='当前<span class="highlight-change">样式提示词</span>有<span class="highlight-change">调整</span>没有保存，是否要切换？';}if(!confirm(changeText.replace(/<[^>]*>/g,''))){selectEl.value=currentEditingVersionId||'';return;}}if(!selectedId){document.getElementById('mainPrompt').value='';document.getElementById('stylePrompt').value='';originalPrompts={mainPrompt:'',stylePrompt:''};currentEditingVersionId=null;updateDeleteButtonVisibility();window.hasUnsavedChanges=false;return;}await loadVersionContent(selectedId);}
+    async function loadVersionContent(versionId){try{const response=await fetch(`/api/script-prompt-template/${versionId}`);if(!response.ok){throw new Error('获取版本详情失败');}const result=await response.json();if(result.success&&result.data){document.getElementById('mainPrompt').value=result.data.mainPrompt||'';document.getElementById('stylePrompt').value=result.data.stylePrompt||'';originalPrompts={mainPrompt:result.data.mainPrompt||'',stylePrompt:result.data.stylePrompt||''};currentEditingVersionId=versionId;updateDeleteButtonVisibility();window.hasUnsavedChanges=false;showSuccess(`已加载版本：${result.data.versionName}`);}else{showError(result.message||'获取版本详情失败');}}catch(error){console.error('加载版本详情失败:',error);showError('加载版本详情失败：'+error.message);}}
+    function handleModalVersionChange(){const modalSelectEl=document.getElementById('modalVersionSelect');const selectedId=modalSelectEl.value;const saveBtn=document.getElementById('saveConfirmBtn');const modalTitle=document.querySelector('#saveModal .save-modal-header h3');const versionNameInput=document.getElementById('versionNameInput');if(selectedId){const selectedVersion=templateVersions.find(v=>v.id==selectedId);if(selectedVersion){versionNameInput.value=selectedVersion.versionName;versionNameInput.disabled=true;saveBtn.textContent='更新';modalTitle.innerHTML='<i class="fas fa-edit me-2"></i>更新提示词';}}else{versionNameInput.value='';versionNameInput.disabled=false;saveBtn.textContent='保存';modalTitle.innerHTML='<i class="fas fa-save me-2"></i>保存提示词';}}
+    function openSaveModal(){const mainPrompt=document.getElementById('mainPrompt').value.trim();if(!mainPrompt){showError('请先填写主提示词');return;}const modalSelectEl=document.getElementById('modalVersionSelect');if(currentEditingVersionId){modalSelectEl.value=currentEditingVersionId;}else{modalSelectEl.value='';}handleModalVersionChange();
+      // 回显正式版状态：如果当前编辑的版本是正式版，自动勾选
+      if(currentEditingVersionId){const currentVersion=templateVersions.find(v=>v.id==currentEditingVersionId);if(currentVersion&&currentVersion.isOfficial){document.getElementById('isOfficialInput').checked=true;}else{document.getElementById('isOfficialInput').checked=false;}}else{document.getElementById('isOfficialInput').checked=false;}
+      document.getElementById('saveModal').classList.add('show');}
+    function closeSaveModal(){document.getElementById('saveModal').classList.remove('show');}
+    async function confirmSave(){const modalSelectEl=document.getElementById('modalVersionSelect');const selectedVersionId=modalSelectEl.value;const versionName=document.getElementById('versionNameInput').value.trim();const isOfficial=document.getElementById('isOfficialInput').checked;const mainPrompt=document.getElementById('mainPrompt').value.trim();const stylePrompt=document.getElementById('stylePrompt').value.trim();if(!mainPrompt){showError('请填写主提示词');return;}if(!selectedVersionId&&!versionName){showError('请输入版本名称');return;}
+      // 如果是更新操作，检查是否取消正式版
+      if(selectedVersionId){const currentVersion=templateVersions.find(v=>v.id==selectedVersionId);if(currentVersion&&currentVersion.isOfficial&&!isOfficial){
+        // 原来是正式版，现在取消勾选，需要校验
+        try{const validateResponse=await fetch('/api/script-prompt-template/validate-cancel-official',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({versionId:parseInt(selectedVersionId)})});const validateResult=await validateResponse.json();if(validateResult.success&&validateResult.data){if(!validateResult.data.canCancel){showError(validateResult.data.message||'不能取消正式版');return;}}}catch(error){console.error('校验失败:',error);showError('校验失败：'+error.message);return;}}}
+      try{let response,result;if(selectedVersionId){response=await fetch(`/api/script-prompt-template/${selectedVersionId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({mainPrompt:mainPrompt,stylePrompt:stylePrompt,isOfficial:isOfficial})});result=await response.json();if(result.success){showSuccess('提示词更新成功！');}}else{response=await fetch('/api/script-prompt-template',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({versionName:versionName,mainPrompt:mainPrompt,stylePrompt:stylePrompt,isOfficial:isOfficial})});result=await response.json();if(result.success){showSuccess('提示词保存成功！');}}if(result.success){closeSaveModal();await loadTemplateVersions();originalPrompts={mainPrompt:mainPrompt,stylePrompt:stylePrompt};window.hasUnsavedChanges=false;}else{showError(result.message||'操作失败');}}catch(error){console.error('保存提示词失败:',error);showError('操作失败：'+error.message);}}
+    function openDeleteModal(){const selectEl=document.getElementById('versionSelect');const selectedId=selectEl.value;if(!selectedId){showError('请先选择要删除的版本');return;}const selectedVersion=templateVersions.find(v=>v.id==selectedId);if(!selectedVersion){showError('找不到选中的版本');return;}deleteVersionId=selectedId;document.getElementById('deleteVersionName').textContent=selectedVersion.versionName;document.getElementById('deleteModal').classList.add('show');}
+    function closeDeleteModal(){document.getElementById('deleteModal').classList.remove('show');deleteVersionId=null;}
+    async function confirmDelete(){if(!deleteVersionId)return;try{const response=await fetch(`/api/script-prompt-template/${deleteVersionId}`,{method:'DELETE'});const result=await response.json();if(result.success){showSuccess('版本删除成功！');closeDeleteModal();document.getElementById('versionSelect').value='';document.getElementById('mainPrompt').value='';document.getElementById('stylePrompt').value='';originalPrompts={mainPrompt:'',stylePrompt:''};currentEditingVersionId=null;window.hasUnsavedChanges=false;await loadTemplateVersions();}else{showError(result.message||'删除失败');}}catch(error){console.error('删除版本失败:',error);showError('删除失败：'+error.message);}}
+    function showLoading(){document.getElementById('loadingOverlay').classList.add('active');}
+    function hideLoading(){document.getElementById('loadingOverlay').classList.remove('active');}
+    function showSuccess(message){showToast(message,'success');}
+    function showError(message){showToast(message,'error');}
+    function showToast(message,type='success'){const toast=document.getElementById('toastMessage');const textEl=document.getElementById('toastText');const iconEl=toast.querySelector('i');textEl.textContent=message;toast.className=`toast-message ${type} show`;if(type==='success'){iconEl.className='fas fa-check-circle';}else{iconEl.className='fas fa-exclamation-circle';}setTimeout(()=>{toast.classList.remove('show');},3000);}
+    function escapeHtml(text){const div=document.createElement('div');div.textContent=text;return div.innerHTML;}
+    
+    // ============ 二级密码验证相关函数 ============
+    async function checkAuth(){
+      try{
+        const response=await fetch('/api/prompt-editor/check-auth');
+        const result=await response.json();
+        return result.authorized===true;
+      }catch(error){
+        console.error('检查授权状态失败:',error);
+        return false;
+      }
+    }
+    
+    async function promptForPassword(){
+      while(true){
+        const password=prompt('请输入提示词编辑授权密码：');
+        
+        // 用户点击取消 - 直接返回上一页，不弹窗提示
+        if(password===null){
+          window.history.back();
+          throw new Error('用户取消授权');
+        }
+        
+        // 用户未输入
+        if(!password||password.trim()===''){
+          alert('密码不能为空');
+          continue;
+        }
+        
+        // 验证密码
+        try{
+          const response=await fetch('/api/prompt-editor/verify-password',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({password:password.trim()})
+          });
+          
+          const result=await response.json();
+          
+          if(result.success){
+            // 验证成功，退出循环
+            return;
+          }else{
+            // 验证失败，提示重新输入
+            alert('密码错误，请重新输入');
+          }
+        }catch(error){
+          console.error('验证密码失败:',error);
+          alert('验证失败，请稍后重试');
+        }
+      }
+    }
+  </script>
+
+  <!-- 导航栏所需的脚本 -->
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/public/js/session-check.js"></script>
+  <script src="/public/js/update-navigation.js"></script>
+  <script src="/public/js/update-system-config.js"></script>
+  <script src="/public/js/nav-icon-fixer.js"></script>
+</body>
+</html>

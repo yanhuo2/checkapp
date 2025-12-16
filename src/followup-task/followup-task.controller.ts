@@ -27,6 +27,7 @@ import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
 import { SeriousReminderService } from "./services/serious-reminder.service";
 import { YearlyReminderService } from "./services/yearly-reminder.service";
+import { FollowupTaskGeneratorService } from "./services/followup-task-generator.service";
 
 @ApiTags("随访任务管理")
 @Controller("followup-task")
@@ -36,6 +37,7 @@ export class FollowupTaskController {
     private readonly FollowupTaskService: FollowupTaskService,
     private readonly seriousReminderService: SeriousReminderService,
     private readonly yearlyReminderService: YearlyReminderService,
+    private readonly followupTaskGeneratorService: FollowupTaskGeneratorService
   ) {}
 
   @Post()
@@ -92,9 +94,7 @@ export class FollowupTaskController {
     status: 200,
     description: "获取成功",
   })
-  async getCategoriesStatistics(
-    @Query() filterDto: FollowupTaskStatisticsDto
-  ) {
+  async getCategoriesStatistics(@Query() filterDto: FollowupTaskStatisticsDto) {
     return this.FollowupTaskService.getCategoriesStatistics(filterDto);
   }
 
@@ -167,6 +167,31 @@ export class FollowupTaskController {
     @Query("customerId") customerId: string
   ): Promise<FollowupTask[]> {
     return this.FollowupTaskService.findByCustomerId(+customerId);
+  }
+
+  @Get("latest-by-customer/:customerId")
+  @ApiOperation({ summary: "获取客户最新订单的随访任务信息" })
+  @ApiParam({ name: "customerId", description: "客户ID" })
+  @ApiResponse({
+    status: 200,
+    description: "获取成功",
+    schema: {
+      type: "object",
+      properties: {
+        orderId: { type: "number", description: "订单ID" },
+        orderCode: { type: "string", description: "订单编号" },
+        orderTime: { type: "string", description: "订单时间" },
+        taskId: { type: "number", description: "随访任务ID", nullable: true },
+        dictId: { type: "number", description: "任务字典ID", nullable: true },
+        taskName: { type: "string", description: "任务名称", nullable: true },
+        taskCode: { type: "string", description: "任务代码", nullable: true },
+        taskStatus: { type: "string", description: "任务状态", nullable: true },
+      },
+    },
+  })
+  @ApiResponse({ status: 404, description: "未找到客户订单" })
+  async getLatestTaskByCustomerId(@Param("customerId") customerId: string) {
+    return this.FollowupTaskService.getLatestTaskByCustomerId(+customerId);
   }
 
   @Get("statistics")
@@ -278,16 +303,16 @@ export class FollowupTaskController {
 
   @Post("batch-assign")
   @ApiOperation({ summary: "批量分配任务给健管师" })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: "批量分配成功",
     schema: {
-      type: 'object',
+      type: "object",
       properties: {
-        updated: { type: 'number', description: '更新数量' },
-        message: { type: 'string', description: '提示信息' }
-      }
-    }
+        updated: { type: "number", description: "更新数量" },
+        message: { type: "string", description: "提示信息" },
+      },
+    },
   })
   @ApiResponse({ status: 400, description: "请求参数错误" })
   async batchAssign(@Body() batchAssignDto: BatchAssignDto): Promise<{
@@ -299,16 +324,16 @@ export class FollowupTaskController {
 
   @Post("batch-assign-v2")
   @ApiOperation({ summary: "批量分配任务V2 - 支持多健管师" })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: "批量分配成功",
     schema: {
-      type: 'object',
+      type: "object",
       properties: {
-        updated: { type: 'number', description: '更新数量' },
-        message: { type: 'string', description: '提示信息' }
-      }
-    }
+        updated: { type: "number", description: "更新数量" },
+        message: { type: "string", description: "提示信息" },
+      },
+    },
   })
   @ApiResponse({ status: 400, description: "请求参数错误" })
   async batchAssignV2(@Body() batchAssignV2Dto: any): Promise<{
@@ -320,16 +345,16 @@ export class FollowupTaskController {
 
   @Post("batch-unassign")
   @ApiOperation({ summary: "批量取消任务分配" })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: "批量取消分配成功",
     schema: {
-      type: 'object',
+      type: "object",
       properties: {
-        updated: { type: 'number', description: '更新数量' },
-        message: { type: 'string', description: '提示信息' }
-      }
-    }
+        updated: { type: "number", description: "更新数量" },
+        message: { type: "string", description: "提示信息" },
+      },
+    },
   })
   @ApiResponse({ status: 400, description: "请求参数错误" })
   async batchUnassign(@Body() body: { task_ids: number[] }): Promise<{
@@ -339,20 +364,28 @@ export class FollowupTaskController {
     return this.FollowupTaskService.batchUnassign(body.task_ids);
   }
 
+  @Post("generate-followup-task")
+  @ApiOperation({ summary: "生成随访任务" })
+  @ApiResponse({ status: 200, description: "生成成功" })
+  async generateFollowupTask(@Body() body: { orderId: number }) {
+    return this.followupTaskGeneratorService.generateFollowupTask(body.orderId);
+  }
+
   @Post("generate-serious-reminder")
-  @ApiOperation({ summary: "生成重大阳性复查提醒任务（定时任务）" })
+  @ApiOperation({ summary: "生成重要异常复查提醒任务（定时任务）" })
   @ApiResponse({ status: 200, description: "生成成功" })
   async generateSeriousReminder(@Body() body?: { username?: string }): Promise<{
     success: boolean;
     count: number;
     message: string;
   }> {
-    const username = body?.username || 'admin';
-    const count = await this.seriousReminderService.generateSeriousReminderTasks(username);
+    const username = body?.username || "admin";
+    const count =
+      await this.seriousReminderService.generateSeriousReminderTasks(username);
     return {
       success: true,
       count,
-      message: `成功生成${count}个重大阳性复查提醒任务`,
+      message: `成功生成${count}个重要异常复查提醒任务`,
     };
   }
 
@@ -364,8 +397,9 @@ export class FollowupTaskController {
     count: number;
     message: string;
   }> {
-    const username = body?.username || 'admin';
-    const count = await this.yearlyReminderService.generateYearlyReminderTasks(username);
+    const username = body?.username || "admin";
+    const count =
+      await this.yearlyReminderService.generateYearlyReminderTasks(username);
     return {
       success: true,
       count,

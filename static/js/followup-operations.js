@@ -5,7 +5,7 @@
 
 // ============= 全局函数定义 =============
 
-// 外呼功能 - 使用腾讯云呼叫中心
+// 外呼功能 - 使用呼叫系统
 async function makeOutboundCall() {
     console.log('makeOutboundCall 被调用');
 
@@ -64,7 +64,7 @@ async function makeOutboundCall() {
 
         showMessage('正在发起外呼...', 'info');
 
-        // 使用腾讯云呼叫中心发起呼叫
+        // 使用呼叫系统发起呼叫
         await window.tcccIntegration.makeOutboundCall(phoneNumber);
 
         showMessage('外呼已发起，请等待客户接听...', 'success');
@@ -742,179 +742,13 @@ function returnToCalendarView() {
 function openReferralModal() {
     console.log('openReferralModal 被调用');
 
-    // 检查转诊模态框是否存在
-    const referralModal = document.getElementById('referralModal');
-    if (!referralModal) {
-        console.error('转诊模态框未找到');
-        showMessage('转诊功能正在开发中', 'info');
-        return;
-    }
-
-    // 填充转诊模态框内容
-    populateReferralModal();
-
-    // 显示模态框
-    try {
-        const modal = new bootstrap.Modal(referralModal, {
-            backdrop: 'static',
-            keyboard: false
+    if (window.referralUI) {
+        window.referralUI.initializeReferralForm().then(() => {
+            window.referralUI.showReferralModal();
         });
-        modal.show();
-        console.log('转诊模态框已显示');
-    } catch (error) {
-        console.error('转诊模态框显示失败:', error);
-        showMessage('转诊功能暂时不可用', 'error');
-    }
-}
-
-// 填充转诊模态框内容
-function populateReferralModal() {
-    // 模拟转诊分析数据
-    const analysisData = {
-        severity: '高',
-        urgency: '紧急',
-        symptoms: ['胸痛', '呼吸困难', '心悸'],
-        riskFactors: ['高血压', '糖尿病'],
-        recommendedDept: '心内科'
-    };
-
-    // 填充转诊原因分析 - 使用与原型一致的样式
-    const analysisContainer = document.getElementById('referral-analysis');
-    if (analysisContainer) {
-        // 模拟医学检查异常数据，与原型保持一致的结构
-        const mockReasons = [
-            {
-                item: '血压',
-                value: '180/110mmHg',
-                reference: '<140/90mmHg',
-                severity: 'severe'
-            },
-            {
-                item: '总胆固醇',
-                value: '6.8mmol/L',
-                reference: '<5.2mmol/L',
-                severity: 'moderate'
-            }
-        ];
-
-        let html = '';
-        mockReasons.forEach(reason => {
-            const severityClass = reason.severity === 'severe' ? 'severe' : 'moderate';
-            const severityText = reason.severity === 'severe' ? '重度异常' : '中度异常';
-            const iconClass = reason.severity === 'severe' ? 'fa-exclamation-triangle text-danger' : 'fa-info-circle text-warning';
-
-            html += `
-                <div class="clinical-finding-item ${severityClass}">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <strong>${reason.item}异常</strong>
-                            <div class="small text-muted">检查结果：${reason.value}</div>
-                            <div class="small text-muted">参考范围：${reason.reference}</div>
-                        </div>
-                        <span class="severity-badge severity-${reason.severity}">${severityText}</span>
-                    </div>
-                    <div class="mt-2 small">
-                        <i class="fas ${iconClass} me-1"></i>
-                        ${getRecommendationText(reason.item, reason.severity)}
-                    </div>
-                </div>
-            `;
-        });
-
-        // 添加AI建议部分
-        html += `
-            <div class="alert alert-info small mb-0 mt-3">
-                <i class="fas fa-robot me-2"></i>
-                <strong>AI建议：</strong>根据检查结果分析，建议优先转诊${analysisData.recommendedDept}进行专业评估和治疗
-            </div>
-        `;
-
-        analysisContainer.innerHTML = html;
-    }
-
-    // 填充科室选择
-    const deptSelection = document.getElementById('department-selection');
-    if (deptSelection) {
-        const departments = [
-            {
-                id: 'cardiology',
-                name: '心内科',
-                available: true,
-                icon: 'fas fa-heart',
-                color: 'danger',
-                description: '心血管疾病诊治',
-                supportUrgent: true
-            },
-            {
-                id: 'emergency',
-                name: '急诊科',
-                available: true,
-                icon: 'fas fa-ambulance',
-                color: 'warning',
-                description: '急危重症诊治',
-                supportUrgent: true
-            },
-            {
-                id: 'internal',
-                name: '内科',
-                available: true,
-                icon: 'fas fa-stethoscope',
-                color: 'primary',
-                description: '内科疾病诊治',
-                supportUrgent: false
-            }
-        ];
-
-        let html = '';
-        departments.forEach((dept, index) => {
-            if (!dept.available) return;
-
-            const isSelected = index === 0 ? 'selected' : '';
-            const badge = index === 0 ? '<span class="badge bg-danger">首选</span>' :
-                index === 1 ? '<span class="badge bg-info">备选</span>' :
-                    '<span class="badge bg-secondary">可选</span>';
-
-            html += `
-                <div class="col-md-6">
-                    <div class="dept-card card ${isSelected}" onclick="selectDepartment('${dept.id}', '${dept.name}')" data-department="${dept.name}">
-                        <div class="card-body text-center py-3">
-                            <i class="${dept.icon || 'fas fa-clinic-medical'} text-${dept.color || 'primary'} fa-2x mb-2"></i>
-                            <h6 class="mb-1">${dept.name}</h6>
-                            <small class="text-muted">${dept.description || '专科诊治'}</small>
-                            <div class="mt-2">
-                                ${badge}
-                                ${analysisData.urgency === '紧急' && dept.supportUrgent ? '<span class="badge bg-warning">紧急</span>' : ''}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        });
-
-        deptSelection.innerHTML = html;
-
-        // 设置默认选中科室为第一个可用科室
-        const selectedDeptInput = document.getElementById('selected-department');
-        if (selectedDeptInput) {
-            const firstAvailableDept = departments.find(dept => dept.available);
-            if (firstAvailableDept) {
-                selectedDeptInput.value = firstAvailableDept.name;
-            }
-        }
-    }
-
-    // 设置默认转诊描述
-    const descTextarea = document.getElementById('referral-description');
-    if (descTextarea) {
-        descTextarea.value = `根据客户${analysisData.symptoms.join('、')}等症状，结合${analysisData.riskFactors.join('、')}等危险因素，建议转诊至${analysisData.recommendedDept}进行进一步检查和治疗。`;
-    }
-
-    // 设置默认期望就诊时间为明天
-    const referralDateInput = document.getElementById('referral-date');
-    if (referralDateInput) {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        referralDateInput.value = tomorrow.toISOString().split('T')[0];
+    } else {
+        console.error('ReferralUI 未初始化');
+        showMessage('转诊功能初始化失败，请刷新页面重试', 'error');
     }
 }
 
@@ -938,6 +772,8 @@ function getRecommendationText(item, severity) {
 
 // 选择科室
 function selectDepartment(deptId, deptName) {
+    console.log('🏥 选择科室:', { deptId, deptName });
+
     // 移除之前的选中状态
     document.querySelectorAll('.dept-card').forEach(card => {
         card.classList.remove('selected');
@@ -949,7 +785,7 @@ function selectDepartment(deptId, deptName) {
         selectedCard.classList.add('selected');
     }
 
-    // 更新表单中的科室信息
+    // 更新表单中的科室信息（同时存储科室ID）
     const selectedDeptInput = document.getElementById('selected-department');
     if (selectedDeptInput) {
         selectedDeptInput.value = deptName;
@@ -1406,13 +1242,13 @@ async function loadTaskTypes() {
             console.error('获取任务类型失败:', response.status, response.statusText);
             // 提供默认选项
             const select = document.getElementById('taskType');
-            select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重大阳性检后随访任务</option><option value="2">普通检后随访任务</option>';
+            select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重要异常检后随访任务</option><option value="2">普通检后随访任务</option>';
         }
     } catch (error) {
         console.error('加载任务类型失败:', error);
         // 提供默认选项
         const select = document.getElementById('taskType');
-        select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重大阳性检后随访任务</option><option value="2">普通检后随访任务</option>';
+        select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重要异常检后随访任务</option><option value="2">普通检后随访任务</option>';
     }
 }
 
@@ -1823,53 +1659,6 @@ function previewReferral() {
     alert('转诊单预览功能 - 实际实现中将打开预览窗口');
 }
 
-function submitReferral() {
-    // 收集表单数据
-    const formData = {
-        department: document.getElementById('selected-department')?.value,
-        priority: document.getElementById('referral-priority')?.value,
-        date: document.getElementById('referral-date')?.value,
-        description: document.getElementById('referral-description')?.value,
-        notes: document.getElementById('referral-notes')?.value,
-        autoAppointment: document.getElementById('auto-appointment')?.checked,
-        patientNotification: document.getElementById('patient-notification')?.checked,
-        wechatNotification: document.getElementById('wechat-notification')?.checked,
-        followupReminder: document.getElementById('followup-reminder')?.checked
-    };
-
-    // 验证必填字段
-    if (!formData.department) {
-        showMessage('请选择转入科室', 'warning');
-        return;
-    }
-
-    if (!formData.description) {
-        showMessage('请填写转诊描述', 'warning');
-        return;
-    }
-
-    // 模拟提交过程
-    showMessage('正在提交转诊单...', 'info');
-
-    setTimeout(() => {
-        // 关闭转诊模态框
-        const referralModal = bootstrap.Modal.getInstance(document.getElementById('referralModal'));
-        if (referralModal) {
-            referralModal.hide();
-        }
-
-        // 显示成功模态框
-        const successModal = new bootstrap.Modal(document.getElementById('successModal'));
-
-        // 设置转诊单号
-        const referralId = 'REF' + Date.now();
-        document.getElementById('success-referral-id').textContent = referralId;
-
-        successModal.show();
-
-        showMessage('转诊单提交成功', 'success');
-    }, 2000);
-}
 
 function printReferral() {
     const referralId = document.getElementById('success-referral-id')?.textContent;
@@ -1884,10 +1673,8 @@ window.submitFollowupTask = submitFollowupTask;
 window.clearRecordForm = clearRecordForm;
 window.clearTaskForm = clearTaskForm;
 window.openReferralModal = openReferralModal;
-window.populateReferralModal = populateReferralModal;
 window.selectDepartment = selectDepartment;
 window.previewReferral = previewReferral;
-window.submitReferral = submitReferral;
 window.printReferral = printReferral;
 // 时间验证函数
 function validateTaskTimes() {

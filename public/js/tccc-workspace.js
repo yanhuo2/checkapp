@@ -6,6 +6,7 @@
 class TCCCWorkspace {
     constructor() {
         this.isInitialized = false;
+        this.isInitializing = false; // 新增：标记是否正在初始化
         this.currentCall = null;
         this.callTimer = null;
         this.callStartTime = null;
@@ -27,7 +28,8 @@ class TCCCWorkspace {
         };
         
         this.bindEvents();
-        this.initializeTCCC();
+        // 移除自动初始化，改为点击呼叫按钮时初始化
+        // this.initializeTCCC();
     }
 
     /**
@@ -61,6 +63,13 @@ class TCCCWorkspace {
      * 初始化TCCC系统
      */
     async initializeTCCC() {
+        // 防止重复初始化
+        if (this.isInitializing || this.isInitialized) {
+            return;
+        }
+        
+        this.isInitializing = true;
+        
         try {
             this.showMessage('正在初始化TCCC系统...', 'info');
             this.elements.initializationLoading.style.display = 'flex';
@@ -70,11 +79,27 @@ class TCCCWorkspace {
                 throw new Error('TCCC集成模块未加载');
             }
 
+            // 创建一个Promise来等待onReady事件
+            const readyPromise = new Promise((resolve, reject) => {
+                this._initResolve = resolve;
+                this._initReject = reject;
+                
+                // 设置超时
+                setTimeout(() => {
+                    reject(new Error('TCCC初始化超时'));
+                }, 30000); // 30秒超时
+            });
+
             // 初始化TCCC
             const success = await window.tcccIntegration.initialize({
                 onReady: () => {
                     console.log('TCCC系统就绪');
                     this.onTCCCReady();
+                    // 触发Promise resolve
+                    if (this._initResolve) {
+                        this._initResolve();
+                        this._initResolve = null;
+                    }
                 },
                 onStatusChange: (statusInfo) => {
                     console.log('TCCC状态变化:', statusInfo);
@@ -88,10 +113,10 @@ class TCCCWorkspace {
                     console.log('呼叫接通:', callInfo);
                     this.onCallConnected(callInfo);
                 },
-                onCallEnd: (callInfo) => {
-                    console.log('呼叫结束:', callInfo);
-                    this.onCallEnd(callInfo);
-                },
+                // onCallEnd: (callInfo) => {
+                //     console.log('呼叫结束:', callInfo);
+                //     this.onCallEnd(callInfo);
+                // },
                 onCallFailed: (error) => {
                     console.error('呼叫失败:', error);
                     this.onCallFailed(error);
@@ -99,23 +124,34 @@ class TCCCWorkspace {
                 onError: (error) => {
                     console.error('TCCC错误:', error);
                     this.onTCCCError(error);
+                },
+                onSessionEnded:(callInfo) => {
+                    console.log('呼叫结束:', callInfo);
+                    this.onCallEnd(callInfo);
                 }
             });
 
-            if (success) {
-                this.isInitialized = true;
-                this.updateSystemStatus('online', '已连接');
-                this.showMessage('TCCC系统初始化成功', 'success');
-            } else {
+            if (!success) {
                 throw new Error('TCCC初始化失败');
             }
+
+            // 等待onReady事件触发
+            await readyPromise;
+            
+            this.isInitialized = true;
+            this.updateSystemStatus('online', '已连接');
+            this.showMessage('TCCC系统初始化成功，正在发起呼叫...', 'success');
 
         } catch (error) {
             console.error('TCCC系统初始化失败:', error);
             this.updateSystemStatus('offline', '连接失败');
             this.showMessage(`TCCC系统初始化失败: ${error.message}`, 'error');
+            throw error; // 重新抛出错误，让makeCall知道初始化失败
         } finally {
+            this.isInitializing = false;
             this.elements.initializationLoading.style.display = 'none';
+            this._initResolve = null;
+            this._initReject = null;
         }
     }
 
@@ -237,7 +273,9 @@ class TCCCWorkspace {
         const phoneNumber = this.elements.phoneNumber.value.trim();
         const isValid = this.isValidPhoneNumber(phoneNumber);
         
-        this.elements.makeCallBtn.disabled = !isValid || !this.isInitialized;
+        // 修改：只要号码有效就启用按钮，不需要等待初始化
+        // 初始化会在点击按钮时进行
+        this.elements.makeCallBtn.disabled = !isValid;
     }
 
     /**
@@ -262,8 +300,25 @@ class TCCCWorkspace {
      * 检查电话号码是否有效
      */
     isValidPhoneNumber(phoneNumber) {
-        const cleanNumber = phoneNumber.replace(/\D/g, '');
-        return /^1[3-9]\d{9}$/.test(cleanNumber);
+        const sanitizedNumber = phoneNumber.replace(/\D/g, '');
+        if (!sanitizedNumber) {
+            return false;
+        }
+        return this.isMobilePhoneNumber(sanitizedNumber) || this.isLandlinePhoneNumber(sanitizedNumber);
+    }
+
+    /**
+     * 检查是否为手机号码
+     */
+    isMobilePhoneNumber(phoneNumber) {
+        return /^1[3-9]\d{9}$/.test(phoneNumber);
+    }
+
+    /**
+     * 检查是否为座机号码
+     */
+    isLandlinePhoneNumber(phoneNumber) {
+        return /^0\d{2,3}\d{7,8}$/.test(phoneNumber);
     }
 
     /**
@@ -273,13 +328,26 @@ class TCCCWorkspace {
         const phoneNumber = this.elements.phoneNumber.value.trim();
         
         if (!this.validatePhoneNumber(phoneNumber)) {
-            this.showMessage('请输入正确的手机号码', 'error');
+            this.showMessage('请输入正确的手机或座机号码', 'error');
             return;
         }
 
+        // 如果未初始化，先初始化TCCC系统
         if (!this.isInitialized) {
-            this.showMessage('TCCC系统未就绪，请稍后重试', 'error');
-            return;
+            if (this.isInitializing) {
+                this.showMessage('TCCC系统正在初始化中，请稍候...', 'info');
+                return;
+            }
+            
+            try {
+                this.showMessage('首次呼叫，正在初始化TCCC系统...', 'info');
+                await this.initializeTCCC();
+                // 初始化成功后继续呼叫
+            } catch (error) {
+                console.error('TCCC初始化失败:', error);
+                this.showMessage(`初始化失败: ${error.message}`, 'error');
+                return;
+            }
         }
 
         try {
@@ -358,6 +426,10 @@ class TCCCWorkspace {
      * 呼叫结束回调
      */
     onCallEnd(callInfo) {
+
+
+    debugger
+
         if (this.currentCall) {
             this.currentCall.endTime = new Date();
             this.currentCall.duration = this.getCurrentCallDuration();

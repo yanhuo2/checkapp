@@ -403,7 +403,9 @@
         }
 
         .session-details-container {
-            padding: 30px;
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-top: 1px solid #e5e7eb;
         }
 
         .session-details-header {
@@ -429,57 +431,71 @@
             color: #4f46e5;
         }
 
-        .sessions-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        /* 
+         * 优化为平铺列表样式 
+         * 移除原来的 grid 布局，改为垂直排列
+         */
+        .sessions-list {
+            display: flex;
+            flex-direction: column;
             gap: 20px;
+            width: 100%;
         }
 
         .session-card {
             background: white;
             border-radius: 12px;
-            padding: 20px;
-            border: 2px solid #e5e7eb;
+            padding: 24px;
+            border: 1px solid #e5e7eb;
             transition: all 0.3s ease;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            width: 100%;
         }
 
         .session-card:hover {
             border-color: #4f46e5;
-            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.15);
-            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.12);
+            transform: translateY(-2px);
         }
 
         .session-card-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 16px;
-            padding-bottom: 12px;
-            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f3f4f6;
         }
 
         .session-card-title {
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 700;
-            color: #1f2937;
+            color: #111827;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
         }
 
         .session-card-title i {
             color: #4f46e5;
-            font-size: 16px;
+            font-size: 18px;
+        }
+
+        /* 调整详情行的布局，使其更紧凑且利用宽屏空间 */
+        .session-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px 40px;
+            margin-bottom: 20px;
         }
 
         .session-detail-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 10px 0;
+            padding: 8px 0;
             font-size: 14px;
-            border-bottom: 1px solid #f3f4f6;
+            border-bottom: 1px solid #f9fafb;
         }
 
         .session-detail-row:last-child {
@@ -488,12 +504,13 @@
 
         .session-detail-label {
             color: #6b7280;
-            font-weight: 600;
+            font-weight: 500;
+            min-width: 80px;
         }
 
         .session-detail-value {
             color: #1f2937;
-            font-weight: 700;
+            font-weight: 600;
             text-align: right;
         }
 
@@ -790,6 +807,214 @@
                 width: 50px;
             }
         }
+
+        /* SweetAlert2 自定义宽弹窗 */
+        .swal-wide {
+            width: 850px !important;
+            max-width: 95vw !important;
+        }
+
+        .swal2-popup .form-control:focus {
+            box-shadow: none;
+            border-color: #d1d5db;
+        }
+
+        /* Tab 切换样式 */
+        .detail-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .detail-tab {
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #6b7280;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-tab:hover {
+            color: #4f46e5;
+        }
+
+        .detail-tab.active {
+            color: #4f46e5;
+        }
+
+        .detail-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            border-radius: 2px 2px 0 0;
+        }
+
+        .detail-tab .tab-badge {
+            background: #e5e7eb;
+            color: #6b7280;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .detail-tab.active .tab-badge {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 通话记录平铺视图 */
+        .call-records-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .call-record-item {
+            background: #f9fafb;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            overflow: hidden;
+        }
+
+        .call-record-header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .call-record-header .caller-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .call-record-header .caller-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .call-record-header .caller-phone {
+            font-size: 14px;
+            opacity: 0.9;
+            font-family: 'Courier New', monospace;
+        }
+
+        .call-record-header .call-duration {
+            background: rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .call-record-body {
+            padding: 20px;
+        }
+
+        .call-record-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        .call-record-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .call-record-meta i {
+            color: #4f46e5;
+        }
+
+        .transcription-section {
+            background: white;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 16px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .transcription-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .transcription-title i {
+            color: #10b981;
+        }
+
+        .transcription-text {
+            font-size: 14px;
+            color: #4b5563;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .no-transcription {
+            color: #9ca3af;
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        .call-records-loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+
+        .call-records-loading i {
+            font-size: 32px;
+            margin-bottom: 16px;
+            animation: spin 1s linear infinite;
+        }
+
+        .call-records-empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+
+        .call-records-empty i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
     </style>
 </head>
 <body>
@@ -996,11 +1221,12 @@
 
             // 任务状态映射
             const taskStateMap = {
-                0: { text: '初始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-hourglass-start' },
-                1: { text: '运行中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-play-circle' },
+                0: { text: '待开始', color: '#6b7280', bgColor: '#f3f4f6', icon: 'fa-hourglass-start' },
+                1: { text: '进行中', color: '#3b82f6', bgColor: '#dbeafe', icon: 'fa-play-circle' },
                 2: { text: '已完成', color: '#10b981', bgColor: '#d1fae5', icon: 'fa-check-circle' },
                 3: { text: '结束中', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-spinner' },
-                4: { text: '已终止', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-stop-circle' }
+                4: { text: '已中止', color: '#ef4444', bgColor: '#fee2e2', icon: 'fa-stop-circle' },
+                5: { text: '已暂停', color: '#f59e0b', bgColor: '#fef3c7', icon: 'fa-pause-circle' }
             };
 
             const taskState = taskStateMap[detail.State] || { text: '未知状态', color: '#6c757d', bgColor: '#e2e3e5', icon: 'fa-question-circle' };
@@ -1017,12 +1243,39 @@
             const notBefore = new Date(detail.NotBefore * 1000).toLocaleString('zh-CN');
             const notAfter = detail.NotAfter ? new Date(detail.NotAfter * 1000).toLocaleString('zh-CN') : '未设置';
 
+            // 生成控制按钮HTML
+            function getControlButtons(state) {
+                if (state === 0 || state === 1) {
+                    // 初始/运行中：显示暂停+中止
+                    return '<button class="btn btn-warning" onclick="pauseTask()" id="pauseBtn" style="border-radius: 10px; font-weight: 600;">' +
+                        '<i class="fas fa-pause me-1"></i>暂停任务</button>' +
+                        '<button class="btn btn-danger" onclick="stopTask()" id="stopBtn" style="border-radius: 10px; font-weight: 600;">' +
+                        '<i class="fas fa-stop me-1"></i>中止任务</button>';
+                } else if (state === 5) {
+                    // 已暂停：显示继续+中止
+                    return '<button class="btn btn-success" onclick="resumeTask()" id="resumeBtn" style="border-radius: 10px; font-weight: 600;">' +
+                        '<i class="fas fa-play me-1"></i>继续任务</button>' +
+                        '<button class="btn btn-danger" onclick="stopTask()" id="stopBtn" style="border-radius: 10px; font-weight: 600;">' +
+                        '<i class="fas fa-stop me-1"></i>中止任务</button>';
+                }
+                // 其他状态（已完成2、结束中3、已中止4）：不显示按钮
+                return '';
+            }
+
             // 渲染内容
             const html = `
                 <!-- 任务头部 -->
                 <div class="detail-header">
-                    <h3>${escapeHtml(detail.Name || '未命名任务')}</h3>
-                    <p>${escapeHtml(detail.Description || '暂无描述')}</p>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h3>${escapeHtml(detail.Name || '未命名任务')}</h3>
+                            <p>${escapeHtml(detail.Description || '暂无描述')}</p>
+                        </div>
+                        <!-- 任务控制按钮 -->
+                        <div class="task-control-buttons" id="taskControlButtons" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            ${getControlButtons(detail.State)}
+                        </div>
+                    </div>
                 </div>
 
                 <!-- 统计卡片 -->
@@ -1147,19 +1400,45 @@
                 <div class="detail-section">
                     <div class="section-title">
                         <i class="fas fa-phone-alt"></i>
-                        被叫号码详情 (${totalCallees})
+                        被叫号码详情
                     </div>
-                    <div class="callees-table-container">
+                    
+                    <!-- Tab 切换 -->
+                    <div class="detail-tabs">
+                        <button class="detail-tab active" onclick="switchTab('list-view', this)">
+                            <i class="fas fa-list"></i>
+                            号码列表
+                            <span class="tab-badge">${totalCallees}</span>
+                        </button>
+                        <button class="detail-tab" onclick="switchTab('records-view', this)">
+                            <i class="fas fa-headphones"></i>
+                            通话记录
+                            <span class="tab-badge">${stats[1]}</span>
+                        </button>
+                    </div>
+
+                    <!-- 列表视图 -->
+                    <div id="list-view" class="tab-content active">
+                        <!-- 批量操作工具栏 -->
+                        <div class="d-flex justify-content-end mb-3">
+                            <button class="btn btn-primary" onclick="batchSyncRecords()">
+                                <i class="fas fa-sync"></i> 批量同步录音/转写
+                            </button>
+                        </div>
+
+                        <div class="callees-table-container">
                         <div class="callees-table-wrapper">
                             <table class="callees-table">
                                 <thead>
                                     <tr>
+                                        <th style="width: 40px; text-align: center;">
+                                            <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)" style="cursor: pointer; width: 16px; height: 16px;">
+                                        </th>
                                         <th style="width: 6%;">序号</th>
-                                        <th style="width: 14%;">姓名</th>
-                                        <th style="width: 22%;">被叫号码</th>
+                                        <th style="width: 18%;">姓名</th>
+                                        <th style="width: 24%;">被叫号码</th>
                                         <th style="width: 14%;">状态</th>
-                                        <th style="width: 12%;">会话数</th>
-                                        <th style="width: 32%;">操作</th>
+                                        <th style="width: 38%;">操作</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1169,9 +1448,15 @@
                                         const sessionIds = callee.Sessions || [];
                                         const rowId = `callee-${index}`;
                                         const name = getNameByPhone(callee.Callee);
+                                        const isSelectable = callee.State === 1 && sessionCount > 0;
                                         
                                         return `
                                             <tr id="${rowId}">
+                                                <td style="text-align: center;">
+                                                    ${isSelectable 
+                                                        ? `<input type="checkbox" class="callee-checkbox" value="${index}" data-session-ids='${JSON.stringify(sessionIds).replace(/'/g, "&#39;")}' style="cursor: pointer; width: 16px; height: 16px;">`
+                                                        : '<input type="checkbox" disabled style="cursor: not-allowed; opacity: 0.5; width: 16px; height: 16px;">'}
+                                                </td>
                                                 <td><strong>#${index + 1}</strong></td>
                                                 <td>
                                                     <span style="font-weight: 600; color: #374151; font-size: 15px;">
@@ -1184,11 +1469,6 @@
                                                         <i class="fas ${state.icon}"></i>
                                                         ${state.text}
                                                     </span>
-                                                </td>
-                                                <td>
-                                                    ${sessionCount > 0 
-                                                        ? `<span class="session-count">${sessionCount}</span>` 
-                                                        : '<span style="color: #adb5bd;">0</span>'}
                                                 </td>
                                                 <td>
                                                     ${sessionCount > 0 
@@ -1215,11 +1495,24 @@
                                 </tbody>
                             </table>
                         </div>
+                        </div>
+                    </div>
+
+                    <!-- 通话记录视图 -->
+                    <div id="records-view" class="tab-content">
+                        <div class="call-records-loading" id="records-loading">
+                            <i class="fas fa-spinner"></i>
+                            <p>正在加载通话记录...</p>
+                        </div>
+                        <div id="records-content"></div>
                     </div>
                 </div>
             `;
 
             document.getElementById('taskDetailContent').innerHTML = html;
+            
+            // 保存已接通的被叫信息供通话记录视图使用
+            window.connectedCallees = detail.Callees.filter(c => c.State === 1 && c.Sessions && c.Sessions.length > 0);
 
             // 如果有来源任务，加载来源任务信息
             if (task.sourceTaskIds) {
@@ -1362,6 +1655,45 @@
         }
 
         /**
+         * 显示本地转录文本
+         * @param {string} text - 转录文本内容
+         */
+        function showTranscriptionText(text) {
+            if (!text) return;
+
+            // 尝试解析可能是JSON格式的转录文本
+            let displayText = text;
+            try {
+                // 简单的JSON尝试
+                if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
+                   const json = JSON.parse(text);
+                   // 如果是TCCC标准格式（包含FlashResult），进行格式化
+                   if (json.FlashResult && Array.isArray(json.FlashResult)) {
+                        displayText = json.FlashResult.map(item => `[${item.channel_id === 0 ? '坐席' : '用户'}] ${item.text}`).join('\n');
+                   } else {
+                       displayText = JSON.stringify(json, null, 2);
+                   }
+                }
+            } catch (e) {
+                // 解析失败则保持原文本
+            }
+
+            Swal.fire({
+                title: '本地转录文本',
+                html: `
+                    <div style="text-align: left;">
+                        <textarea class="form-control" readonly style="height: 500px; font-family: monospace; font-size: 14px; background-color: #f8f9fa; resize: none;">${escapeHtml(displayText)}</textarea>
+                    </div>
+                `,
+                width: '800px',
+                confirmButtonText: '关闭',
+                customClass: {
+                    popup: 'swal-wide'
+                }
+            });
+        }
+
+        /**
          * 渲染会话详情
          * @param {Array} sessions - 会话数据数组
          * @returns {string} HTML字符串
@@ -1377,6 +1709,13 @@
             }
             
             const sessionsHtml = sessions.map((session, index) => {
+                // 录音地址优先使用本地地址，如果没有本地地址再使用云端地址
+                // 本地地址需要拼接当前域名
+                const localUrl = session.local_record_url 
+                    ? (session.local_record_url.startsWith('http') ? session.local_record_url : '/' + session.local_record_url)
+                    : null;
+                const audioUrl = localUrl || session.record_url;
+                
                 // 转换通话时长为分钟
                 const durationMinutes = session.duration ? (session.duration / 60).toFixed(2) : 0;
                 const durationDisplay = session.duration 
@@ -1405,6 +1744,26 @@
                 // 结束状态中文描述（优先使用数据库中的中文描述）
                 const endStatusText = getEndStatusText(session.end_status, session.end_status_string, session.end_status_string_zh);
                 
+                // 转录文本按钮逻辑
+                let transcriptionButtons = '';
+                if (session.asr_url) {
+                    transcriptionButtons += `
+                        <button class="btn btn-sm btn-outline-primary me-2" style="border-radius: 20px;" onclick="showAsrText('${escapeHtml(session.asr_url)}')">
+                            <i class="fas fa-cloud me-1"></i> 云端通话转录
+                        </button>
+                    `;
+                }
+                if (session.transcription) {
+                    // 注意：transcription可能包含特殊字符，需要小心处理引号
+                    // 这里使用encodeURIComponent来传递内容，避免HTML属性解析错误
+                    const encodedText = encodeURIComponent(session.transcription);
+                    transcriptionButtons += `
+                        <button class="btn btn-sm btn-outline-success" style="border-radius: 20px;" onclick="showTranscriptionText(decodeURIComponent('${encodedText}'))">
+                            <i class="fas fa-file-alt me-1"></i> 本地转录
+                        </button>
+                    `;
+                }
+
                 return `
                     <div class="session-card">
                         <div class="session-card-header">
@@ -1417,70 +1776,78 @@
                                 : `<span class="status-badge" style="background: #fee2e2; color: #ef4444;">未接通</span>`}
                         </div>
                         
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">会话ID</span>
-                            <span class="session-detail-value" style="font-size: 11px; font-family: monospace;">${escapeHtml(session.session_id || '-')}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">主叫号码</span>
-                            <span class="session-detail-value session-phone">${escapeHtml(session.caller || '-')}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">被叫号码</span>
-                            <span class="session-detail-value session-phone">${escapeHtml(session.callee || '-')}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">通话时长</span>
-                            <span class="session-detail-value">${durationDisplay}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">呼叫类型</span>
-                            <span class="session-detail-value">${callType}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">呼叫方向</span>
-                            <span class="session-detail-value">${direction}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">呼叫时间</span>
-                            <span class="session-detail-value" style="font-size: 12px;">${callTime}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">接听时间</span>
-                            <span class="session-detail-value" style="font-size: 12px;">${acceptTime}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">结束时间</span>
-                            <span class="session-detail-value" style="font-size: 12px;">${endTime}</span>
-                        </div>
-                        
-                        <div class="session-detail-row">
-                            <span class="session-detail-label">结束状态</span>
-                            <span class="session-detail-value">${escapeHtml(endStatusText)}</span>
-                        </div>
-                        
-                        ${session.hung_up_side ? `
+                        <div class="session-info-grid">
                             <div class="session-detail-row">
-                                <span class="session-detail-label">挂机方</span>
-                                <span class="session-detail-value">${escapeHtml(getHungUpSideText(session.hung_up_side))}</span>
+                                <span class="session-detail-label">会话ID</span>
+                                <span class="session-detail-value" style="font-size: 11px; font-family: monospace;">${escapeHtml(session.session_id || '-')}</span>
                             </div>
-                        ` : ''}
-                        
-                        ${session.record_url ? `
-                            <div style="border-top: 2px solid #e5e7eb; margin-top: 16px; padding-top: 16px;">
-                                <div class="session-detail-label" style="margin-bottom: 10px;">
-                                    <i class="fas fa-file-audio"></i> 通话录音
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">主叫号码</span>
+                                <span class="session-detail-value session-phone">${escapeHtml(session.caller || '-')}</span>
+                            </div>
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">被叫号码</span>
+                                <span class="session-detail-value session-phone">${escapeHtml(session.callee || '-')}</span>
+                            </div>
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">通话时长</span>
+                                <span class="session-detail-value">${durationDisplay}</span>
+                            </div>
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">呼叫类型</span>
+                                <span class="session-detail-value">${callType}</span>
+                            </div>
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">呼叫方向</span>
+                                <span class="session-detail-value">${direction}</span>
+                            </div>
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">呼叫时间</span>
+                                <span class="session-detail-value" style="font-size: 12px;">${callTime}</span>
+                            </div>
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">接听时间</span>
+                                <span class="session-detail-value" style="font-size: 12px;">${acceptTime}</span>
+                            </div>
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">结束时间</span>
+                                <span class="session-detail-value" style="font-size: 12px;">${endTime}</span>
+                            </div>
+                            
+                            <div class="session-detail-row">
+                                <span class="session-detail-label">结束状态</span>
+                                <span class="session-detail-value">${escapeHtml(endStatusText)}</span>
+                            </div>
+                            
+                            ${session.hung_up_side ? `
+                                <div class="session-detail-row">
+                                    <span class="session-detail-label">挂机方</span>
+                                    <span class="session-detail-value">${escapeHtml(getHungUpSideText(session.hung_up_side))}</span>
                                 </div>
+                            ` : ''}
+                        </div>
+                        
+                        <div style="border-top: 1px solid #f3f4f6; margin-top: 16px; padding-top: 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <div class="session-detail-label">
+                                    <i class="fas fa-photo-video"></i> 媒体记录
+                                </div>
+                                <div>
+                                    ${transcriptionButtons}
+                                </div>
+                            </div>
+                            
+                            ${audioUrl ? `
                                 <div class="audio-player-container">
-                                    <div class="audio-player" data-audio-url="${escapeHtml(session.record_url)}" data-session-id="${escapeHtml(session.session_id || '')}">
+                                    <div class="audio-player" data-audio-url="${escapeHtml(audioUrl)}" data-session-id="${escapeHtml(session.session_id || '')}">
                                         <!-- 播放控制按钮 -->
                                         <div class="audio-main-controls">
                                             <button class="audio-control-btn play-btn" onclick="togglePlay(this)">
@@ -1526,7 +1893,7 @@
                                                 <i class="fas fa-volume-up volume-icon" onclick="toggleMute(this)"></i>
                                                 <input type="range" class="volume-slider" min="0" max="100" value="80" oninput="changeVolume(this)">
                                             </div>
-                                            <a href="${escapeHtml(session.record_url)}" download class="download-link">
+                                            <a href="${escapeHtml(audioUrl)}" download class="download-link">
                                                 <i class="fas fa-download"></i>下载录音
                                             </a>
                                         </div>
@@ -1534,8 +1901,8 @@
                                         <audio preload="metadata"></audio>
                                     </div>
                                 </div>
-                            </div>
-                        ` : ''}
+                            ` : '<div class="text-muted" style="font-size: 13px; padding: 10px; background: #f9fafb; border-radius: 6px;">暂无录音文件</div>'}
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -1547,7 +1914,7 @@
                         通话会话详情 (${sessions.length} 个会话)
                     </h5>
                 </div>
-                <div class="sessions-grid">
+                <div class="sessions-list">
                     ${sessionsHtml}
                 </div>
             `;
@@ -1818,6 +2185,654 @@
             } else {
                 audio.muted = true;
                 icon.className = 'fas fa-volume-mute volume-icon';
+            }
+        }
+
+        /**
+         * 显示转录文本
+         * @param {string} url - 转录文本URL
+         */
+        async function showAsrText(url) {
+            if (!url) return;
+
+            try {
+                Swal.fire({
+                    title: '正在加载转录文本...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // 尝试获取文本内容
+                // 注意：如果是跨域URL，可能需要后端代理，这里先尝试直接请求
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const text = await response.text();
+                
+                // 尝试解析JSON（如果是JSON格式）
+                let displayText = text;
+                try {
+                    const json = JSON.parse(text);
+                    // 外呼ASR服务通常返回JSON，包含 FlashResult 或类似字段
+                    if (json.FlashResult && Array.isArray(json.FlashResult)) {
+                        displayText = json.FlashResult.map(item => `[${item.channel_id === 0 ? '坐席' : '用户'}] ${item.text}`).join('\n');
+                    } else if (json.Response && json.Response.RequestId) {
+                        // 其他可能的JSON结构，暂时直接显示格式化后的JSON
+                        displayText = JSON.stringify(json, null, 2);
+                    }
+                } catch (e) {
+                    // 不是JSON，直接显示文本
+                }
+
+                Swal.fire({
+                    title: '通话转录文本',
+                    html: `
+                        <div style="text-align: left;">
+                            <textarea class="form-control" readonly style="height: 500px; font-family: monospace; font-size: 14px; background-color: #f8f9fa; resize: none;">${escapeHtml(displayText)}</textarea>
+                        </div>
+                    `,
+                    width: '800px',
+                    confirmButtonText: '关闭',
+                    customClass: {
+                        popup: 'swal-wide'
+                    }
+                });
+
+            } catch (error) {
+                console.error('加载转录文本失败:', error);
+                
+                // 如果直接加载失败，可能是跨域问题，尝试打开新窗口
+                Swal.fire({
+                    icon: 'error',
+                    title: '无法直接加载文本',
+                    text: '可能是由于跨域限制或链接失效。是否在新窗口打开查看？',
+                    showCancelButton: true,
+                    confirmButtonText: '在新窗口打开',
+                    cancelButtonText: '取消'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.open(url, '_blank');
+                    }
+                });
+            }
+        }
+
+        // ==================== 任务控制函数 ====================
+
+        /**
+         * 暂停任务
+         */
+        async function pauseTask() {
+            const result = await Swal.fire({
+                title: '确认暂停任务',
+                text: '暂停后任务将停止外呼，可以稍后继续',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#f59e0b',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '确认暂停',
+                cancelButtonText: '取消'
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                Swal.fire({
+                    title: '正在暂停任务...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                const response = await fetch(`/auto-callout-tasks/api/${taskId}/pause`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || '暂停任务失败');
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: '任务已暂停',
+                    text: '任务已成功暂停，可以点击"继续任务"恢复执行',
+                    confirmButtonText: '刷新页面'
+                }).then(() => {
+                    location.reload();
+                });
+
+            } catch (error) {
+                console.error('暂停任务失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '暂停失败',
+                    text: error.message || '无法暂停任务，请稍后重试'
+                });
+            }
+        }
+
+        /**
+         * 恢复任务
+         */
+        async function resumeTask() {
+            const result = await Swal.fire({
+                title: '确认继续任务',
+                text: '将恢复任务执行，继续外呼剩余号码',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '确认继续',
+                cancelButtonText: '取消'
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                Swal.fire({
+                    title: '正在恢复任务...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                const response = await fetch(`/auto-callout-tasks/api/${taskId}/resume`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || '恢复任务失败');
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: '任务已恢复',
+                    text: '任务已成功恢复执行',
+                    confirmButtonText: '刷新页面'
+                }).then(() => {
+                    location.reload();
+                });
+
+            } catch (error) {
+                console.error('恢复任务失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '恢复失败',
+                    text: error.message || '无法恢复任务，请稍后重试'
+                });
+            }
+        }
+
+        /**
+         * 中止任务
+         */
+        async function stopTask() {
+            const result = await Swal.fire({
+                title: '确认中止任务',
+                html: '<p>中止后任务将<strong class="text-danger">无法恢复</strong>，未完成的号码将不再外呼</p>',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '确认中止',
+                cancelButtonText: '取消'
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                Swal.fire({
+                    title: '正在中止任务...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                const response = await fetch(`/auto-callout-tasks/api/${taskId}/stop`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || '中止任务失败');
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: '任务已中止',
+                    text: '任务已成功中止',
+                    confirmButtonText: '刷新页面'
+                }).then(() => {
+                    location.reload();
+                });
+
+            } catch (error) {
+                console.error('中止任务失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '中止失败',
+                    text: error.message || '无法中止任务，请稍后重试'
+                });
+            }
+        }
+
+        /**
+         * 切换 Tab 视图
+         * @param {string} tabId - 要显示的 tab ID
+         * @param {HTMLElement} tabBtn - 点击的 tab 按钮
+         */
+        function switchTab(tabId, tabBtn) {
+            // 切换 tab 按钮状态
+            document.querySelectorAll('.detail-tab').forEach(btn => btn.classList.remove('active'));
+            tabBtn.classList.add('active');
+            
+            // 切换 tab 内容
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            // 如果切换到通话记录视图，加载数据
+            if (tabId === 'records-view' && !window.recordsLoaded) {
+                loadCallRecords();
+            }
+        }
+
+        /**
+         * 加载通话记录视图
+         */
+        async function loadCallRecords() {
+            const loadingEl = document.getElementById('records-loading');
+            const contentEl = document.getElementById('records-content');
+            
+            if (!window.connectedCallees || window.connectedCallees.length === 0) {
+                loadingEl.style.display = 'none';
+                contentEl.innerHTML = `
+                    <div class="call-records-empty">
+                        <i class="fas fa-phone-slash"></i>
+                        <p>暂无已接通的通话记录</p>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                // 收集所有已接通通话的 sessionId 和对应的被叫信息
+                const allSessionIds = [];
+                const calleeInfoMap = {}; // sessionId -> {name, phone}
+                
+                window.connectedCallees.forEach(callee => {
+                    if (callee.Sessions) {
+                        callee.Sessions.forEach(sessionId => {
+                            allSessionIds.push(sessionId);
+                            calleeInfoMap[sessionId] = {
+                                name: getNameByPhone(callee.Callee),
+                                phone: callee.Callee
+                            };
+                        });
+                    }
+                });
+
+                if (allSessionIds.length === 0) {
+                    loadingEl.style.display = 'none';
+                    contentEl.innerHTML = `
+                        <div class="call-records-empty">
+                            <i class="fas fa-phone-slash"></i>
+                            <p>暂无已接通的通话记录</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // 使用现有的批量获取接口
+                const response = await fetch('/tel-record/batch/session-ids', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ sessionIds: allSessionIds })
+                });
+
+                if (!response.ok) {
+                    throw new Error('获取会话详情失败');
+                }
+
+                const sessions = await response.json();
+                
+                // 过滤出有通话时长的记录，并添加被叫信息
+                const sessionsData = sessions
+                    .filter(session => session.duration > 0)
+                    .map(session => ({
+                        ...session,
+                        calleeName: calleeInfoMap[session.session_id]?.name || '未知',
+                        calleePhone: calleeInfoMap[session.session_id]?.phone || session.callee || '-'
+                    }));
+
+                loadingEl.style.display = 'none';
+
+                if (sessionsData.length === 0) {
+                    contentEl.innerHTML = `
+                        <div class="call-records-empty">
+                            <i class="fas fa-phone-slash"></i>
+                            <p>暂无已接通的通话记录</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // 渲染通话记录
+                contentEl.innerHTML = renderCallRecords(sessionsData);
+                
+                // 初始化音频播放器
+                initAllAudioPlayers(contentEl);
+                
+                window.recordsLoaded = true;
+
+            } catch (error) {
+                console.error('加载通话记录失败:', error);
+                loadingEl.style.display = 'none';
+                contentEl.innerHTML = `
+                    <div class="call-records-empty">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>加载通话记录失败，请刷新重试</p>
+                    </div>
+                `;
+            }
+        }
+
+        /**
+         * 渲染通话记录列表
+         * @param {Array} sessions - 会话数据数组
+         * @returns {string} HTML 字符串
+         */
+        function renderCallRecords(sessions) {
+            return `
+                <div class="call-records-grid">
+                    ${sessions.map(session => {
+                        const durationMinutes = (session.duration / 60).toFixed(2);
+                        const callTime = session.time ? new Date(session.time * 1000).toLocaleString('zh-CN') : '未知';
+                        
+                        // 录音地址处理
+                        const localUrl = session.local_record_url 
+                            ? (session.local_record_url.startsWith('http') ? session.local_record_url : '/' + session.local_record_url)
+                            : null;
+                        const audioUrl = localUrl || session.record_url;
+                        
+                        // 转录文本
+                        const transcription = session.transcription || '';
+                        
+                        return `
+                            <div class="call-record-item">
+                                <div class="call-record-header">
+                                    <div class="caller-info">
+                                        <span class="caller-name">${escapeHtml(session.calleeName)}</span>
+                                        <span class="caller-phone">${escapeHtml(session.calleePhone)}</span>
+                                    </div>
+                                    <span class="call-duration">
+                                        <i class="fas fa-clock me-1"></i>${durationMinutes} 分钟
+                                    </span>
+                                </div>
+                                <div class="call-record-body">
+                                    <div class="call-record-meta">
+                                        <span><i class="fas fa-calendar-alt"></i> ${callTime}</span>
+                                        <span><i class="fas fa-stopwatch"></i> ${session.duration}秒</span>
+                                    </div>
+                                    
+                                    ${audioUrl ? `
+                                        <div class="audio-player" data-audio-url="${escapeHtml(audioUrl)}" data-session-id="${escapeHtml(session.session_id || '')}">
+                                            <div class="audio-main-controls">
+                                                <button class="audio-control-btn play-btn" onclick="togglePlay(this)">
+                                                    <i class="fas fa-play"></i>
+                                                </button>
+                                                <button class="audio-control-btn" onclick="skipTime(this, -5)" title="后退5秒">
+                                                    <i class="fas fa-undo"></i>
+                                                </button>
+                                                <button class="audio-control-btn" onclick="skipTime(this, 5)" title="前进5秒">
+                                                    <i class="fas fa-redo"></i>
+                                                </button>
+                                            </div>
+                                            <div class="audio-progress-section">
+                                                <div class="progress-wrapper">
+                                                    <div class="progress-container" onclick="seekAudio(event, this)">
+                                                        <div class="progress-bar" style="width: 0%;"></div>
+                                                        <div class="progress-handle" style="left: 0%;" onmousedown="startDrag(event, this)"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="time-display">
+                                                    <span class="current-time">00:00</span>
+                                                    <span class="time-separator">/</span>
+                                                    <span class="total-time">00:00</span>
+                                                </div>
+                                            </div>
+                                            <div class="audio-extra-controls">
+                                                <div class="speed-control">
+                                                    <span class="speed-label">倍速</span>
+                                                    <select class="speed-select" onchange="changeSpeed(this)">
+                                                        <option value="0.5">0.5x</option>
+                                                        <option value="0.75">0.75x</option>
+                                                        <option value="1" selected>1x</option>
+                                                        <option value="1.25">1.25x</option>
+                                                        <option value="1.5">1.5x</option>
+                                                        <option value="2">2x</option>
+                                                    </select>
+                                                </div>
+                                                <div class="volume-control">
+                                                    <i class="fas fa-volume-up volume-icon" onclick="toggleMute(this)"></i>
+                                                    <input type="range" class="volume-slider" min="0" max="100" value="80" oninput="changeVolume(this)">
+                                                </div>
+                                                <a href="${escapeHtml(audioUrl)}" download class="download-link">
+                                                    <i class="fas fa-download"></i>下载
+                                                </a>
+                                            </div>
+                                            <audio preload="metadata"></audio>
+                                        </div>
+                                    ` : '<div class="text-muted" style="font-size: 13px;">暂无录音</div>'}
+                                    
+                                    <div class="transcription-section">
+                                        <div class="transcription-title">
+                                            <i class="fas fa-file-alt"></i>
+                                            转录文本
+                                        </div>
+                                        ${transcription 
+                                            ? `<div class="transcription-text">${escapeHtml(transcription)}</div>`
+                                            : '<div class="no-transcription">暂无转录文本，请先同步录音/转写</div>'
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        /**
+         * 全选/全不选
+         * @param {HTMLInputElement} source - 全选复选框
+         */
+        function toggleSelectAll(source) {
+            const checkboxes = document.querySelectorAll('.callee-checkbox');
+            checkboxes.forEach(checkbox => {
+                if (!checkbox.disabled) {
+                    checkbox.checked = source.checked;
+                }
+            });
+        }
+
+        /**
+         * 批量同步录音/转写（分批处理避免超时）
+         */
+        async function batchSyncRecords() {
+            const checkboxes = document.querySelectorAll('.callee-checkbox:checked');
+            if (checkboxes.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: '未选择记录',
+                    text: '请至少选择一条包含会话的记录进行同步',
+                    confirmButtonText: '确定'
+                });
+                return;
+            }
+
+            let allSessionIds = [];
+            checkboxes.forEach(checkbox => {
+                try {
+                    const sessionIds = JSON.parse(checkbox.dataset.sessionIds || '[]');
+                    if (Array.isArray(sessionIds)) {
+                        allSessionIds = allSessionIds.concat(sessionIds);
+                    }
+                } catch (e) {
+                    console.error('解析会话ID失败:', e);
+                }
+            });
+
+            // 去重
+            allSessionIds = [...new Set(allSessionIds)];
+
+            if (allSessionIds.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: '无有效会话',
+                    text: '所选记录中没有有效的会话ID',
+                    confirmButtonText: '确定'
+                });
+                return;
+            }
+
+            // 分批处理配置
+            const BATCH_SIZE = 5; // 每批处理5个会话
+            const batches = [];
+            for (let i = 0; i < allSessionIds.length; i += BATCH_SIZE) {
+                batches.push(allSessionIds.slice(i, i + BATCH_SIZE));
+            }
+
+            let successCount = 0;
+            let failCount = 0;
+            let currentBatch = 0;
+
+            // 更新进度的函数
+            function updateProgress() {
+                const progress = Math.round((currentBatch / batches.length) * 100);
+                const processed = Math.min(currentBatch * BATCH_SIZE, allSessionIds.length);
+                Swal.update({
+                    html: `
+                        <div class="text-left">
+                            <p>正在处理 <strong>${allSessionIds.length}</strong> 个会话记录</p>
+                            <div class="progress mb-3" style="height: 20px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                     role="progressbar" 
+                                     style="width: ${progress}%;" 
+                                     aria-valuenow="${progress}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100">
+                                    ${progress}%
+                                </div>
+                            </div>
+                            <p class="text-muted small mb-2">
+                                批次进度: ${currentBatch}/${batches.length} | 
+                                已处理: ${processed}/${allSessionIds.length}
+                            </p>
+                            <p class="small mb-0">
+                                <span class="text-success">成功: ${successCount}</span> | 
+                                <span class="text-danger">失败: ${failCount}</span>
+                            </p>
+                            <div class="alert alert-warning py-2 mt-2" style="font-size: 13px;">
+                                <i class="fas fa-exclamation-circle me-1"></i> 请勿关闭此页面，直到同步完成。
+                            </div>
+                        </div>
+                    `
+                });
+            }
+
+            try {
+                Swal.fire({
+                    title: '正在同步录音与转写...',
+                    html: `
+                        <div class="text-left">
+                            <p>正在准备处理 <strong>${allSessionIds.length}</strong> 个会话记录...</p>
+                            <p class="text-muted small">将分 ${batches.length} 批次处理，避免超时</p>
+                        </div>
+                    `,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // 分批发送请求
+                for (const batch of batches) {
+                    currentBatch++;
+                    updateProgress();
+                    
+                    try {
+                        const response = await fetch('/auto-callout-tasks/api/sync-records', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ sessionIds: batch })
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            successCount += batch.length;
+                        } else {
+                            failCount += batch.length;
+                            console.warn(`批次 ${currentBatch} 同步失败:`, result.message);
+                        }
+                    } catch (batchError) {
+                        failCount += batch.length;
+                        console.error(`批次 ${currentBatch} 请求异常:`, batchError);
+                    }
+                    
+                    // 更新进度显示
+                    updateProgress();
+                }
+
+                // 完成处理
+                if (failCount === 0) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '同步完成',
+                        text: `成功同步了 ${successCount} 个会话的录音与转写记录。`,
+                        confirmButtonText: '刷新页面'
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else if (successCount > 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: '部分同步完成',
+                        html: `
+                            <p>同步完成，但有部分失败：</p>
+                            <p><strong class="text-success">成功: ${successCount}</strong> | 
+                               <strong class="text-danger">失败: ${failCount}</strong></p>
+                        `,
+                        confirmButtonText: '刷新页面'
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else {
+                    throw new Error('所有批次同步均失败');
+                }
+
+            } catch (error) {
+                console.error('批量同步失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '同步失败',
+                    text: error.message || '无法完成同步操作，请稍后重试',
+                    confirmButtonText: '确定'
+                });
             }
         }
     </script>

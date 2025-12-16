@@ -25,6 +25,12 @@ import { QueueConfigModule } from "../queue-config/queue-config.module";
 import { SeriousAbnormalFollowupHandler } from "./services/handlers/serious-abnormal-followup.handler";
 import { VipFollowupHandler } from "./services/handlers/vip-followup.handler";
 import { NormalFollowupHandler } from "./services/handlers/normal-followup.handler";
+import { SystemConfigModule } from "src/system-config/system-config.module";
+import { FollowupTaskRuleModule } from "../followup-task-rule/followup-task-rule.module";
+// Repair
+import { FollowupRepairService } from "./services/followup-repair.service";
+import { FollowupRepairController } from "./controllers/followup-repair.controller";
+import { FollowupRepairTask } from "./tasks/followup-repair.task";
 
 @Module({
   imports: [
@@ -42,6 +48,7 @@ import { NormalFollowupHandler } from "./services/handlers/normal-followup.handl
       OrderExam,
     ]),
     FollowupTaskDictModule,
+    FollowupTaskRuleModule,
     BullModule.registerQueue({
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
@@ -49,20 +56,24 @@ import { NormalFollowupHandler } from "./services/handlers/normal-followup.handl
       name: getQueueNames().HEALTH_RECORD_PROCESSING,
     }),
     QueueConfigModule,
+    SystemConfigModule,
   ],
-  controllers: [FollowupTaskController],
+  controllers: [FollowupTaskController, FollowupRepairController],
   providers: [
     // Services
     FollowupTaskService,
     FollowupTaskGeneratorService,
     SeriousReminderService,
     YearlyReminderService,
+    FollowupRepairService,
     // Processor
     FollowupTaskGenerationProcessor,
     // Handlers（由FollowupTaskGeneratorService注入使用）
     SeriousAbnormalFollowupHandler,
     VipFollowupHandler,
     NormalFollowupHandler,
+    // Tasks
+    FollowupRepairTask,
   ],
   exports: [
     FollowupTaskService,

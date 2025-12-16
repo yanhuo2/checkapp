@@ -16,6 +16,7 @@ class CustomerMedicalRecords {
     this.container = null;
     this.isInitialized = false;
     this.isLoading = false; // 添加加载状态标志
+    this.quickJumpCache = {}; // 缓存每条体检记录的快速跳转项目
   }
 
   /**
@@ -499,6 +500,11 @@ class CustomerMedicalRecords {
                 text-decoration: none;
             }
 
+            .column-navigation .nav-item.nav-item-dropdown {
+                position: relative;
+                padding-right: 1.25rem;
+            }
+
             .column-navigation .nav-item:hover {
                 background: #007bff;
                 color: white;
@@ -508,7 +514,8 @@ class CustomerMedicalRecords {
             /* 快速跳转容器 */
             .quick-jump-container {
                 position: relative;
-                margin-left: auto;
+                margin-left: 0;
+                display: inline-block;
             }
 
             .quick-jump-btn {
@@ -535,7 +542,7 @@ class CustomerMedicalRecords {
             .quick-jump-menu {
                 position: absolute;
                 top: 100%;
-                right: 0;
+                left: 0;
                 z-index: 1000;
                 background: white;
                 border: 1px solid #dee2e6;
@@ -701,6 +708,18 @@ class CustomerMedicalRecords {
             .back-to-top-btn:hover i {
                 transform: translateY(-2px);
             }
+
+            /* 体检记录数量角标样式 */
+            #exam-records-count-badge {
+                background-color: white !important;
+                color: #007bff !important;
+                border: 1px solid #007bff;
+                font-size: 11px;
+                font-weight: 600;
+                padding: 2px 6px;
+                border-radius: 10px;
+                line-height: 1;
+            }
         `;
 
     document.head.appendChild(style);
@@ -724,6 +743,11 @@ class CustomerMedicalRecords {
       examTab.addEventListener("shown.bs.tab", () => {
         console.log("📋 体检记录选项卡被激活");
         this.loadExamRecordsData();
+
+        // 重新计算已展开的卡片高度（修复从其他tab切换过来时高度不对的问题）
+        setTimeout(() => {
+          this.recalculateExpandedCardsHeight();
+        }, 50);
       });
     }
 
@@ -1272,8 +1296,8 @@ class CustomerMedicalRecords {
 
       console.log(`📝 生成的examData:`, examData);
 
-      // 使用原有的renderExamCard函数
-      const examCardHTML = this.renderExamCard(examData);
+      // 使用原有的renderExamCard函数，传入索引以判断是否是第一条记录
+      const examCardHTML = this.renderExamCard(examData, i);
       this.container.insertAdjacentHTML("beforeend", examCardHTML);
 
       // 异步加载检查项目数据
@@ -1285,6 +1309,63 @@ class CustomerMedicalRecords {
       sortedRecords.length,
       "条记录"
     );
+
+    // 更新体检记录数量角标
+    this.updateExamRecordsCountBadge(sortedRecords.length);
+
+    // 自动展开第一个体检记录
+    if (sortedRecords.length > 0) {
+      setTimeout(() => {
+        const firstCard = this.container.querySelector('.collapse-card');
+        if (firstCard) {
+          const firstCardHeader = firstCard.querySelector('.collapse-card-header');
+          const firstCardBody = firstCard.querySelector('.collapse-card-body');
+          const firstCardToggle = firstCard.querySelector('.collapse-toggle');
+
+          if (firstCardHeader && firstCardBody && firstCardToggle) {
+            firstCardHeader.classList.add('expanded');
+            firstCardBody.classList.add('expanded');
+            firstCardToggle.classList.add('expanded');
+            firstCardBody.style.maxHeight = firstCardBody.scrollHeight + 'px';
+            console.log('✅ 第一个体检记录已自动展开');
+          }
+        }
+      }, 100);
+    }
+  }
+
+  /**
+   * 更新体检记录数量角标
+   */
+  updateExamRecordsCountBadge(count) {
+    const badge = document.getElementById('exam-records-count-badge');
+    if (badge) {
+      badge.textContent = count;
+      if (count > 0) {
+        badge.style.display = 'inline-block';
+        console.log(`✅ 体检记录数量角标已更新: ${count}`);
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+  }
+
+  /**
+   * 重新计算已展开卡片的高度
+   * 用于修复从其他tab切换过来时，已展开的卡片高度不正确的问题
+   */
+  recalculateExpandedCardsHeight() {
+    if (!this.container) return;
+
+    const expandedCards = this.container.querySelectorAll('.collapse-card-body.expanded');
+    expandedCards.forEach(cardBody => {
+      // 重新计算并设置maxHeight
+      cardBody.style.maxHeight = cardBody.scrollHeight + 'px';
+    });
+
+    if (expandedCards.length > 0) {
+      console.log(`✅ 重新计算了 ${expandedCards.length} 个已展开卡片的高度`);
+    }
   }
 
   /**
@@ -1360,7 +1441,7 @@ class CustomerMedicalRecords {
             .filter(summary => summary.diagnosisName && summary.diagnosisName.trim())
             .map((summary) => ({
               name: summary.diagnosisName,
-              value: summary.isCritical === 1 ? "重大阳性" : "阳性",
+              value: summary.isCritical === 1 ? "重要异常" : "阳性",
               note: "请注意相关指标",
               interpretation: "建议咨询医生获取详细解释",
               summaryId: summary.summaryId,
@@ -2202,8 +2283,10 @@ class CustomerMedicalRecords {
 
   /**
    * 渲染体检记录卡片
+   * @param {Object} exam - 体检记录数据
+   * @param {Number} index - 记录索引（可选，用于判断是否是第一条记录）
    */
-  renderExamCard(exam) {
+  renderExamCard(exam, index = -1) {
     const positiveCount = exam.positiveIndicators
       ? exam.positiveIndicators.length
       : 0;
@@ -2398,6 +2481,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
 
     if (isExpanded) {
       // 折叠
+      body.style.maxHeight = '0';
       body.classList.remove("expanded");
       headerElement.classList.remove("expanded");
       toggle.classList.remove("expanded");
@@ -2406,6 +2490,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       body.classList.add("expanded");
       headerElement.classList.add("expanded");
       toggle.classList.add("expanded");
+      body.style.maxHeight = body.scrollHeight + 'px';
     }
   }
 
@@ -2440,18 +2525,51 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     return `
       <div class="column-navigation">
         <div class="nav-menu">
-          <a href="#positive-${examId}" class="nav-item">阳性指标</a>
-          <a href="#regular-${examId}" class="nav-item">分科检查</a>
-          <a href="#imaging-${examId}" class="nav-item">影像检查</a>
+          <!-- 阳性指标 -->
           <div class="quick-jump-container">
-            <button class="quick-jump-btn" onclick="customerMedicalRecords.toggleQuickJump('${examId}')">
-              <i class="fas fa-compass"></i>快速跳转
-            </button>
-            <div class="quick-jump-menu" id="quick-jump-menu-${examId}" style="display: none;">
-              <div class="quick-jump-header">快速定位检查项目</div>
-              <div class="quick-jump-items" id="quick-jump-items-${examId}">
-                <!-- 动态加载检查项目 -->
-              </div>
+            <a class="nav-item nav-item-dropdown"
+              onclick="customerMedicalRecords.toggleQuickJump('${examId}', 'positive', event)">
+              阳性指标 <i class="fas fa-caret-down ms-1"></i>
+            </a>
+            <div class="quick-jump-menu" id="quick-jump-menu-${examId}-positive" style="display: none;">
+              <div class="quick-jump-header">阳性指标</div>
+              <div class="quick-jump-items" id="quick-jump-items-${examId}-positive"></div>
+            </div>
+          </div>
+
+          <!-- 异常项目（新标签） -->
+          <div class="quick-jump-container">
+            <a class="nav-item nav-item-dropdown"
+              onclick="customerMedicalRecords.toggleQuickJump('${examId}', 'abnormal', event)">
+              异常项目 <i class="fas fa-caret-down ms-1"></i>
+            </a>
+            <div class="quick-jump-menu" id="quick-jump-menu-${examId}-abnormal" style="display: none;">
+              <div class="quick-jump-header">异常项目</div>
+              <div class="quick-jump-items" id="quick-jump-items-${examId}-abnormal"></div>
+            </div>
+          </div>
+
+          <!-- 分科检查：只列分类 -->
+          <div class="quick-jump-container">
+            <a class="nav-item nav-item-dropdown"
+              onclick="customerMedicalRecords.toggleQuickJump('${examId}', 'category', event)">
+              分科检查 <i class="fas fa-caret-down ms-1"></i>
+            </a>
+            <div class="quick-jump-menu" id="quick-jump-menu-${examId}-category" style="display: none;">
+              <div class="quick-jump-header">分科检查</div>
+              <div class="quick-jump-items" id="quick-jump-items-${examId}-category"></div>
+            </div>
+          </div>
+
+          <!-- 影像检查 -->
+          <div class="quick-jump-container">
+            <a class="nav-item nav-item-dropdown"
+              onclick="customerMedicalRecords.toggleQuickJump('${examId}', 'imaging', event)">
+              影像检查 <i class="fas fa-caret-down ms-1"></i>
+            </a>
+            <div class="quick-jump-menu" id="quick-jump-menu-${examId}-imaging" style="display: none;">
+              <div class="quick-jump-header">影像检查</div>
+              <div class="quick-jump-items" id="quick-jump-items-${examId}-imaging"></div>
             </div>
           </div>
         </div>
@@ -2463,9 +2581,15 @@ ${this.createReportDropdown(exam.reportUrl, false)}
    * 切换快速跳转菜单显示/隐藏
    * @param {String} examId - 体检记录ID
    */
-  toggleQuickJump(examId) {
-    const menu = document.getElementById(`quick-jump-menu-${examId}`);
-    const itemsContainer = document.getElementById(`quick-jump-items-${examId}`);
+  toggleQuickJump(examId, sectionType, event) {
+    if (event) {
+      event.stopPropagation();
+    }
+
+    const menuId = `quick-jump-menu-${examId}-${sectionType}`;
+    const itemsId = `quick-jump-items-${examId}-${sectionType}`;
+    const menu = document.getElementById(menuId);
+    const itemsContainer = document.getElementById(itemsId);
 
     if (!menu || !itemsContainer) return;
 
@@ -2479,8 +2603,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     if (isVisible) {
       menu.style.display = 'none';
     } else {
-      // 加载检查项目列表
-      this.loadQuickJumpItems(examId);
+      this.loadQuickJumpItems(examId, sectionType);
       menu.style.display = 'block';
     }
   }
@@ -2488,9 +2611,12 @@ ${this.createReportDropdown(exam.reportUrl, false)}
   /**
    * 加载快速跳转菜单项
    * @param {String} examId - 体检记录ID
+   * @param {String} sectionType - 分组类型: positive | abnormal | imaging | category
    */
-  loadQuickJumpItems(examId) {
-    const itemsContainer = document.getElementById(`quick-jump-items-${examId}`);
+  loadQuickJumpItems(examId, sectionType) {
+    const itemsContainer = document.getElementById(
+      `quick-jump-items-${examId}-${sectionType}`
+    );
     if (!itemsContainer) return;
 
     const examContainer = document.getElementById(`exam-items-${examId}`);
@@ -2566,7 +2692,7 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       });
     }
 
-    // 按类型分组并渲染
+    // 按类型分组
     const groupedItems = {
       positive: items.filter(item => item.type === 'positive'),
       abnormal: items.filter(item => item.type === 'abnormal'),
@@ -2574,62 +2700,36 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       category: items.filter(item => item.type === 'category')
     };
 
+    // 按 sectionType 渲染对应分组
     let html = '';
 
-    if (groupedItems.positive.length > 0) {
-      html += `<div class="quick-jump-group">
-        <div class="quick-jump-group-title">
-          <i class="fas fa-exclamation-triangle"></i>阳性指标
-        </div>`;
-      groupedItems.positive.forEach(item => {
-        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(item.name)}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
-          <i class="${item.icon}" style="color: ${item.color}"></i>
-          <span>${item.name}</span>
-        </div>`;
-      });
-      html += `</div>`;
-    }
+    const renderGroup = (groupKey, title, iconClass) => {
+      const group = groupedItems[groupKey] || [];
+      if (group.length === 0) return;
 
-    if (groupedItems.abnormal.length > 0) {
       html += `<div class="quick-jump-group">
         <div class="quick-jump-group-title">
-          <i class="fas fa-exclamation-circle"></i>异常项目
+          <i class="${iconClass}"></i>${title}
         </div>`;
-      groupedItems.abnormal.forEach(item => {
-        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(item.name)}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
+      group.forEach(item => {
+        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(
+          item.name
+        )}" data-item-type="${item.type}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
           <i class="${item.icon}" style="color: ${item.color}"></i>
           <span>${item.name}</span>
         </div>`;
       });
       html += `</div>`;
-    }
+    };
 
-    if (groupedItems.imaging.length > 0) {
-      html += `<div class="quick-jump-group">
-        <div class="quick-jump-group-title">
-          <i class="fas fa-x-ray"></i>影像检查
-        </div>`;
-      groupedItems.imaging.forEach(item => {
-        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(item.name)}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
-          <i class="${item.icon}" style="color: ${item.color}"></i>
-          <span>${item.name}</span>
-        </div>`;
-      });
-      html += `</div>`;
-    }
-
-    if (groupedItems.category.length > 0) {
-      html += `<div class="quick-jump-group">
-        <div class="quick-jump-group-title">
-          <i class="fas fa-clipboard-list"></i>检查分类
-        </div>`;
-      groupedItems.category.forEach(item => {
-        html += `<div class="quick-jump-item" data-item-name="${this.escapeHtml(item.name)}" onclick="customerMedicalRecords.jumpToExamItem(event, '${examId}')">
-          <i class="${item.icon}" style="color: ${item.color}"></i>
-          <span>${item.name}</span>
-        </div>`;
-      });
-      html += `</div>`;
+    if (sectionType === 'positive') {
+      renderGroup('positive', '阳性指标', 'fas fa-exclamation-triangle');
+    } else if (sectionType === 'abnormal') {
+      renderGroup('abnormal', '异常项目', 'fas fa-exclamation-circle');
+    } else if (sectionType === 'imaging') {
+      renderGroup('imaging', '影像检查', 'fas fa-x-ray');
+    } else if (sectionType === 'category') {
+      renderGroup('category', '检查分类', 'fas fa-clipboard-list');
     }
 
     if (html === '') {
@@ -2638,8 +2738,8 @@ ${this.createReportDropdown(exam.reportUrl, false)}
 
     itemsContainer.innerHTML = html;
 
-    // 存储项目数据到元素上,供跳转使用
-    itemsContainer.setAttribute('data-items', JSON.stringify(items));
+    // 缓存当前体检记录的所有项目，供跳转使用
+    this.quickJumpCache[examId] = items;
   }
 
   /**
@@ -2651,11 +2751,16 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     event.stopPropagation();
 
     const clickedItem = event.currentTarget;
-    const itemName = clickedItem.getAttribute('data-item-name') || clickedItem.querySelector('span').textContent.trim();
-    const itemsContainer = document.getElementById(`quick-jump-items-${examId}`);
-    const items = JSON.parse(itemsContainer.getAttribute('data-items') || '[]');
+    const itemName =
+      clickedItem.getAttribute('data-item-name') ||
+      clickedItem.querySelector('span').textContent.trim();
+    const itemType = clickedItem.getAttribute('data-item-type');
 
-    const targetItem = items.find(item => item.name === itemName);
+    const items = this.quickJumpCache[examId] || [];
+
+    const targetItem = items.find(
+      item => item.name === itemName && (!itemType || item.type === itemType)
+    );
     if (!targetItem) return;
 
     // 重新查找元素(因为JSON序列化后丢失了DOM引用)
@@ -2716,8 +2821,8 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     }
 
     if (targetElement) {
-      // 隐藏快速跳转菜单
-      const menu = document.getElementById(`quick-jump-menu-${examId}`);
+      // 隐藏包含当前项的快速跳转菜单
+      const menu = clickedItem.closest('.quick-jump-menu');
       if (menu) menu.style.display = 'none';
 
       // 高亮目标元素

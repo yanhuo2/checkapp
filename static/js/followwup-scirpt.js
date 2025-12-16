@@ -28,7 +28,8 @@ let globalFollowupTypeMap = {};
 // 全局AI话术配置缓存
 let globalAIScriptConfig = {
     isEnabled: true, // 默认启用（向后兼容）
-    isLoaded: false  // 是否已加载配置
+    isLoaded: false,  // 是否已加载配置
+    scriptDialogueGenEnabled: true // 工作台话术生成按钮是否启用，默认启用
 };
 
 
@@ -421,47 +422,19 @@ function immediateSaveState() {
 }
 
 /**
- * 检测是否为允许浮动话术框的页面（白名单模式）
+ * 检测是否为允许自动恢复浮动话术框的页面（白名单模式）
+ * 注意：这个函数只控制刷新后的自动恢复，不影响跨标签页实时同步
  */
 function isAllowedFloatingScriptPage() {
     const currentPath = window.location.pathname;
     
-    // 白名单：允许浮动话术框的页面
-    const allowedPages = [
-        '/exam-comparison',  // 体检对比页面
-        // 可以根据需要添加更多允许的页面路径
-    ];
-    
-    // 检查是否为体检对比页面
+    // 白名单：只有体检对比页面允许刷新后自动恢复浮动框
     if (currentPath.includes('/exam-comparison')) {
-        console.log('✅ 体检对比页面，允许跨标签页同步功能');
+        console.log('✅ 体检对比页面，允许刷新后自动恢复浮动框');
         return true;
     }
     
-    // 检查是否为原始弹窗界面（通过检查是否有弹窗相关元素）
-    const hasFloatingScriptElements = document.querySelector('#ai-script-modal') || 
-                                     document.querySelector('[data-bs-target="#ai-script-modal"]') ||
-                                     document.querySelector('.ai-script-button');
-    
-    if (hasFloatingScriptElements) {
-        console.log('✅ 检测到AI话术相关元素，允许跨标签页同步功能');
-        return true;
-    }
-    
-    // 默认情况：检查页面是否可能需要浮动话术功能
-    // 如果页面包含客户相关、随访相关等内容，也允许
-    const pageContent = document.body.innerHTML;
-    const hasRelevantContent = pageContent.includes('随访') || 
-                              pageContent.includes('客户') || 
-                              pageContent.includes('customer') ||
-                              pageContent.includes('followup');
-                              
-    if (hasRelevantContent) {
-        console.log('✅ 检测到相关业务内容，允许跨标签页同步功能');
-        return true;
-    }
-    
-    console.log('🚫 当前页面不在白名单中，跳过跨标签页同步功能');
+    console.log('🚫 非体检对比页面，刷新后不自动恢复浮动框（但仍支持跨标签页实时同步）');
     return false;
 }
 
@@ -502,6 +475,12 @@ function handleCrossTabStateChange(newStateData) {
         }
 
         console.log('🔄 检测到其他标签页状态变化:', newState);
+
+        // 🔥 新增：验证客户ID是否一致
+        if (!validateCustomerId(newState)) {
+            console.log('🚫 客户ID不匹配，跳过跨标签页同步');
+            return;
+        }
 
         isRestoringFromStorage = true;
 
@@ -604,19 +583,22 @@ function updateFloatingScriptPositionAndSize(state) {
     const floatingElement = document.getElementById('floating-script');
     if (!floatingElement) return;
 
+    // 🔥 跨标签页同步优先级最高，总是更新位置和大小
     // 更新位置
     if (state.position) {
         floatingElement.style.left = state.position.left + 'px';
         floatingElement.style.top = state.position.top + 'px';
+        console.log('✅ 位置已更新:', state.position);
     }
 
     // 更新尺寸
     if (state.size) {
         floatingElement.style.width = state.size.width + 'px';
         floatingElement.style.height = state.size.height + 'px';
+        console.log('✅ 尺寸已更新:', state.size);
     }
 
-    console.log('✅ 浮动框位置和尺寸已更新');
+    console.log('✅ 浮动框位置和尺寸已更新（来自跨标签页同步）');
 }
 
 /**
@@ -719,9 +701,96 @@ function initializeScriptGenerator() {
     }
 }
 
+/**
+ * 加载工作流配置
+ */
+async function loadWorkflowConfig() {
+    try {
+        console.log('开始加载工作流配置...');
+        
+        const response = await fetch('/system-config/category/workflow', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            console.log('工作流配置数据:', data);
+            
+            // 查找 workflow.script_dialogue_gen 配置项
+            const scriptDialogueGenConfig = data.find(item => 
+                item.configKey === 'workflow.script_dialogue_gen'
+            );
+            
+            if (scriptDialogueGenConfig) {
+                // 将字符串 "true" 或 "false" 转换为布尔值
+                const isEnabled = scriptDialogueGenConfig.configValue === 'true';
+                globalAIScriptConfig.scriptDialogueGenEnabled = isEnabled;
+                globalAIScriptConfig.isLoaded = true;
+                
+                console.log('✅ 工作台话术生成按钮配置:', isEnabled);
+                
+                // 应用配置到界面
+                applyScriptDialogueGenConfig();
+            } else {
+                console.warn('未找到 workflow.script_dialogue_gen 配置项，使用默认值 true');
+                globalAIScriptConfig.scriptDialogueGenEnabled = true;
+                globalAIScriptConfig.isLoaded = true;
+                applyScriptDialogueGenConfig();
+            }
+        } else {
+            console.warn('获取工作流配置失败，状态码:', response.status);
+            // 失败时使用默认值
+            globalAIScriptConfig.scriptDialogueGenEnabled = true;
+            globalAIScriptConfig.isLoaded = true;
+            applyScriptDialogueGenConfig();
+        }
+    } catch (error) {
+        console.error('加载工作流配置失败:', error);
+        // 失败时使用默认值
+        globalAIScriptConfig.scriptDialogueGenEnabled = true;
+        globalAIScriptConfig.isLoaded = true;
+        applyScriptDialogueGenConfig();
+    }
+}
+
+/**
+ * 应用话术生成按钮配置到界面
+ */
+function applyScriptDialogueGenConfig() {
+    // 使用更精确的选择器，选择包含"AI生成话术"文本的按钮
+    const buttons = document.querySelectorAll('.btn-ai-generate');
+    let aiGenerateBtn = null;
+    
+    // 遍历找到真正的"AI生成话术"按钮（不是"打开浮动话术"）
+    buttons.forEach(btn => {
+        const text = btn.textContent || btn.innerText;
+        if (text.includes('AI生成话术') && !text.includes('打开浮动')) {
+            aiGenerateBtn = btn;
+        }
+    });
+    
+    if (aiGenerateBtn) {
+        if (globalAIScriptConfig.scriptDialogueGenEnabled) {
+            aiGenerateBtn.style.display = '';
+            console.log('✅ AI生成话术按钮已显示');
+        } else {
+            aiGenerateBtn.style.display = 'none';
+            console.log('🚫 AI生成话术按钮已隐藏');
+        }
+    } else {
+        console.warn('未找到AI生成话术按钮元素');
+    }
+}
+
 // 添加模态框事件监听器
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM加载完成，设置模态框事件监听器');
+    
+    // 🔥 加载工作流配置
+    loadWorkflowConfig();
     
     // 🔥 初始化清理：确保页面加载时全局标志为空
     pendingFloatingContent = null;
@@ -1298,7 +1367,11 @@ async function callUnifiedWorkflowScript(params) {
             orderId: orderId,
             customerId: customerId,
             fieldsInfo: params.fieldsInfo, // 传递拼接后的字段信息给后端AI服务使用
-            source: 'scheduled_task' //  manual_click ==> 手动点击界面调用
+            source: 'manual_click', //  manual_click ==> 手动点击界面调用
+            features: {
+                skipHealthAnalysis: true,  // 手动调用时跳过健康解读
+                skipReferral: true         // 手动调用时跳过转诊建议
+            }
         };
         
         console.log('发送到统一工作流接口的数据:', requestData);
@@ -1523,14 +1596,41 @@ async function createFloatingScript(scriptContent) {
     const floatingElement = document.createElement('div');
     floatingElement.id = 'floating-script';
     
+    // 🔥 优先检查跨标签页同步的数据，如果有就用它（优先级最高）
+    const crossTabState = getFloatingScriptState();
+    let layoutToUse = null;
+    
+    if (crossTabState && crossTabState.position && crossTabState.size) {
+        // 使用跨标签页同步的布局（最新的）
+        layoutToUse = {
+            left: crossTabState.position.left,
+            top: crossTabState.position.top,
+            width: crossTabState.size.width,
+            height: crossTabState.size.height
+        };
+        console.log('✅ 使用跨标签页同步的布局:', layoutToUse);
+    } else {
+        // 如果没有跨标签页同步数据，才使用手动保存的布局
+        layoutToUse = getSavedFloatingScriptLayout();
+        if (layoutToUse) {
+            console.log('✅ 使用手动保存的布局:', layoutToUse);
+        }
+    }
+    
+    // 🔥 如果有保存的布局，使用淡入动画；否则使用从右滑入动画
+    const animationStyle = layoutToUse 
+        ? 'fadeIn 0.3s ease-in-out' 
+        : 'slideInFromRight 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+    
     // 使用行内样式确保样式生效
     floatingElement.style.cssText = `
         position: fixed;
-        top: 20px;
-        right: 20px;
-        width: 350px;
-        height: 500px;
-        min-width: 250px;
+        top: ${layoutToUse ? layoutToUse.top : 20}px;
+        left: ${layoutToUse ? layoutToUse.left : 'auto'};
+        right: ${layoutToUse ? 'auto' : '20px'};
+        width: ${layoutToUse ? layoutToUse.width : 460}px;
+        height: ${layoutToUse ? layoutToUse.height : 600}px;
+        min-width: 460px;
         min-height: 200px;
         background: white;
         border: 1px solid #e0e0e0;
@@ -1539,8 +1639,14 @@ async function createFloatingScript(scriptContent) {
         z-index: 9999;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         font-size: 14px;
-        animation: slideInFromRight 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        animation: ${animationStyle};
     `;
+    
+    // 🔥 如果有保存的布局，需要单独设置left（因为cssText中的模板字符串可能有问题）
+    if (layoutToUse) {
+        floatingElement.style.left = layoutToUse.left + 'px';
+        console.log('✅ 在创建时应用保存的布局:', layoutToUse);
+    }
     
     // 设置HTML内容
     floatingElement.innerHTML = `
@@ -1557,9 +1663,61 @@ async function createFloatingScript(scriptContent) {
         ">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <i class="fas fa-grip-vertical" style="opacity: 0.8;"></i>
-                <span style="font-weight: 600;">随访话术</span>
+                <span style="font-weight: 600;">随访报告</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
+                <!-- 提交按钮 -->
+                <button onclick="submitAIScriptFromFloating()" style="
+                    background: rgba(76, 175, 80, 0.9);
+                    border: none;
+                    color: white;
+                    padding: 4px 12px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: background-color 0.2s;
+                    font-size: 11px;
+                    white-space: nowrap;
+                    font-weight: 500;
+                " onmouseover="this.style.background='rgba(76, 175, 80, 1)'" onmouseout="this.style.background='rgba(76, 175, 80, 0.9)'" title="提交随访报告">
+                    <i class="fas fa-paper-plane" style="margin-right: 4px; font-size: 10px;"></i>提交
+                </button>
+                <!-- 记住位置按钮 -->
+                <button onclick="saveFloatingScriptLayout()" style="
+                    background: rgba(255, 255, 255, 0.2);
+                    border: none;
+                    color: white;
+                    padding: 4px 8px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: background-color 0.2s;
+                    font-size: 11px;
+                    white-space: nowrap;
+                " onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'" title="保存当前位置和大小">
+                    <i class="fas fa-save" style="margin-right: 4px; font-size: 10px;"></i>记住位置
+                </button>
+                <!-- 自动打开开关按钮 -->
+                <button id="auto-open-toggle-btn" onclick="toggleAutoOpenFloatingScript()" style="
+                    background: rgba(255, 255, 255, 0.2);
+                    border: none;
+                    color: white;
+                    padding: 4px 8px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: background-color 0.2s;
+                    font-size: 11px;
+                    white-space: nowrap;
+                " onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'" onmouseout="this.style.background='rgba(255, 255, 255, 0.2)'" title="切换自动打开状态">
+                    <i class="fas fa-toggle-off" style="margin-right: 4px; font-size: 10px;"></i>开启自动打开
+                </button>
                 <!-- 字体大小控制按钮 -->
                 <button onclick="adjustFloatingScriptFontSize(-5)" style="
                     background: rgba(255, 255, 255, 0.2);
@@ -1729,6 +1887,16 @@ async function createFloatingScript(scriptContent) {
             }
         }
         
+        /* 淡入动画（用于有保存位置的情况） */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        
         /* 关闭动画类 */
         #floating-script.closing {
             animation: slideOutToRight 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
@@ -1742,6 +1910,13 @@ async function createFloatingScript(scriptContent) {
     
     // 添加到页面
     document.body.appendChild(floatingElement);
+    
+    // 🔥 更新自动打开按钮状态（延迟确保DOM完全渲染）
+    setTimeout(() => {
+        const autoOpenState = getAutoOpenState();
+        console.log('🔄 初始化按钮状态，自动打开状态:', autoOpenState);
+        updateAutoOpenButtonState(autoOpenState);
+    }, 300);
     
     // 初始化拖拽功能
     initializeDragFunctionality(floatingElement);
@@ -1853,9 +2028,9 @@ function closeFloatingScript() {
 
             console.log('✅ 浮动话术元素已关闭');
             
-            // 🔥 打开AI随访话术弹窗
-            console.log('🔄 准备打开AI随访话术弹窗...');
-            openAIScriptModalWithContent();
+            // 🔥 已禁用：关闭浮动框后自动打开AI随访话术弹窗
+            // console.log('🔄 准备打开AI随访话术弹窗...');
+            // openAIScriptModalWithContent();
             
         }, 300); // 与动画时长一致
     } else {
@@ -1909,14 +2084,21 @@ function initializeDragFunctionality(element) {
     element.style.position = 'fixed';
     element.style.zIndex = '9999';
     
-    // 设置初始位置在右上角，考虑安全边距
-    const initialTop = safeMarginTop; // 上边距
-    const initialRight = safeMarginRight; // 右边距
-    const initialLeft = window.innerWidth - element.offsetWidth - initialRight;
-    
-    element.style.top = initialTop + 'px';
-    element.style.left = initialLeft + 'px';
-    element.style.right = 'auto';
+    // 🔥 只在元素没有设置位置时才设置默认位置（避免覆盖保存的布局）
+    if (!element.style.left || !element.style.top) {
+        console.log('🔧 元素未设置位置，使用默认位置（右上角）');
+        // 设置初始位置在右上角，考虑安全边距
+        const initialTop = safeMarginTop; // 上边距
+        const initialRight = safeMarginRight; // 右边距
+        const initialLeft = window.innerWidth - element.offsetWidth - initialRight;
+        
+        element.style.top = initialTop + 'px';
+        element.style.left = initialLeft + 'px';
+        element.style.right = 'auto';
+    } else {
+        console.log('✅ 元素已有位置设置，保持不变:', element.style.left, element.style.top);
+        element.style.right = 'auto'; // 确保使用left定位而不是right
+    }
     
     handle.addEventListener('mousedown', dragStart);
     document.addEventListener('mousemove', drag);
@@ -1971,7 +2153,7 @@ function initializeDragFunctionality(element) {
             element.style.top = currentY + 'px';
             element.style.right = 'auto';
             
-            // 🔥 新增：拖拽过程中防抖保存状态
+            // 🔥 拖拽过程中防抖保存状态（仅保存内容，不保存位置）
             debouncedSaveState();
         }
     }
@@ -1981,8 +2163,11 @@ function initializeDragFunctionality(element) {
             isDragging = false;
             handle.style.cursor = 'grab';
             
-            // 🔥 新增：拖拽结束立即保存状态
+            // 🔥 拖拽结束立即保存状态（仅保存内容，不保存位置）
             immediateSaveState();
+            
+            // ❌ 不自动保存位置，需要用户点击"记住位置"按钮
+            console.log('💡 拖拽结束，位置未保存。请点击"记住位置"按钮保存当前布局。');
         }
     }
 }
@@ -2211,8 +2396,11 @@ function initializeResizeFunctionality(element) {
             
             currentHandle = null;
             
-            // 🔥 新增：调整尺寸结束立即保存状态
+            // 🔥 调整尺寸结束立即保存状态（仅保存内容，不保存位置和大小）
             immediateSaveState();
+            
+            // ❌ 不自动保存位置和大小，需要用户点击"记住位置"按钮
+            console.log('💡 调整大小结束，布局未保存。请点击"记住位置"按钮保存当前布局。');
         }
     }
     
@@ -2283,25 +2471,22 @@ async function submitAIScript() {
         const focus = getSelectedText('ai-script-focus');
         const requirements = requirementsElement ? requirementsElement.value : '';
         
-        // 验证必填字段
-        if (!followupType) {
-            showToast('请选择随访类型', 'error');
-            return;
-        }
-        if (!tone) {
-            showToast('请选择话术语调', 'error');
-            return;
-        }
-        if (!length) {
-            showToast('请选择话术长度', 'error');
-            return;
-        }
-        if (!focus) {
-            showToast('请选择重点内容', 'error');
-            return;
-        }
+        // 🔥 修改：暂时不验证followupType，因为可能从订单自动获取
+        // 只验证其他必填字段（如果需要的话，可以设为可选）
+        // if (!tone) {
+        //     showToast('请选择话术语调', 'error');
+        //     return;
+        // }
+        // if (!length) {
+        //     showToast('请选择话术长度', 'error');
+        //     return;
+        // }
+        // if (!focus) {
+        //     showToast('请选择重点内容', 'error');
+        //     return;
+        // }
         
-        console.log('表单数据验证通过:', { followupType, tone, length, focus, requirements });
+        console.log('表单数据:', { followupType, tone, length, focus, requirements });
         
         // 使用字段拼接函数
         const fieldsInfo = concatenateAIScriptFields({
@@ -2338,10 +2523,60 @@ async function submitAIScript() {
             return;
         }
         
+        // 🔥 新增：尝试获取客户最新订单的随访任务信息
+        let finalFollowupTypeId = null; // 初始为null
+        
+        // 如果表单有选择类型，先使用表单的
+        if (followupType && followupTypeMap[followupType]) {
+            finalFollowupTypeId = followupTypeMap[followupType];
+            console.log(`📝 表单选择的随访类型ID: ${finalFollowupTypeId}`);
+        }
+        
+        try {
+            console.log('🔍 正在获取客户最新订单的随访任务信息...');
+            const taskResponse = await fetch(`/followup-task/latest-by-customer/${customerId}`);
+            
+            if (taskResponse.ok) {
+                const taskData = await taskResponse.json();
+                console.log('📦 获取到的随访任务信息:', taskData);
+                
+                // 如果有关联的随访任务，优先使用任务的dictId
+                if (taskData.dictId) {
+                    finalFollowupTypeId = taskData.dictId;
+                    console.log(`✅ 使用订单关联的随访任务类型ID: ${finalFollowupTypeId} (${taskData.taskName})`);
+                } else {
+                    console.log('⚠️ 订单没有关联随访任务');
+                    if (!finalFollowupTypeId) {
+                        console.log('❌ 表单也没有选择类型，将提示用户');
+                    } else {
+                        console.log(`📝 使用表单选择的类型ID: ${finalFollowupTypeId}`);
+                    }
+                }
+            } else {
+                console.warn('⚠️ 获取随访任务信息失败（状态码: ' + taskResponse.status + '）');
+                if (!finalFollowupTypeId) {
+                    console.log('❌ 表单也没有选择类型，将提示用户');
+                }
+            }
+        } catch (error) {
+            console.error('❌ 获取随访任务信息出错:', error);
+            if (!finalFollowupTypeId) {
+                console.log('❌ 表单也没有选择类型，将提示用户');
+            }
+        }
+        
+        // 🔥 最终验证：确保有有效的随访类型ID
+        if (!finalFollowupTypeId) {
+            showToast('无法确定随访类型：订单没有关联任务，且表单未选择类型。请先打开AI话术模态框选择随访类型。', 'error');
+            return;
+        }
+        
+        console.log(`📋 最终使用的随访类型ID: ${finalFollowupTypeId}`);
+        
         // 准备提交数据，匹配新的后端DTO结构
         const submitData = {
             customerId: parseInt(customerId),
-            followupTypeId: followupTypeMap[followupType] || 1, // 默认使用ID 1
+            followupTypeId: finalFollowupTypeId, // 使用自动获取的或表单选择的类型ID
             generatedContent: scriptContent,
             operatorId: currentUser?.id || '1',
             operatorName: currentUser?.name || '系统用户',
@@ -2383,6 +2618,42 @@ async function submitAIScript() {
             submitBtn.innerHTML = originalText;
             submitBtn.disabled = false;
         }
+    }
+}
+
+/**
+ * 从浮动话术框提交随访话术
+ * 这是一个包装函数，从浮动编辑器获取内容后调用主提交函数
+ */
+async function submitAIScriptFromFloating() {
+    console.log('从浮动话术框提交随访话术');
+    
+    try {
+        // 获取浮动编辑器中的内容
+        const floatingEditor = tinymce.get('floating-script-editor');
+        if (!floatingEditor || !floatingEditor.getContent().trim()) {
+            showToast('浮动话术框中没有内容，无法提交', 'warning');
+            return;
+        }
+        
+        const floatingContent = floatingEditor.getContent().trim();
+        console.log('浮动编辑器内容长度:', floatingContent.length);
+        
+        // 将浮动编辑器的内容同步到AI话术模态框编辑器
+        const modalEditor = tinymce.get('ai-script-content');
+        if (modalEditor) {
+            modalEditor.setContent(floatingContent);
+            console.log('✅ 内容已同步到模态框编辑器');
+        } else {
+            console.warn('⚠️ 模态框编辑器未找到，将直接使用浮动编辑器内容');
+        }
+        
+        // 调用主提交函数
+        await submitAIScript();
+        
+    } catch (error) {
+        console.error('从浮动话术框提交失败:', error);
+        showToast('提交失败: ' + error.message, 'error');
     }
 }
 
@@ -2603,6 +2874,228 @@ function customScript() {
     */
 }
 
+/**
+ * 直接打开浮动话术编辑器
+ * 从后端获取最新话术记录并显示在浮动编辑器中
+ */
+async function openFloatingScriptDirectly() {
+    console.log('直接打开浮动话术编辑器');
+    
+    try {
+        // 获取客户ID
+        const customerId = getCurrentCustomerId();
+        console.log('客户ID:', customerId);
+        
+        if (!customerId) {
+            showToast('无法获取客户ID', 'error');
+            return;
+        }
+        
+        // 显示加载提示
+        showToast('正在加载话术内容...', 'info');
+        
+        // 从后端获取最新话术记录
+        const response = await fetch(`/ai-script/customer/${customerId}/scripts`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        let scriptContent = '';
+        
+        if (response.ok) {
+            const data = await response.json();
+            console.log('获取到的话术记录:', data);
+            
+            if (data.success && data.data && data.data.generatedContent) {
+                // 提取话术内容
+                scriptContent = data.data.generatedContent;
+                console.log('提取到话术内容，长度:', scriptContent.length);
+            } else {
+                console.log('没有找到话术记录');
+                showToast('暂无话术记录，将显示空白编辑器', 'info');
+            }
+        } else {
+            console.warn('获取话术记录失败，状态码:', response.status);
+            showToast('暂无话术记录，将显示空白编辑器', 'info');
+        }
+        
+        // 创建浮动编辑器（无论是否有内容）
+        await createFloatingScript(scriptContent);
+        console.log('浮动话术编辑器已打开');
+        
+    } catch (error) {
+        console.error('打开浮动话术编辑器失败:', error);
+        showToast('打开浮动话术编辑器失败: ' + error.message, 'error');
+    }
+}
+
+/**
+ * 保存浮动话术框的布局（位置和大小）
+ */
+function saveFloatingScriptLayout() {
+    const floatingElement = document.getElementById('floating-script');
+    if (!floatingElement) {
+        showToast('浮动话术框未打开', 'warning');
+        return;
+    }
+    
+    // 🔥 直接从 style 属性读取，因为拖拽和调整大小都是直接设置 style
+    const layout = {
+        left: parseInt(floatingElement.style.left, 10) || 20,
+        top: parseInt(floatingElement.style.top, 10) || 20,
+        width: parseInt(floatingElement.style.width, 10) || 350,
+        height: parseInt(floatingElement.style.height, 10) || 500
+    };
+    
+    console.log('💾 准备保存布局:', layout);
+    console.log('📍 当前元素 style.left:', floatingElement.style.left);
+    console.log('📍 当前元素 style.top:', floatingElement.style.top);
+    console.log('📐 当前元素 style.width:', floatingElement.style.width);
+    console.log('📐 当前元素 style.height:', floatingElement.style.height);
+    
+    try {
+        // 保存到手动布局存储
+        localStorage.setItem('floating-script-layout', JSON.stringify(layout));
+        
+        // 🔥 同时更新跨标签页同步的位置和大小，避免跳动
+        const currentState = collectCurrentFloatingScriptState();
+        if (currentState) {
+            // 更新跨标签页同步状态中的位置和大小
+            currentState.position = {
+                left: layout.left,
+                top: layout.top
+            };
+            currentState.size = {
+                width: layout.width,
+                height: layout.height
+            };
+            saveFloatingScriptState(currentState);
+            console.log('✅ 跨标签页同步状态也已更新');
+        }
+        
+        showToast('布局已保存', 'success');
+        console.log('✅ 浮动话术框布局已保存到localStorage:', layout);
+    } catch (error) {
+        console.error('❌ 保存布局失败:', error);
+        showToast('保存布局失败', 'error');
+    }
+}
+
+/**
+ * 获取保存的浮动话术框布局
+ */
+function getSavedFloatingScriptLayout() {
+    try {
+        const savedLayout = localStorage.getItem('floating-script-layout');
+        if (savedLayout) {
+            const layout = JSON.parse(savedLayout);
+            console.log('📋 获取到保存的布局:', layout);
+            return layout;
+        }
+    } catch (error) {
+        console.error('❌ 获取保存的布局失败:', error);
+    }
+    return null;
+}
+
+/**
+ * 切换自动打开浮动话术框的状态
+ */
+function toggleAutoOpenFloatingScript() {
+    try {
+        const currentState = localStorage.getItem('floating-script-auto-open') === 'true';
+        const newState = !currentState;
+        
+        console.log('🔄 切换自动打开状态: 当前状态=', currentState, ', 新状态=', newState);
+        
+        localStorage.setItem('floating-script-auto-open', newState.toString());
+        
+        // 验证保存
+        const savedValue = localStorage.getItem('floating-script-auto-open');
+        console.log('💾 localStorage 保存的值:', savedValue);
+        console.log('✅ 验证保存结果:', savedValue === newState.toString());
+        
+        // 更新按钮显示
+        updateAutoOpenButtonState(newState);
+        
+        const message = newState ? '已开启自动打开' : '已关闭自动打开';
+        showToast(message, 'success');
+        console.log(`✅ 自动打开状态已切换为: ${newState}`);
+    } catch (error) {
+        console.error('❌ 切换自动打开状态失败:', error);
+        showToast('切换失败', 'error');
+    }
+}
+
+/**
+ * 更新自动打开按钮的显示状态
+ */
+function updateAutoOpenButtonState(isEnabled) {
+    const btn = document.getElementById('auto-open-toggle-btn');
+    if (!btn) return;
+    
+    const icon = btn.querySelector('i');
+    const textNode = btn.childNodes[btn.childNodes.length - 1];
+    
+    if (isEnabled) {
+        // 状态为true：显示"关闭自动打开"，绿色
+        icon.className = 'fas fa-toggle-on';
+        textNode.textContent = '关闭自动打开';
+        btn.style.background = 'rgba(76, 175, 80, 0.8)'; // 绿色
+        btn.onmouseover = function() { this.style.background = 'rgba(76, 175, 80, 1)'; };
+        btn.onmouseout = function() { this.style.background = 'rgba(76, 175, 80, 0.8)'; };
+    } else {
+        // 状态为false：显示"开启自动打开"，灰色
+        icon.className = 'fas fa-toggle-off';
+        textNode.textContent = '开启自动打开';
+        btn.style.background = 'rgba(255, 255, 255, 0.2)';
+        btn.onmouseover = function() { this.style.background = 'rgba(255, 255, 255, 0.3)'; };
+        btn.onmouseout = function() { this.style.background = 'rgba(255, 255, 255, 0.2)'; };
+    }
+}
+
+/**
+ * 获取自动打开状态
+ */
+function getAutoOpenState() {
+    const value = localStorage.getItem('floating-script-auto-open');
+    const result = value === 'true';
+    console.log('📖 getAutoOpenState: localStorage值=', value, ', 返回结果=', result);
+    return result;
+}
+
+/**
+ * 检查并自动打开浮动话术框（在客户数据加载完成后调用）
+ */
+async function checkAndAutoOpenFloatingScript() {
+    const autoOpenEnabled = getAutoOpenState();
+    console.log('🔍 检查自动打开状态:', autoOpenEnabled);
+    
+    if (!autoOpenEnabled) {
+        console.log('❌ 自动打开未启用，跳过');
+        return;
+    }
+    
+    // 检查是否已经有浮动框打开
+    const existingFloat = document.getElementById('floating-script');
+    if (existingFloat) {
+        console.log('✅ 浮动话术框已存在，跳过自动打开');
+        return;
+    }
+    
+    console.log('✅ 自动打开已启用，开始打开浮动话术框...');
+    
+    try {
+        // 调用打开浮动话术的函数
+        await openFloatingScriptDirectly();
+        console.log('✅ 浮动话术框已自动打开');
+    } catch (error) {
+        console.error('❌ 自动打开浮动话术框失败:', error);
+    }
+}
+
 // 保存自定义话术
 function saveCustomScript() {
     const name = document.getElementById('custom-script-name').value.trim();
@@ -2753,6 +3246,7 @@ window.initializeDragFunctionality = initializeDragFunctionality;
 window.initializeResizeFunctionality = initializeResizeFunctionality;
 window.safeCloseModal = safeCloseModal;
 window.getSelectedText = getSelectedText;
+window.checkAndAutoOpenFloatingScript = checkAndAutoOpenFloatingScript;
 
 /**
  * 复制随访话术到剪贴板
@@ -3378,14 +3872,23 @@ document.addEventListener('DOMContentLoaded', async function() {
     // 4. 初始化最新记录区域
     initializeLatestRecordArea();
     
-    // 🔥 新增：初始化跨标签页同步（白名单模式）
+    // 🔥 修改：所有页面都初始化跨标签页监听（支持实时同步）
+    initializeCrossTabSync();
+    console.log('✅ 跨标签页实时同步已启用（所有页面）');
+    
+    // 🔥 修改：只有白名单页面才在刷新后自动恢复浮动框
     if (isAllowedFloatingScriptPage()) {
-        initializeCrossTabSync();
-        
-        // 🔥 新增：检查并恢复浮动框状态
+        console.log('✅ 当前页面允许刷新后自动恢复浮动框');
         setTimeout(() => {
             checkAndRestoreFloatingScriptOnPageLoad();
         }, 1000);
+    } else {
+        // 🔥 新增：非白名单页面刷新时，清除跨标签页状态
+        // 这样可以防止：
+        // 1. 跳转到白名单页面时自动恢复浮动框
+        // 2. 位置和大小被意外保留
+        console.log('ℹ️ 非白名单页面刷新，清除跨标签页状态（防止跳转到白名单页面时自动恢复）');
+        clearFloatingScriptState();
     }
     
     // AI话术模态框的事件监听器已在上面的DOMContentLoaded中统一处理
@@ -4040,7 +4543,7 @@ function applyAIScriptConfig() {
         console.log(`📋 使用缓存配置: ${isEnabled ? '启用' : '禁用'}`);
         
         // 立即控制按钮显示，无延迟
-        controlGenerateButton(isEnabled);
+        controlGenerateButton(true);
         
         // 确保移除任何可能存在的禁用提示
         removeDisabledMessage();

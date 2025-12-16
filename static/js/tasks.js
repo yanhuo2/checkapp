@@ -143,6 +143,8 @@ function savePageState() {
                 customerName: currentFilters.customerName || '',
                 customerPhone: currentFilters.customerPhone || '',
                 staffId: currentFilters.staffId || '',
+                bizType: currentFilters.bizType || '',
+                subBizType: currentFilters.subBizType || '',
                 groupId: currentFilters.groupId || ''
             },
             // 卡片筛选条件（用于分页时保持卡片的日期范围）
@@ -330,6 +332,8 @@ async function switchDataSource(useLocalAPI = true) {
                 customerName: savedState.filters.customerName || '',
                 customerPhone: savedState.filters.customerPhone || '',
                 staffId: savedState.filters.staffId || '',
+                bizType: savedState.filters.bizType || '',
+                subBizType: savedState.filters.subBizType || '',
                 groupId: savedState.filters.groupId || ''
             };
 
@@ -370,6 +374,8 @@ async function switchDataSource(useLocalAPI = true) {
                 customerName: '',
                 customerPhone: '',
                 staffId: '',
+                bizType: '',
+                subBizType: '',
                 groupId: ''
             };
         }
@@ -545,6 +551,16 @@ function restoreFilterFormValues(filters) {
             }
         }
 
+        const bizTypeInput = document.getElementById('filter-biz-type');
+        if (bizTypeInput) {
+            bizTypeInput.value = filters.bizType || '';
+        }
+
+        const subBizTypeInput = document.getElementById('filter-sub-biz-type');
+        if (subBizTypeInput) {
+            subBizTypeInput.value = filters.subBizType || '';
+        }
+
         console.log('✅ 筛选表单值已恢复');
     } catch (error) {
         console.error('恢复筛选表单值失败:', error);
@@ -654,6 +670,8 @@ async function processTaskCategories(taskDicts) {
                 customerName: '',
                 customerPhone: '',
                 staffId: '',
+                bizType: '',
+                subBizType: '',
                 groupId: ''
             };
         }
@@ -764,6 +782,8 @@ async function fetchCategoriesStatistics(filters = {}) {
  * @param {string} options.taskType - 任务类型ID
  * @param {string} options.customerName - 客户姓名
  * @param {string} options.customerPhone - 客户手机号
+ * @param {string} options.bizType - 体检类型
+ * @param {string} options.subBizType - 体检类别
  * @param {string} options.staffId - 健管师ID
  * @param {string} options.groupId - 分组ID
  * @param {number} options.page - 页码
@@ -822,6 +842,16 @@ function buildQueryParams(options = {}) {
     // 添加客户手机号
     if (options.customerPhone) {
         params.append('customerPhone', options.customerPhone);
+    }
+
+    // 添加体检类型
+    if (options.bizType) {
+        params.append('bizType', options.bizType);
+    }
+
+    // 添加体检类别
+    if (options.subBizType) {
+        params.append('subBizType', options.subBizType);
     }
 
     // 添加健管师ID
@@ -884,6 +914,8 @@ async function fetchTaskList(options = {}) {
             customerName: currentFilters.customerName,
             customerPhone: currentFilters.customerPhone,
             staffId: currentFilters.staffId,
+        bizType: currentFilters.bizType,
+        subBizType: currentFilters.subBizType,
             groupId: currentFilters.groupId,
             ...options  // 传入的 options 会覆盖上面的默认值
         };
@@ -927,6 +959,8 @@ function buildStatisticsQueryParams(filters = {}) {
         groupId: filters.groupId,
         customerName: filters.customerName,
         customerPhone: filters.customerPhone,
+        bizType: filters.bizType,
+        subBizType: filters.subBizType,
         useDefaultDateRange: true  // 统计接口需要默认日期范围
     });
     console.log('🔧 buildStatisticsQueryParams 输出:', queryString);
@@ -1597,11 +1631,23 @@ async function loadTaskList(dictId, dateKey = null, page = null, pageSize = null
  * @param {number} newTotal - 新的总数
  * @param {Object} taskCategory - 任务分类对象
  */
-async function updateCategoryCardCount(uniqueId, newTotal, taskCategory) {
-    console.log('🔄 更新卡片数量:', { uniqueId, newTotal, oldTotal: taskCategory.totalCount });
+/**
+ * 更新分类卡片的数量和进度
+ * @param {string} uniqueId - 卡片的唯一标识
+ * @param {number} newTotal - 新的总数
+ * @param {Object} taskCategory - 任务分类对象
+ * @param {number} [newCompleted] - 新的已完成数（可选）
+ */
+async function updateCategoryCardCount(uniqueId, newTotal, taskCategory, newCompleted = null) {
+    console.log('🔄 更新卡片数量:', { uniqueId, newTotal, oldTotal: taskCategory.totalCount, newCompleted, oldCompleted: taskCategory.completedCount });
 
     // 更新内存中的数据
     taskCategory.totalCount = newTotal;
+    if (newCompleted !== null) {
+        taskCategory.completedCount = newCompleted;
+        // 重新计算完成百分比
+        taskCategory.completionPercentage = newTotal > 0 ? Math.round((newCompleted / newTotal) * 100) : 0;
+    }
 
     // 更新DOM显示
     const cardElement = document.querySelector(`[data-unique-id="${uniqueId}"]`);
@@ -1617,6 +1663,78 @@ async function updateCategoryCardCount(uniqueId, newTotal, taskCategory) {
 }
 
 // 注：calculateCustomerTaskCounts 函数已移除，任务数量现在由后端API在查询时直接返回
+
+/**
+ * 刷新所有分类的统计数据（更新 completedCount）
+ * 用于在任务状态更新后，同步更新左侧分类栏的进度显示
+ */
+async function refreshAllCategoryStatistics() {
+    try {
+        console.log('🔄 开始刷新所有分类的统计数据...');
+
+        // 判断是否处于筛选模式
+        const isFilterMode = window.originalTaskCategories !== undefined && window.originalTaskCategories !== null;
+
+        // 根据模式决定使用的筛选条件
+        let filters;
+        if (isFilterMode) {
+            // 筛选模式：使用完整的 currentFilters
+            filters = currentFilters;
+        } else {
+            // 正常模式：传递空的筛选条件，让后端使用默认日期范围
+            filters = {
+                startDateTime: null,
+                endDateTime: null,
+                status: '',
+                taskType: '',
+                customerName: '',
+                customerPhone: '',
+                staffId: '',
+                groupId: ''
+            };
+        }
+
+        // 调用后端API获取最新的统计数据
+        const statisticsResult = await fetchCategoriesStatistics(filters);
+
+        // 更新所有相关卡片的 completedCount
+        if (statisticsResult && statisticsResult.categories) {
+            statisticsResult.categories.forEach(category => {
+                const dateKey = category.date;
+                const uniqueId = `${dateKey}_${category.dictId}`;
+                const taskCategory = taskCategories[uniqueId];
+
+                if (taskCategory) {
+                    // 更新 completedCount 和 totalCount（如果总数也变化了）
+                    const oldTotal = taskCategory.totalCount;
+                    const oldCompleted = taskCategory.completedCount;
+
+                    if (category.totalCount !== oldTotal || category.completedCount !== oldCompleted) {
+                        console.log(`📊 更新卡片统计: ${uniqueId}`, {
+                            oldTotal,
+                            newTotal: category.totalCount,
+                            oldCompleted,
+                            newCompleted: category.completedCount
+                        });
+
+                        // 使用增强的 updateCategoryCardCount 函数同时更新总数和已完成数
+                        updateCategoryCardCount(
+                            uniqueId,
+                            category.totalCount,
+                            taskCategory,
+                            category.completedCount
+                        );
+                    }
+                }
+            });
+
+            console.log('✅ 所有分类统计数据刷新完成');
+        }
+    } catch (error) {
+        console.error('❌ 刷新分类统计数据失败:', error);
+        // 不抛出错误，避免影响主流程
+    }
+}
 
 /**
  * 渲染任务列表（统一函数，支持正常模式和筛选模式）
@@ -1934,6 +2052,9 @@ async function refreshTasks(evt) {
                         await updateCategoryCardCount(category.id, result.total, category);
                     }
 
+                    // 🔥 关键修复：重新获取统计数据，更新所有卡片的 completedCount
+                    await refreshAllCategoryStatistics();
+
                     // 获取对应的 taskCategory 信息用于渲染
                     const taskCategory = currentSelectedTaskId ? taskCategories[currentSelectedTaskId] : null;
 
@@ -1942,6 +2063,10 @@ async function refreshTasks(evt) {
                 } else {
                     // 没有卡片筛选条件，使用全局筛选
                     const result = await fetchFilteredTasks();
+                    
+                    // 🔥 关键修复：重新获取统计数据，更新所有卡片的 completedCount
+                    await refreshAllCategoryStatistics();
+                    
                     // 渲染任务列表（全局筛选，taskCategory 为 null）
                     await renderTaskList(result.data);
                 }
@@ -1986,11 +2111,15 @@ async function refreshTasks(evt) {
                         await updateCategoryCardCount(currentSelectedTaskId, result.total, category);
                     }
 
-                    // 更新统计信息显示
+                    // 🔥 关键修复：重新获取统计数据，更新所有卡片的 completedCount
+                    await refreshAllCategoryStatistics();
+
+                    // 更新统计信息显示（使用更新后的 completedCount）
                     const taskCountInfo = document.getElementById('task-count-info');
                     if (taskCountInfo) {
                         const dateDisplay = dateKey ? getDateDisplayText(dateKey) : '';
-                        const completedCount = category.completedCount || 0;
+                        const updatedCategory = taskCategories[currentSelectedTaskId];
+                        const completedCount = updatedCategory ? updatedCategory.completedCount || 0 : 0;
                         taskCountInfo.textContent = `${dateDisplay} 共 ${result.total} 个任务，已完成 ${completedCount} 个`;
                     }
 
@@ -2150,7 +2279,10 @@ let currentFilters = {
     taskType: '',
     customerName: '',
     customerPhone: '',
-    staffId: ''
+    staffId: '',
+    bizType: '',
+    subBizType: '',
+    groupId: ''
 };
 
 // 局部筛选条件（当前查看的卡片）
@@ -2223,6 +2355,8 @@ async function applyFilters() {
     const customerNameInput = document.getElementById('filter-customer-name');
     const customerPhoneInput = document.getElementById('filter-customer-phone');
     const staffSelect = document.getElementById('filter-staff');
+    const bizTypeInput = document.getElementById('filter-biz-type');
+    const subBizTypeInput = document.getElementById('filter-sub-biz-type');
 
     // 解析日期时间
     let startDateTime = startTimeInput.value ? new Date(startTimeInput.value) : null;
@@ -2274,7 +2408,10 @@ async function applyFilters() {
         taskType: taskTypeSelect.value,
         customerName: customerNameInput ? customerNameInput.value.trim() : '',
         customerPhone: customerPhoneInput ? customerPhoneInput.value.trim() : '',
-        staffId: staffSelect ? staffSelect.value : ''
+        staffId: staffSelect ? staffSelect.value : '',
+        bizType: bizTypeInput ? bizTypeInput.value.trim() : '',
+        subBizType: subBizTypeInput ? subBizTypeInput.value.trim() : '',
+        groupId: currentFilters.groupId || ''
     };
 
     console.log('✅ 全局筛选条件:', currentFilters);
@@ -2282,7 +2419,8 @@ async function applyFilters() {
     // 检查是否有筛选条件
     const hasFilters = currentFilters.startDateTime || currentFilters.endDateTime ||
         currentFilters.status || currentFilters.taskType || currentFilters.customerName ||
-        currentFilters.customerPhone || currentFilters.staffId;
+        currentFilters.customerPhone || currentFilters.staffId ||
+        currentFilters.bizType || currentFilters.subBizType;
 
     if (!hasFilters) {
         showMessage('请设置至少一个筛选条件', 'warning');
@@ -2345,10 +2483,14 @@ function clearFilters() {
     const customerNameInput = document.getElementById('filter-customer-name');
     const customerPhoneInput = document.getElementById('filter-customer-phone');
     const staffSelect = document.getElementById('filter-staff');
+    const bizTypeInput = document.getElementById('filter-biz-type');
+    const subBizTypeInput = document.getElementById('filter-sub-biz-type');
 
     if (customerNameInput) customerNameInput.value = '';
     if (customerPhoneInput) customerPhoneInput.value = '';
     if (staffSelect) staffSelect.value = '';
+    if (bizTypeInput) bizTypeInput.value = '';
+    if (subBizTypeInput) subBizTypeInput.value = '';
 
     // 重置日期范围快捷按钮的状态
     document.querySelectorAll('.btn-outline-primary').forEach(btn => {
@@ -2363,7 +2505,10 @@ function clearFilters() {
         taskType: '',
         customerName: '',
         customerPhone: '',
-        staffId: ''
+        staffId: '',
+        bizType: '',
+        subBizType: '',
+        groupId: ''
     };
 
     // 清除卡片筛选条件
@@ -3194,4 +3339,90 @@ async function changeTaskPage(page) {
     }
 
     return false;
+}
+
+// ================================
+// 事件监听器初始化
+// ================================
+
+/**
+ * 初始化任务更新事件监听器
+ * 监听 localStorage 中的 followup_task_update_event，实现跨页面同步更新
+ */
+function initializeTaskUpdateListener() {
+    console.log('🔔 初始化任务更新事件监听器...');
+
+    // 防止重复处理的标志
+    let isProcessingTaskUpdate = false;
+
+    // 监听 localStorage 变化事件
+    window.addEventListener('storage', function (event) {
+        // 监听随访任务更新事件
+        if (event.key === 'followup_task_update_event' && event.newValue) {
+            try {
+                const taskEvent = JSON.parse(event.newValue);
+                console.log('📢 收到随访任务更新事件:', taskEvent);
+
+                if (taskEvent.type === 'followup_task_updated' || taskEvent.type === 'followup_task_deleted') {
+                    handleTaskUpdateEvent(taskEvent);
+                }
+            } catch (error) {
+                console.error('解析随访任务更新事件失败:', error);
+            }
+        }
+    });
+
+    /**
+     * 处理任务更新事件
+     * @param {Object} taskEvent - 任务更新事件对象
+     */
+    async function handleTaskUpdateEvent(taskEvent) {
+        console.log('🔄 处理任务更新事件:', taskEvent);
+
+        // 防止重复处理
+        if (isProcessingTaskUpdate) {
+            console.log('⚠️ 正在处理任务更新，跳过重复请求');
+            return;
+        }
+
+        isProcessingTaskUpdate = true;
+
+        // 记录操作日志
+        const operationText = taskEvent.type === 'followup_task_updated' ? '修改' : '删除';
+        console.log(`检测到随访任务${operationText}操作，正在刷新数据...`);
+
+        // 延迟执行刷新操作，确保后端数据已更新
+        setTimeout(async () => {
+            try {
+                console.log('🔄 开始刷新随访任务数据...');
+
+                // 调用刷新函数（后台刷新，不显示按钮状态）
+                await refreshTasks();
+
+                // 刷新所有分类的统计数据，更新 completedCount
+                await refreshAllCategoryStatistics();
+
+                console.log('✅ 随访任务数据刷新完成');
+            } catch (error) {
+                console.error('❌ 刷新随访任务数据失败:', error);
+            } finally {
+                // 重置处理标志
+                setTimeout(() => {
+                    isProcessingTaskUpdate = false;
+                }, 2000);
+            }
+        }, 1000);
+    }
+
+    console.log('✅ 任务更新事件监听器初始化完成');
+}
+
+// 页面加载完成后自动初始化事件监听器
+if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeTaskUpdateListener);
+    } else {
+        // DOM 已经加载完成，直接初始化
+        initializeTaskUpdateListener();
+    }
 }

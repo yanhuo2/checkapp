@@ -186,10 +186,14 @@
             if (loadingElement) loadingElement.style.display = 'none';
             if (mainContent) mainContent.style.display = 'block';
 
-            // 更新页面标题
-            const pageTitle = document.querySelector('.column-header h3');
-            if (pageTitle) {
-                pageTitle.innerHTML = `<i class="fas fa-user-circle me-2 text-primary"></i>客户档案 - ${profile.name}`;
+            // 更新页面标题（仅更新文本部分，保留图标）
+            const pageTitleText = document.getElementById('archive-title-text');
+            if (pageTitleText) {
+                pageTitleText.textContent = `客户档案 - ${profile.name}`;
+            }
+                // 更新页面标题（显示姓名、性别、年龄）
+            if (typeof window.updateCustomerTitle === 'function') {
+                window.updateCustomerTitle(profile);
             }
 
             // 更新随访操作面板信息

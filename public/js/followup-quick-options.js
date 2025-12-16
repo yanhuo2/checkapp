@@ -15,6 +15,11 @@ $(document).ready(function() {
     $('#options-tab').on('shown.bs.tab', function() {
         loadOptions();
     });
+    
+    // 分类颜色选择器事件监听
+    $('#categoryColor').on('input', function() {
+        $('#categoryColorText').val($(this).val());
+    });
 });
 
 // ==================== 分类管理 ====================
@@ -48,16 +53,21 @@ function renderCategories() {
     tbody.empty();
     
     if (categories.length === 0) {
-        tbody.html('<tr><td colspan="6" class="text-center text-muted">暂无数据</td></tr>');
+        tbody.html('<tr><td colspan="7" class="text-center text-muted">暂无数据</td></tr>');
         return;
     }
     
     categories.forEach(category => {
+        const colorDisplay = category.color 
+            ? `<span class="badge" style="background-color: ${category.color}; color: ${getContrastColor(category.color)}; min-width: 60px;">${category.color}</span>`
+            : '<span class="text-muted">未设置</span>';
+            
         const row = `
             <tr>
                 <td>${category.sortOrder}</td>
                 <td><code>${category.categoryId}</code></td>
                 <td>${category.name}</td>
+                <td>${colorDisplay}</td>
                 <td>
                     ${category.hasPaymentOptions 
                         ? '<span class="badge bg-success">是</span>' 
@@ -94,6 +104,8 @@ function showCategoryModal(id = null) {
     $('#categorySortOrder').val(0);
     $('#categoryIsActive').prop('checked', true);
     $('#categoryHasPayment').prop('checked', false);
+    $('#categoryColor').val('#28a745');
+    $('#categoryColorText').val('#28a745');
     
     if (id) {
         const category = categories.find(c => c.id === id);
@@ -105,6 +117,9 @@ function showCategoryModal(id = null) {
             $('#categorySortOrder').val(category.sortOrder);
             $('#categoryIsActive').prop('checked', category.isActive);
             $('#categoryHasPayment').prop('checked', category.hasPaymentOptions);
+            const color = category.color || '#28a745';
+            $('#categoryColor').val(color);
+            $('#categoryColorText').val(color);
         }
     } else {
         $('#categoryModalTitle').text('添加分类');
@@ -132,6 +147,7 @@ async function saveCategory() {
         sortOrder: parseInt($('#categorySortOrder').val()) || 0,
         isActive: $('#categoryIsActive').is(':checked'),
         hasPaymentOptions: $('#categoryHasPayment').is(':checked'),
+        color: $('#categoryColor').val() || null,
     };
     
     if (!data.categoryId || !data.name) {
@@ -549,5 +565,26 @@ async function deletePayment(id) {
         console.error('删除支付方式失败:', error);
         showMessage('删除失败: ' + error.message, 'error');
     }
+}
+
+// ==================== 辅助函数 ====================
+
+/**
+ * 根据背景颜色获取对比文本颜色
+ */
+function getContrastColor(hexColor) {
+    // 移除 # 号
+    const hex = hexColor.replace('#', '');
+    
+    // 转换为 RGB
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    
+    // 计算亮度
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+    
+    // 根据亮度返回黑色或白色
+    return brightness > 128 ? '#000000' : '#ffffff';
 }
 

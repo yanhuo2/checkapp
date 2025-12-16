@@ -20,6 +20,17 @@ export class NormalFollowupHandler extends BaseFollowupHandler {
    * 判断是否满足处理条件
    */
   async canHandle(context: FollowupHandlerContext): Promise<boolean> {
+    // 如果是中心医院，需要剔除职业体检和入职体检的数据
+    if (context.hospitalConfig?.configValue === "黄冈市中心医院") {
+      // 剔除职业体检或入职体检
+      if (
+        context.order.bizType === "职业体检" ||
+        context.order.subBizType === "入职体检"
+      ) {
+        return false;
+      }
+    }
+
     // 订单实际消费金额 >= 500元
     return context.order.charge >= this.NORMAL_AMOUNT_THRESHOLD;
   }

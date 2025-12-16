@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { FollowupTaskRule } from "src/followup-task-rule/entities/followup-task-rule.entity";
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 
 @Entity("Followup_Task_Dict")
 export class FollowupTaskDict {

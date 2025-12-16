@@ -14,6 +14,8 @@ import {
 } from '@nestjs/common';
 import { AutoCalloutTaskService } from '../services/auto-callout-task.service';
 import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
+import { TcccGetRecordService } from '../../tccc-get-record/tccc-get-record.service';
+import { TcccService } from '../../tccc/tccc.service';
 
 /**
  * 自动外呼任务控制器
@@ -21,7 +23,61 @@ import { CreateAutoCalloutTaskDto, QueryAutoCalloutTaskDto } from '../dto';
  */
 @Controller('auto-callout-tasks')
 export class AutoCalloutTaskController {
-  constructor(private readonly autoCalloutTaskService: AutoCalloutTaskService) {}
+  constructor(
+    private readonly autoCalloutTaskService: AutoCalloutTaskService,
+    private readonly tcccGetRecordService: TcccGetRecordService,
+    private readonly tcccService: TcccService,
+  ) {}
+
+  /**
+   * 批量同步录音/转写记录
+   */
+  @Post('api/sync-records')
+  async syncRecords(@Body() body: { sessionIds: string[] }): Promise<any> {
+    try {
+      const { sessionIds } = body;
+      if (!sessionIds || !Array.isArray(sessionIds) || sessionIds.length === 0) {
+        throw new HttpException(
+          {
+            success: false,
+            message: '会话ID列表不能为空',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      // 从TcccService获取AI自动外呼专用的SDKAppID
+      const sdkAppId = this.tcccService.getAiSdkAppId();
+      if (!sdkAppId) {
+        throw new HttpException(
+          {
+            success: false,
+            message: '未配置 TCCC_SDK_APP_ID_AI 环境变量',
+          },
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+
+      const result = await this.tcccGetRecordService.getRecord({
+        sdkAppId,
+        sessionIds,
+      });
+
+      return {
+        success: true,
+        message: '同步请求已发送',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '同步录音记录失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
 
   /**
    * 渲染自动外呼任务列表页面
@@ -226,6 +282,157 @@ export class AutoCalloutTaskController {
         {
           success: false,
           message: error.message || '生成子表数据失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 合并多个任务的统计数据（API）
+   */
+  @Post('api/merge-statistics')
+  async getMergedStatistics(@Body('taskIds') taskIds: number[]): Promise<any> {
+    try {
+      if (!taskIds || !Array.isArray(taskIds) || taskIds.length === 0) {
+        throw new HttpException(
+          {
+            success: false,
+            message: '任务ID列表不能为空',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const result = await this.autoCalloutTaskService.getMergedTaskStatistics(taskIds);
+      return {
+        success: true,
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '合并任务统计数据失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 检查任务是否有子任务（API）
+   */
+  @Get('api/:id/has-child-tasks')
+  async hasChildTasks(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      const hasChild = await this.autoCalloutTaskService.hasChildTasks(id);
+      return {
+        success: true,
+        data: { hasChildTasks: hasChild },
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '检查任务是否有子任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 暂停自动外呼任务（API）
+   */
+  @Post('api/:id/pause')
+  async pauseTask(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      // 获取任务信息以获取TCCC的TaskId
+      const task = await this.autoCalloutTaskService.findOne(id);
+      const result = await this.tcccService.pauseAutoCalloutTask(task.taskId);
+      return {
+        success: true,
+        message: '任务已暂停',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '暂停任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 恢复暂停的自动外呼任务（API）
+   */
+  @Post('api/:id/resume')
+  async resumeTask(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      // 获取任务信息以获取TCCC的TaskId
+      const task = await this.autoCalloutTaskService.findOne(id);
+      const result = await this.tcccService.resumeAutoCalloutTask(task.taskId);
+      return {
+        success: true,
+        message: '任务已恢复',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '恢复任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 停止自动外呼任务（API）
+   */
+  @Post('api/:id/stop')
+  async stopTask(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      // 获取任务信息以获取TCCC的TaskId
+      const task = await this.autoCalloutTaskService.findOne(id);
+      const result = await this.tcccService.stopAutoCalloutTask(task.taskId);
+      return {
+        success: true,
+        message: '任务已停止',
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '停止任务失败',
+        },
+        error.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 获取重播任务的完整溯源链路（API）
+   */
+  @Get('api/:id/replay-chain')
+  async getReplayChain(@Param('id', ParseIntPipe) id: number): Promise<any> {
+    try {
+      const result = await this.autoCalloutTaskService.getTaskReplayChain(id);
+      return {
+        success: true,
+        data: result,
+      };
+    } catch (error) {
+      throw new HttpException(
+        {
+          success: false,
+          message: error.message || '获取重播任务链路失败',
         },
         error.status || HttpStatus.INTERNAL_SERVER_ERROR,
       );

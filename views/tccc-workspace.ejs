@@ -338,7 +338,7 @@
                             <div>
                                 <span class="status-indicator offline" id="agent-status">
                                     <i class="fas fa-circle"></i>
-                                    <span id="agent-status-text">离线</span>
+                                    <span id="agent-status-text">等待连接</span>
                                 </span>
                             </div>
                         </div>
@@ -347,14 +347,14 @@
                             <div>
                                 <span class="status-indicator offline" id="system-status">
                                     <i class="fas fa-circle"></i>
-                                    <span id="system-status-text">未连接</span>
+                                    <span id="system-status-text">等待连接</span>
                                 </span>
                             </div>
                         </div>
                     </div>
                     <div class="loading-spinner" id="initialization-loading">
                         <div class="spinner"></div>
-                        <span>正在初始化TCCC系统...</span>
+                        <span>正在初始化呼叫系统...</span>
                     </div>
                 </div>
 
@@ -372,11 +372,11 @@
                         <input type="tel" 
                                id="phone-number" 
                                class="phone-input" 
-                               placeholder="请输入手机号码"
-                               maxlength="11"
-                               pattern="[0-9]{11}">
+                               placeholder="请输入手机或座机号码"
+                               maxlength="13"
+                               pattern="[0-9-]{7,13}">
                         <div class="invalid-feedback mt-2" id="phone-error" style="display: none;">
-                            请输入正确的11位手机号码
+                            请输入正确的手机或座机号码
                         </div>
                     </div>
                     
@@ -398,21 +398,11 @@
                     <div class="guide-content">
                         <div class="guide-item">
                             <div class="guide-icon">
-                                <i class="fas fa-power-off"></i>
-                            </div>
-                            <div class="guide-text">
-                                <h4>系统初始化</h4>
-                                <p>等待系统状态显示"已连接"后即可开始呼叫</p>
-                            </div>
-                        </div>
-                        
-                        <div class="guide-item">
-                            <div class="guide-icon">
                                 <i class="fas fa-keyboard"></i>
                             </div>
                             <div class="guide-text">
-                                <h4>输入号码</h4>
-                                <p>请输入正确的11位手机号码</p>
+                                <h4>1. 输入号码</h4>
+                                <p>请输入正确的手机或座机号码</p>
                             </div>
                         </div>
                         
@@ -421,8 +411,18 @@
                                 <i class="fas fa-phone"></i>
                             </div>
                             <div class="guide-text">
-                                <h4>发起呼叫</h4>
-                                <p>点击"发起呼叫"按钮或按回车键开始通话</p>
+                                <h4>2. 发起呼叫</h4>
+                                <p>点击"发起呼叫"按钮，首次使用会自动初始化系统</p>
+                            </div>
+                        </div>
+                        
+                        <div class="guide-item">
+                            <div class="guide-icon">
+                                <i class="fas fa-hourglass-half"></i>
+                            </div>
+                            <div class="guide-text">
+                                <h4>3. 等待连接</h4>
+                                <p>首次呼叫需等待系统初始化（约3-5秒），后续呼叫无需等待</p>
                             </div>
                         </div>
                         
@@ -431,7 +431,7 @@
                                 <i class="fas fa-phone-slash"></i>
                             </div>
                             <div class="guide-text">
-                                <h4>结束通话</h4>
+                                <h4>4. 结束通话</h4>
                                 <p>通话过程中可随时点击"挂断通话"按钮</p>
                             </div>
                         </div>

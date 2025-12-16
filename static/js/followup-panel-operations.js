@@ -204,8 +204,22 @@
 
         // 所有任务都需要同时加载随访记录
         const tasksWithRecords = await loadTasksWithRecords(tasks);
-        const taskCardsHTML = tasksWithRecords.map(taskData => generateTaskWithRecordCard(taskData, type)).join('');
-        container.innerHTML = taskCardsHTML;
+        // 根据 type 决定排序方向
+        const isDesc = type === 'completed';
+
+        const taskCardsHTML = tasksWithRecords
+        .slice()                         // 避免原地修改原数组
+        .sort((a, b) => {
+            const da = new Date(a.task.startDateTime);
+            const db = new Date(b.task.startDateTime);
+            return isDesc ? db - da : da - db;
+        })
+        .map(taskData => generateTaskWithRecordCard(taskData, type))
+        .join('');
+
+        setTimeout(() => {
+            container.innerHTML = taskCardsHTML;
+        }, 1000);
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
         
         // 为每个记录加载图片
@@ -231,7 +245,7 @@
                     window.initInlineQuickOptions(task.id);
                 });
             }
-        }, 100);
+        }, 1000);
     }
 
     /**
@@ -770,7 +784,7 @@
                                     <input type="number" class="form-control" name="amount" min="0" step="0.01" placeholder="选填">
                                 </div>
                                 <div class="col-12 col-lg-4">
-                                    <label class="form-label">执行人员 <span class="text-danger">*</span></label>
+                                    <label class="form-label">执行人员<span class="text-danger">*</span></label>
                                     <select class="form-select" name="staffId" required>
                                         <option value="">正在加载...</option>
                                     </select>

@@ -23,7 +23,7 @@ export class FollowupQuickOptionService {
     private readonly optionRepository: Repository<FollowupQuickOption>,
     @InjectRepository(FollowupPaymentOption)
     private readonly paymentOptionRepository: Repository<FollowupPaymentOption>,
-  ) {}
+  ) { }
 
   // ==================== 分类管理 ====================
 
@@ -151,12 +151,12 @@ export class FollowupQuickOptionService {
    */
   async updateOption(id: number, updateOptionDto: UpdateOptionDto): Promise<FollowupQuickOption> {
     const option = await this.findOptionById(id);
-    
+
     // 如果更新了分类ID，验证新分类是否存在
     if (updateOptionDto.categoryId && updateOptionDto.categoryId !== option.categoryId) {
       await this.findCategoryById(updateOptionDto.categoryId);
     }
-    
+
     Object.assign(option, updateOptionDto);
     return this.optionRepository.save(option);
   }
@@ -241,6 +241,7 @@ export class FollowupQuickOptionService {
       categories: categories.map(category => ({
         id: category.categoryId,
         name: category.name,
+        color: category.color,
         hasPaymentOptions: category.hasPaymentOptions,
         options: category.options
           .filter(opt => opt.isActive)

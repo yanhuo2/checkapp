@@ -25,7 +25,12 @@
   "orderId": 12345,                    // 必需: 订单ID
   "customerId": 67890,                 // 可选: 客户ID
   "fieldsInfo": "特定字段信息",         // 可选: 特定字段信息
-  "source": "manual_click"             // 必需: 调用来源标识
+  "source": "manual_click",            // 必需: 调用来源标识
+  "skipSave": false,                   // 可选: 是否跳过数据库保存（默认false）
+  "customPrompts": {                   // 可选: 自定义提示词
+    "mainPrompt": "请生成专业的随访话术",
+    "stylePrompt": "语气要温和亲切"
+  }
 }
 ```
 
@@ -62,7 +67,7 @@
 ### 前端调用示例
 
 ```javascript
-// 手动点击界面调用
+// 手动点击界面调用（正常保存到数据库）
 const response = await fetch('/api/workflow/process-order', {
   method: 'POST',
   headers: {
@@ -72,12 +77,41 @@ const response = await fetch('/api/workflow/process-order', {
     orderId: 12345,
     customerId: 67890,
     fieldsInfo: '关注血压和血糖指标',
-    source: 'manual_click'
+    source: 'manual_click',
+    customPrompts: {
+      mainPrompt: '请生成专业的随访话术',
+      stylePrompt: '语气要温和亲切'
+    }
   })
 });
 
 const result = await response.json();
 console.log('处理结果:', result);
+```
+
+### 只生成不保存示例
+
+```javascript
+// 只生成结果，不保存到数据库
+const response = await fetch('/api/workflow/process-order', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    orderId: 12345,
+    customerId: 67890,
+    source: 'manual_click',
+    skipSave: true,  // 🔥 关键参数：跳过数据库保存
+    customPrompts: {
+      mainPrompt: '请生成专业的随访话术',
+      stylePrompt: '语气要温和亲切'
+    }
+  })
+});
+
+const result = await response.json();
+console.log('生成结果（未保存）:', result);
 ```
 
 ### 定时任务调用示例

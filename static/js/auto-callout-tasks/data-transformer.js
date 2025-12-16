@@ -11,11 +11,17 @@ class DataTransformer {
             'idCardToTitle': this.idCardToTitle.bind(this),
             'idCardToAge': this.idCardToAge.bind(this),
             'idCardToBirth': this.idCardToBirth.bind(this),
+            'genderToTitle': this.genderToTitle.bind(this),
             'phoneFormat': this.phoneFormat.bind(this),
             'uppercase': this.uppercase.bind(this),
             'lowercase': this.lowercase.bind(this),
-            'trim': this.trim.bind(this)
+            'trim': this.trim.bind(this),
+            'customJs': this.customJs.bind(this)
         };
+
+        // 自定义JS转换的代码存储
+        this.customJsCode = '';
+        this.customJsRowData = null;
 
         // 转换类型配置
         this.transformTypes = [
@@ -66,6 +72,18 @@ class DataTransformer {
                 name: '去除空格',
                 description: '去除文本首尾空格',
                 category: 'text'
+            },
+            {
+                id: 'genderToTitle',
+                name: '性别转称呼',
+                description: '将性别（男/女）转换为称呼（先生/女士）',
+                category: 'gender'
+            },
+            {
+                id: 'customJs',
+                name: '自定义JS转换',
+                description: '使用自定义JavaScript表达式进行数据转换',
+                category: 'custom'
             }
         ];
     }
@@ -142,6 +160,72 @@ class DataTransformer {
      */
     trim(value) {
         return value ? String(value).trim() : '';
+    }
+
+    /**
+     * 性别转称呼
+     * 男 -> 先生，女 -> 女士
+     */
+    genderToTitle(value) {
+        if (!value) return '';
+        const v = String(value).trim();
+        if (v === '男' || v === 'male' || v === 'M' || v === 'm') {
+            return '先生';
+        } else if (v === '女' || v === 'female' || v === 'F' || v === 'f') {
+            return '女士';
+        }
+        return '';
+    }
+
+    /**
+     * 自定义JS转换
+     * @param {any} value - 源列的值
+     * @returns {any} - 转换后的值
+     */
+    customJs(value) {
+        if (!this.customJsCode) {
+            console.warn('未设置自定义JS代码');
+            return value;
+        }
+
+        try {
+            // 构建执行上下文
+            // value: 源列的值
+            // row: 当前行的完整数据
+            const row = this.customJsRowData || {};
+            
+            // 创建一个安全的函数执行环境
+            const func = new Function('value', 'row', `
+                "use strict";
+                try {
+                    ${this.customJsCode}
+                } catch(e) {
+                    console.error('自定义JS执行错误:', e);
+                    return value;
+                }
+            `);
+            
+            return func(value, row);
+        } catch (error) {
+            console.error('自定义JS转换失败:', error);
+            return '';
+        }
+    }
+
+    /**
+     * 设置自定义JS代码
+     * @param {string} code - JavaScript代码
+     */
+    setCustomJsCode(code) {
+        this.customJsCode = code;
+    }
+
+    /**
+     * 设置当前行数据（供自定义JS使用）
+     * @param {Object} rowData - 行数据对象
+     */
+    setCustomJsRowData(rowData) {
+        this.customJsRowData = rowData;
     }
 
     /**

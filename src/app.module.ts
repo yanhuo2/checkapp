@@ -91,6 +91,10 @@ import { TelStatusDictModule } from "./tel-status-dict/tel-status-dict.module";
 import { TaskModule } from "./task/task.module";
 import { CustomerPhoneModule } from "./customer-phone/customer-phone.module";
 import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quick-option.module";
+import { ReferralModule } from "./referral/referral.module";
+import { TcccGetRecordModule } from "./tccc-get-record/tccc-get-record.module";
+import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prompt-template.module";
+import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.module";
 
 @Module({
   imports: [
@@ -124,7 +128,7 @@ import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quic
       }),
     }),
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, "..", "static"),
+      rootPath: join(process.cwd(), "static"),
       serveRoot: "/static/",
     }),
     ServeStaticModule.forRoot({
@@ -213,6 +217,10 @@ import { FollowupQuickOptionModule } from "./followup-quick-option/followup-quic
     TaskModule,
     CustomerPhoneModule,
     FollowupQuickOptionModule,
+    ReferralModule,
+    TcccGetRecordModule,
+    ScriptPromptTemplateModule,
+    PromptEditorAuthModule,
   ],
   controllers: [
     AppController,

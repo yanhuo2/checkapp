@@ -1294,7 +1294,7 @@
               <div class="record-customer">
                 <div class="customer-name">${record.customerName || '未知客户'}</div>
                 <div class="customer-phone">${formatPhoneNumber(record.customerPhone) || '-'}</div>
-                <div class="task-type">${record.taskTypeName || '普通检后随访任务'}</div>
+                <div class="task-type">${record.taskType || '未知'}</div>
               </div>
               <div class="record-status">
                 ${renderStatusBadge(record.taskStatus)}
@@ -1468,7 +1468,7 @@
         <div class="detail-row">
           <div class="detail-item">
             <div class="detail-label">任务类型</div>
-            <div class="detail-value">${record.taskTypeName || record.taskType || '普通检后随访任务'}</div>
+            <div class="detail-value">${record.taskType || '未知'}</div>
           </div>
           <div class="detail-item">
             <div class="detail-label">任务状态</div>

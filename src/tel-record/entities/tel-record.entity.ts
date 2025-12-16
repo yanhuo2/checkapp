@@ -168,4 +168,10 @@ export class TelRecord {
 
   @Column({ length: 1024, nullable: true, comment: "录音信息URL" })
   local_record_url: string;
+
+  @Column({ name: 'transcription', type: 'text', nullable: true, comment: '转录文本' })
+  transcription: string;
+
+  @Column({ name: 'transcription_date', type: 'datetime', nullable: true, comment: '转录时间' })
+  transcription_date: Date;
 }
