@@ -761,28 +761,18 @@ async function loadWorkflowConfig() {
  */
 function applyScriptDialogueGenConfig() {
     // 使用更精确的选择器，选择包含"AI生成话术"文本的按钮
-    const buttons = document.querySelectorAll('.btn-ai-generate');
-    let aiGenerateBtn = null;
+    const buttons = document.querySelectorAll('.btn-ai-generate-old');
     
     // 遍历找到真正的"AI生成话术"按钮（不是"打开浮动话术"）
     buttons.forEach(btn => {
-        const text = btn.textContent || btn.innerText;
-        if (text.includes('AI生成话术') && !text.includes('打开浮动')) {
-            aiGenerateBtn = btn;
-        }
-    });
-    
-    if (aiGenerateBtn) {
-        if (globalAIScriptConfig.scriptDialogueGenEnabled) {
-            aiGenerateBtn.style.display = '';
+            if (globalAIScriptConfig.scriptDialogueGenEnabled) {
+            btn.style.display = '';
             console.log('✅ AI生成话术按钮已显示');
         } else {
-            aiGenerateBtn.style.display = 'none';
+            btn.style.display = 'none';
             console.log('🚫 AI生成话术按钮已隐藏');
         }
-    } else {
-        console.warn('未找到AI生成话术按钮元素');
-    }
+    });
 }
 
 // 添加模态框事件监听器
