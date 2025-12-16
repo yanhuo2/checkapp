@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-// import { Cron, CronExpression } from '@nestjs/schedule';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { FollowupRepairService } from '../services/followup-repair.service';
 
 /**
@@ -12,13 +12,13 @@ export class FollowupRepairTask {
   constructor(private readonly repairService: FollowupRepairService) {}
 
   /**
-   * 定时修复任务 - 每天凌晨2点执行
+   * 定时修复任务 - 每天凌晨5点执行
    * 
    * 注意：此定时任务已注释，需要时取消注释即可启用
    * 
    * Cron表达式说明：
-   * - '0 2 * * *'：每天凌晨2点执行
-   * - CronExpression.EVERY_DAY_AT_2AM：每天凌晨2点（NestJS提供的常量）
+   * - '0 5 * * *'：每天凌晨5点执行
+   * - CronExpression.EVERY_DAY_AT_5AM：每天凌晨5点（NestJS提供的常量）
    * 
    * 其他常用时间：
    * - CronExpression.EVERY_HOUR：每小时
@@ -26,8 +26,7 @@ export class FollowupRepairTask {
    * - '0 *\/6 * * *'：每6小时
    * - '0 0 * * 0'：每周日午夜
    */
-  // @Cron('0 2 * * *')
-  // @Cron(CronExpression.EVERY_DAY_AT_2AM)
+  @Cron(CronExpression.EVERY_DAY_AT_5AM)
   async handleAutoRepair(): Promise<void> {
     this.logger.log('========== 开始执行定时修复任务 ==========');
 
