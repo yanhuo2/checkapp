@@ -14,21 +14,28 @@ function main({ jsonData }) {
 
     const cData = customerData.examComparisonData;
 
+    // 获取客户信息
+    const fullName = cData.customerInfo?.name || "N/A";
+    const gender = cData.customerInfo?.gender || "";
+    const displayName = generateDisplayName(fullName, gender);
+
     // 生成完整版文档
-    const mdTextFull = convertExamDataToMarkdown(cData, false);
+    const mdTextFull = convertExamDataToMarkdown(cData, false, displayName);
     
     // 生成仅最新订单版文档
-    const mdTextLatest = convertExamDataToMarkdown(cData, true);
+    const mdTextLatest = convertExamDataToMarkdown(cData, true, displayName);
     
     return {
         examComparisonData: mdTextFull,
-        examComparisonDataLatestOnly: mdTextLatest
+        examComparisonDataLatestOnly: mdTextLatest,
+        full_name: fullName,
+        display_name: displayName
     };
 }
 
 
 
-function convertExamDataToMarkdown(examComparisonData, latestOnly = false) {
+function convertExamDataToMarkdown(examComparisonData, latestOnly = false, displayName = null) {
     const data = examComparisonData;
     const now = new Date();
     const reportDate = now.toLocaleDateString("zh-CN", {
@@ -50,7 +57,9 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false) {
         markdown += `## 📋 基本信息\n\n`;
         markdown += `| 项目 | 内容 |\n`;
         markdown += `|------|------|\n`;
-        markdown += `| 姓名 | ${customer.name || "N/A"} |\n`;
+        // 如果提供了displayName，使用displayName，否则使用原名
+        const nameToShow = displayName || customer.name || "N/A";
+        markdown += `| 姓名 | ${nameToShow} |\n`;
         markdown += `| 客户编号 | ${customer.customerNumber || "N/A"} |\n`;
         markdown += `| 性别 | ${mapGender(customer.gender)} |\n`;
         markdown += `| 出生日期 | ${formatDate(customer.birthday)} |\n`;
@@ -167,12 +176,6 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false) {
                 
                 order.examItems.forEach((exam) => {
                     markdown += `##### ${exam.Exam_Name || "未知检查项目"}\n\n`;
-                    markdown += `- **检查时间**: ${formatDateTime(exam.Report_Datetime)}\n`;
-                    markdown += `- **审核时间**: ${formatDateTime(exam.Review_Datetime)}\n`;
-                    if (exam.ReportURL) {
-                        markdown += `- **报告链接**: [查看报告](${exam.ReportURL})\n`;
-                    }
-
                     if (exam.details && exam.details.length > 0) {
                         markdown += `\n**检查详情**:\n\n`;
                         markdown += `| 检查项目 | 结果 | 单位 | 参考范围 | 标记 | 异常 |\n`;
@@ -296,6 +299,31 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false) {
 
     return markdown;
 }
+
+
+/**
+ * 生成显示名称（根据性别）
+ * @param {string} fullName - 完整姓名
+ * @param {string} gender - 性别（男/女）
+ * @returns {string} - 显示名称（如：赵先生/赵女士）
+ */
+function generateDisplayName(fullName, gender) {
+    if (!fullName) return "N/A";
+    
+    // 获取姓氏（通常是第一个字）
+    const surname = fullName.charAt(0);
+    
+    // 根据性别添加称谓
+    if (gender === '男') {
+        return surname + '先生';
+    } else if (gender === '女') {
+        return surname + '女士';
+    } else {
+        // 如果性别未知，返回原名
+        return fullName;
+    }
+}
+
 
 /**
  * 辅助函数：格式化日期
