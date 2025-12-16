@@ -81,6 +81,13 @@ export class RuleExecutorService {
 
       this.logger.log(`找到 ${rules.length} 条启用的规则`);
 
+      // 验证关联是否成功加载
+      for (const rule of rules) {
+        this.logger.debug(
+          `规则 ${rule.id} (${rule.description}) -> taskDict: ${rule.taskDict ? `✅ ${rule.taskDict.name} (${rule.taskDict.code})` : "❌ undefined"}`
+        );
+      }
+
       // 2. 依次执行规则
       for (const rule of rules) {
         const result = await this.executeRule(rule, orderId, username);
@@ -107,6 +114,77 @@ export class RuleExecutorService {
         error.stack
       );
       throw error;
+    }
+  }
+
+  /**
+   * 检查订单是否匹配任何ORDER_SYNC规则（仅判断，不生成任务）
+   * @param orderId - 订单ID
+   * @returns 是否匹配任何规则
+   */
+  async checkRulesMatch(orderId: number): Promise<boolean> {
+    try {
+      // 1. 获取所有启用的订单同步规则，按优先级排序
+      const rules = await this.ruleRepository.find({
+        where: {
+          trigger_type: "ORDER_SYNC",
+          enabled: true,
+        },
+        order: {
+          priority: "ASC",
+        },
+        relations: ["taskDict"],
+      });
+
+      if (rules.length === 0) {
+        this.logger.log(`订单 ${orderId} 没有找到启用的订单同步规则`);
+        return false;
+      }
+
+      // 2. 检查是否有任何规则匹配
+      for (const rule of rules) {
+        try {
+          // 加载数据
+          const context = await this.dataLoader.loadForOrderSync(
+            orderId,
+            rule.data_source_config
+          );
+
+          // 如果客户不存在，跳过
+          if (!context.customer) {
+            continue;
+          }
+
+          // 执行脚本判断是否匹配
+          const scriptResult = await this.scriptExecutor.execute(
+            rule.script,
+            context,
+            rule.security_config
+          );
+
+          if (scriptResult.matched) {
+            this.logger.log(
+              `订单 ${orderId} 匹配规则 ${rule.id} (${rule.description})`
+            );
+            return true;
+          }
+        } catch (error) {
+          this.logger.error(
+            `检查订单 ${orderId} 的规则 ${rule.id} 时发生错误: ${error.message}`,
+            error.stack
+          );
+          // 继续检查下一个规则
+        }
+      }
+
+      this.logger.log(`订单 ${orderId} 不匹配任何规则`);
+      return false;
+    } catch (error) {
+      this.logger.error(
+        `检查订单 ${orderId} 的规则匹配时发生错误: ${error.message}`,
+        error.stack
+      );
+      return false;
     }
   }
 
@@ -138,6 +216,12 @@ export class RuleExecutorService {
     username: string
   ): Promise<RuleExecutionResult> {
     const startTime = Date.now();
+
+    // 🔍 调试：检查进入 executeRule 时 taskDict 是否存在
+    this.logger.debug(
+      `[executeRule] 规则 ${rule.id} 接收到的 taskDict: ${rule.taskDict ? `✅ ${rule.taskDict.name}` : "❌ undefined"}`
+    );
+
     const result: RuleExecutionResult = {
       ruleId: rule.id,
       description: rule.description,
@@ -171,35 +255,29 @@ export class RuleExecutorService {
         result.executionTime = Date.now() - startTime;
         return result;
       }
-      this.logger.warn(rule?.taskDict, "rule?.taskDict");
-      // 2. 检查去重
-      const shouldGenerate = await this.deduplicationService.shouldGenerateTask(
-        context.customer.ID,
-        rule.taskDict?.code || "", // taskTypeCode will be determined after script execution
-        rule.deduplication_strategy,
-        rule.check_task_codes
-      );
 
-      const shouldSkip = !shouldGenerate;
-
-      if (shouldSkip) {
-        this.logger.log(
-          `客户 ${context.customer.ID} 已存在任务，根据去重策略跳过规则 ${rule.id}`
+      // 如果 taskDict 丢失，手动加载
+      if (!rule.taskDict) {
+        this.logger.warn(
+          `规则 ${rule.id} 的 taskDict 丢失，尝试手动加载 (task_dict_id=${rule.task_dict_id})`
         );
-        result.reason = `客户已存在任务，去重策略：${rule.deduplication_strategy}`;
-        await this.logExecution(
-          rule,
-          orderId,
-          "SKIPPED",
-          false,
-          0,
-          "去重检查未通过"
-        );
-        result.executionTime = Date.now() - startTime;
-        return result;
+        const taskDict = await this.taskDictRepository.findOne({
+          where: { id: rule.task_dict_id },
+        });
+        if (taskDict) {
+          rule.taskDict = taskDict;
+          this.logger.debug(`✅ 手动加载成功: ${taskDict.name}`);
+        } else {
+          this.logger.error(
+            `❌ 任务字典不存在！task_dict_id=${rule.task_dict_id}`
+          );
+          result.reason = `任务字典不存在 (ID=${rule.task_dict_id})`;
+          result.executionTime = Date.now() - startTime;
+          return result;
+        }
       }
 
-      // 3. 执行脚本
+      // 2. 执行脚本（去重逻辑后置，以支持脚本生成不同时间段的多个任务）
       const scriptResult = await this.scriptExecutor.execute(
         rule.script,
         context,
@@ -212,6 +290,9 @@ export class RuleExecutorService {
       // 如果脚本返回不匹配，添加原因
       if (!scriptResult.matched) {
         result.reason = "规则条件不满足（脚本返回 matched=false）";
+      } else if (!scriptResult.tasks || scriptResult.tasks.length === 0) {
+        // 脚本匹配但没有任务需要生成
+        result.reason = "规则匹配成功，但脚本未返回需要创建的任务";
       }
 
       // 4. 如果匹配，生成任务
@@ -224,7 +305,41 @@ export class RuleExecutorService {
           throw new Error(`任务类型 ${rule.task_dict_id} 不存在`);
         }
 
+        // 获取需要检查的任务类型列表
+        const checkTaskCodes = rule.check_task_codes || [taskDict.code];
+        let skippedCount = 0;
+
         for (const taskData of scriptResult.tasks) {
+          // 1. 预计算时间范围（如果脚本未提供，使用默认规则）
+          if (!taskData.startDateTime && context?.order?.orderTime) {
+            taskData.startDateTime = this.getNextDayStart(
+              context.order.orderTime
+            );
+          }
+          if (!taskData.endDateTime && context?.order?.orderTime) {
+            taskData.endDateTime = this.getNextDayEnd(context.order.orderTime);
+          }
+
+          // 2. 按日期范围去重检查
+          if (taskData.startDateTime && taskData.endDateTime) {
+            const shouldGenerate =
+              await this.deduplicationService.shouldGenerateTaskByDateRange(
+                context.customer.ID,
+                taskData.startDateTime,
+                taskData.endDateTime,
+                checkTaskCodes
+              );
+
+            if (!shouldGenerate) {
+              skippedCount++;
+              this.logger.debug(
+                `任务已存在（${taskData.startDateTime.toISOString()} - ${taskData.endDateTime.toISOString()}），跳过创建`
+              );
+              continue; // 跳过此任务
+            }
+          }
+
+          // 3. 创建任务
           await this.createTask(
             taskDict,
             context.customer,
@@ -235,9 +350,25 @@ export class RuleExecutorService {
           result.tasksGenerated++;
         }
 
-        this.logger.log(
-          `规则 ${rule.id} 匹配成功，生成 ${result.tasksGenerated} 个任务`
-        );
+        // 根据跳过和生成情况，设置明确的提示
+        if (skippedCount > 0 && result.tasksGenerated === 0) {
+          // 全部跳过
+          result.reason = `规则匹配成功，但所有任务（共${skippedCount}个）因日期范围重复被跳过，未创建新任务`;
+          this.logger.warn(
+            `规则 ${rule.id} 全部任务被跳过！共 ${skippedCount} 个任务因重复未创建`
+          );
+        } else if (skippedCount > 0) {
+          // 部分跳过
+          result.reason = `部分任务被跳过：${skippedCount} 个任务因日期范围重复被跳过，成功创建 ${result.tasksGenerated} 个新任务`;
+          this.logger.log(
+            `规则 ${rule.id} 匹配成功，生成 ${result.tasksGenerated} 个任务（跳过 ${skippedCount} 个重复任务）`
+          );
+        } else {
+          // 全部成功
+          this.logger.log(
+            `规则 ${rule.id} 匹配成功，生成 ${result.tasksGenerated} 个任务`
+          );
+        }
       }
 
       // 5. 记录执行日志
@@ -252,6 +383,10 @@ export class RuleExecutorService {
       );
 
       result.executionTime = Date.now() - startTime;
+
+      // 🔍 最终确认返回结果结构
+      this.logger.debug(`规则 ${rule.id} 执行结果: ${JSON.stringify(result)}`);
+
       return result;
     } catch (error) {
       this.logger.error(

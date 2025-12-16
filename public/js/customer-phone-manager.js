@@ -427,7 +427,7 @@ async function callPhone(phoneNumber, label) {
     showMessage(`正在呼叫 ${phoneNumber} (${label})...`, 'info');
 
     try {
-        // 使用腾讯云呼叫中心发起呼叫
+        // 使用呼叫系统发起呼叫
         await window.tcccIntegration.makeOutboundCall(phoneNumber);
         showMessage('外呼已发起，请等待客户接听...', 'success');
     } catch (error) {

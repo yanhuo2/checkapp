@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -8,6 +8,7 @@ import { OrderExam } from './entities/order-exam.entity';
 import { OrderService } from '../order/order.service';
 import { PhysicalExamService } from '../physical-exam/physical-exam.service';
 import { DifyApiService } from '../dify/dify-api.service';
+import { HealthRecordService } from '../health-record/health-record.service';
 
 @Injectable()
 export class ExamService {
@@ -25,6 +26,8 @@ export class ExamService {
     private physicalExamService: PhysicalExamService,
     private configService: ConfigService,
     private difyApiService: DifyApiService,
+    @Inject(forwardRef(() => HealthRecordService))
+    private healthRecordService: HealthRecordService,
   ) {}
 
   async create(exam: Partial<Exam>): Promise<Exam> {
@@ -120,16 +123,25 @@ export class ExamService {
       // 2. 获取客户体检记录（身体测量数据：身高、体重、血压等）
       const physicalExamRecords = await this.physicalExamService.findByCustomerId(customerId.toString());
 
+      // 2.1 获取客户病史、用药、生活方式信息（这些是客户级别的，不是订单级别的）
+      const [medicalHistory, medication, lifestyle] = await Promise.all([
+        this.healthRecordService.getMedicalHistory(customerId),
+        this.healthRecordService.getMedication(customerId),
+        this.healthRecordService.getLifestyle(customerId)
+      ]);
+
       // 3. 为每个订单添加检查项目和详情数据
       const ordersWithExamData = [];
       for (const order of orders) {
         const orderId = order.ID;
         
-        // 并行获取检查项目、详情和体检记录
-        const [examItems, examDetails, physicalRecord] = await Promise.all([
+        // 并行获取检查项目、详情、体检记录、诊断摘要、AI诊断
+        const [examItems, examDetails, physicalRecord, summaries, summariesAiDify] = await Promise.all([
           this.findByOrderId(orderId.toString()),
           this.findDetailsByOrderId(orderId.toString()),
-          this.physicalExamService.findByOrderId(orderId.toString())
+          this.physicalExamService.findByOrderId(orderId.toString()),
+          this.healthRecordService.getSummaries(customerId, orderId),
+          this.healthRecordService.getSummariesAiDify(customerId, orderId)
         ]);
 
         // 将examDetails按Exam_Main_ID分组，归属到对应的examItem下
@@ -152,7 +164,9 @@ export class ExamService {
         ordersWithExamData.push({
           ...order, // 订单基本信息
           examItems: examItemsWithDetails, // 检查项目（已包含详情）
-          physicalRecord: physicalRecord.length > 0 ? physicalRecord[0] : null // 该订单对应的体检记录
+          physicalRecord: physicalRecord.length > 0 ? physicalRecord[0] : null, // 该订单对应的体检记录
+          summaries: summaries || [], // 该订单的诊断摘要
+          summariesAiDify: summariesAiDify || [] // 该订单的AI诊断
         });
       }
 
@@ -168,6 +182,9 @@ export class ExamService {
       return {
         customerId,
         customerInfo,
+        medicalHistory,      // 病史信息
+        medication,          // 用药信息
+        lifestyle,           // 生活方式信息
         orders: ordersWithExamData, // 融合后的订单数据
         physicalExamRecords // 所有体检记录（身体测量数据）
       };

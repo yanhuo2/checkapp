@@ -38,9 +38,7 @@ export class FollowupTaskGenerationProcessor extends WorkerHost {
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
     private readonly queueConfigService: QueueConfigService,
-    private readonly followupTaskGeneratorService: FollowupTaskGeneratorService,
-    @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
-    private readonly healthRecordQueue: Queue,
+    private readonly followupTaskGeneratorService: FollowupTaskGeneratorService
   ) {
     super();
   }
@@ -113,9 +111,6 @@ export class FollowupTaskGenerationProcessor extends WorkerHost {
         this.logger.log(
           `✅ [随访任务生成] 队列任务完成: 订单${orderId}的随访任务生成成功 (耗时: ${duration}ms) [任务ID: ${job.id}]`,
         );
-        
-        // 随访任务生成成功后，添加健康记录处理队列任务
-        await this.addHealthRecordProcessingTask(orderId);
       } else {
         this.logger.warn(
           `⚠️  [随访任务生成] 队列任务完成但未生成任务: 订单${orderId}不满足任何随访任务生成条件 (耗时: ${duration}ms) [任务ID: ${job.id}]`,
@@ -222,37 +217,5 @@ export class FollowupTaskGenerationProcessor extends WorkerHost {
   @OnWorkerEvent("stalled")
   onStalled(jobId: string) {
     this.logger.warn(`⏸️  [随访任务生成] 队列任务停滞: [任务ID: ${jobId}]`);
-  }
-
-  /**
-   * 添加健康记录处理队列任务
-   * @param orderId 订单ID
-   */
-  private async addHealthRecordProcessingTask(orderId: number): Promise<void> {
-    try {
-      const job = await this.healthRecordQueue.add(
-        JOB_TYPES.PROCESS_ORDER_HEALTH_RECORD,
-        { orderId },
-        {
-          removeOnComplete: 10,
-          removeOnFail: 50,
-          attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS,
-          backoff: {
-            type: "exponential",
-            delay: QUEUE_CONFIG.RETRY_DELAY,
-          },
-          delay: QUEUE_CONFIG.DEFAULT_DELAY,
-        }
-      );
-
-      this.logger.log(
-        `📥 [随访任务生成] 已为订单${orderId}添加健康记录处理任务到队列 [任务ID: ${job.id}]`
-      );
-    } catch (error) {
-      this.logger.error(
-        `❌ [随访任务生成] 为订单${orderId}添加健康记录处理任务失败: ${error.message}`,
-        error.stack
-      );
-    }
   }
 }

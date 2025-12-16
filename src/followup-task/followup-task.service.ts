@@ -566,6 +566,53 @@ export class FollowupTaskService {
     }));
   }
 
+  /**
+   * 获取客户最新订单的随访任务信息
+   * @param customerId 客户ID
+   * @returns 订单和随访任务信息
+   */
+  async getLatestTaskByCustomerId(customerId: number): Promise<any> {
+    this.logger.log(`获取客户 ${customerId} 的最新订单随访任务信息`);
+
+    const query = `
+      SELECT 
+        o.ID as orderId,
+        o.Order_Code as orderCode,
+        o.Order_Time as orderTime,
+        ft.id as taskId,
+        ft.dict_id as dictId,
+        ftd.name as taskName,
+        ftd.code as taskCode,
+        ft.status as taskStatus
+      FROM Orders o
+      LEFT JOIN Followup_Task ft ON o.ID = ft.order_id
+      LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+      WHERE o.Customer_ID = ?
+      ORDER BY o.Order_Time DESC
+      LIMIT 1
+    `;
+
+    const results = await this.FollowupTaskRepository.query(query, [
+      customerId,
+    ]);
+
+    if (!results || results.length === 0) {
+      throw new NotFoundException(`未找到客户ID ${customerId} 的订单信息`);
+    }
+
+    const row = results[0];
+    return {
+      orderId: row.orderId,
+      orderCode: row.orderCode,
+      orderTime: row.orderTime,
+      taskId: row.taskId,
+      dictId: row.dictId,
+      taskName: row.taskName,
+      taskCode: row.taskCode,
+      taskStatus: row.taskStatus,
+    };
+  }
+
   async findOne(id: number): Promise<any> {
     // 使用原生SQL进行连表查询，获取负责人员姓名和随访任务类型名称
     const query = `

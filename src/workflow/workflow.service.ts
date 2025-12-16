@@ -71,11 +71,6 @@ export class WorkflowService {
       // 4. 调用统一工作流
       const workflowResponse = await this.callUnifiedWorkflow(workflowInputs);
 
-      // 处理一建转诊
-      if (workflowResponse.referral_reasons) {
-        await this.processReferralWorkflowResult(workflowResponse.referral_reasons, params.orderId);
-      }
-      
       // 5. 处理工作流结果
       const processResult = await this.processWorkflowResults(
         workflowResponse, 
@@ -83,8 +78,6 @@ export class WorkflowService {
         params.customerId,
         params.skipSave
       );
-
-      await this.processAiDifyAfterTask(params.orderId, processResult);
 
       
       return {
@@ -190,20 +183,36 @@ export class WorkflowService {
       source: params.source, // 传递调用来源到工作流
     };
 
+    // 组装工作流配置对象
+    const workflowConfig: Record<string, any> = {};
+
     // 处理提示词：优先使用传递的自定义提示词，否则从数据库获取正式版本
     if (params.customPrompts) {
-      inputs.customPrompts = JSON.stringify(params.customPrompts);
+      workflowConfig.customPrompts = params.customPrompts;
       this.logger.log(`使用传递的自定义提示词: ${JSON.stringify(params.customPrompts)}`);
     } else {
       // 从数据库获取正式版本的提示词
       const officialPrompt = await this.getOfficialPromptFromDatabase();
       if (officialPrompt) {
-        inputs.customPrompts = JSON.stringify(officialPrompt);
+        workflowConfig.customPrompts = officialPrompt;
         this.logger.log(`使用数据库正式版本提示词: ${officialPrompt.versionName}`);
       } else {
         this.logger.warn('未找到正式版本提示词，将使用工作流默认提示词');
       }
     }
+
+    // 添加功能配置（控制是否跳过解读、转诊）
+    const features = params.features || {};
+    workflowConfig.skipHealthAnalysis = features.skipHealthAnalysis === true; // 默认false（不跳过）
+    workflowConfig.skipReferral = features.skipReferral === true; // 默认false（不跳过）
+    
+    this.logger.log(
+      `工作流功能配置 - 健康解读: ${workflowConfig.skipHealthAnalysis ? '跳过' : '生成'}, ` +
+      `转诊建议: ${workflowConfig.skipReferral ? '跳过' : '生成'}`
+    );
+
+    // 将配置对象序列化后传递
+    inputs.workflow_config = JSON.stringify(workflowConfig);
 
     return inputs;
   }
@@ -255,6 +264,7 @@ export class WorkflowService {
     followupScript?: ProcessResult;
   }> {
     const processResults: any = {};
+    const errors: string[] = [];
 
     // 处理健康分析结果
     if (results.text) {
@@ -274,6 +284,7 @@ export class WorkflowService {
         }
       } catch (error) {
         this.logger.error(`健康分析结果处理失败: ${error.message}`, error.stack);
+        errors.push(`健康分析失败: ${error.message}`);
         processResults.healthAnalysis = {
           success: false,
           error: error.message,
@@ -302,12 +313,46 @@ export class WorkflowService {
         }
       } catch (error) {
         this.logger.error(`随访话术处理失败: ${error.message}`, error.stack);
+        errors.push(`随访话术失败: ${error.message}`);
         processResults.followupScript = {
           success: false,
           error: error.message,
           message: `随访话术处理失败: ${error.message}`
         };
       }
+    }
+
+    // 处理转诊结果
+    if (results.referral_reasons) {
+      try {
+        if (!skipSave) {
+          await this.processReferralWorkflowResult(results.referral_reasons, orderId);
+          processResults.referral = {
+            success: true,
+            data: results.referral_reasons,
+            message: "转诊处理成功"
+          };
+        } else {
+          processResults.referral = {
+            success: true,
+            data: results.referral_reasons,
+            message: "转诊信息生成成功（未保存）"
+          };
+        }
+      } catch (error) {
+        this.logger.error(`转诊处理失败: ${error.message}`, error.stack);
+        errors.push(`转诊失败: ${error.message}`);
+        processResults.referral = {
+          success: false,
+          error: error.message,
+          message: `转诊处理失败: ${error.message}`
+        };
+      }
+    }
+
+    // 如果有任何错误，抛出异常
+    if (errors.length > 0) {
+      throw new Error(`工作流结果处理失败: ${errors.join('; ')}`);
     }
 
     return processResults;
@@ -365,18 +410,6 @@ export class WorkflowService {
     return apiKey;
   }
 
-  private async processAiDifyAfterTask(
-    orderId: number,
-    processResult: Record<string, ProcessResult>
-  ): Promise<void> {
-    const taskDict = await this.followupTaskDictService.findByName('重大阳性复查')
-    if (!taskDict) {
-      this.logger.error("未找到 --重大阳性复查-- 任务字典")
-      return;
-    }
-    this.logger.log(`执行 --重大阳性复查-- 随访任务规则`)
-    await this.ruleExecutor.executeByDictId(taskDict.id, { orderId });
-  }
   /**
    * 处理一建转诊结果
    * 将转诊原因保存到数据库

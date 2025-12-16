@@ -169,6 +169,31 @@ export class FollowupTaskController {
     return this.FollowupTaskService.findByCustomerId(+customerId);
   }
 
+  @Get("latest-by-customer/:customerId")
+  @ApiOperation({ summary: "获取客户最新订单的随访任务信息" })
+  @ApiParam({ name: "customerId", description: "客户ID" })
+  @ApiResponse({
+    status: 200,
+    description: "获取成功",
+    schema: {
+      type: "object",
+      properties: {
+        orderId: { type: "number", description: "订单ID" },
+        orderCode: { type: "string", description: "订单编号" },
+        orderTime: { type: "string", description: "订单时间" },
+        taskId: { type: "number", description: "随访任务ID", nullable: true },
+        dictId: { type: "number", description: "任务字典ID", nullable: true },
+        taskName: { type: "string", description: "任务名称", nullable: true },
+        taskCode: { type: "string", description: "任务代码", nullable: true },
+        taskStatus: { type: "string", description: "任务状态", nullable: true },
+      },
+    },
+  })
+  @ApiResponse({ status: 404, description: "未找到客户订单" })
+  async getLatestTaskByCustomerId(@Param("customerId") customerId: string) {
+    return this.FollowupTaskService.getLatestTaskByCustomerId(+customerId);
+  }
+
   @Get("statistics")
   @ApiOperation({ summary: "获取任务统计信息" })
   @ApiQuery({ name: "staffId", description: "员工ID", required: false })
@@ -347,7 +372,7 @@ export class FollowupTaskController {
   }
 
   @Post("generate-serious-reminder")
-  @ApiOperation({ summary: "生成重大阳性复查提醒任务（定时任务）" })
+  @ApiOperation({ summary: "生成重要异常复查提醒任务（定时任务）" })
   @ApiResponse({ status: 200, description: "生成成功" })
   async generateSeriousReminder(@Body() body?: { username?: string }): Promise<{
     success: boolean;
@@ -360,7 +385,7 @@ export class FollowupTaskController {
     return {
       success: true,
       count,
-      message: `成功生成${count}个重大阳性复查提醒任务`,
+      message: `成功生成${count}个重要异常复查提醒任务`,
     };
   }
 

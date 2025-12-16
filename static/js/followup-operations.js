@@ -5,7 +5,7 @@
 
 // ============= 全局函数定义 =============
 
-// 外呼功能 - 使用腾讯云呼叫中心
+// 外呼功能 - 使用呼叫系统
 async function makeOutboundCall() {
     console.log('makeOutboundCall 被调用');
 
@@ -64,7 +64,7 @@ async function makeOutboundCall() {
 
         showMessage('正在发起外呼...', 'info');
 
-        // 使用腾讯云呼叫中心发起呼叫
+        // 使用呼叫系统发起呼叫
         await window.tcccIntegration.makeOutboundCall(phoneNumber);
 
         showMessage('外呼已发起，请等待客户接听...', 'success');
@@ -1242,13 +1242,13 @@ async function loadTaskTypes() {
             console.error('获取任务类型失败:', response.status, response.statusText);
             // 提供默认选项
             const select = document.getElementById('taskType');
-            select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重大阳性检后随访任务</option><option value="2">普通检后随访任务</option>';
+            select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重要异常检后随访任务</option><option value="2">普通检后随访任务</option>';
         }
     } catch (error) {
         console.error('加载任务类型失败:', error);
         // 提供默认选项
         const select = document.getElementById('taskType');
-        select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重大阳性检后随访任务</option><option value="2">普通检后随访任务</option>';
+        select.innerHTML = '<option value="">请选择任务类型</option><option value="1">重要异常检后随访任务</option><option value="2">普通检后随访任务</option>';
     }
 }
 

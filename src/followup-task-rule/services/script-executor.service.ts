@@ -48,9 +48,18 @@ export class ScriptExecutorService {
         sandbox: {
           context,
           console: {
-            log: (...args: any[]) => this.logger.debug("[脚本输出]", ...args),
-            error: (...args: any[]) => this.logger.error("[脚本错误]", ...args),
-            warn: (...args: any[]) => this.logger.warn("[脚本警告]", ...args),
+            log: (...args: any[]) =>
+              this.logger.debug(
+                `[脚本输出] ${args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ")}`
+              ),
+            error: (...args: any[]) =>
+              this.logger.error(
+                `[脚本错误] ${args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ")}`
+              ),
+            warn: (...args: any[]) =>
+              this.logger.warn(
+                `[脚本警告] ${args.map((a) => (typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ")}`
+              ),
           },
           // 提供工具函数
           utils: this.createUtils(),
