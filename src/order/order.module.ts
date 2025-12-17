@@ -19,10 +19,11 @@ import { DifyModule } from '../dify/dify.module';
 import { HealthRecordModule } from '../health-record/health-record.module';
 import { AiScriptModule } from '../ai-script/ai-script.module';
 import { ConfigModule } from '@nestjs/config';
-import { getQueueNames } from '../common/queue/queue.constants';
+import { getQueueNames, QUEUE_CONFIG } from '../common/queue/queue.constants';
 import { HealthRecordProcessor } from './processors/health-record.processor';
 import { QueueConfigModule } from '../queue-config/queue-config.module';
 import { WorkflowModule } from '../workflow/workflow.module';
+import { FollowupTaskRuleModule } from '../followup-task-rule/followup-task-rule.module';
 
 @Module({
   imports: [
@@ -40,9 +41,30 @@ import { WorkflowModule } from '../workflow/workflow.module';
     ]),
     BullModule.registerQueue({
       name: getQueueNames().HEALTH_RECORD_PROCESSING,
+      defaultJobOptions: {
+        // attempts 表示总执行次数（首次 + 重试次数）
+        // PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS = 1 表示重试1次，所以总共执行2次
+        attempts: QUEUE_CONFIG.PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS + 1,
+        backoff: {
+          type: 'exponential',
+          delay: QUEUE_CONFIG.RETRY_DELAY,
+        },
+        removeOnComplete: 10,
+        removeOnFail: 50,
+      },
     }),
     BullModule.registerQueue({
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
+      defaultJobOptions: {
+        // GENERATE_FOLLOWUP_TASK_ATTEMPTS = 0 表示不重试，所以总共执行1次
+        attempts: QUEUE_CONFIG.GENERATE_FOLLOWUP_TASK_ATTEMPTS + 1,
+        backoff: {
+          type: 'exponential',
+          delay: QUEUE_CONFIG.RETRY_DELAY,
+        },
+        removeOnComplete: 10,
+        removeOnFail: 50,
+      },
     }),
 
     forwardRef(() => HealthRecordModule),
@@ -51,6 +73,7 @@ import { WorkflowModule } from '../workflow/workflow.module';
     ConfigModule,
     QueueConfigModule,
     WorkflowModule,
+    FollowupTaskRuleModule,
   ],
   controllers: [OrderController, OrderCustomPromptController],
   providers: [OrderService, OrderCustomPromptService, HealthRecordProcessor],

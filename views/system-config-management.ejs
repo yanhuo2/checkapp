@@ -328,7 +328,11 @@
                                         <option value="security">安全配置</option>
                                         <option value="upload">文件上传</option>
                                         <option value="ui">界面显示</option>
+                                        <option value="appointment">预约体检</option>
+                                    </datalist>
+                                    <small class="text-muted">可以选择已有分类或输入新分类名称</small>
                                         <option value="referral">一键转诊</option>
+                                        <option value="workflow">工作流配置</option>
                                     </select>
                                 </div>
                             </div>
@@ -396,104 +400,106 @@
             </div>
         </div>
 
-        <!-- 编辑配置模态框 -->
-        <div class="modal fade" id="editConfigModal" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="fas fa-edit me-2"></i>编辑配置参数</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <form id="editConfigForm">
-                            <input type="hidden" id="edit_configId">
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">配置键 <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="edit_configKey" required
-                                        placeholder="例如: system.new_config">
-                                    <small class="text-muted">建议格式: category.name</small>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">配置分类 <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="edit_category" required>
-                                        <option value="">请选择分类</option>
-                                        <option value="system">系统基础</option>
-                                        <option value="organization">机构信息</option>
-                                        <option value="feature">功能配置</option>
-                                        <option value="ai">AI服务</option>
-                                        <option value="tccc">TCCC外呼</option>
-                                        <option value="followup">随访配置</option>
-                                        <option value="data_sync">数据同步</option>
-                                        <option value="security">安全配置</option>
-                                        <option value="upload">文件上传</option>
-                                        <option value="ui">界面显示</option>
-                                    </select>
+    <!-- 编辑配置模态框 -->
+    <div class="modal fade" id="editConfigModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit me-2"></i>编辑配置参数</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editConfigForm">
+                        <input type="hidden" id="edit_configId">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">配置键 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_configKey" required 
+                                       placeholder="例如: system.new_config">
+                                <small class="text-muted">建议格式: category.name</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">配置分类 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="edit_category" required>
+                                    <option value="">请选择分类</option>
+                                    <option value="system">系统基础</option>
+                                    <option value="organization">机构信息</option>
+                                    <option value="ai">AI服务</option>
+                                    <option value="tccc">TCCC外呼</option>
+                                    <option value="followup">随访配置</option>
+                                    <option value="data_sync">数据同步</option>
+                                    <option value="security">安全配置</option>
+                                    <option value="upload">文件上传</option>
+                                    <option value="ui">界面显示</option>
+                                    <option value="workflow">工作流配置</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">配置标签 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_label" required 
+                                       placeholder="例如: 新功能开关">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">配置类型 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="edit_configType" required>
+                                    <option value="string">字符串 (string)</option>
+                                    <option value="number">数字 (number)</option>
+                                    <option value="boolean">布尔 (boolean)</option>
+                                    <option value="json">JSON</option>
+                                    <option value="text">长文本 (text)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">配置值</label>
+                            <input type="text" class="form-control" id="edit_configValue" 
+                                   placeholder="配置的当前值">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">默认值</label>
+                            <input type="text" class="form-control" id="edit_defaultValue" 
+                                   placeholder="配置的默认值">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">配置说明</label>
+                            <textarea class="form-control" id="edit_description" rows="2" 
+                                      placeholder="配置项的详细说明"></textarea>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">排序顺序</label>
+                                <input type="number" class="form-control" id="edit_sortOrder" value="0">
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="edit_isSensitive">
+                                    <label class="form-check-label" for="edit_isSensitive">
+                                        <i class="fas fa-lock me-1"></i>敏感信息
+                                    </label>
                                 </div>
                             </div>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">配置标签 <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="edit_label" required
-                                        placeholder="例如: 新功能开关">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">配置类型 <span class="text-danger">*</span></label>
-                                    <select class="form-select" id="edit_configType" required>
-                                        <option value="string">字符串 (string)</option>
-                                        <option value="number">数字 (number)</option>
-                                        <option value="boolean">布尔 (boolean)</option>
-                                        <option value="json">JSON</option>
-                                        <option value="text">长文本 (text)</option>
-                                    </select>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="edit_isPublic">
+                                    <label class="form-check-label" for="edit_isPublic">
+                                        <i class="fas fa-globe me-1"></i>公开访问
+                                    </label>
                                 </div>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label">配置值</label>
-                                <input type="text" class="form-control" id="edit_configValue" placeholder="配置的当前值">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">默认值</label>
-                                <input type="text" class="form-control" id="edit_defaultValue" placeholder="配置的默认值">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">配置说明</label>
-                                <textarea class="form-control" id="edit_description" rows="2"
-                                    placeholder="配置项的详细说明"></textarea>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-4">
-                                    <label class="form-label">排序顺序</label>
-                                    <input type="number" class="form-control" id="edit_sortOrder" value="0">
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-check form-switch mt-4">
-                                        <input class="form-check-input" type="checkbox" id="edit_isSensitive">
-                                        <label class="form-check-label" for="edit_isSensitive">
-                                            <i class="fas fa-lock me-1"></i>敏感信息
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-check form-switch mt-4">
-                                        <input class="form-check-input" type="checkbox" id="edit_isPublic">
-                                        <label class="form-check-label" for="edit_isPublic">
-                                            <i class="fas fa-globe me-1"></i>公开访问
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                        <button type="button" class="btn btn-primary" onclick="updateConfig()">
-                            <i class="fas fa-save me-2"></i>保存修改
-                        </button>
-                    </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="updateConfig()">
+                        <i class="fas fa-save me-2"></i>保存修改
+                    </button>
                 </div>
             </div>
         </div>
+    </div>
 
         <!-- 分类管理模态框 -->
         <div class="modal fade" id="categoryManagementModal" tabindex="-1">
@@ -604,23 +610,24 @@
                 'security': '安全配置',
                 'upload': '文件上传',
                 'ui': '界面显示',
-                'referral': '一键转诊'
+                'appointment': '预约体检',
+                'referral': '一键转诊',
+                'workflow': '工作流配置'
             };
 
-            // 分类图标映射
-            const categoryIcons = {
-                'system': 'fa-cog',
-                'organization': 'fa-hospital',
-                'feature': 'fa-toggle-on',
-                'ai': 'fa-robot',
-                'tccc': 'fa-phone',
-                'followup': 'fa-tasks',
-                'data_sync': 'fa-sync',
-                'security': 'fa-shield-alt',
-                'upload': 'fa-upload',
-                'ui': 'fa-palette',
-                'referral': 'fa-hospital'
-            };
+        // 分类图标映射
+        const categoryIcons = {
+            'system': 'fa-cog',
+            'organization': 'fa-hospital',
+            'ai': 'fa-robot',
+            'tccc': 'fa-phone',
+            'followup': 'fa-tasks',
+            'data_sync': 'fa-sync',
+            'security': 'fa-shield-alt',
+            'upload': 'fa-upload',
+            'ui': 'fa-palette',
+            'referral': 'fa-hospital'
+        };
 
             // 页面加载时初始化
             $(document).ready(function () {
@@ -919,11 +926,17 @@
                     return;
                 }
 
-                // 验证配置键格式
-                if (!/^[a-z_]+\.[a-z_]+$/.test(configKey)) {
-                    alert('配置键格式不正确！建议格式: category.name（小写字母和下划线）');
-                    return;
-                }
+            // 验证配置键格式（允许多级键名）
+            if (!/^[a-z_]+(\.[a-z_]+)+$/.test(configKey)) {
+                alert('配置键格式不正确！建议格式: category.name（小写字母和下划线）');
+                return;
+            }
+            
+            // 验证分类名称格式
+            if (!/^[a-z_]+$/.test(category)) {
+                alert('分类名称格式不正确！只能使用小写字母和下划线');
+                return;
+            }
 
                 $('#loadingOverlay').css('display', 'flex');
 
@@ -989,11 +1002,17 @@
                     return;
                 }
 
-                // 验证配置键格式
-                if (!/^[a-z_]+\.[a-z_]+$/.test(configKey)) {
-                    alert('配置键格式不正确！建议格式: category.name（小写字母和下划线）');
-                    return;
-                }
+            // 验证配置键格式（允许多级键名）
+            if (!/^[a-z_]+(\.[a-z_]+)+$/.test(configKey)) {
+                alert('配置键格式不正确！建议格式: category.name（小写字母和下划线）');
+                return;
+            }
+            
+            // 验证分类名称格式
+            if (!/^[a-z_]+$/.test(category)) {
+                alert('分类名称格式不正确！只能使用小写字母和下划线');
+                return;
+            }
 
                 // 检查配置键是否已存在（重复检测）
                 const existingConfig = allConfigs.find(c => c.configKey === configKey);
@@ -1130,7 +1149,8 @@
                     'security': '安全配置',
                     'upload': '文件上传',
                     'ui': '界面显示',
-                    'referral': '一键转诊'
+                    'referral': '一键转诊',
+                    'workflow': '工作流配置',
                 };
                 return categoryLabels[category] || category;
             }

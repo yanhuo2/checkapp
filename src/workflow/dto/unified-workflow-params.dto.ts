@@ -27,6 +27,31 @@ export class CustomPromptsDto {
 }
 
 /**
+ * 工作流功能配置DTO
+ */
+export class WorkflowFeaturesDto {
+  @ApiProperty({
+    description: '跳过健康解读（健康分析）生成。设置为 true 时将不生成健康解读',
+    example: false,
+    required: false,
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  skipHealthAnalysis?: boolean;
+
+  @ApiProperty({
+    description: '跳过转诊建议生成。设置为 true 时将不生成转诊建议',
+    example: false,
+    required: false,
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  skipReferral?: boolean;
+}
+
+/**
  * 统一工作流输入参数DTO
  */
 export class UnifiedWorkflowParams {
@@ -66,6 +91,16 @@ export class UnifiedWorkflowParams {
   @ValidateNested()
   @Type(() => CustomPromptsDto)
   customPrompts?: CustomPromptsDto;
+
+  @ApiProperty({
+    description: '工作流功能配置（控制是否调用解读、转诊等）',
+    type: WorkflowFeaturesDto,
+    required: false,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => WorkflowFeaturesDto)
+  features?: WorkflowFeaturesDto;
 
   @ApiProperty({
     description: '调用来源标识',

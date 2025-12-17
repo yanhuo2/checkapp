@@ -345,8 +345,14 @@ export class FollowupRecordService {
       return null;
     }
 
-    // 检查是否有录音文件
-    const audioUrl = telRecord.localRecordUrl || telRecord.recordUrl || '';
+    // 录音源优先级：
+    // 1. 远程录音URL（record_url）
+    // 2. 本地录音URL（local_record_url）
+    const remoteAudioUrl = telRecord.recordUrl || '';
+    const localAudioUrl = telRecord.localRecordUrl || '';
+    const audioUrl = remoteAudioUrl || localAudioUrl || '';
+
+    // 如果两个地址都为空，则视为无录音
     if (!audioUrl) {
       console.log('通话记录中没有录音文件URL');
       return null;
@@ -366,6 +372,11 @@ export class FollowupRecordService {
       direction: telRecord.direction || 0,
       caller: telRecord.caller || '',
       callee: telRecord.callee || '',
+      transcription: telRecord.transcription || undefined,
+      transcriptionDate: telRecord.transcriptionDate || undefined,
+      acceptTimestamp: telRecord.acceptTimestamp || undefined,
+      remoteAudioUrl: remoteAudioUrl || undefined,
+      localAudioUrl: localAudioUrl || undefined,
     };
 
     console.log('录音信息获取成功:', response);

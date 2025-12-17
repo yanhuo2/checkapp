@@ -223,6 +223,37 @@ export class ScriptPromptTemplateService {
   }
 
   /**
+   * 校验是否可以取消正式版
+   */
+  async validateCancelOfficial(versionId: number): Promise<{ canCancel: boolean; message?: string }> {
+    this.logger.log(`校验是否可以取消正式版，版本ID: ${versionId}`);
+
+    // 查询数据库中当前的正式版本
+    const officialTemplate = await this.scriptPromptTemplateRepository.findOne({
+      where: { isOfficial: 1 }
+    });
+
+    // 如果没有正式版本，也不允许取消（系统必须保留至少一个正式版）
+    if (!officialTemplate) {
+      return {
+        canCancel: false,
+        message: '必须保留至少一个正式版本，请先设置其他版本为正式版后再取消当前版本'
+      };
+    }
+
+    // 判断要取消的版本是否就是当前的正式版
+    if (officialTemplate.id === versionId) {
+      return {
+        canCancel: false,
+        message: '必须保留至少一个正式版本，请先设置其他版本为正式版后再取消当前版本'
+      };
+    }
+
+    // 不是正式版，可以取消
+    return { canCancel: true };
+  }
+
+  /**
    * 将实体转换为响应DTO
    */
   private mapToResponseDto(template: ScriptPromptTemplate): ScriptPromptTemplateResponseDto {

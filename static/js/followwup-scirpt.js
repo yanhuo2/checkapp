@@ -28,7 +28,8 @@ let globalFollowupTypeMap = {};
 // 全局AI话术配置缓存
 let globalAIScriptConfig = {
     isEnabled: true, // 默认启用（向后兼容）
-    isLoaded: false  // 是否已加载配置
+    isLoaded: false,  // 是否已加载配置
+    scriptDialogueGenEnabled: true // 工作台话术生成按钮是否启用，默认启用
 };
 
 
@@ -700,9 +701,86 @@ function initializeScriptGenerator() {
     }
 }
 
+/**
+ * 加载工作流配置
+ */
+async function loadWorkflowConfig() {
+    try {
+        console.log('开始加载工作流配置...');
+        
+        const response = await fetch('/system-config/category/workflow', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            console.log('工作流配置数据:', data);
+            
+            // 查找 workflow.script_dialogue_gen 配置项
+            const scriptDialogueGenConfig = data.find(item => 
+                item.configKey === 'workflow.script_dialogue_gen'
+            );
+            
+            if (scriptDialogueGenConfig) {
+                // 将字符串 "true" 或 "false" 转换为布尔值
+                const isEnabled = scriptDialogueGenConfig.configValue === 'true';
+                globalAIScriptConfig.scriptDialogueGenEnabled = isEnabled;
+                globalAIScriptConfig.isLoaded = true;
+                
+                console.log('✅ 工作台话术生成按钮配置:', isEnabled);
+                
+                // 应用配置到界面
+                applyScriptDialogueGenConfig();
+            } else {
+                console.warn('未找到 workflow.script_dialogue_gen 配置项，使用默认值 true');
+                globalAIScriptConfig.scriptDialogueGenEnabled = true;
+                globalAIScriptConfig.isLoaded = true;
+                applyScriptDialogueGenConfig();
+            }
+        } else {
+            console.warn('获取工作流配置失败，状态码:', response.status);
+            // 失败时使用默认值
+            globalAIScriptConfig.scriptDialogueGenEnabled = true;
+            globalAIScriptConfig.isLoaded = true;
+            applyScriptDialogueGenConfig();
+        }
+    } catch (error) {
+        console.error('加载工作流配置失败:', error);
+        // 失败时使用默认值
+        globalAIScriptConfig.scriptDialogueGenEnabled = true;
+        globalAIScriptConfig.isLoaded = true;
+        applyScriptDialogueGenConfig();
+    }
+}
+
+/**
+ * 应用话术生成按钮配置到界面
+ */
+function applyScriptDialogueGenConfig() {
+    // 使用更精确的选择器，选择包含"AI生成话术"文本的按钮
+    const buttons = document.querySelectorAll('.btn-ai-generate-old');
+    
+    // 遍历找到真正的"AI生成话术"按钮（不是"打开浮动话术"）
+    buttons.forEach(btn => {
+            if (globalAIScriptConfig.scriptDialogueGenEnabled) {
+            btn.style.display = '';
+            console.log('✅ AI生成话术按钮已显示');
+        } else {
+            btn.style.display = 'none';
+            console.log('🚫 AI生成话术按钮已隐藏');
+        }
+    });
+}
+
 // 添加模态框事件监听器
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM加载完成，设置模态框事件监听器');
+    
+    // 🔥 加载工作流配置
+    loadWorkflowConfig();
     
     // 🔥 初始化清理：确保页面加载时全局标志为空
     pendingFloatingContent = null;
@@ -1279,7 +1357,11 @@ async function callUnifiedWorkflowScript(params) {
             orderId: orderId,
             customerId: customerId,
             fieldsInfo: params.fieldsInfo, // 传递拼接后的字段信息给后端AI服务使用
-            source: 'scheduled_task' //  manual_click ==> 手动点击界面调用
+            source: 'manual_click', //  manual_click ==> 手动点击界面调用
+            features: {
+                skipHealthAnalysis: true,  // 手动调用时跳过健康解读
+                skipReferral: true         // 手动调用时跳过转诊建议
+            }
         };
         
         console.log('发送到统一工作流接口的数据:', requestData);
@@ -1536,9 +1618,9 @@ async function createFloatingScript(scriptContent) {
         top: ${layoutToUse ? layoutToUse.top : 20}px;
         left: ${layoutToUse ? layoutToUse.left : 'auto'};
         right: ${layoutToUse ? 'auto' : '20px'};
-        width: ${layoutToUse ? layoutToUse.width : 395}px;
-        height: ${layoutToUse ? layoutToUse.height : 500}px;
-        min-width: 395px;
+        width: ${layoutToUse ? layoutToUse.width : 460}px;
+        height: ${layoutToUse ? layoutToUse.height : 600}px;
+        min-width: 460px;
         min-height: 200px;
         background: white;
         border: 1px solid #e0e0e0;
@@ -1571,9 +1653,27 @@ async function createFloatingScript(scriptContent) {
         ">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <i class="fas fa-grip-vertical" style="opacity: 0.8;"></i>
-                <span style="font-weight: 600;">随访话术</span>
+                <span style="font-weight: 600;">随访报告</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
+                <!-- 提交按钮 -->
+                <button onclick="submitAIScriptFromFloating()" style="
+                    background: rgba(76, 175, 80, 0.9);
+                    border: none;
+                    color: white;
+                    padding: 4px 12px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: background-color 0.2s;
+                    font-size: 11px;
+                    white-space: nowrap;
+                    font-weight: 500;
+                " onmouseover="this.style.background='rgba(76, 175, 80, 1)'" onmouseout="this.style.background='rgba(76, 175, 80, 0.9)'" title="提交随访报告">
+                    <i class="fas fa-paper-plane" style="margin-right: 4px; font-size: 10px;"></i>提交
+                </button>
                 <!-- 记住位置按钮 -->
                 <button onclick="saveFloatingScriptLayout()" style="
                     background: rgba(255, 255, 255, 0.2);
@@ -2361,25 +2461,22 @@ async function submitAIScript() {
         const focus = getSelectedText('ai-script-focus');
         const requirements = requirementsElement ? requirementsElement.value : '';
         
-        // 验证必填字段
-        if (!followupType) {
-            showToast('请选择随访类型', 'error');
-            return;
-        }
-        if (!tone) {
-            showToast('请选择话术语调', 'error');
-            return;
-        }
-        if (!length) {
-            showToast('请选择话术长度', 'error');
-            return;
-        }
-        if (!focus) {
-            showToast('请选择重点内容', 'error');
-            return;
-        }
+        // 🔥 修改：暂时不验证followupType，因为可能从订单自动获取
+        // 只验证其他必填字段（如果需要的话，可以设为可选）
+        // if (!tone) {
+        //     showToast('请选择话术语调', 'error');
+        //     return;
+        // }
+        // if (!length) {
+        //     showToast('请选择话术长度', 'error');
+        //     return;
+        // }
+        // if (!focus) {
+        //     showToast('请选择重点内容', 'error');
+        //     return;
+        // }
         
-        console.log('表单数据验证通过:', { followupType, tone, length, focus, requirements });
+        console.log('表单数据:', { followupType, tone, length, focus, requirements });
         
         // 使用字段拼接函数
         const fieldsInfo = concatenateAIScriptFields({
@@ -2416,10 +2513,60 @@ async function submitAIScript() {
             return;
         }
         
+        // 🔥 新增：尝试获取客户最新订单的随访任务信息
+        let finalFollowupTypeId = null; // 初始为null
+        
+        // 如果表单有选择类型，先使用表单的
+        if (followupType && followupTypeMap[followupType]) {
+            finalFollowupTypeId = followupTypeMap[followupType];
+            console.log(`📝 表单选择的随访类型ID: ${finalFollowupTypeId}`);
+        }
+        
+        try {
+            console.log('🔍 正在获取客户最新订单的随访任务信息...');
+            const taskResponse = await fetch(`/followup-task/latest-by-customer/${customerId}`);
+            
+            if (taskResponse.ok) {
+                const taskData = await taskResponse.json();
+                console.log('📦 获取到的随访任务信息:', taskData);
+                
+                // 如果有关联的随访任务，优先使用任务的dictId
+                if (taskData.dictId) {
+                    finalFollowupTypeId = taskData.dictId;
+                    console.log(`✅ 使用订单关联的随访任务类型ID: ${finalFollowupTypeId} (${taskData.taskName})`);
+                } else {
+                    console.log('⚠️ 订单没有关联随访任务');
+                    if (!finalFollowupTypeId) {
+                        console.log('❌ 表单也没有选择类型，将提示用户');
+                    } else {
+                        console.log(`📝 使用表单选择的类型ID: ${finalFollowupTypeId}`);
+                    }
+                }
+            } else {
+                console.warn('⚠️ 获取随访任务信息失败（状态码: ' + taskResponse.status + '）');
+                if (!finalFollowupTypeId) {
+                    console.log('❌ 表单也没有选择类型，将提示用户');
+                }
+            }
+        } catch (error) {
+            console.error('❌ 获取随访任务信息出错:', error);
+            if (!finalFollowupTypeId) {
+                console.log('❌ 表单也没有选择类型，将提示用户');
+            }
+        }
+        
+        // 🔥 最终验证：确保有有效的随访类型ID
+        if (!finalFollowupTypeId) {
+            showToast('无法确定随访类型：订单没有关联任务，且表单未选择类型。请先打开AI话术模态框选择随访类型。', 'error');
+            return;
+        }
+        
+        console.log(`📋 最终使用的随访类型ID: ${finalFollowupTypeId}`);
+        
         // 准备提交数据，匹配新的后端DTO结构
         const submitData = {
             customerId: parseInt(customerId),
-            followupTypeId: followupTypeMap[followupType] || 1, // 默认使用ID 1
+            followupTypeId: finalFollowupTypeId, // 使用自动获取的或表单选择的类型ID
             generatedContent: scriptContent,
             operatorId: currentUser?.id || '1',
             operatorName: currentUser?.name || '系统用户',
@@ -2461,6 +2608,42 @@ async function submitAIScript() {
             submitBtn.innerHTML = originalText;
             submitBtn.disabled = false;
         }
+    }
+}
+
+/**
+ * 从浮动话术框提交随访话术
+ * 这是一个包装函数，从浮动编辑器获取内容后调用主提交函数
+ */
+async function submitAIScriptFromFloating() {
+    console.log('从浮动话术框提交随访话术');
+    
+    try {
+        // 获取浮动编辑器中的内容
+        const floatingEditor = tinymce.get('floating-script-editor');
+        if (!floatingEditor || !floatingEditor.getContent().trim()) {
+            showToast('浮动话术框中没有内容，无法提交', 'warning');
+            return;
+        }
+        
+        const floatingContent = floatingEditor.getContent().trim();
+        console.log('浮动编辑器内容长度:', floatingContent.length);
+        
+        // 将浮动编辑器的内容同步到AI话术模态框编辑器
+        const modalEditor = tinymce.get('ai-script-content');
+        if (modalEditor) {
+            modalEditor.setContent(floatingContent);
+            console.log('✅ 内容已同步到模态框编辑器');
+        } else {
+            console.warn('⚠️ 模态框编辑器未找到，将直接使用浮动编辑器内容');
+        }
+        
+        // 调用主提交函数
+        await submitAIScript();
+        
+    } catch (error) {
+        console.error('从浮动话术框提交失败:', error);
+        showToast('提交失败: ' + error.message, 'error');
     }
 }
 

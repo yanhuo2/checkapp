@@ -1441,7 +1441,7 @@ class CustomerMedicalRecords {
             .filter(summary => summary.diagnosisName && summary.diagnosisName.trim())
             .map((summary) => ({
               name: summary.diagnosisName,
-              value: summary.isCritical === 1 ? "重大阳性" : "阳性",
+              value: summary.isCritical === 1 ? "重要异常" : "阳性",
               note: "请注意相关指标",
               interpretation: "建议咨询医生获取详细解释",
               summaryId: summary.summaryId,
