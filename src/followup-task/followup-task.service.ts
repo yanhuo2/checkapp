@@ -172,18 +172,8 @@ export class FollowupTaskService {
         queryParams.push(startDate);
         queryParams.push(endDate);
       } else {
-        // 如果没有提供endDateTime，保持原有逻辑（向后兼容）
-        const todayBeijing = this.getTodayBeijingEvening();
-
-        // 如果传入的startDateTime小于北京时间的今天，则使用between查询
-        if (startDate < todayBeijing) {
-          whereConditions.push("t.startDateTime BETWEEN ? AND ?");
-          queryParams.push(startDate);
-          queryParams.push(todayBeijing);
-        } else {
-          whereConditions.push("t.startDateTime >= ?");
-          queryParams.push(startDate);
-        }
+        whereConditions.push("t.startDateTime >= ?");
+        queryParams.push(startDate);
       }
     } else if (filterDto.endDateTime) {
       // 如果只提供了endDateTime，使用<=查询
@@ -195,10 +185,10 @@ export class FollowupTaskService {
     if (filterDto.status) {
       // 当筛选条件是 "in_progress"（进行中）时，同时匹配 "processing"（处理中）和 "in_progress"（进行中）
       // 因为这两个状态在业务上是等价的
-      if (filterDto.status === 'in_progress') {
+      if (filterDto.status === "in_progress") {
         whereConditions.push("(t.status = ? OR t.status = ?)");
-        queryParams.push('processing');
-        queryParams.push('in_progress');
+        queryParams.push("processing");
+        queryParams.push("in_progress");
       } else {
         whereConditions.push("t.status = ?");
         queryParams.push(filterDto.status);
@@ -381,15 +371,8 @@ export class FollowupTaskService {
         timeOnlyParams.push(startDate);
         timeOnlyParams.push(endDate);
       } else {
-        const todayBeijing = this.getTodayBeijingEvening();
-        if (startDate < todayBeijing) {
-          timeOnlyConditions.push("t.startDateTime BETWEEN ? AND ?");
-          timeOnlyParams.push(startDate);
-          timeOnlyParams.push(todayBeijing);
-        } else {
-          timeOnlyConditions.push("t.startDateTime >= ?");
-          timeOnlyParams.push(startDate);
-        }
+        timeOnlyConditions.push("t.startDateTime >= ?");
+        timeOnlyParams.push(startDate);
       }
     } else if (filterDto.endDateTime) {
       timeOnlyConditions.push("t.startDateTime <= ?");
@@ -1044,28 +1027,6 @@ export class FollowupTaskService {
   }
 
   /**
-   * 获取北京时间的今天晚上23:59:59
-   * @returns Date 北京时间的今天晚上23:59:59
-   */
-  private getTodayBeijingEvening(): Date {
-    const now = new Date();
-    // 获取北京时间的今天晚上23:59:59
-    // 北京时区是UTC+8
-    const beijingTime = new Date(now.getTime() + 8 * 60 * 60 * 1000);
-    const todayEvening = new Date(
-      beijingTime.getFullYear(),
-      beijingTime.getMonth(),
-      beijingTime.getDate(),
-      23,
-      59,
-      59,
-      999
-    );
-    // 转换回UTC时间
-    return new Date(todayEvening.getTime() - 8 * 60 * 60 * 1000);
-  }
-
-  /**
    * 构建诊断结果搜索条件
    * 支持逗号分隔（或关系）、&符号分隔（且关系）、叹号分隔（排除）和#无异常排除操作符
    * @param diagnosisName 诊断名称搜索条件
@@ -1598,35 +1559,27 @@ export class FollowupTaskService {
       const whereConditions = [];
       const queryParams = [];
 
-      // 计算今天的结束时间，用于限制日期范围不超过今天
-      const today = new Date();
-      today.setHours(23, 59, 59, 999);
-
       // 时间范围筛选
       if (filterDto.startDateTime) {
         const startDate = new Date(filterDto.startDateTime);
-        // 确保开始日期不超过今天
-        const actualStartDate = startDate > today ? today : startDate;
         whereConditions.push("DATE(t.startDateTime) >= DATE(?)");
-        queryParams.push(actualStartDate);
+        queryParams.push(startDate);
       }
 
       if (filterDto.endDateTime) {
         const endDate = new Date(filterDto.endDateTime);
-        // 确保结束日期不超过今天
-        const actualEndDate = endDate > today ? today : endDate;
         whereConditions.push("DATE(t.startDateTime) <= DATE(?)");
-        queryParams.push(actualEndDate);
+        queryParams.push(endDate);
       }
 
       // 任务状态筛选
       if (filterDto.status) {
         // 当筛选条件是 "in_progress"（进行中）时，同时匹配 "processing"（处理中）和 "in_progress"（进行中）
         // 因为这两个状态在业务上是等价的
-        if (filterDto.status === 'in_progress') {
+        if (filterDto.status === "in_progress") {
           whereConditions.push("(t.status = ? OR t.status = ?)");
-          queryParams.push('processing');
-          queryParams.push('in_progress');
+          queryParams.push("processing");
+          queryParams.push("in_progress");
         } else {
           whereConditions.push("t.status = ?");
           queryParams.push(filterDto.status);
