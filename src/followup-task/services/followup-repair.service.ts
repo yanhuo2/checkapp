@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Brackets } from 'typeorm';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Order } from '../../order/entities/order.entity';
@@ -64,43 +64,39 @@ export class FollowupRepairService {
   async findOrdersNeedRepair(days: number = 14): Promise<OrderRepairStatus[]> {
     this.logger.log(`开始查询最近${days}天需要修复的订单`);
 
-    const query = `
-      SELECT 
-          o.ID as order_id,
-          o.Customer_ID as customer_id,
-          c.name as customer_name,
-          o.Order_Time as order_time,
-          -- 话术状态
-          CASE 
-              WHEN asr.id IS NOT NULL THEN 1 
-              ELSE 0 
-          END as has_script,
-          -- 任务状态
-          CASE 
-              WHEN ft.id IS NOT NULL THEN 1 
-              ELSE 0 
-          END as has_task
-      FROM \`Order\` o
-      LEFT JOIN Customer c ON o.Customer_ID = c.ID
-      LEFT JOIN Ai_Script_Records asr ON o.ID = asr.order_id 
-          AND asr.generated_content IS NOT NULL 
-          AND asr.generated_content != ''
-      LEFT JOIN Followup_Task ft ON o.ID = ft.order_id
-      WHERE o.Order_Time >= DATE_SUB(NOW(), INTERVAL ? DAY)
-        AND (
-          -- 状态2: 有话术无任务
-          (asr.id IS NOT NULL AND ft.id IS NULL)
-          OR
-          -- 状态4: 都没有
-          (asr.id IS NULL AND ft.id IS NULL)
-          OR
-          -- 状态3: 有任务无话术（异常状态，需要记录）
-          (asr.id IS NULL AND ft.id IS NOT NULL)
-        )
-      ORDER BY o.Order_Time DESC
-    `;
+    // 计算起始日期
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
 
-    const results = await this.orderRepository.query(query, [days]);
+    // 使用 TypeORM 查询构建器
+    const results = await this.orderRepository
+      .createQueryBuilder('o')
+      .select([
+        'o.ID as order_id',
+        'o.Customer_ID as customer_id',
+        'c.name as customer_name',
+        'o.Order_Time as order_time',
+        'CASE WHEN asr.id IS NOT NULL THEN 1 ELSE 0 END as has_script',
+        'CASE WHEN ft.id IS NOT NULL THEN 1 ELSE 0 END as has_task'
+      ])
+      .leftJoin('Customer', 'c', 'o.Customer_ID = c.ID')
+      .leftJoin(
+        'Ai_Script_Records',
+        'asr',
+        'o.Customer_ID = asr.customer_id AND asr.generated_content IS NOT NULL AND asr.generated_content != :emptyString',
+        { emptyString: '' }
+      )
+      .leftJoin('Followup_Task', 'ft', 'o.ID = ft.order_id')
+      .where('o.Order_Time >= :startDate', { startDate })
+      .andWhere(
+        new Brackets((qb) => {
+          qb.where('(asr.id IS NOT NULL AND ft.id IS NULL)') // 状态2: 有话术无任务
+            .orWhere('(asr.id IS NULL AND ft.id IS NULL)') // 状态4: 都没有
+            .orWhere('(asr.id IS NULL AND ft.id IS NOT NULL)'); // 状态3: 有任务无话术（异常）
+        })
+      )
+      .orderBy('o.Order_Time', 'DESC')
+      .getRawMany();
 
     this.logger.log(`查询到${results.length}个需要检查的订单`);
 
