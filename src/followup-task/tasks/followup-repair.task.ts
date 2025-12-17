@@ -31,8 +31,8 @@ export class FollowupRepairTask {
     this.logger.log('========== 开始执行定时修复任务 ==========');
 
     try {
-      // 修复最近2天的订单
-      const stats = await this.repairService.repairOrders(2, false);
+      // 修复最近7天的订单
+      const stats = await this.repairService.repairOrders(7, false);
 
       this.logger.log(`
         ========== 定时修复任务完成 ==========
