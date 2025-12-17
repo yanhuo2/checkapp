@@ -1301,6 +1301,117 @@
                 font-size: 12px !important;
             }
         }
+
+        /* 订单重复提醒样式 - 悬浮效果 */
+        #duplicate-orders-alert.alert.alert-danger {
+            position: fixed !important;
+            top: 85px !important;
+            left: 20% !important;
+            transform: translateX(-50%) !important;
+            z-index: 9999 !important;
+            border-radius: 12px !important;
+            padding: 5px !important;
+            box-shadow: 0 8px 32px rgba(220, 53, 69, 0.3) !important;
+            border: 2px solid #dc3545 !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            backdrop-filter: blur(10px) !important;
+            -webkit-backdrop-filter: blur(10px) !important;
+        }
+
+        #duplicate-orders-alert .btn-close {
+            background: none !important;
+            border: none !important;
+            font-size: 0.8em !important;
+            color: #842029 !important;
+            opacity: 0.6 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            line-height: 1 !important;
+            position: absolute !important;
+            top: 7px !important;
+            right: 10px !important;
+            cursor: pointer !important;
+            z-index: 10 !important;
+        }
+
+        #duplicate-orders-alert .btn-close:hover {
+            opacity: 1 !important;
+            color: #842029 !important;
+        }
+
+        #duplicate-orders-alert .btn-close:focus {
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        #duplicate-orders-alert .btn-close::before {
+            content: "×" !important;
+            font-size: 1rem !important;
+            font-weight: bold !important;
+            line-height: 1 !important;
+        }
+
+        #duplicate-orders-alert:hover {
+            transform: translateX(-50%) translateY(-2px) !important;
+            box-shadow: 0 12px 40px rgba(220, 53, 69, 0.4) !important;
+            transition: all 0.3s ease !important;
+        }
+
+        #duplicate-orders-alert.pulse {
+            animation: pulseGlowRed 2s infinite !important;
+        }
+
+        @keyframes pulseGlowRed {
+            0% {
+                box-shadow: 0 8px 32px rgba(220, 53, 69, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 12px 40px rgba(220, 53, 69, 0.5);
+            }
+
+            100% {
+                box-shadow: 0 8px 32px rgba(220, 53, 69, 0.3);
+            }
+        }
+
+        #duplicate-orders-alert .fas.fa-exclamation-circle {
+            font-size: 0.8em !important;
+            color: #842029 !important;
+            margin-right: 5px !important;
+        }
+
+        #duplicate-orders-alert p {
+            color: #842029 !important;
+            font-size: 14px !important;
+            margin-bottom: 0 !important;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            #duplicate-orders-alert.alert.alert-danger {
+                top: 80px !important;
+                right: 10px !important;
+                left: 10px !important;
+                transform: none !important;
+                max-width: none !important;
+                min-width: 0 !important;
+                margin: 0 !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #duplicate-orders-alert.alert.alert-danger {
+                top: 70px !important;
+                right: 5px !important;
+                left: 5px !important;
+                padding: 12px !important;
+            }
+
+            #duplicate-orders-alert p {
+                font-size: 12px !important;
+            }
+        }
     </style>
 </head>
 
@@ -1324,6 +1435,21 @@
                     <div class="flex-grow-1">
                         <p class="mb-0" id="multiple-tasks-message">
                             当前客户同日存在多次体检，将生成多条独立随访任务，请逐一核对处理，避免遗漏或混淆。</p>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 订单重复提醒消息 -->
+            <div id="duplicate-orders-alert" class="alert alert-danger alert-dismissible fade" role="alert"
+                style="display: none; position: relative;">
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="关闭"
+                    onclick="hideDuplicateOrdersAlert()"></button>
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-circle me-3"></i>
+                    <div class="flex-grow-1">
+                        <p class="mb-0" id="duplicate-orders-message" style="padding-right: 7px;">
+                            检测到订单时间间隔过近，请注意核对订单信息。
                         </p>
                     </div>
                 </div>
@@ -1493,6 +1619,9 @@
                                             });
 
                                         const orderId = validOrders.length > 0 ? validOrders[0].ID : null;
+
+                                        // 检测订单重复（相邻订单时间间隔过近）
+                                        checkDuplicateOrders(validOrders);
 
                                         // 初始化转诊管理器
                                         window.referralManager.initialize(customerId, orderId);
@@ -3591,6 +3720,148 @@
                                 window.alertStateManager.setAlertState(null, false);
                             }
                         }
+
+                        // ==================== 订单重复检测功能 ====================
+
+                        // 检测订单重复（相邻订单时间间隔过近）
+                        async function checkDuplicateOrders(orders) {
+                            try {
+                                console.log('🔍 检查订单重复提醒...');
+                                console.log('传入的订单数据:', orders);
+
+                                if (!orders || !Array.isArray(orders) || orders.length < 2) {
+                                    console.log('订单数量不足，无需检测重复');
+                                    hideDuplicateOrdersAlert();
+                                    return;
+                                }
+
+                                // 获取系统配置：订单时间间隔阈值（单位：天）
+                                let orderTipDays = 5; // 默认值5天
+                                try {
+                                    const configResponse = await fetch('/system-config/feature.ordertip');
+                                    if (configResponse.ok) {
+                                        const configData = await configResponse.json();
+                                        if (configData && configData.configValue) {
+                                            orderTipDays = parseFloat(configData.configValue);
+                                            console.log(`📋 从系统配置获取订单间隔阈值: ${orderTipDays} 天`);
+                                        }
+                                    }
+                                } catch (configError) {
+                                    console.warn('获取系统配置失败，使用默认值:', configError);
+                                }
+
+                                // 检查相邻订单的时间间隔
+                                const ordersWithTime = orders.filter(order => order.Order_Time);
+
+                                if (ordersWithTime.length < 2) {
+                                    console.log('有效订单时间不足，无需检测');
+                                    hideDuplicateOrdersAlert();
+                                    return;
+                                }
+
+                                // 订单已按时间降序排列，检查相邻订单
+                                for (let i = 0; i < ordersWithTime.length - 1; i++) {
+                                    const order1 = ordersWithTime[i];
+                                    const order2 = ordersWithTime[i + 1];
+
+                                    const date1 = new Date(order1.Order_Time);
+                                    const date2 = new Date(order2.Order_Time);
+
+                                    // 计算时间差（天数）
+                                    const timeDiff = Math.abs(date1 - date2);
+                                    const daysDiff = timeDiff / (1000 * 60 * 60 * 24);
+
+                                    console.log(`订单 ${order1.Order_Code || order1.ID} 和 ${order2.Order_Code || order2.ID} 的时间间隔: ${daysDiff.toFixed(2)} 天`);
+
+                                    if (daysDiff < orderTipDays) {
+                                        console.log(`✅ 发现订单时间间隔过近: ${Math.floor(daysDiff)} 天 < ${orderTipDays} 天`);
+                                        showDuplicateOrdersAlert(order1, order2, daysDiff, orderTipDays);
+                                        return; // 只显示第一个发现的重复
+                                    }
+                                }
+
+                                console.log('❌ 没有发现订单时间间隔过近的情况');
+                                hideDuplicateOrdersAlert();
+
+                            } catch (error) {
+                                console.error('检查订单重复失败:', error);
+                                hideDuplicateOrdersAlert();
+                            }
+                        }
+
+                        // 显示订单重复提醒
+                        function showDuplicateOrdersAlert(order1, order2, daysDiff, threshold) {
+                            const alertElement = document.getElementById('duplicate-orders-alert');
+
+                            if (!alertElement) {
+                                console.error('找不到订单重复提醒元素');
+                                return;
+                            }
+
+                            // 格式化日期
+                            const formatDate = (dateStr) => {
+                                const date = new Date(dateStr);
+                                return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+                            };
+
+                            // 构建提醒消息
+                            const order1Name = order1.pkg_name || order1.Check_Group_Name || `订单${order1.Order_Code || order1.ID}`;
+                            const order2Name = order2.pkg_name || order2.Check_Group_Name || `订单${order2.Order_Code || order2.ID}`;
+                            const message = `检测到相邻订单时间间隔过近，请注意核对订单信息。`;
+
+                            // 更新提醒消息内容
+                            const messageElement = document.getElementById('duplicate-orders-message');
+                            if (messageElement) {
+                                messageElement.textContent = message;
+                            }
+
+                            // 显示提醒
+                            alertElement.style.display = 'block';
+                            alertElement.classList.add('show');
+                            alertElement.classList.add('pulse');
+
+                            console.log('📢 显示订单重复提醒');
+                        }
+
+                        // 隐藏订单重复提醒
+                        function hideDuplicateOrdersAlert() {
+                            const alertElement = document.getElementById('duplicate-orders-alert');
+                            if (alertElement) {
+                                alertElement.style.display = 'none';
+                                alertElement.classList.remove('show');
+                                alertElement.classList.remove('pulse');
+                                console.log('📢 隐藏订单重复提醒');
+                            }
+                        }
+
+                        // 测试订单重复检测功能
+                        window.testDuplicateOrders = function () {
+                            console.log('🧪 测试订单重复检测功能');
+
+                            const today = new Date();
+                            const threeDaysAgo = new Date(today);
+                            threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+
+                            const mockOrders = [
+                                {
+                                    ID: 1,
+                                    Order_Code: 'ORD001',
+                                    Order_Time: today.toISOString(),
+                                    pkg_name: '健康体检套餐A'
+                                },
+                                {
+                                    ID: 2,
+                                    Order_Code: 'ORD002',
+                                    Order_Time: threeDaysAgo.toISOString(),
+                                    pkg_name: '健康体检套餐B'
+                                }
+                            ];
+
+                            console.log('模拟订单数据:', mockOrders);
+                            checkDuplicateOrders(mockOrders);
+                        };
+
+                        // ==================== 订单重复检测功能结束 ====================
 
                         // 测试多条任务提醒功能（调试用）
                         window.testMultipleTasksAlert = function () {
