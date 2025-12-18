@@ -7,6 +7,7 @@ import { BullModule } from "@nestjs/bullmq";
 import { WinstonModule } from "nest-winston";
 import { createLoggerConfig } from "./common/logger/logger.config";
 import { createQueueConfig } from "./common/queue/queue.config";
+import { HttpLoggingMiddleware } from "./common/logger/http-logging.middleware";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { WebController } from "./web/web.controller";
@@ -236,6 +237,10 @@ import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(HttpLoggingMiddleware)
+      .forRoutes("/api*");
+
     consumer
       .apply(
         session({
