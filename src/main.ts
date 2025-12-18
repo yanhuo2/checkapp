@@ -138,7 +138,7 @@ async function bootstrap() {
   });
 
   // 添加日志记录Swagger访问情况
-  if (!isDevelopment()) {
+  if (isProduction()) {
     logger && logger.log('Swagger API文档已启用：http://localhost:3000/swagger', 'Bootstrap');
   }
 
