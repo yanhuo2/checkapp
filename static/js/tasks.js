@@ -308,22 +308,6 @@ async function switchDataSource(useLocalAPI = true) {
             const restoredStartDateTime = savedState.filters.startDateTime ? new Date(savedState.filters.startDateTime) : null;
             let restoredEndDateTime = savedState.filters.endDateTime ? new Date(savedState.filters.endDateTime) : null;
 
-            // 获取今天的结束时间（23:59:59）
-            const todayEnd = new Date();
-            todayEnd.setHours(23, 59, 59, 999);
-
-            // 如果有开始时间但没有结束时间，自动设置为今天23:59:59
-            if (restoredStartDateTime && !restoredEndDateTime) {
-                restoredEndDateTime = new Date(todayEnd);
-                console.log('⚠️ 恢复状态时发现只有开始时间，自动设置结束时间为今天23:59:59:', restoredEndDateTime);
-            }
-
-            // 验证结束日期不能超过今天
-            if (restoredEndDateTime && restoredEndDateTime > todayEnd) {
-                console.warn('⚠️ 恢复状态时发现结束日期超过今天，自动调整为今天23:59:59');
-                restoredEndDateTime = new Date(todayEnd);
-            }
-
             currentFilters = {
                 startDateTime: restoredStartDateTime,
                 endDateTime: restoredEndDateTime,
@@ -914,8 +898,8 @@ async function fetchTaskList(options = {}) {
             customerName: currentFilters.customerName,
             customerPhone: currentFilters.customerPhone,
             staffId: currentFilters.staffId,
-        bizType: currentFilters.bizType,
-        subBizType: currentFilters.subBizType,
+            bizType: currentFilters.bizType,
+            subBizType: currentFilters.subBizType,
             groupId: currentFilters.groupId,
             ...options  // 传入的 options 会覆盖上面的默认值
         };
@@ -2063,10 +2047,10 @@ async function refreshTasks(evt) {
                 } else {
                     // 没有卡片筛选条件，使用全局筛选
                     const result = await fetchFilteredTasks();
-                    
+
                     // 🔥 关键修复：重新获取统计数据，更新所有卡片的 completedCount
                     await refreshAllCategoryStatistics();
-                    
+
                     // 渲染任务列表（全局筛选，taskCategory 为 null）
                     await renderTaskList(result.data);
                 }
@@ -2362,37 +2346,11 @@ async function applyFilters() {
     let startDateTime = startTimeInput.value ? new Date(startTimeInput.value) : null;
     let endDateTime = endTimeInput.value ? new Date(endTimeInput.value) : null;
 
-    // 获取今天的结束时间（23:59:59）
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
-
-    // 如果只填写了开始时间，没填结束时间，则默认结束时间为今天23:59:59
-    if (startDateTime && !endDateTime) {
-        endDateTime = new Date(todayEnd);
-        console.log('⚠️ 只设置了开始时间，自动设置结束时间为今天23:59:59:', endDateTime);
-
-        // 同步更新表单输入框
-        const formattedEndTime = endDateTime.toISOString().slice(0, 16); // 格式：YYYY-MM-DDTHH:mm
-        endTimeInput.value = formattedEndTime;
-        console.log('✅ 已同步更新结束时间输入框:', formattedEndTime);
-    }
-
-    // 验证结束日期不能超过今天
-    if (endDateTime && endDateTime > todayEnd) {
-        console.warn('⚠️ 结束日期超过今天，自动调整为今天23:59:59');
-        endDateTime = new Date(todayEnd);
-        
-        // 同步更新表单输入框
-        const formattedEndTime = endDateTime.toISOString().slice(0, 16);
-        endTimeInput.value = formattedEndTime;
-        console.log('✅ 已自动调整结束时间为今天23:59:59');
-    }
-
     // 验证开始时间不能超过结束时间
     if (startDateTime && endDateTime && startDateTime > endDateTime) {
         console.warn('⚠️ 开始时间超过结束时间，自动调整为结束时间');
         startDateTime = new Date(endDateTime);
-        
+
         // 同步更新表单输入框
         const formattedStartTime = startDateTime.toISOString().slice(0, 16);
         startTimeInput.value = formattedStartTime;
@@ -2455,13 +2413,13 @@ function clearFilters() {
     // 设置默认时间到表单输入框
     const startTimeInput = document.getElementById('filter-start-time');
     const endTimeInput = document.getElementById('filter-end-time');
-    
+
     if (startTimeInput) {
         // 格式化为 datetime-local 格式：YYYY-MM-DDTHH:mm
         const formattedStartTime = defaultRange.startDateTime.toISOString().slice(0, 16);
         startTimeInput.value = formattedStartTime;
     }
-    
+
     if (endTimeInput) {
         // 格式化为 datetime-local 格式：YYYY-MM-DDTHH:mm
         const formattedEndTime = defaultRange.endDateTime.toISOString().slice(0, 16);

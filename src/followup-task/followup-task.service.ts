@@ -172,18 +172,8 @@ export class FollowupTaskService {
         queryParams.push(startDate);
         queryParams.push(endDate);
       } else {
-        // 如果没有提供endDateTime，保持原有逻辑（向后兼容）
-        const todayBeijing = this.getTodayBeijingEvening();
-
-        // 如果传入的startDateTime小于北京时间的今天，则使用between查询
-        if (startDate < todayBeijing) {
-          whereConditions.push("t.startDateTime BETWEEN ? AND ?");
-          queryParams.push(startDate);
-          queryParams.push(todayBeijing);
-        } else {
-          whereConditions.push("t.startDateTime >= ?");
-          queryParams.push(startDate);
-        }
+        whereConditions.push("t.startDateTime >= ?");
+        queryParams.push(startDate);
       }
     } else if (filterDto.endDateTime) {
       // 如果只提供了endDateTime，使用<=查询
@@ -195,10 +185,10 @@ export class FollowupTaskService {
     if (filterDto.status) {
       // 当筛选条件是 "in_progress"（进行中）时，同时匹配 "processing"（处理中）和 "in_progress"（进行中）
       // 因为这两个状态在业务上是等价的
-      if (filterDto.status === 'in_progress') {
+      if (filterDto.status === "in_progress") {
         whereConditions.push("(t.status = ? OR t.status = ?)");
-        queryParams.push('processing');
-        queryParams.push('in_progress');
+        queryParams.push("processing");
+        queryParams.push("in_progress");
       } else {
         whereConditions.push("t.status = ?");
         queryParams.push(filterDto.status);
@@ -381,15 +371,8 @@ export class FollowupTaskService {
         timeOnlyParams.push(startDate);
         timeOnlyParams.push(endDate);
       } else {
-        const todayBeijing = this.getTodayBeijingEvening();
-        if (startDate < todayBeijing) {
-          timeOnlyConditions.push("t.startDateTime BETWEEN ? AND ?");
-          timeOnlyParams.push(startDate);
-          timeOnlyParams.push(todayBeijing);
-        } else {
-          timeOnlyConditions.push("t.startDateTime >= ?");
-          timeOnlyParams.push(startDate);
-        }
+        timeOnlyConditions.push("t.startDateTime >= ?");
+        timeOnlyParams.push(startDate);
       }
     } else if (filterDto.endDateTime) {
       timeOnlyConditions.push("t.startDateTime <= ?");
@@ -564,6 +547,53 @@ export class FollowupTaskService {
       group_id: row.group_id,
       followup_type_name: row.followup_type_name,
     }));
+  }
+
+  /**
+   * 获取客户最新订单的随访任务信息
+   * @param customerId 客户ID
+   * @returns 订单和随访任务信息
+   */
+  async getLatestTaskByCustomerId(customerId: number): Promise<any> {
+    this.logger.log(`获取客户 ${customerId} 的最新订单随访任务信息`);
+
+    const query = `
+      SELECT 
+        o.ID as orderId,
+        o.Order_Code as orderCode,
+        o.Order_Time as orderTime,
+        ft.id as taskId,
+        ft.dict_id as dictId,
+        ftd.name as taskName,
+        ftd.code as taskCode,
+        ft.status as taskStatus
+      FROM Orders o
+      LEFT JOIN Followup_Task ft ON o.ID = ft.order_id
+      LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+      WHERE o.Customer_ID = ?
+      ORDER BY o.Order_Time DESC
+      LIMIT 1
+    `;
+
+    const results = await this.FollowupTaskRepository.query(query, [
+      customerId,
+    ]);
+
+    if (!results || results.length === 0) {
+      throw new NotFoundException(`未找到客户ID ${customerId} 的订单信息`);
+    }
+
+    const row = results[0];
+    return {
+      orderId: row.orderId,
+      orderCode: row.orderCode,
+      orderTime: row.orderTime,
+      taskId: row.taskId,
+      dictId: row.dictId,
+      taskName: row.taskName,
+      taskCode: row.taskCode,
+      taskStatus: row.taskStatus,
+    };
   }
 
   async findOne(id: number): Promise<any> {
@@ -1041,28 +1071,6 @@ export class FollowupTaskService {
       customerId,
     ]);
     return results.length > 0 ? results[0].ID : null;
-  }
-
-  /**
-   * 获取北京时间的今天晚上23:59:59
-   * @returns Date 北京时间的今天晚上23:59:59
-   */
-  private getTodayBeijingEvening(): Date {
-    const now = new Date();
-    // 获取北京时间的今天晚上23:59:59
-    // 北京时区是UTC+8
-    const beijingTime = new Date(now.getTime() + 8 * 60 * 60 * 1000);
-    const todayEvening = new Date(
-      beijingTime.getFullYear(),
-      beijingTime.getMonth(),
-      beijingTime.getDate(),
-      23,
-      59,
-      59,
-      999
-    );
-    // 转换回UTC时间
-    return new Date(todayEvening.getTime() - 8 * 60 * 60 * 1000);
   }
 
   /**
@@ -1598,35 +1606,27 @@ export class FollowupTaskService {
       const whereConditions = [];
       const queryParams = [];
 
-      // 计算今天的结束时间，用于限制日期范围不超过今天
-      const today = new Date();
-      today.setHours(23, 59, 59, 999);
-
       // 时间范围筛选
       if (filterDto.startDateTime) {
         const startDate = new Date(filterDto.startDateTime);
-        // 确保开始日期不超过今天
-        const actualStartDate = startDate > today ? today : startDate;
         whereConditions.push("DATE(t.startDateTime) >= DATE(?)");
-        queryParams.push(actualStartDate);
+        queryParams.push(startDate);
       }
 
       if (filterDto.endDateTime) {
         const endDate = new Date(filterDto.endDateTime);
-        // 确保结束日期不超过今天
-        const actualEndDate = endDate > today ? today : endDate;
         whereConditions.push("DATE(t.startDateTime) <= DATE(?)");
-        queryParams.push(actualEndDate);
+        queryParams.push(endDate);
       }
 
       // 任务状态筛选
       if (filterDto.status) {
         // 当筛选条件是 "in_progress"（进行中）时，同时匹配 "processing"（处理中）和 "in_progress"（进行中）
         // 因为这两个状态在业务上是等价的
-        if (filterDto.status === 'in_progress') {
+        if (filterDto.status === "in_progress") {
           whereConditions.push("(t.status = ? OR t.status = ?)");
-          queryParams.push('processing');
-          queryParams.push('in_progress');
+          queryParams.push("processing");
+          queryParams.push("in_progress");
         } else {
           whereConditions.push("t.status = ?");
           queryParams.push(filterDto.status);

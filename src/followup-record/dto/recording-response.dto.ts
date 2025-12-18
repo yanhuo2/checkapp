@@ -25,4 +25,19 @@ export class RecordingResponseDto {
 
   /** 被叫号码 */
   callee: string;
+
+  /** 录音转文字内容 */
+  transcription?: string;
+
+  /** 转文字时间 */
+  transcriptionDate?: Date;
+
+  /** 远程录音URL（Tel_Record.record_url） */
+  remoteAudioUrl?: string;
+
+  /** 本地录音URL（Tel_Record.local_record_url） */
+  localAudioUrl?: string;
+
+  /** 通话接听时间戳（秒），来源 Tel_Record.accept_timestamp */
+  acceptTimestamp?: number;
 }

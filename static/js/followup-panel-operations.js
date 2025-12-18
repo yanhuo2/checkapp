@@ -407,6 +407,27 @@
             const recordsData = await response.json();
             const allRecords = recordsData.data || [];
 
+            // 为每条记录预先检查录音是否存在，用于控制“查看录音”按钮状态
+            try {
+                await Promise.all(allRecords.map(async (record) => {
+                    try {
+                        const checkResp = await fetch(`/api/followup-record/${record.id}/has-recording`);
+                        if (!checkResp.ok) {
+                            console.warn('检查录音状态失败:', record.id, checkResp.status);
+                            return;
+                        }
+                        const checkResult = await checkResp.json();
+                        if (checkResult && (checkResult.code === 200 || checkResult.code === 0)) {
+                            record.hasRecording = !!checkResult.data;
+                        }
+                    } catch (err) {
+                        console.warn('检查录音状态出错:', record.id, err);
+                    }
+                }));
+            } catch (e) {
+                console.warn('批量检查录音状态时出错:', e);
+            }
+
             // 获取用户信息以显示执行人员姓名
             const usersResponse = await fetch('/api/users');
             let users = [];
@@ -570,7 +591,11 @@
                                 <button class="btn btn-outline-danger btn-xs" onclick="deleteInlineRecord(${record.id})" title="删除记录">
                                     <i class="fas fa-trash me-1"></i>删除
                                 </button>
-                                <button class="btn btn-outline-success btn-xs" onclick="playRecording(${record.id})" title="查看录音">
+                                <button 
+                                    class="btn btn-outline-${record.hasRecording ? 'success' : 'secondary'} btn-xs btn-view-recording ${record.hasRecording ? '' : 'recording-unavailable'}" 
+                                    data-record-id="${record.id}" 
+                                    onclick="handleRecordingButtonClick(${record.id}, ${record.hasRecording ? 'true' : 'false'})" 
+                                    title="${record.hasRecording ? '查看录音' : '未获取到录音'}">
                                     <i class="fas fa-play me-1"></i>查看录音
                                 </button>
                             </div>
@@ -784,7 +809,7 @@
                                     <input type="number" class="form-control" name="amount" min="0" step="0.01" placeholder="选填">
                                 </div>
                                 <div class="col-12 col-lg-4">
-                                    <label class="form-label">执行人员 1<span class="text-danger">*</span></label>
+                                    <label class="form-label">执行人员<span class="text-danger">*</span></label>
                                     <select class="form-select" name="staffId" required>
                                         <option value="">正在加载...</option>
                                     </select>
@@ -3726,19 +3751,25 @@
     let currentRecording = null;
     let currentTranscriptionText = '';
     let isPlayRecordingLoading = false; // 防抖标志
+    let currentAudioSources = {
+        sources: [],
+        index: 0
+    };
 
     /**
      * 播放录音函数 - 使用真实API数据（带防抖处理）
      * @param {string|number} recordId - 记录ID
      */
     window.playRecording = async function (recordId) {
+        console.log('🎵🎵🎵 playRecording 函数被调用！recordId:', recordId);
+        
         // 防抖处理：如果正在加载，直接返回
         if (isPlayRecordingLoading) {
             console.log('⚠️ 播放录音请求被防抖拦截，recordId:', recordId);
             return;
         }
 
-        console.log('播放录音，记录ID:', recordId);
+        console.log('📞 开始播放录音，记录ID:', recordId);
 
         // 设置加载状态
         isPlayRecordingLoading = true;
@@ -3748,7 +3779,10 @@
             const recordingData = await loadRecordingInfo(recordId);
 
             if (!recordingData) {
-                showMessage('录音文件不存在或加载失败', 'error');
+                console.warn('⚠️ 未获取到录音数据，recordId:', recordId);
+                if (typeof showMessage === 'function') {
+                    showMessage('未获取到录音', 'error');
+                }
                 return;
             }
 
@@ -3805,6 +3839,23 @@
         }
     };
 
+    /**
+     * 处理“查看录音”按钮点击
+     * @param {number} recordId - 随访记录ID
+     * @param {boolean} hasRecording - 是否有录音
+     */
+    window.handleRecordingButtonClick = function (recordId, hasRecording) {
+        if (!hasRecording) {
+            if (typeof showMessage === 'function') {
+                showMessage('未获取到录音', 'error');
+            } else if (window.alert) {
+                alert('未获取到录音');
+            }
+            return;
+        }
+        playRecording(recordId);
+    };
+
 
 
     /**
@@ -3813,8 +3864,8 @@
      * @param {Object} record - 通话记录数据
      */
     function renderRecordingInfo(recording, record) {
-        const recordingInfo = document.getElementById('recording-info');
-        if (!recordingInfo) return;
+        const recordingBasicInfo = document.getElementById('recording-basic-info');
+        if (!recordingBasicInfo) return;
 
         const formatDuration = (seconds) => {
             if (!seconds || seconds <= 0) return '0秒';
@@ -3823,77 +3874,403 @@
             const secs = Math.floor(seconds % 60);
             
             if (mins >= 1) {
-                // 大于等于1分钟，显示 "xx分钟xx秒"
                 if (secs > 0) {
-                    return `${mins}分钟${secs}秒`;
+                    return `${mins}分${secs}秒`;
                 } else {
                     return `${mins}分钟`;
                 }
             } else {
-                // 小于1分钟，只显示 "xx秒"
                 return `${secs}秒`;
             }
         };
 
         const formatDateTime = (dateTime) => {
             if (!dateTime) return '未知时间';
-            return new Date(dateTime).toLocaleString('zh-CN');
+            return new Date(dateTime).toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
         };
 
-        // 确保所有必需字段都有默认值
         const safeRecording = {
             duration: recording.duration || 0,
-            fileSize: recording.fileSize || '未知',
-            quality: recording.quality || 'HD',
-            uploadTime: recording.uploadTime || recording.callTime || new Date().toISOString(),
-            transcriptionStatus: recording.transcriptionStatus || 'completed',
-            customerName: recording.customerName || recording.caller || '未知',
+            callTime: recording.callTime || new Date().toISOString(),
+            customerName: recording.customerName || '未知',
+            caller: recording.caller || '未知',
+            callee: recording.callee || '未知',
             ...recording
         };
 
-        recordingInfo.innerHTML = `
+        recordingBasicInfo.innerHTML = `
             <div class="recording-meta">
                 <div class="meta-item">
-                    <div class="meta-label">录音时长</div>
+                    <div class="meta-label"><i class="fas fa-user me-1"></i>通话对象</div>
+                    <div class="meta-value">${safeRecording.customerName}</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label"><i class="fas fa-clock me-1"></i>通话时长</div>
                     <div class="meta-value">${formatDuration(safeRecording.duration)}</div>
                 </div>
                 <div class="meta-item">
-                    <div class="meta-label">文件大小</div>
-                    <div class="meta-value">${'未知'}</div>
+                    <div class="meta-label"><i class="fas fa-calendar me-1"></i>通话时间</div>
+                    <div class="meta-value">${formatDateTime(safeRecording.callTime)}</div>
                 </div>
                 <div class="meta-item">
-                    <div class="meta-label">录音质量</div>
-                    <div class="meta-value">
-                        <span class="quality-badge ${safeRecording.quality.toLowerCase()}">${safeRecording.quality}</span>
-                    </div>
+                    <div class="meta-label"><i class="fas fa-phone me-1"></i>主叫号码</div>
+                    <div class="meta-value">${safeRecording.caller}</div>
                 </div>
                 <div class="meta-item">
-                    <div class="meta-label">通话时间</div>
-                    <div class="meta-value">${formatDateTime(safeRecording.uploadTime)}</div>
+                    <div class="meta-label"><i class="fas fa-phone-alt me-1"></i>被叫号码</div>
+                    <div class="meta-value">${safeRecording.callee}</div>
                 </div>
-                <div class="meta-item">
-                    <div class="meta-label">转文字状态</div>
-                    <div class="meta-value">
-                        <span class="transcription-status ${safeRecording.transcriptionStatus}">
-                            ${safeRecording.transcriptionStatus === 'processing' ? '<div class="status-spinner"></div>' : ''}
-                            ${getTranscriptionStatusText(safeRecording.transcriptionStatus)}
-                        </span>
-                    </div>
-                </div>
-                <div class="meta-item">
-                    <div class="meta-label">通话对象</div>
-                    <div class="meta-value">${safeRecording.customerName}</div>
-                </div>
-            </div>
-            <div class="mt-2">
-                <small class="text-muted">
-                    <i class="fas fa-info-circle me-1"></i>
-                    录音文件仅用于质量监控和服务改进，严格保密处理
-                </small>
             </div>
         `;
 
+        // 渲染转录内容（录音播放模态框内部）
+        renderRecordingTranscription(recording);
+
         console.log('✅ 录音信息已渲染:', safeRecording);
+    }
+
+    /**
+     * 渲染转录内容（录音播放模态框内的微信风格对话）
+     * @param {Object} recording - 录音数据
+     */
+    function renderRecordingTranscription(recording) {
+        const statusBadge = document.getElementById('transcription-status-badge');
+        const contentWrapper = document.getElementById('transcription-content-wrapper');
+        
+        if (!statusBadge || !contentWrapper) {
+            console.error('❌ 缺少必要的DOM元素 - statusBadge:', statusBadge, 'contentWrapper:', contentWrapper);
+            return;
+        }
+
+        const hasTranscription = recording && recording.transcription && recording.transcription.trim();
+
+        // 更新状态徽章
+        if (hasTranscription) {
+            statusBadge.className = 'badge bg-success';
+            statusBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i>已转录';
+        } else {
+            statusBadge.className = 'badge bg-secondary';
+            statusBadge.innerHTML = '<i class="fas fa-times-circle me-1"></i>暂无转录';
+        }
+
+        // 渲染转录内容
+        if (hasTranscription) {
+            // 优先尝试解析为对话气泡
+            const messages = parseTranscription(recording.transcription, recording.acceptTimestamp);
+            if (messages.length > 0) {
+                contentWrapper.innerHTML = messages.map(function renderMessage(message) {
+                    return createChatMessage(message);
+                }).join('');
+                console.log('✅ 转录内容已渲染，共', messages.length, '条消息');
+                // 绑定点击跳转音频的事件
+                attachTranscriptionSeekHandler(contentWrapper);
+                return;
+            }
+            console.warn('⚠️ 解析后消息数组为空，回退为原始文本展示');
+            // 解析失败时，至少展示原始转录文本，避免出现完全空白
+            contentWrapper.innerHTML = ''
+                + '<div class="raw-transcription-fallback">'
+                + '  <div class="alert alert-warning mb-2">'
+                + '    <i class="fas fa-exclamation-triangle me-1"></i>'
+                + '    转录内容格式暂不支持为对话气泡展示，已按原始文本显示。'
+                + '  </div>'
+                + '  <pre class="raw-transcription-text mb-0"'
+                + '       style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; background:#f8f9fa; padding:12px; border-radius:6px;">'
+                +        (recording.transcription || '')
+                + '  </pre>'
+                + '</div>';
+        } else {
+            contentWrapper.innerHTML = ''
+                + '<div class="transcription-empty">'
+                + '    <i class="fas fa-comment-slash"></i>'
+                + '    <p class="mb-0">暂无转录内容</p>'
+                + '</div>';
+        }
+    }
+
+    /**
+     * 为转录消息绑定点击跳转音频事件
+     * - 支持点击整条消息跳转到对应音频时间
+     * - 如果当前正在选择文本，则不触发跳转，保证文本可复制粘贴
+     * @param {HTMLElement} wrapper - 承载消息的容器元素
+     */
+    function attachTranscriptionSeekHandler(wrapper) {
+        if (!wrapper) {
+            return;
+        }
+        if (wrapper.dataset.seekBound === 'true') {
+            return;
+        }
+        wrapper.addEventListener('click', function (event) {
+            var messageElement = event.target.closest('.chat-message');
+            if (!messageElement) {
+                return;
+            }
+
+            // 如果用户正在进行文本选择，则不进行跳转
+            var selection = window.getSelection ? window.getSelection() : null;
+            if (selection && selection.type === 'Range' && selection.toString()) {
+                return;
+            }
+
+            var offsetStr = messageElement.getAttribute('data-offset-seconds');
+            var offsetSeconds = offsetStr ? parseFloat(offsetStr) : 0;
+            if (isNaN(offsetSeconds) || offsetSeconds < 0) {
+                return;
+            }
+
+            var audio = document.getElementById('recording-audio');
+            if (!audio || typeof audio.currentTime !== 'number') {
+                console.warn('⚠️ 未找到音频播放器，无法跳转');
+                return;
+            }
+
+            try {
+                var duration = isNaN(audio.duration) ? null : audio.duration;
+                var targetTime = offsetSeconds;
+                if (duration && duration > 0) {
+                    if (targetTime > duration) {
+                        targetTime = duration - 0.5;
+                    }
+                    if (targetTime < 0) {
+                        targetTime = 0;
+                    }
+                }
+                audio.currentTime = targetTime;
+                var playPromise = audio.play && audio.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.catch(function (err) {
+                        console.warn('⚠️ 自动播放失败:', err);
+                    });
+                }
+                console.log('🎯 点击转录消息，跳转到音频时间:', targetTime);
+            } catch (error) {
+                console.error('跳转音频失败:', error);
+            }
+        });
+        wrapper.dataset.seekBound = 'true';
+    }
+
+    /**
+     * 根据当前音频播放进度，高亮对应的通话内容并自动滚动
+     * @param {number} currentTime - 当前播放时间（秒）
+     */
+    function updateTranscriptionHighlight(currentTime) {
+        if (!currentTime && currentTime !== 0) {
+            return;
+        }
+        var wrapper = document.getElementById('transcription-content-wrapper');
+        if (!wrapper) {
+            return;
+        }
+        var messages = wrapper.querySelectorAll('.chat-message');
+        if (!messages || messages.length === 0) {
+            return;
+        }
+
+        var activeSet = false;
+        messages.forEach(function (el) {
+            var startStr = el.getAttribute('data-start-seconds');
+            var endStr = el.getAttribute('data-end-seconds');
+            var start = startStr ? parseFloat(startStr) : 0;
+            var end = endStr ? parseFloat(endStr) : start;
+            if (isNaN(start)) {
+                start = 0;
+            }
+            if (isNaN(end) || end < start) {
+                end = start;
+            }
+
+            var inRange = currentTime >= start && currentTime <= end + 0.2;
+            if (!activeSet && inRange) {
+                if (!el.classList.contains('active')) {
+                    wrapper.querySelectorAll('.chat-message.active').forEach(function (activeEl) {
+                        activeEl.classList.remove('active');
+                    });
+                    el.classList.add('active');
+                    try {
+                        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    } catch (e) {
+                        // ignore scroll errors
+                    }
+                }
+                activeSet = true;
+            }
+        });
+
+        if (!activeSet) {
+            // 如果当前时间不在任何消息范围内，则清除高亮
+            wrapper.querySelectorAll('.chat-message.active').forEach(function (activeEl) {
+                activeEl.classList.remove('active');
+            });
+        }
+    }
+
+    /**
+     * 解析转录文本
+     * @param {string} transcription - 转录文本
+     * @param {number} acceptTimestamp - 接听时间戳（秒）
+     * @returns {Array} 消息数组
+     */
+    function parseTranscription(transcription, acceptTimestamp) {
+        if (!transcription) {
+            console.warn('⚠️ 转录文本为空');
+            return [];
+        }
+
+        console.log('📝 开始解析转录文本，长度:', transcription.length);
+        
+        const messages = [];
+        const lines = transcription.split('\n');
+        let currentMessage = null;
+
+        console.log('📋 分割后共', lines.length, '行');
+
+        for (const line of lines) {
+            const trimmedLine = line.trim();
+            if (!trimmedLine) continue;
+
+            // 匹配角色行: [客服] (00:13.380 - 00:17.568) 或 [客户] (00:15.220 - 00:16.820)
+            const roleMatch = trimmedLine.match(/^\[(客服|客户)\]\s*\(([^)]+)\)/);
+            
+            if (roleMatch) {
+                // 如果有上一条消息，保存它
+                if (currentMessage && currentMessage.text) {
+                    messages.push(currentMessage);
+                }
+                
+                var timeRange = roleMatch[2] || '';
+                var offsetSeconds = 0;
+                var endOffsetSeconds = 0;
+                var absoluteTime = '';
+
+                if (timeRange) {
+                    var rangeMatch = timeRange.match(/(\d{2}:\d{2}(?:\.\d{3})?)\s*-\s*(\d{2}:\d{2}(?:\.\d{3})?)/);
+                    if (rangeMatch) {
+                        offsetSeconds = parseTimeToSeconds(rangeMatch[1]);
+                        endOffsetSeconds = parseTimeToSeconds(rangeMatch[2]);
+                    } else {
+                        var startTimeMatch = timeRange.match(/(\d{2}:\d{2}(?:\.\d{3})?)/);
+                        if (startTimeMatch) {
+                            offsetSeconds = parseTimeToSeconds(startTimeMatch[1]);
+                            endOffsetSeconds = offsetSeconds;
+                        }
+                    }
+                }
+
+                if (acceptTimestamp && offsetSeconds >= 0) {
+                    absoluteTime = formatAbsoluteTime(acceptTimestamp, offsetSeconds);
+                }
+
+                // 创建新消息
+                currentMessage = {
+                    role: roleMatch[1] === '客服' ? 'agent' : 'customer',
+                    roleLabel: roleMatch[1],
+                    timeRange: timeRange,
+                    offsetSeconds: offsetSeconds,
+                        endOffsetSeconds: endOffsetSeconds,
+                    absoluteTime: absoluteTime,
+                    text: ''
+                };
+            } else if (currentMessage) {
+                // 累积消息文本
+                if (currentMessage.text) {
+                    currentMessage.text += ' ';
+                }
+                currentMessage.text += trimmedLine;
+            }
+        }
+
+        // 添加最后一条消息
+        if (currentMessage && currentMessage.text) {
+            messages.push(currentMessage);
+        }
+
+        console.log('✅ 解析转录文本完成，共', messages.length, '条消息');
+        if (messages.length > 0) {
+            console.log('📄 第一条消息:', messages[0]);
+        }
+        return messages;
+    }
+
+    /**
+     * 将时间字符串（MM:SS.mmm）转换为秒
+     * @param {string} timeStr - 时间字符串
+     * @returns {number} 秒数
+     */
+    function parseTimeToSeconds(timeStr) {
+        if (!timeStr) {
+            return 0;
+        }
+        var match = timeStr.match(/^(\d{2}):(\d{2})(?:\.(\d{3}))?$/);
+        if (!match) {
+            console.warn('⚠️ 无法解析时间字符串:', timeStr);
+            return 0;
+        }
+        var minutes = parseInt(match[1], 10) || 0;
+        var seconds = parseInt(match[2], 10) || 0;
+        var millis = match[3] ? parseInt(match[3], 10) || 0 : 0;
+        return minutes * 60 + seconds + millis / 1000;
+    }
+
+    /**
+     * 根据接听时间戳和偏移秒数，计算绝对时间（YYYY-MM-DD HH:mm:ss）
+     * @param {number} baseTimestamp - 接听时间戳（秒）
+     * @param {number} offsetSeconds - 相对偏移秒数
+     * @returns {string} 格式化后的时间字符串
+     */
+    function formatAbsoluteTime(baseTimestamp, offsetSeconds) {
+        if (!baseTimestamp) {
+            return '';
+        }
+        var baseMs = baseTimestamp * 1000;
+        var messageDate = new Date(baseMs + Math.round((offsetSeconds || 0) * 1000));
+        var year = messageDate.getFullYear();
+        var month = String(messageDate.getMonth() + 1).padStart(2, '0');
+        var day = String(messageDate.getDate()).padStart(2, '0');
+        var hours = String(messageDate.getHours()).padStart(2, '0');
+        var minutes = String(messageDate.getMinutes()).padStart(2, '0');
+        var seconds = String(messageDate.getSeconds()).padStart(2, '0');
+        return year + '-' + month + '-' + day + ' ' + hours + ':' + minutes + ':' + seconds;
+    }
+
+    /**
+     * 创建聊天消息HTML
+     * @param {Object} message - 消息对象
+     * @returns {string} HTML字符串
+     */
+    function createChatMessage(message) {
+        const avatarText = message.roleLabel || '';
+        const timestampText = message.absoluteTime || message.timeRange || '';
+        
+        return ''
+            + '<div class="chat-message ' + message.role + '"'
+            + ' data-offset-seconds="' + (message.offsetSeconds || 0) + '"'
+            + ' data-start-seconds="' + (message.offsetSeconds || 0) + '"'
+            + ' data-end-seconds="' + (message.endOffsetSeconds || message.offsetSeconds || 0) + '">'
+            + '  <div class="chat-avatar">' + escapeHtml(avatarText) + '</div>'
+            + '  <div class="chat-content">'
+            + '    <div class="chat-bubble">' + escapeHtml(message.text) + '</div>'
+            + '    <div class="chat-timestamp">' + escapeHtml(timestampText) + '</div>'
+            + '  </div>'
+            + '</div>';
+    }
+
+    /**
+     * HTML转义
+     * @param {string} text - 文本
+     * @returns {string} 转义后的文本
+     */
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
     }
 
     /**
@@ -3904,14 +4281,29 @@
         const audioPlayer = document.getElementById('recording-audio');
         if (!audioPlayer) return;
 
-        // 设置音频源
-        const audioUrl = recording.audioUrl || '';
-        if (audioUrl) {
-            audioPlayer.src = audioUrl;
-            console.log('🎵 音频源已设置:', audioUrl);
-        } else {
-            console.warn('⚠️ 未找到有效的音频URL');
+        // 构建音频源优先级列表：远程 -> 本地 -> audioUrl 回退
+        const sources = [];
+        const remoteUrl = recording.remoteAudioUrl || '';
+        const localUrl = recording.localAudioUrl || '';
+        const primaryUrl = recording.audioUrl || '';
+
+        if (remoteUrl) {
+            sources.push({ type: 'remote', url: remoteUrl });
         }
+        if (localUrl && localUrl !== remoteUrl) {
+            sources.push({ type: 'local', url: localUrl });
+        }
+        if (!sources.length && primaryUrl) {
+            sources.push({ type: 'auto', url: primaryUrl });
+        }
+
+        currentAudioSources = {
+            sources: sources,
+            index: 0
+        };
+
+        // 实际设置音频源
+        applyAudioSource(audioPlayer);
 
         // 音频播放器使用默认播放速度（1.0x）
 
@@ -3927,6 +4319,7 @@
         audioPlayer.addEventListener('timeupdate', function () {
             updateTimeDisplay();
             updateProgressBar();
+            updateTranscriptionHighlight(audioPlayer.currentTime);
         });
 
         audioPlayer.addEventListener('ended', function () {
@@ -3949,7 +4342,95 @@
                 playBtn.innerHTML = '<i class="fas fa-play"></i>';
             }
         });
+
+        // 当当前音频源加载失败时，自动尝试下一个源
+        audioPlayer.addEventListener('error', function () {
+            console.warn('⚠️ 音频加载失败，尝试切换下一个音频源');
+            tryNextAudioSource(audioPlayer);
+        });
     }
+
+    /**
+     * 将当前音频源应用到播放器
+     * @param {HTMLAudioElement} audioPlayer - 音频播放器
+     */
+    function applyAudioSource(audioPlayer) {
+        if (!audioPlayer || !currentAudioSources || !currentAudioSources.sources.length) {
+            console.warn('⚠️ 没有可用的音频源');
+            return;
+        }
+        const source = currentAudioSources.sources[currentAudioSources.index];
+        if (!source || !source.url) {
+            console.warn('⚠️ 当前音频源无效:', source);
+            return;
+        }
+        audioPlayer.src = source.url;
+        console.log('🎵 音频源已设置:', source.type, source.url);
+    }
+
+    /**
+     * 尝试切换到下一个音频源，如果没有更多源则提示错误
+     * @param {HTMLAudioElement} audioPlayer - 音频播放器
+     */
+    function tryNextAudioSource(audioPlayer) {
+        if (!currentAudioSources || !currentAudioSources.sources.length) {
+            if (typeof showMessage === 'function') {
+                showMessage('录音文件无法播放', 'error');
+            }
+            return;
+        }
+
+        if (currentAudioSources.index + 1 >= currentAudioSources.sources.length) {
+            console.warn('⚠️ 所有音频源都无法播放');
+            if (typeof showMessage === 'function') {
+                showMessage('录音文件无法播放', 'error');
+            }
+            return;
+        }
+
+        currentAudioSources.index += 1;
+        console.log('🔄 切换到下一个音频源，index:', currentAudioSources.index);
+        applyAudioSource(audioPlayer);
+    }
+
+    /**
+     * 手动切换音频源（通过“更多”菜单）
+     * @param {string} sourceType - 'remote' | 'local'
+     */
+    window.switchAudioSource = function (sourceType) {
+        const audioPlayer = document.getElementById('recording-audio');
+        if (!audioPlayer || !currentAudioSources || !currentAudioSources.sources.length) {
+            if (typeof showMessage === 'function') {
+                showMessage('当前没有可用的录音源', 'error');
+            }
+            return;
+        }
+
+        const targetIndex = currentAudioSources.sources.findIndex(function (s) {
+            return s.type === sourceType;
+        });
+
+        if (targetIndex === -1) {
+            if (typeof showMessage === 'function') {
+                showMessage('当前录音未提供该类型的音频源', 'error');
+            }
+            return;
+        }
+
+        currentAudioSources.index = targetIndex;
+        applyAudioSource(audioPlayer);
+
+        try {
+            const playPromise = audioPlayer.play && audioPlayer.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+                playPromise.catch(function (err) {
+                    console.warn('⚠️ 手动切换音源后自动播放失败:', err);
+                });
+            }
+        } catch (error) {
+            console.error('切换音源后播放失败:', error);
+        }
+    };
 
     /**
      * 更新时间显示
@@ -4599,17 +5080,18 @@
                 // 转换API数据为播放器需要的格式
                 const recordingData = {
                     id: recordId,
-                    duration: recording.duration || 0, // 秒数
-                    fileSize: calculateFileSize(recording.duration), // 根据时长估算文件大小
-                    quality: 'HD', // 默认高清
-                    uploadTime: recording.callTime || new Date().toISOString(),
-                    transcriptionStatus: 'pending', // 假设等待处理
+                    duration: recording.duration || 0,
                     customerName: recording.customerName || '未知',
-                    recordingUrl: recording.audioUrl || '',
                     audioUrl: recording.audioUrl || '',
                     callTime: recording.callTime,
-                    // 转文字内容（如果有的话）
-                    transcriptionText: recording.transcriptionText || generateMockTranscription()
+                    caller: recording.caller || '',
+                    callee: recording.callee || '',
+                    // 转录内容（从数据库获取）
+                    transcription: recording.transcription || '',
+                    transcriptionDate: recording.transcriptionDate || null,
+                    acceptTimestamp: recording.acceptTimestamp || null,
+                    remoteAudioUrl: recording.remoteAudioUrl || '',
+                    localAudioUrl: recording.localAudioUrl || ''
                 };
 
                 // 同时更新录音播放区域的显示（如果存在）

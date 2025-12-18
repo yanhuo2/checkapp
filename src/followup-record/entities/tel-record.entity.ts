@@ -123,6 +123,12 @@ export class TelRecord {
   @Column({ name: 'local_record_url', nullable: true, comment: '本地录音URL' })
   localRecordUrl: string;
 
+  @Column({ name: 'transcription', type: 'longtext', nullable: true, comment: '录音转文字内容' })
+  transcription: string;
+
+  @Column({ name: 'transcription_date', type: 'datetime', nullable: true, comment: '转文字时间' })
+  transcriptionDate: Date;
+
   @CreateDateColumn({ name: 'created_at', comment: '创建时间' })
   createdAt: Date;
 

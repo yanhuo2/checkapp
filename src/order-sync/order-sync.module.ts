@@ -16,6 +16,9 @@ import { QueueConfigModule } from "../queue-config/queue-config.module";
     BullModule.registerQueue({
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
+    BullModule.registerQueue({
+      name: getQueueNames().HEALTH_RECORD_PROCESSING,
+    }),
     QueueConfigModule,
   ],
   providers: [OrderSyncProcessor],

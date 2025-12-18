@@ -48,12 +48,13 @@
                                         <div class="row align-items-center">
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">开始时间</label>
-                                                <input type="datetime-local" class="form-control"
-                                                    id="filter-start-time" max="">
+                                                <input type="datetime-local" class="form-control" id="filter-start-time"
+                                                    max="">
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">结束时间</label>
-                                                <input type="datetime-local" class="form-control" id="filter-end-time" max="">
+                                                <input type="datetime-local" class="form-control" id="filter-end-time"
+                                                    max="">
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">任务状态</label>
@@ -529,9 +530,6 @@
 
                 loadStaffFilterOptions();
 
-                // 设置结束时间输入框的最大日期为今天
-                setEndTimeMaxDate();
-
                 // 初始化开始时间和结束时间的动态限制
                 updateStartTimeMaxDate();
                 updateEndTimeMinDate();
@@ -540,7 +538,7 @@
                 const startTimeInput = document.getElementById('filter-start-time');
                 const endTimeInput = document.getElementById('filter-end-time');
                 if (startTimeInput) {
-                    startTimeInput.addEventListener('change', function() {
+                    startTimeInput.addEventListener('change', function () {
                         updateEndTimeMinDate();
                         // 如果开始时间超过结束时间，自动调整结束时间
                         if (endTimeInput && endTimeInput.value && startTimeInput.value > endTimeInput.value) {
@@ -550,7 +548,7 @@
                     });
                 }
                 if (endTimeInput) {
-                    endTimeInput.addEventListener('change', function() {
+                    endTimeInput.addEventListener('change', function () {
                         updateStartTimeMaxDate();
                         // 如果结束时间早于开始时间，自动调整开始时间
                         if (startTimeInput && startTimeInput.value && endTimeInput.value < startTimeInput.value) {
@@ -574,20 +572,6 @@
              * 设置结束时间输入框的最大日期为今天
              */
             function setEndTimeMaxDate() {
-                const endTimeInput = document.getElementById('filter-end-time');
-                if (endTimeInput) {
-                    // 获取今天的日期时间（格式：YYYY-MM-DDTHH:mm）
-                    const today = new Date();
-                    const maxDate = today.toISOString().slice(0, 16);
-                    endTimeInput.setAttribute('max', maxDate);
-                    console.log('✅ 已设置结束时间最大日期为今天:', maxDate);
-                }
-            }
-
-            /**
-             * 更新开始时间的最大日期（不能超过结束时间）
-             */
-            function updateStartTimeMaxDate() {
                 const startTimeInput = document.getElementById('filter-start-time');
                 const endTimeInput = document.getElementById('filter-end-time');
                 if (startTimeInput && endTimeInput) {
@@ -636,12 +620,12 @@
                         if (state.filters && (state.filters.startDateTime || state.filters.endDateTime)) {
                             const startTimeInput = document.getElementById('filter-start-time');
                             const endTimeInput = document.getElementById('filter-end-time');
-                            
+
                             if (state.filters.startDateTime && startTimeInput) {
                                 const startDate = new Date(state.filters.startDateTime);
                                 startTimeInput.value = startDate.toISOString().slice(0, 16);
                             }
-                            
+
                             if (state.filters.endDateTime && endTimeInput) {
                                 const endDate = new Date(state.filters.endDateTime);
                                 endTimeInput.value = endDate.toISOString().slice(0, 16);
@@ -661,11 +645,11 @@
                     const defaultRange = getDefaultDateRange();
                     const startTimeInput = document.getElementById('filter-start-time');
                     const endTimeInput = document.getElementById('filter-end-time');
-                    
+
                     if (startTimeInput && defaultRange.startDateTime) {
                         startTimeInput.value = defaultRange.startDateTime.toISOString().slice(0, 16);
                     }
-                    
+
                     if (endTimeInput && defaultRange.endDateTime) {
                         endTimeInput.value = defaultRange.endDateTime.toISOString().slice(0, 16);
                     }

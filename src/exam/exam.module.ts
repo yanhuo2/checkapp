@@ -8,6 +8,7 @@ import { ExamController, ExamDetailsController, OrderExamController } from './ex
 import { OrderModule } from '../order/order.module';
 import { PhysicalExamModule } from '../physical-exam/physical-exam.module';
 import { DifyModule } from '../dify/dify.module';
+import { HealthRecordModule } from '../health-record/health-record.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { DifyModule } from '../dify/dify.module';
     forwardRef(() => OrderModule),
     PhysicalExamModule,
     DifyModule,
+    forwardRef(() => HealthRecordModule),
   ],
   providers: [ExamService],
   controllers: [ExamController, ExamDetailsController, OrderExamController],

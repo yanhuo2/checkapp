@@ -153,13 +153,27 @@ export class DifyApiService {
       );
 
       if (response.data) {
-        this.logger.log(`工作流执行完成`);
-
         // 尝试解析返回的数据
         let result = response.data;
 
-        //返回输出参数
-        return result.data.outputs;
+        // 检查工作流执行状态
+        if (result.data && result.data.status === 'failed') {
+          const errorMsg = result.data.error || '工作流执行失败，未返回错误信息';
+          this.logger.error(`Dify工作流执行失败: ${errorMsg}`);
+          throw new Error(`Dify工作流执行失败: ${errorMsg}`);
+        }
+
+        // 检查是否成功完成
+        if (result.data && result.data.status === 'succeeded') {
+          this.logger.log(`工作流执行成功`);
+          //返回输出参数
+          return result.data.outputs;
+        }
+
+        // 其他状态视为异常
+        const status = result.data?.status || 'unknown';
+        this.logger.error(`Dify工作流返回异常状态: ${status}, 完整响应: ${JSON.stringify(result)}`);
+        throw new Error(`Dify工作流返回异常状态: ${status}`);
       } else {
         throw new Error("工作流执行响应为空");
       }
