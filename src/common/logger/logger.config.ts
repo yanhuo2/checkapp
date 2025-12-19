@@ -2,6 +2,7 @@ import { WinstonModuleOptions } from "nest-winston";
 import * as winston from "winston";
 import { join } from "path";
 import { existsSync, mkdirSync } from "fs";
+import { isProduction } from "../../../utils/environment";
 
 const DailyRotateFile = require("winston-daily-rotate-file");
 
@@ -10,9 +11,11 @@ const DailyRotateFile = require("winston-daily-rotate-file");
  * 使用日期轮转日志文件，避免单个日志文件过大
  */
 export const createLoggerConfig = (): WinstonModuleOptions => {
+  const isProd = isProduction();
   const logDir = join(process.cwd(), "logs");
 
-  if (!existsSync(logDir)) {
+  // 仅在生产环境创建日志目录
+  if (isProd && !existsSync(logDir)) {
     mkdirSync(logDir, { recursive: true });
   }
 
@@ -47,16 +50,18 @@ export const createLoggerConfig = (): WinstonModuleOptions => {
     })
   );
 
-  return {
-    level: process.env.LOG_LEVEL || "info",
-    format: logFormat,
-    transports: [
-      // 控制台输出
-      new winston.transports.Console({
-        format: simpleFormat,
-        level: process.env.NODE_ENV === "production" ? "warn" : "debug",
-      }),
+  // 基础传输器（始终包含控制台）
+  const transports: winston.transport[] = [
+    // 控制台输出
+    new winston.transports.Console({
+      format: simpleFormat,
+      level: isProd ? "warn" : "debug",
+    }),
+  ];
 
+  // 仅非生产环境添加文件日志传输器
+  if (isProd) {
+    transports.push(
       // 错误日志文件 - 按日期轮转
       new DailyRotateFile({
         filename: join(logDir, "error-%DATE%.log"),
@@ -135,7 +140,13 @@ export const createLoggerConfig = (): WinstonModuleOptions => {
             return `${timestamp} [${level}] ${context ? `[${context}] ` : ""}${message}`;
           })
         ),
-      }),
-    ],
+      })
+    );
+  }
+
+  return {
+    level: process.env.LOG_LEVEL || "info",
+    format: logFormat,
+    transports,
   };
 };
