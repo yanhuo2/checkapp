@@ -105,8 +105,8 @@ export class FollowupRepairService {
       customer_id: row.customer_id,
       customer_name: row.customer_name,
       order_time: row.order_time,
-      has_script: Boolean(row.has_script),
-      has_task: Boolean(row.has_task),
+      has_script: Number(row.has_script) === 1,  // 先转数字
+      has_task: Number(row.has_task) === 1,      // 先转数字
     }));
   }
 
