@@ -4,6 +4,7 @@ import { FollowupTaskRule } from "./entities/followup-task-rule.entity";
 import { RuleExecutionLog } from "./entities/rule-execution-log.entity";
 import { RuleVersion } from "./entities/rule-version.entity";
 import { FollowupTask } from "../followup-task/entities/followup-task.entity";
+import { FollowupTaskSource } from "../followup-task/entities/followup-task-source.entity";
 import { FollowupTaskDict } from "../followup-task-dict/entities/followup-task-dict.entity";
 import { Order } from "../order/entities/order.entity";
 import { Customer } from "../customer/entities/customer.entity";
@@ -28,6 +29,7 @@ import { FollowupTaskDictModule } from "../followup-task-dict/followup-task-dict
       RuleExecutionLog,
       RuleVersion,
       FollowupTask,
+      FollowupTaskSource,
       FollowupTaskDict,
       Order,
       Customer,

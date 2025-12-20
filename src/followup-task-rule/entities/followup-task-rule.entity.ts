@@ -78,7 +78,6 @@ export class FollowupTaskRule {
       "合并配置：{ strategy: 'SKIP', note_template: '[${taskName}] ${note}' }",
   })
   merge_config: {
-    strategy?: "SKIP" | "OVERWRITE" | "ALWAYS_CREATE";
     note_template?: string;
   };
 

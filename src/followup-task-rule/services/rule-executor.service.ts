@@ -5,6 +5,7 @@ import { FollowupTaskRule } from "../entities/followup-task-rule.entity";
 import { RuleExecutionLog } from "../entities/rule-execution-log.entity";
 import { FollowupTask } from "../../followup-task/entities/followup-task.entity";
 import { FollowupTaskDict } from "../../followup-task-dict/entities/followup-task-dict.entity";
+import { FollowupTaskSource } from "../../followup-task/entities/followup-task-source.entity";
 import { ScriptExecutorService } from "./script-executor.service";
 import { DataLoaderService } from "./data-loader.service";
 import { DeduplicationService } from "./deduplication.service";
@@ -39,6 +40,8 @@ export class RuleExecutorService {
     private readonly logRepository: Repository<RuleExecutionLog>,
     @InjectRepository(FollowupTask)
     private readonly taskRepository: Repository<FollowupTask>,
+    @InjectRepository(FollowupTaskSource)
+    private readonly sourceRepository: Repository<FollowupTaskSource>,
     @InjectRepository(FollowupTaskDict)
     private readonly taskDictRepository: Repository<FollowupTaskDict>,
     private readonly scriptExecutor: ScriptExecutorService,
@@ -277,6 +280,8 @@ export class RuleExecutorService {
         }
       }
 
+      context.taskDict = rule.taskDict;
+
       // 2. 执行脚本（去重逻辑后置，以支持脚本生成不同时间段的多个任务）
       const scriptResult = await this.scriptExecutor.execute(
         rule.script,
@@ -322,195 +327,180 @@ export class RuleExecutorService {
 
           // 2. 按日期范围去重检查及优先级处理
           if (taskData.startDateTime && taskData.endDateTime) {
-            // 查找已存在的任务
+            // 查找已存在的任务 (不限类型，只要是同一客户同一时间段的任务)
             const existingTask =
-              await this.deduplicationService.findExistingTask(
+              await this.deduplicationService.findAnyTaskByDate(
                 context.customer.ID,
                 taskData.startDateTime,
-                taskData.endDateTime,
-                checkTaskCodes
+                taskData.endDateTime
               );
 
             if (existingTask) {
-              // 获取合并配置
-              const mergeConfig = rule.merge_config || {
-                strategy: "SKIP",
-                note_template: "",
-              };
-              const strategy = mergeConfig.strategy || "SKIP";
+              // 0. 检查该任务是否已经包含了当前规则的来源（针对具体触发源查重）
+              // 如果是ORDER_SYNC，我们需要区分不同订单触发的同一规则
+              const triggerId = orderId || context?.order?.id || 0;
+              const uniqueDescription = triggerId
+                ? `[Order:${triggerId}] ${rule.description}`
+                : rule.description;
 
-              // 获取合并优先级 (默认0)
+              const existingSource = await this.sourceRepository.findOne({
+                where: {
+                  task_id: existingTask.id,
+                  rule_id: rule.id,
+                  description: uniqueDescription,
+                },
+              });
+
+              if (existingSource) {
+                this.logger.debug(
+                  `规则 ${rule.id} (Trigger:${triggerId}) 已经合并到任务 ${existingTask.id} 中，跳过重复处理`
+                );
+                continue;
+              }
+
+              // 任务已存在且未合并过当前规则(或当前订单)，进入合并逻辑
               const existingPriority = existingTask.dict?.merge_priority || 0;
               const newPriority = taskDict.merge_priority || 0;
 
               this.logger.debug(
-                `去重检查: Existing(ID=${existingTask.id}, Priority=${existingPriority}), New(Code=${taskDict.code}, Priority=${newPriority}), Strategy=${strategy}`
+                `合并检查: Existing(ID=${existingTask.id}, Type=${existingTask.dict?.code}, Priority=${existingPriority}), New(Type=${taskDict.code}, Priority=${newPriority})`
               );
 
-              // 策略处理
-              if (strategy === "ALWAYS_CREATE") {
-                // 总是创建，不跳过
-                this.logger.debug(`策略为ALWAYS_CREATE，继续创建任务`);
-              } else if (strategy === "OVERWRITE") {
-                // 覆盖：如果新任务优先级更高，则覆盖（这里简单实现为更新旧任务，或者跳过旧任务创建新任务并取消旧任务？）
-                // 简化起见，如果 overwite，我们更新旧任务的状态或内容？
-                // 实际上 "Overwrite" 比较复杂，通常意味着 "Update existing task with new data"。
-                // 鉴于当前需求是 "补充note"，我们暂且只支持 SKIP + Note Append。
-                // 如果用户选择了 Overwrite，且 New > Existing，我们也许应该更新旧任务的属性？
-
-                // 这里我们简化处理：如果 New > Existing，则 "Upgrade" 旧任务？
-                // 或者暂不支持复杂 Overwrite，仅做 Log。
-                this.logger.warn(
-                  `暂不支持完全 OVERWRITE 策略，退化为 SKIP 逻辑`
-                );
-                // Fallthrough to SKIP logic check
-              }
-
-              // 默认逻辑 (SKIP if Existing >= New)
-              // 但用户说： "如果生成的随访任务优先级低，则不需要额外生成...而是直接再优先级高的随访任务里补充note"
-              // 即: if Existing >= New, then Skip & Append Note.
-
-              if (existingPriority >= newPriority) {
-                skippedCount++;
+              // 逻辑分支 A: 升级任务 (新触发的任务更重要)
+              if (newPriority > existingPriority) {
                 this.logger.log(
-                  `任务已存在且优先级更高或相等（Existing: ${existingPriority}, New: ${newPriority}），跳过创建，合并备注`
+                  `升级任务: ID ${existingTask.id} 从 [${existingTask.dict?.name}] 升级为 [${taskDict.name}]`
                 );
 
-                // 合并备注
-                if (taskData.notes) {
-                  let newNote = taskData.notes;
+                // 更新主任务属性
+                existingTask.dict_id = taskDict.id; // 变更为更高级的类型
+                existingTask.dict = taskDict; // 内存中也更新以便后续逻辑使用
+                existingTask.priority =
+                  taskData.priority || existingTask.priority;
+                existingTask.weight_score = taskDict.weight_score;
 
-                  // 使用模板格式化
-                  if (mergeConfig.note_template) {
-                    newNote = mergeConfig.note_template
-                      .replace(/\${taskName}/g, taskDict.name)
-                      .replace(/\${note}/g, taskData.notes);
-                  } else {
-                    // 默认格式
-                    newNote = `[${taskDict.name}] ${taskData.notes}`;
-                  }
-
-                  // 避免重复添加相同的备注
-                  if (!existingTask.notes?.includes(newNote)) {
-                    if (existingTask.notes) {
-                      existingTask.notes += "\n" + newNote;
-                    } else {
-                      existingTask.notes = newNote;
-                    }
-                    // 修改提示
-                    this.logger.log(
-                      `任务已存在且优先级更高或相等（Existing: ${existingPriority}, New: ${newPriority}），跳过创建，合并备注`
-                    );
-                    await this.taskRepository.save(existingTask);
-                  }
-                }
-                continue; // 跳过此任务
+                // 如果有图标颜色等属性，也可以在此更新
               } else {
-                // Existing < New.
-                // 此时应该创建新任务吗？
-                // 如果创建新任务，会有两个任务。
-                // 如果按照 "High priority takes precedence" 原则，应该把旧任务(Low) 取消？或者合并到新任务(High)？
-                // 目前系统里，shouldGenerateTaskByDateRange 是只要有任务就返回 false (in DeduplicationService default logic).
-                // 但 findExistingTask 只是查找。
+                this.logger.log(
+                  `任务已存在且优先级更高或相等（Existing: ${existingPriority}, New: ${newPriority}），保持原任务类型，仅合并备注`
+                );
+                skippedCount++; // 统计上我们认为跳过了"新任务的创建"（虽然合并了）
+              }
 
-                // 如果 Existing < New，我们通常希望 "升级" 任务。
-                // 但这涉及删除旧任务/更新旧任务。
-                // 为了安全，且符合 "未来会按一个顺序来控制" (implying high priority rules run first usually, or we want single task result).
-                // 如果我们允许创建新任务，那么就有两个任务。
-                // 用户说 "如果生成的...优先级低，则不需要...直接再优先级高的...补充note"。
-                // 这隐含了：系统中应当只有一个有效任务。
+              // 公共逻辑: 合并备注
+              if (taskData.notes) {
+                // 提取触发的订单号用于显示（优先使用 orderCode，回退到 numeric orderId）
+                const mergeTriggerCode =
+                  context?.order?.orderCode || (orderId ? String(orderId) : 0);
+                const orderInfo = mergeTriggerCode
+                  ? `订单号: ${mergeTriggerCode}`
+                  : "";
+                let newNote = "";
 
-                // 如果现有的是低级，新来的是高级。
-                // 我们应该：
-                // 1. 创建新任务（高级）。
-                // 2. 处理旧任务（低级）：取消？或者合并到新任务？
+                // 使用HTML格式化备注，样式紧凑美观
+                if (rule.merge_config?.note_template) {
+                  // 如果有自定义模板，尊重模板，但包裹在样式容器中
+                  const content = rule.merge_config.note_template
+                    .replace(/\${taskName}/g, taskDict.name)
+                    .replace(/\${note}/g, taskData.notes);
+                  newNote = `<div style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid #0d6efd;border-radius:2px;font-size:13px;">
+                    <div style="font-weight:bold;color:#495057;display:flex;justify-content:space-between;">
+                      <span>${taskDict.name}</span>
+                      <span style="font-weight:normal;color:#adb5bd;font-size:12px;">${orderInfo}</span>
+                    </div>
+                    <div style="margin-top:2px;color:#212529;">${content}</div>
+                  </div>`;
+                } else {
+                  // 默认紧凑样式
+                  newNote = `<div style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid #0d6efd;border-radius:2px;font-size:13px;">
+                    <div style="font-weight:bold;color:#495057;display:flex;justify-content:space-between;">
+                      <span>${taskDict.name}</span>
+                      <span style="font-weight:normal;color:#adb5bd;font-size:12px;">${orderInfo}</span>
+                    </div>
+                    <div style="margin-top:2px;color:#212529;">${taskData.notes}</div>
+                  </div>`;
+                }
 
-                // 鉴于修改复杂度，且通常规则按优先级执行（High first），此情况较少见。
-                // 但如果发生了，为了避免重复，我们也许应该 "跳过新任务" 但 "把新任务的高级属性赋予旧任务"？ (即 Upgrade).
-                // 或者，简单地，也跳过，把新任务（高级）的 Note 合并进去？但这样任务类型还是旧的（低级）。这不合适。
-
-                // 让我们假设 "Existing < New" 时，我们创建新任务。
-                // 但 DeduplicationService.shouldGenerate... 原逻辑是 "有就跳过"。
-                // 所以为了保持一致性，且避免重复，我们这里还是 SKIP，但是 记录日志。
-                // 或者，我们可以把旧任务 "升级" 为新任务类型？
-
-                // 考虑到风险，我维持 "只要存在就跳过" 的大原则，但仅在 Existing >= New 时合并 Note。
-                // 如果 Existing < New，我们也跳过？ 这样会导致 "高级任务被低级任务阻塞"（如果低级任务先生成了）。
-                // 这确实是个问题。
-
-                // 如果 Existing(Low) exists. New(High) comes.
-                // We MUST allow New(High) to exist, or upgrade Existing.
-                // Let's try to "Upgrade" the existing task to the new type?
-                // That changes the task ID's meaning?
-
-                // 让我们回头看用户需求："未来会按一个顺序来控制，哪个优先级高...如果生成的优先级低，则不需要额外生成...直接补充note"。
-                // 这句话主要是为了解决 "High exists, Low comes -> Skip Low, Append Note"。
-                // 对于 "Low exists, High comes"，用户没明确说。
-                // 但如果我们可以配置 "Overwrite"，那就可以解决。
-
-                if (
-                  strategy === "OVERWRITE" ||
-                  newPriority > existingPriority
-                ) {
-                  // 如果配置了覆盖，或者新任务优先级更高
-                  // 简单起见，且安全：
-                  // 我们只实现 "Existing >= New" 的逻辑。
-                  // 对于 "Existing < New"，暂时也跳过并合并Note（假定任务已生成就是既定事实）。
-
-                  skippedCount++;
-                  this.logger.log(
-                    `任务已存在（Existing: ${existingPriority} < New: ${newPriority}），但为避免重复，跳过创建，并合并备注`
-                  );
-
-                  if (taskData.notes) {
-                    let newNote = taskData.notes;
-                    if (mergeConfig.note_template) {
-                      newNote = mergeConfig.note_template
-                        .replace(/\${taskName}/g, taskDict.name)
-                        .replace(/\${note}/g, taskData.notes);
+                // 避免重复或产生多个不同的提示：如果已存在相同任务类型（并且可能存在相同订单信息）的备注，
+                // 则替换已有对应的备注块，而不是简单追加，保证界面只显示最新的提示。
+                const escapeRegExp = (s: string) =>
+                  s.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+                if (existingTask.notes) {
+                  try {
+                    let notesStr: string = existingTask.notes;
+                    const taskNameEsc = escapeRegExp(taskDict.name);
+                    if (orderInfo) {
+                      const orderEsc = escapeRegExp(orderInfo);
+                      // 匹配包含 taskName 且包含订单信息的整个提示块并移除（防止重复）
+                      const pattern = new RegExp(
+                        `<div[\\s\\S]*?<span>\\s*${taskNameEsc}\\s*<\\/span>[\\s\\S]*?${orderEsc}[\\s\\S]*?<\\/div>\\s*<\\/div>`,
+                        "g"
+                      );
+                      notesStr = notesStr.replace(pattern, "");
                     } else {
-                      newNote = `[${taskDict.name}] ${taskData.notes}`;
+                      // 未包含订单信息时，只按 taskName 匹配并移除旧块
+                      const pattern = new RegExp(
+                        `<div[\\s\\S]*?<span>\\s*${taskNameEsc}\\s*<\\/span>[\\s\\S]*?<\\/div>\\s*<\\/div>`,
+                        "g"
+                      );
+                      notesStr = notesStr.replace(pattern, "");
                     }
-
-                    if (!existingTask.notes?.includes(newNote)) {
-                      if (existingTask.notes)
-                        existingTask.notes += "\n" + newNote;
-                      else existingTask.notes = newNote;
-                      await this.taskRepository.save(existingTask);
-                    }
+                    existingTask.notes = notesStr + newNote;
+                  } catch (err) {
+                    // 回退策略：如果正则替换异常，则追加（保证不阻塞合并流程）
+                    this.logger.warn(
+                      `替换旧备注时发生错误，改为追加: ${err?.message || err}`
+                    );
+                    existingTask.notes += newNote;
                   }
-                  continue;
+                } else {
+                  existingTask.notes = newNote;
                 }
               }
+
+              // 保存主任务变更
+              await this.taskRepository.save(existingTask);
+
+              // 核心: 记录来源 (无论升级与否，都记录这个任务包含了这个新来源)
+              await this.addSource(
+                existingTask.id,
+                rule,
+                taskDict,
+                uniqueDescription
+              );
+
+              result.tasksGenerated++; // 逻辑上算生成了一个(合并也算处理成功，用于规则统计)
+              continue; // 处理下一个任务（如果有多个）
             }
           }
 
-          // 3. 创建任务
-          await this.createTask(
+          // 3. 创建任务 (没有找到现有任务，创建新的)
+          const newTask = await this.createTask(
             taskDict,
             context.customer,
             taskData,
             username,
             context
           );
-          result.tasksGenerated++;
+
+          // 记录来源
+          if (newTask) {
+            const triggerId = orderId || context?.order?.id || 0;
+            const uniqueDescription = triggerId
+              ? `[Order:${triggerId}] ${rule.description}`
+              : rule.description;
+            await this.addSource(newTask.id, rule, taskDict, uniqueDescription);
+            result.tasksGenerated++;
+          }
         }
 
         // 根据跳过和生成情况，设置明确的提示
-        if (skippedCount > 0 && result.tasksGenerated === 0) {
-          // 全部跳过
-          result.reason = `规则匹配成功，但所有任务（共${skippedCount}个）因日期范围重复被跳过，未创建新任务`;
-          this.logger.warn(
-            `规则 ${rule.id} 全部任务被跳过！共 ${skippedCount} 个任务因重复未创建`
-          );
-        } else if (skippedCount > 0) {
-          // 部分跳过
-          result.reason = `部分任务被跳过：${skippedCount} 个任务因日期范围重复被跳过，成功创建 ${result.tasksGenerated} 个新任务`;
+        if (skippedCount > 0) {
+          result.reason = `部分任务合并到了现有高优先级任务中`;
           this.logger.log(
-            `规则 ${rule.id} 匹配成功，生成 ${result.tasksGenerated} 个任务（跳过 ${skippedCount} 个重复任务）`
+            `规则 ${rule.id} 执行完成，发生 ${skippedCount} 次合并`
           );
         } else {
-          // 全部成功
           this.logger.log(
             `规则 ${rule.id} 匹配成功，生成 ${result.tasksGenerated} 个任务`
           );
@@ -559,7 +549,7 @@ export class RuleExecutorService {
     taskData: any,
     username: string,
     context?: any
-  ): Promise<void> {
+  ): Promise<FollowupTask> {
     const now = new Date();
 
     // 计算任务时间范围（订单时间的下一天）
@@ -580,12 +570,28 @@ export class RuleExecutorService {
       }
     }
 
+    // 如果有脚本返回的notes，应用统一的HTML样式
+    let formattedNotes = "";
+    if (taskData.notes) {
+      // 提取订单ID用于显示（如果有context.order信息）
+      const taskOrderCode = context?.order?.orderCode || 0;
+      const orderInfo = taskOrderCode ? `订单号: ${taskOrderCode}` : "";
+      // 默认使用紧凑的HTML样式
+      formattedNotes = `<div style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid #0d6efd;border-radius:2px;font-size:13px;">
+        <div style="font-weight:bold;color:#495057;display:flex;justify-content:space-between;">
+          <span>${taskDict.name}</span>
+          <span style="font-weight:normal;color:#adb5bd;font-size:12px;">${orderInfo}</span>
+        </div>
+        <div style="margin-top:2px;color:#212529;">${taskData.notes}</div>
+      </div>`;
+    }
+
     const task = this.taskRepository.create({
       dict_id: taskDict.id,
       customer_id: customer.ID,
       priority: taskData.priority || "normal",
       status: "pending",
-      notes: taskData.notes || "",
+      notes: formattedNotes,
       create_time: now,
       update_time: now,
       staff_id: 0,
@@ -600,6 +606,7 @@ export class RuleExecutorService {
     await this.taskRepository.save(task);
 
     this.logger.debug(`创建任务成功`);
+    return task;
   }
 
   /**
@@ -781,7 +788,7 @@ export class RuleExecutorService {
       // 执行脚本
       const scriptResult = await this.scriptExecutor.execute(
         rule.script,
-        { items: contextList },
+        { items: contextList }, // 将数据列表传递给脚本
         rule.security_config
       );
 
@@ -791,8 +798,7 @@ export class RuleExecutorService {
         taskDictName: rule.taskDict?.name || `任务类型${rule.task_dict_id}`,
         matched: scriptResult.matched,
         tasksGenerated: 0,
-        executionTime: Date.now() - startTime,
-        dataCount: contextList.length,
+        executionTime: 0,
       };
 
       // 生成任务
@@ -1026,5 +1032,37 @@ export class RuleExecutorService {
     }
 
     return results;
+  }
+
+  /**
+   * 记录任务来源
+   */
+  private async addSource(
+    taskId: number,
+    rule: FollowupTaskRule,
+    dict: FollowupTaskDict,
+    desc: string
+  ): Promise<void> {
+    try {
+      // 防止同一规则重复记录
+      const existingSource = await this.sourceRepository.findOne({
+        where: { task_id: taskId, rule_id: rule.id },
+      });
+
+      if (!existingSource) {
+        const source = this.sourceRepository.create({
+          task_id: taskId,
+          rule_id: rule.id,
+          trigger_type: rule.trigger_type,
+          task_dict_code: dict.code,
+          task_dict_name: dict.name,
+          description: desc,
+          create_time: new Date(),
+        });
+        await this.sourceRepository.save(source);
+      }
+    } catch (error) {
+      this.logger.error(`记录任务来源失败: ${error.message}`);
+    }
   }
 }

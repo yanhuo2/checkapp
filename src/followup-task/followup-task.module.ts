@@ -7,6 +7,7 @@ import { SeriousReminderService } from "./services/serious-reminder.service";
 import { YearlyReminderService } from "./services/yearly-reminder.service";
 import { FollowupTaskController } from "./followup-task.controller";
 import { FollowupTask } from "./entities/followup-task.entity";
+import { FollowupTaskSource } from "./entities/followup-task-source.entity";
 import { FollowupTaskGenerateLog } from "./entities/followup-task-generate-log.entity";
 import { Order } from "../order/entities/order.entity";
 import { Customer } from "../customer/entities/customer.entity";
@@ -36,6 +37,7 @@ import { FollowupRepairTask } from "./tasks/followup-repair.task";
   imports: [
     TypeOrmModule.forFeature([
       FollowupTask,
+      FollowupTaskSource,
       FollowupTaskDict,
       FollowupTaskGenerateLog,
       Order,

@@ -249,6 +249,57 @@ export class DeduplicationService {
   }
 
   /**
+   * 查找指定日期范围内已存在的任何任务（不限类型）
+   * @param customerId - 客户ID
+   * @param startDateTime - 任务开始时间
+   * @param endDateTime - 任务结束时间
+   * @returns 已存在的任务（如果存在多个，返回优先级最高的一个）
+   */
+  async findAnyTaskByDate(
+    customerId: number,
+    startDateTime: Date,
+    endDateTime: Date
+  ): Promise<FollowupTask | null> {
+    const tasks = await this.taskRepository
+      .createQueryBuilder("task")
+      .leftJoinAndSelect("task.dict", "dict")
+      .where("task.customer_id = :customerId", { customerId })
+      .andWhere(
+        "(task.startDateTime <= :endDateTime AND task.endDateTime >= :startDateTime)",
+        {
+          startDateTime,
+          endDateTime,
+        }
+      )
+      .andWhere("task.status IN (:...statuses)", {
+        statuses: ["pending", "processing"],
+      })
+      .getMany();
+
+    if (tasks.length === 0) {
+      return null;
+    }
+
+    // 按优先级排序返回最高优先级的一个
+    // high > normal > low
+    const priorityWeight = {
+      high: 3,
+      normal: 2,
+      low: 1,
+    };
+
+    return tasks.sort((a, b) => {
+      const wa = priorityWeight[a.priority] || 0;
+      const wb = priorityWeight[b.priority] || 0;
+      // 如果优先级相同，比较 dict.merge_priority
+      if (wa === wb) {
+        return (b.dict?.merge_priority || 0) - (a.dict?.merge_priority || 0);
+      }
+      return wb - wa; // 降序
+    })[0];
+  }
+
+  /**
    * 批量检查多个客户的去重情况
    */
   async batchCheck(
