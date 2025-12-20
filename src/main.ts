@@ -8,7 +8,8 @@ import session from 'express-session';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import * as dotenv from 'dotenv';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
-import { isDevelopment } from '../utils/environment';
+import { isProduction } from '../utils/environment';
+import { AllExceptionsFilter } from './common/logger/all-exceptions.filter';
 
 // 加载环境变量
 dotenv.config();
@@ -17,16 +18,30 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     snapshot: true,
     abortOnError: false,
+    bufferLogs: true,
   });
 
   let logger: Logger;
 
-  // 只有在非开发环境时才使用Winston日志
-  if (!isDevelopment()) {
-    app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
-    logger = app.get(WINSTON_MODULE_NEST_PROVIDER);
-    logger.log('应用程序启动中...', 'Bootstrap');
-  }
+ if (isProduction()) {
+   // 使用Winston日志
+   logger = app.get(WINSTON_MODULE_NEST_PROVIDER);
+   app.useLogger(logger);
+   app.flushLogs();
+   logger.log("应用程序启动中...", "Bootstrap");
+
+   app.useGlobalFilters(new AllExceptionsFilter(logger));
+
+   process.on("unhandledRejection", (reason: any) => {
+     const msg = reason instanceof Error ? reason.message : String(reason);
+     const stack = reason instanceof Error ? reason.stack : undefined;
+     logger.error(`UnhandledRejection: ${msg}`, stack, "Process");
+   });
+
+   process.on("uncaughtException", (err: Error) => {
+     logger.error(`UncaughtException: ${err.message}`, err.stack, "Process");
+   });
+ }
 
   // 全局管道，启用类型转换
   app.useGlobalPipes(
@@ -123,7 +138,7 @@ async function bootstrap() {
   });
 
   // 添加日志记录Swagger访问情况
-  if (!isDevelopment()) {
+  if (isProduction()) {
     logger && logger.log('Swagger API文档已启用：http://localhost:3000/swagger', 'Bootstrap');
   }
 
