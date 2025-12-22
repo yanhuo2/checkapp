@@ -14,6 +14,7 @@ import {
 import { OrderSyncJobData, OrderSyncAction } from "../order-sync.types";
 import { HealthRecordProcessJob } from "../../order/processors/health-record.processor";
 import { QueueConfigService } from "../../queue-config/queue-config.service";
+import { SystemConfigService } from "../../system-config/system-config.service";
 
 /**
  * 订单同步队列处理器
@@ -28,7 +29,8 @@ export class OrderSyncProcessor extends WorkerHost {
   constructor(
     @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
     private readonly healthRecordProcessingQueue: Queue<HealthRecordProcessJob>,
-    private readonly queueConfigService: QueueConfigService
+    private readonly queueConfigService: QueueConfigService,
+    private readonly systemConfigService: SystemConfigService
   ) {
     super();
   }
@@ -46,7 +48,7 @@ export class OrderSyncProcessor extends WorkerHost {
     const queueName = getQueueNames().ORDER_SYNC;
     const jobType = JOB_TYPES.SYNC_ORDER_DATA;
     const isQueueEnabled = await this.queueConfigService.isQueueJobEnabled(queueName, jobType);
-    
+
     if (!isQueueEnabled) {
       this.logger.log(
         `🚫 [订单同步] 队列任务已禁用，跳过执行 [任务ID: ${job.id}]`
@@ -271,6 +273,19 @@ export class OrderSyncProcessor extends WorkerHost {
     apiId?: string
   ): Promise<void> {
     try {
+      // 检查是否开启了自动修复任务（复用workflow.script配置）
+      const workflowConfigs = await this.systemConfigService.findByCategory('workflow');
+      const scriptConfig = workflowConfigs.find(c => c.configKey === 'workflow.script');
+
+      // 如果配置存在且值为false，则跳过
+      if (scriptConfig) {
+        const isEnabled = scriptConfig.configValue === 'true';
+        if (!isEnabled) {
+          this.logger.log(`⏭️ [订单同步] workflow.script 配置为关闭，跳过订单${orderId}的健康记录处理队列创建`);
+          return;
+        }
+      }
+
       let shouldCreate = false;
 
       switch (action as OrderSyncAction) {
