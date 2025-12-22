@@ -1440,20 +1440,7 @@
                 </div>
             </div>
 
-            <!-- 订单重复提醒消息 -->
-            <div id="duplicate-orders-alert" class="alert alert-danger alert-dismissible fade" role="alert"
-                style="display: none; position: relative;">
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="关闭"
-                    onclick="hideDuplicateOrdersAlert()"></button>
-                <div class="d-flex align-items-center">
-                    <i class="fas fa-exclamation-circle me-3"></i>
-                    <div class="flex-grow-1">
-                        <p class="mb-0" id="duplicate-orders-message" style="padding-right: 7px;">
-                            检测到订单时间间隔过近，请注意核对订单信息。
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <!-- 订单重复提醒已合并至随访任务提醒（不再使用独立左侧提醒元素） -->
 
             <!-- 主内容 -->
             <div id="main-content" style="display: block; margin-top: 0;">
@@ -1480,28 +1467,35 @@
                 <%- include('customer-health/partials/followup-modals') %>
                     <!-- 呼叫确认模态框已删除 -->
                     <!-- 任务管理脚本已删除 -->
-                    
+
                     <!-- 预约体检模态框 -->
-                    <div class="modal fade" id="appointmentModal" tabindex="-1" aria-labelledby="appointmentModalLabel" aria-hidden="true">
+                    <div class="modal fade" id="appointmentModal" tabindex="-1" aria-labelledby="appointmentModalLabel"
+                        aria-hidden="true">
                         <div class="modal-dialog modal-xl modal-dialog-centered">
                             <div class="modal-content" style="height: 90vh;">
-                                <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                <div class="modal-header"
+                                    style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
                                     <h5 class="modal-title" id="appointmentModalLabel" style="color: white;">
                                         <i class="fas fa-calendar-check me-2"></i>预约体检
                                     </h5>
-                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="关闭"></button>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                        aria-label="关闭"></button>
                                 </div>
                                 <div class="modal-body p-0" style="height: calc(90vh - 60px);">
-                                    <div id="appointmentIframeContainer" style="width: 100%; height: 100%; position: relative;">
-                                        <div id="appointmentLoadingOverlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center; z-index: 10;">
+                                    <div id="appointmentIframeContainer"
+                                        style="width: 100%; height: 100%; position: relative;">
+                                        <div id="appointmentLoadingOverlay"
+                                            style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center; z-index: 10;">
                                             <div class="text-center">
-                                                <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+                                                <div class="spinner-border text-primary mb-3" role="status"
+                                                    style="width: 3rem; height: 3rem;">
                                                     <span class="visually-hidden">加载中...</span>
                                                 </div>
                                                 <p class="text-muted">正在加载预约页面...</p>
                                             </div>
                                         </div>
-                                        <iframe id="appointmentIframe" style="width: 100%; height: 100%; border: none; display: none;"></iframe>
+                                        <iframe id="appointmentIframe"
+                                            style="width: 100%; height: 100%; border: none; display: none;"></iframe>
                                     </div>
                                 </div>
                             </div>
@@ -1523,7 +1517,8 @@
                     </div>
 
                     <!-- 预约体检浮动按钮 -->
-                    <button class="floating-action-btn appointment-btn" id="appointment-btn" title="预约体检" onclick="openAppointmentModal()">
+                    <button class="floating-action-btn appointment-btn" id="appointment-btn" title="预约体检"
+                        onclick="openAppointmentModal()">
                         <i class="fas fa-calendar-check"></i>
                         <span class="floating-btn-text">预约体检</span>
                     </button>
@@ -1598,7 +1593,7 @@
                         /**
                          * 打开预约体检模态框 - 提前定义为全局函数
                          */
-                        window.openAppointmentModal = async function() {
+                        window.openAppointmentModal = async function () {
                             try {
                                 // 关闭浮动菜单
                                 const floatingMenu = document.getElementById('floating-menu');
@@ -1609,22 +1604,22 @@
                                 // 检查预约体检功能是否开放
                                 const openConfigResponse = await fetch('/system-config/key/appointment.open');
                                 const iframeUrlConfigResponse = await fetch('/system-config/key/appointment.iframe_url');
-                                
+
                                 let isAppointmentOpen = false;
                                 let appointmentIframeUrl = '';
-                                
+
                                 // 获取 appointment.open 配置值
                                 if (openConfigResponse.ok) {
                                     const openConfig = await openConfigResponse.json();
                                     isAppointmentOpen = openConfig.configValue === 'true' || openConfig.configValue === true;
                                 }
-                                
+
                                 // 获取 appointment.iframe_url 配置值
                                 if (iframeUrlConfigResponse.ok) {
                                     const iframeUrlConfig = await iframeUrlConfigResponse.json();
                                     appointmentIframeUrl = iframeUrlConfig.configValue || '';
                                 }
-                                
+
                                 // 检查功能是否开放
                                 if (!isAppointmentOpen || !appointmentIframeUrl) {
                                     Swal.fire({
@@ -1639,7 +1634,7 @@
                                 // 获取当前客户ID
                                 const urlParams = new URLSearchParams(window.location.search);
                                 const customerId = parseInt(urlParams.get('customerId')) || window.currentCustomerId;
-                                
+
                                 if (!customerId) {
                                     Swal.fire({
                                         icon: 'error',
@@ -1667,10 +1662,10 @@
                                 // 兼容不同的字段名格式
                                 const customerName = customer.Name || customer.name;
                                 const customerIdNumber = customer.IDNumber || customer.customerNumber || customer.Customer_Number;
-                                
+
                                 if (!customerName) missingParams.push('姓名');
                                 if (!customerIdNumber) missingParams.push('身份证号码');
-                                
+
                                 // 获取标签为"本人"的手机号码
                                 let phone = '';
                                 if (window.customerPhones && window.customerPhones.length > 0) {
@@ -1685,7 +1680,7 @@
                                         }
                                     }
                                 }
-                                
+
                                 if (!phone) missingParams.push('手机号码（标签为"本人"）');
 
                                 if (missingParams.length > 0) {
@@ -1714,13 +1709,13 @@
                                 // 设置iframe的src
                                 const iframe = document.getElementById('appointmentIframe');
                                 const loadingOverlay = document.getElementById('appointmentLoadingOverlay');
-                                
+
                                 // 显示加载状态
                                 loadingOverlay.style.display = 'flex';
                                 iframe.style.display = 'none';
-                                
+
                                 // 设置iframe加载完成事件
-                                iframe.onload = function() {
+                                iframe.onload = function () {
                                     setTimeout(() => {
                                         loadingOverlay.style.display = 'none';
                                         iframe.style.display = 'block';
@@ -3568,16 +3563,16 @@
                                         <!-- 录音信息将通过JS动态生成 -->
                                     </div>
 
-                    <!-- 音频播放器 -->
-                    <div class="audio-player-section mb-3">
-                        <div class="audio-player-header mb-2">
-                            <i class="fas fa-headphones me-2"></i>
-                            <span class="fw-bold">录音播放</span>
-                        </div>
-                        <audio id="recording-audio" controls style="width: 100%;">
-                            您的浏览器不支持音频播放。
-                        </audio>
-                    </div>
+                                    <!-- 音频播放器 -->
+                                    <div class="audio-player-section mb-3">
+                                        <div class="audio-player-header mb-2">
+                                            <i class="fas fa-headphones me-2"></i>
+                                            <span class="fw-bold">录音播放</span>
+                                        </div>
+                                        <audio id="recording-audio" controls style="width: 100%;">
+                                            您的浏览器不支持音频播放。
+                                        </audio>
+                                    </div>
 
                                     <!-- 转录内容 -->
                                     <div class="transcription-section" id="transcription-section">
@@ -3796,10 +3791,10 @@
                                     taskDate.setHours(0, 0, 0, 0);
                                     console.log(`任务 ${index + 1} 日期:`, taskDate.toISOString().split('T')[0]);
                                     console.log(`今天日期:`, today.toISOString().split('T')[0]);
-                                    console.log(`任务日期 < 今天:`, taskDate < today);
+                                    console.log(`任务日期 <= 今天:`, taskDate <= today);
 
-                                    // 只检查今天之前的任务
-                                    if (taskDate < today) {
+                                    // 检查今天及之前的任务
+                                    if (taskDate <= today) {
                                         const dateKey = taskDate.toISOString().split('T')[0]; // YYYY-MM-DD格式
                                         console.log(`任务 ${index + 1} 添加到日期组:`, dateKey);
 
@@ -3813,6 +3808,9 @@
                                 });
 
                                 console.log('按日期分组的任务:', tasksByDate);
+
+                                // 缓存到全局，方便与订单提醒合并显示
+                                window.lastTasksByDate = tasksByDate;
 
                                 // 查找有多条任务的日期
                                 console.log('检查每个日期的任务数量:');
@@ -3832,7 +3830,6 @@
                                     // 显示最近有多条任务的日期
                                     const latestDate = multipleTasksDates.sort().pop(); // 获取最新的日期
                                     const taskCount = tasksByDate[latestDate].length;
-
                                     console.log(`✅ 发现多条任务: ${latestDate} 有 ${taskCount} 条任务`);
                                     showMultipleTasksAlert(latestDate, taskCount, 'tasks');
                                 } else {
@@ -3875,14 +3872,39 @@
                                 referralBadge.style.display = 'none';
                             }
 
-                            // 根据提醒类型设置不同的消息内容
+                            // 综合生成消息，支持同时显示同日订单与随访任务的数量
                             let message = '';
+                            // 获取缓存的同日订单/任务数据（可能为undefined）
+                            const ordersByDate = window.lastOrdersByDate || {};
+                            const tasksByDate = window.lastTasksByDate || {};
+                            const ordersCountForDate = ordersByDate[dateString] ? ordersByDate[dateString].length : 0;
+                            const tasksCountForDate = tasksByDate[dateString] ? tasksByDate[dateString].length : taskCount || 0;
+
                             if (alertType === 'exams') {
                                 message = '当前客户同日存在多次体检，将生成多条独立随访任务，请逐一核对处理，避免遗漏或混淆。';
                             } else if (alertType === 'tasks') {
-                                message = `当前客户同日存在${taskCount}条独立随访任务，请逐一核对处理，避免遗漏或混淆。`;
+                                if (ordersCountForDate > 0) {
+                                    message = `日期 ${dateString} 存在 ${ordersCountForDate} 笔订单和 ${tasksCountForDate} 条随访任务，请逐一核对订单与随访任务，避免重复、遗漏或冲突。`;
+                                } else {
+                                    message = `当前客户同日存在 ${tasksCountForDate} 条独立随访任务，请逐一核对处理，避免遗漏或混淆。`;
+                                }
+                            } else if (alertType === 'orders') {
+                                if (tasksCountForDate > 0) {
+                                    message = `日期 ${dateString} 检测到 ${ordersCountForDate} 笔订单且存在 ${tasksCountForDate} 条随访任务，请核对订单与随访任务的对应关系，避免重复或冲突。`;
+                                } else {
+                                    message = '检测到相邻订单时间间隔过近，请注意核对订单信息，避免重复或冲突。';
+                                }
                             } else {
-                                message = '当前客户同日存在多条独立随访任务，请逐一核对处理，避免遗漏或混淆。';
+                                // 默认提示
+                                if (ordersCountForDate > 0 && tasksCountForDate > 0) {
+                                    message = `日期 ${dateString} 存在 ${ordersCountForDate} 笔订单和 ${tasksCountForDate} 条随访任务，请逐一核对，避免重复或冲突。`;
+                                } else if (tasksCountForDate > 0) {
+                                    message = `当前客户同日存在 ${tasksCountForDate} 条随访任务，请逐一核对处理，避免遗漏或混淆。`;
+                                } else if (ordersCountForDate > 0) {
+                                    message = '检测到相邻订单时间间隔过近，请注意核对订单信息，避免重复或冲突。';
+                                } else {
+                                    message = '当前客户同日存在多条独立随访任务，请逐一核对处理，避免遗漏或混淆。';
+                                }
                             }
 
                             // 更新提醒消息内容
@@ -3924,15 +3946,16 @@
 
                         // ==================== 订单重复检测功能 ====================
 
-                        // 检测订单重复（相邻订单时间间隔过近）
+                        // 检测订单重复（支持按日分组并与随访任务合并提示）
                         async function checkDuplicateOrders(orders) {
                             try {
                                 console.log('🔍 检查订单重复提醒...');
                                 console.log('传入的订单数据:', orders);
 
-                                if (!orders || !Array.isArray(orders) || orders.length < 2) {
+                                if (!orders || !Array.isArray(orders) || orders.length === 0) {
                                     console.log('订单数量不足，无需检测重复');
-                                    hideDuplicateOrdersAlert();
+                                    hideMultipleTasksAlert();
+                                    window.lastOrdersByDate = {};
                                     return;
                                 }
 
@@ -3951,89 +3974,61 @@
                                     console.warn('获取系统配置失败，使用默认值:', configError);
                                 }
 
-                                // 检查相邻订单的时间间隔
-                                const ordersWithTime = orders.filter(order => order.Order_Time);
+                                // 辅助：格式化为 YYYY-MM-DD（用于按日分组）
+                                function formatDateYMD(dateInput) {
+                                    const date = new Date(dateInput);
+                                    return date.toISOString().split('T')[0];
+                                }
 
-                                if (ordersWithTime.length < 2) {
-                                    console.log('有效订单时间不足，无需检测');
-                                    hideDuplicateOrdersAlert();
+                                // 按日分组订单，便于与随访任务合并显示
+                                const ordersWithTime = orders.filter(order => order.Order_Time);
+                                const ordersByDate = {};
+                                ordersWithTime.forEach(o => {
+                                    const dateKey = formatDateYMD(o.Order_Time);
+                                    if (!ordersByDate[dateKey]) ordersByDate[dateKey] = [];
+                                    ordersByDate[dateKey].push(o);
+                                });
+
+                                // 缓存到全局，方便与任务合并提示时查询
+                                window.lastOrdersByDate = ordersByDate;
+
+                                // 优先检查同一天是否存在多笔订单
+                                const multipleOrderDates = Object.keys(ordersByDate).filter(d => ordersByDate[d].length > 1);
+                                if (multipleOrderDates.length > 0) {
+                                    const latestDate = multipleOrderDates.sort().pop();
+                                    const orderCount = ordersByDate[latestDate].length;
+                                    console.log(`✅ 发现同日多笔订单: ${latestDate} 有 ${orderCount} 笔订单`);
+                                    showMultipleTasksAlert(latestDate, orderCount, 'orders');
                                     return;
                                 }
 
-                                // 订单已按时间降序排列，检查相邻订单
+                                // 若无同日多笔订单，再按相邻订单时间间隔检查（保留原有阈值逻辑）
+                                ordersWithTime.sort((a, b) => new Date(b.Order_Time) - new Date(a.Order_Time));
                                 for (let i = 0; i < ordersWithTime.length - 1; i++) {
                                     const order1 = ordersWithTime[i];
                                     const order2 = ordersWithTime[i + 1];
-
                                     const date1 = new Date(order1.Order_Time);
                                     const date2 = new Date(order2.Order_Time);
-
-                                    // 计算时间差（天数）
                                     const timeDiff = Math.abs(date1 - date2);
                                     const daysDiff = timeDiff / (1000 * 60 * 60 * 24);
-
                                     console.log(`订单 ${order1.Order_Code || order1.ID} 和 ${order2.Order_Code || order2.ID} 的时间间隔: ${daysDiff.toFixed(2)} 天`);
-
                                     if (daysDiff < orderTipDays) {
+                                        const dateString = formatDateYMD(order1.Order_Time);
                                         console.log(`✅ 发现订单时间间隔过近: ${Math.floor(daysDiff)} 天 < ${orderTipDays} 天`);
-                                        showDuplicateOrdersAlert(order1, order2, daysDiff, orderTipDays);
-                                        return; // 只显示第一个发现的重复
+                                        showMultipleTasksAlert(dateString, 2, 'orders');
+                                        return;
                                     }
                                 }
 
                                 console.log('❌ 没有发现订单时间间隔过近的情况');
-                                hideDuplicateOrdersAlert();
-
+                                hideMultipleTasksAlert();
                             } catch (error) {
                                 console.error('检查订单重复失败:', error);
-                                hideDuplicateOrdersAlert();
+                                hideMultipleTasksAlert();
                             }
                         }
 
-                        // 显示订单重复提醒
-                        function showDuplicateOrdersAlert(order1, order2, daysDiff, threshold) {
-                            const alertElement = document.getElementById('duplicate-orders-alert');
-
-                            if (!alertElement) {
-                                console.error('找不到订单重复提醒元素');
-                                return;
-                            }
-
-                            // 格式化日期
-                            const formatDate = (dateStr) => {
-                                const date = new Date(dateStr);
-                                return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
-                            };
-
-                            // 构建提醒消息
-                            const order1Name = order1.pkg_name || order1.Check_Group_Name || `订单${order1.Order_Code || order1.ID}`;
-                            const order2Name = order2.pkg_name || order2.Check_Group_Name || `订单${order2.Order_Code || order2.ID}`;
-                            const message = `检测到相邻订单时间间隔过近，请注意核对订单信息。`;
-
-                            // 更新提醒消息内容
-                            const messageElement = document.getElementById('duplicate-orders-message');
-                            if (messageElement) {
-                                messageElement.textContent = message;
-                            }
-
-                            // 显示提醒
-                            alertElement.style.display = 'block';
-                            alertElement.classList.add('show');
-                            alertElement.classList.add('pulse');
-
-                            console.log('📢 显示订单重复提醒');
-                        }
-
-                        // 隐藏订单重复提醒
-                        function hideDuplicateOrdersAlert() {
-                            const alertElement = document.getElementById('duplicate-orders-alert');
-                            if (alertElement) {
-                                alertElement.style.display = 'none';
-                                alertElement.classList.remove('show');
-                                alertElement.classList.remove('pulse');
-                                console.log('📢 隐藏订单重复提醒');
-                            }
-                        }
+                        // 订单重复提醒逻辑已合并到 showMultipleTasksAlert / hideMultipleTasksAlert
 
                         // 测试订单重复检测功能
                         window.testDuplicateOrders = function () {
@@ -4284,10 +4279,10 @@
                                     examDate.setHours(0, 0, 0, 0);
                                     console.log(`体检记录 ${index + 1} 日期:`, examDate.toISOString().split('T')[0]);
                                     console.log(`今天日期:`, today.toISOString().split('T')[0]);
-                                    console.log(`体检日期 < 今天:`, examDate < today);
+                                    console.log(`体检日期 <= 今天:`, examDate <= today);
 
-                                    // 只检查今天之前的体检记录
-                                    if (examDate < today) {
+                                    // 检查今天及之前的体检记录
+                                    if (examDate <= today) {
                                         const dateKey = examDate.toISOString().split('T')[0]; // YYYY-MM-DD格式
                                         console.log(`体检记录 ${index + 1} 添加到日期组:`, dateKey);
 
