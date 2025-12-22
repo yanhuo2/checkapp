@@ -3,6 +3,7 @@ import { BullModule } from "@nestjs/bullmq";
 import { getQueueNames } from "../common/queue/queue.constants";
 import { OrderSyncProcessor } from "./processors/order-sync.processor";
 import { QueueConfigModule } from "../queue-config/queue-config.module";
+import { SystemConfigModule } from "../system-config/system-config.module";
 
 /**
  * 订单同步模块
@@ -20,8 +21,9 @@ import { QueueConfigModule } from "../queue-config/queue-config.module";
       name: getQueueNames().HEALTH_RECORD_PROCESSING,
     }),
     QueueConfigModule,
+    SystemConfigModule,
   ],
   providers: [OrderSyncProcessor],
   exports: [],
 })
-export class OrderSyncModule {}
+export class OrderSyncModule { }

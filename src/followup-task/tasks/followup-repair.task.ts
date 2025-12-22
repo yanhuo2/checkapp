@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FollowupRepairService } from '../services/followup-repair.service';
+import { SystemConfigService } from '../../system-config/system-config.service';
 
 /**
  * 随访任务修复定时任务
@@ -9,7 +10,10 @@ import { FollowupRepairService } from '../services/followup-repair.service';
 export class FollowupRepairTask {
   private readonly logger = new Logger(FollowupRepairTask.name);
 
-  constructor(private readonly repairService: FollowupRepairService) {}
+  constructor(
+    private readonly repairService: FollowupRepairService,
+    private readonly systemConfigService: SystemConfigService,
+  ) { }
 
   /**
    * 定时修复任务 - 每天凌晨5点执行
@@ -31,6 +35,20 @@ export class FollowupRepairTask {
     this.logger.log('========== 开始执行定时修复任务 ==========');
 
     try {
+
+      // 检查是否开启了自动修复任务
+      const workflowConfigs = await this.systemConfigService.findByCategory('workflow');
+      const scriptConfig = workflowConfigs.find(c => c.configKey === 'workflow.script');
+
+      // 如果配置存在且值为false，则跳过
+      if (scriptConfig) {
+        const isEnabled = scriptConfig.configValue === 'true';
+        if (!isEnabled) {
+          this.logger.log('workflow.script 配置为关闭，跳过定时修复任务');
+          return;
+        }
+      }
+
       // 修复最近7天的订单
       const stats = await this.repairService.repairOrders(7, false);
 
