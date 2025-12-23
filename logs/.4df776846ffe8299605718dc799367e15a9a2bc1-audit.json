@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 30
+    },
+    "auditLog": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/.4df776846ffe8299605718dc799367e15a9a2bc1-audit.json",
+    "files": [
+        {
+            "date": 1766473269801,
+            "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/queue-2025-12-23.log",
+            "hash": "9bc5953b9f0e95d25f22e3e7accc3d786cdd65943c73656ee29c77467707d297"
+        }
+    ],
+    "hashType": "sha256"
+}

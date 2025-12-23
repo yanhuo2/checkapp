@@ -1,5 +1,5 @@
-// 全局变量
 let currentUser = null;
+let passwordPolicy = null;
 
 // 显示消息提示
 function showAlert(message, type = 'success') {
@@ -123,7 +123,100 @@ async function updateUserInfo(formData) {
   }
 }
 
-// 修改密码
+// 获取密码策略
+async function fetchPasswordPolicy() {
+  try {
+    const response = await fetch('/api/password/policy');
+    if (!response.ok) {
+      throw new Error('获取密码策略失败');
+    }
+    passwordPolicy = await response.json();
+    
+    // 显示密码策略提示
+    if (passwordPolicy && passwordPolicy.enabled) {
+      const policyHint = document.createElement('small');
+      policyHint.className = 'text-muted d-block mt-1';
+      policyHint.textContent = passwordPolicy.description || '请设置安全的密码';
+      
+      const newPasswordInput = document.getElementById('new-password');
+      if (newPasswordInput && newPasswordInput.parentNode) {
+        const existingHint = newPasswordInput.parentNode.querySelector('.password-policy-hint');
+        if (existingHint) {
+          existingHint.remove();
+        }
+        policyHint.className += ' password-policy-hint';
+        newPasswordInput.parentNode.appendChild(policyHint);
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching password policy:', error);
+  }
+}
+
+// 验证密码是否符合策略
+async function validatePasswordPolicy(password) {
+  try {
+    const response = await fetch('/api/password/validate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ password })
+    });
+    
+    if (!response.ok) {
+      throw new Error('密码验证失败');
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error validating password:', error);
+    return { isValid: false, errors: ['密码验证失败'] };
+  }
+}
+
+async function fetchPasswordPolicy() {
+  try {
+    const response = await fetch('/api/password/policy');
+    if (!response.ok) throw new Error('获取密码策略失败');
+    
+    passwordPolicy = await response.json();
+    
+    if (passwordPolicy && passwordPolicy.enabled) {
+      const policyHint = document.createElement('small');
+      policyHint.className = 'text-muted d-block mt-1 password-policy-hint';
+      policyHint.textContent = passwordPolicy.description || '请设置安全的密码';
+      
+      const newPasswordInput = document.getElementById('new-password');
+      if (newPasswordInput && newPasswordInput.parentNode) {
+        const existingHint = newPasswordInput.parentNode.querySelector('.password-policy-hint');
+        if (existingHint) existingHint.remove();
+        
+        newPasswordInput.parentNode.appendChild(policyHint);
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching password policy:', error);
+  }
+}
+
+async function validatePasswordPolicy(password) {
+  try {
+    const response = await fetch('/api/password/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password })
+    });
+    
+    if (!response.ok) throw new Error('密码验证失败');
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error validating password:', error);
+    return { isValid: false, errors: ['密码验证失败'] };
+  }
+}
+
 async function changePassword(formData) {
   try {
     if (!currentUser || !currentUser.ID) {
@@ -133,6 +226,12 @@ async function changePassword(formData) {
     const userId = currentUser.ID;
     const currentPassword = formData.get('currentPassword');
     const newPassword = formData.get('newPassword');
+    
+    // 验证密码策略
+    const policyValidation = await validatePasswordPolicy(newPassword);
+    if (!policyValidation.isValid) {
+      throw new Error(policyValidation.errors.join('；'));
+    }
     
     // 验证当前密码
     try {
@@ -189,8 +288,11 @@ async function changePassword(formData) {
 
 // 页面加载完成后执行
 document.addEventListener('DOMContentLoaded', function() {
-  // 获取当前用户信息
   fetchCurrentUser();
+  fetchPasswordPolicy();
+  
+  // 获取密码策略
+  fetchPasswordPolicy();
   
   // 处理基本信息表单提交
   document.getElementById('profile-form').addEventListener('submit', function(event) {
