@@ -45,7 +45,7 @@ export class WorkflowService {
     @InjectRepository(AiScriptRecord)
     private readonly aiScriptRecordRepository: Repository<AiScriptRecord>,
     private readonly referralReasonService: ReferralReasonService
-  ) {}
+  ) { }
 
   /**
    * 处理统一工作流
@@ -58,28 +58,28 @@ export class WorkflowService {
 
       // 1. 获取健康档案数据
       const healthRecordData = await this.getHealthRecordData(params);
-      
+
       // 2. 获取体检对比数据并整合到健康档案中
       const examComparisonData = await this.getExamComparisonData(params);
       if (examComparisonData) {
         healthRecordData.examComparisonData = examComparisonData;
       }
-      
+
       // 3. 构造工作流输入参数
       const workflowInputs = await this.buildWorkflowInputs(params, healthRecordData);
-      
+
       // 4. 调用统一工作流
       const workflowResponse = await this.callUnifiedWorkflow(workflowInputs);
 
       // 5. 处理工作流结果
       const processResult = await this.processWorkflowResults(
-        workflowResponse, 
-        params.orderId, 
+        workflowResponse,
+        params.orderId,
         params.customerId,
         params.skipSave
       );
 
-      
+
       return {
         success: true,
         orderId: params.orderId.toString(),
@@ -87,7 +87,7 @@ export class WorkflowService {
         followupScript: processResult.followupScript,
         message: "统一工作流处理完成"
       };
-      
+
     } catch (error) {
       this.logger.error(`统一工作流处理失败: ${error.message}`, error.stack);
       // 抛出异常，让调用方处理（队列会进入失败队列，HTTP会返回错误）
@@ -131,19 +131,19 @@ export class WorkflowService {
     try {
       // 从订单获取客户ID
       const customerId = params.customerId || await this.getCustomerIdFromOrder(params.orderId);
-      
+
       this.logger.log(`获取客户 ${customerId} 的体检对比数据`);
-      
+
       // 调用ExamService的getCustomerExamComparisonData方法
       const examComparisonData = await this.examService.getCustomerExamComparisonData(customerId);
-      
+
       if (!examComparisonData) {
         this.logger.warn(`客户 ${customerId} 没有体检对比数据`);
         return null;
       }
 
       this.logger.log(`成功获取客户 ${customerId} 的体检对比数据，包含 ${examComparisonData.orders.length} 次体检记录`);
-      
+
       return examComparisonData;
     } catch (error) {
       this.logger.error(`获取体检对比数据失败: ${error.message}`, error.stack);
@@ -156,11 +156,11 @@ export class WorkflowService {
    * 构造工作流输入参数
    */
   private async buildWorkflowInputs(
-    params: UnifiedWorkflowParams, 
+    params: UnifiedWorkflowParams,
     healthRecordData: any
   ): Promise<Record<string, any>> {
     const unifiedApiKey = this.getUnifiedApiKey();
-    
+
     // 上传整合后的健康记录数据文件（包含体检对比数据）
     const healthRecordFileId = await this.difyApiService.uploadFile(
       healthRecordData,
@@ -178,7 +178,7 @@ export class WorkflowService {
         type: "custom",
       },
       order_id: params.orderId.toString(),
-      task_type: "unified_workflow", 
+      task_type: "unified_workflow",
       fieldsInfo: params.fieldsInfo || "",
       source: params.source, // 传递调用来源到工作流
     };
@@ -205,7 +205,7 @@ export class WorkflowService {
     const features = params.features || {};
     workflowConfig.skipHealthAnalysis = features.skipHealthAnalysis === true; // 默认false（不跳过）
     workflowConfig.skipReferral = features.skipReferral === true; // 默认false（不跳过）
-    
+
     this.logger.log(
       `工作流功能配置 - 健康解读: ${workflowConfig.skipHealthAnalysis ? '跳过' : '生成'}, ` +
       `转诊建议: ${workflowConfig.skipReferral ? '跳过' : '生成'}`
@@ -239,11 +239,11 @@ export class WorkflowService {
    */
   private async callUnifiedWorkflow(inputs: Record<string, any>): Promise<WorkflowResponse> {
     const unifiedApiKey = this.getUnifiedApiKey();
-    
+
     this.logger.log(`调用统一工作流，API Key: ${unifiedApiKey}`);
-    
+
     const workflowResult = await this.difyApiService.runWorkflow(inputs, unifiedApiKey);
-    
+
     return {
       text: workflowResult?.text,
       scriptText: workflowResult?.scriptText,
@@ -255,8 +255,8 @@ export class WorkflowService {
    * 处理工作流结果
    */
   private async processWorkflowResults(
-    results: WorkflowResponse, 
-    orderId: number, 
+    results: WorkflowResponse,
+    orderId: number,
     customerId?: number,
     skipSave?: boolean
   ): Promise<{
@@ -269,19 +269,11 @@ export class WorkflowService {
     // 处理健康分析结果
     if (results.text) {
       try {
-        if (!skipSave) {
-          await this.processHealthAnalysis(results.text, orderId);
-          processResults.healthAnalysis = {
-            success: true,
-            message: "健康分析结果处理成功"
-          };
-        } else {
-          processResults.healthAnalysis = {
-            success: true,
-            data: results.text,
-            message: "健康分析结果生成成功（未保存）"
-          };
-        }
+        await this.processHealthAnalysis(results.text, orderId);
+        processResults.healthAnalysis = {
+          success: true,
+          message: "健康分析结果处理成功"
+        };
       } catch (error) {
         this.logger.error(`健康分析结果处理失败: ${error.message}`, error.stack);
         errors.push(`健康分析失败: ${error.message}`);
@@ -296,21 +288,14 @@ export class WorkflowService {
     // 处理随访话术结果
     if (results.scriptText) {
       try {
-        if (!skipSave) {
-          const targetCustomerId = customerId || await this.getCustomerIdFromOrder(orderId);
-          await this.processFollowupScript(results.scriptText, targetCustomerId, orderId);
-          processResults.followupScript = {
-            success: true,
-            data: results.scriptText,
-            message: "随访话术处理成功"
-          };
-        } else {
-          processResults.followupScript = {
-            success: true,
-            data: results.scriptText,
-            message: "随访话术生成成功（未保存）"
-          };
-        }
+        const targetCustomerId = customerId || await this.getCustomerIdFromOrder(orderId);
+        await this.processFollowupScript(results.scriptText, targetCustomerId, orderId);
+        processResults.followupScript = {
+          success: true,
+          data: results.scriptText,
+          message: "随访话术处理成功"
+        };
+
       } catch (error) {
         this.logger.error(`随访话术处理失败: ${error.message}`, error.stack);
         errors.push(`随访话术失败: ${error.message}`);
@@ -325,20 +310,13 @@ export class WorkflowService {
     // 处理转诊结果
     if (results.referral_reasons) {
       try {
-        if (!skipSave) {
-          await this.processReferralWorkflowResult(results.referral_reasons, orderId);
-          processResults.referral = {
-            success: true,
-            data: results.referral_reasons,
-            message: "转诊处理成功"
-          };
-        } else {
-          processResults.referral = {
-            success: true,
-            data: results.referral_reasons,
-            message: "转诊信息生成成功（未保存）"
-          };
-        }
+        await this.processReferralWorkflowResult(results.referral_reasons, orderId);
+        processResults.referral = {
+          success: true,
+          data: results.referral_reasons,
+          message: "转诊处理成功"
+        };
+
       } catch (error) {
         this.logger.error(`转诊处理失败: ${error.message}`, error.stack);
         errors.push(`转诊失败: ${error.message}`);
@@ -370,8 +348,8 @@ export class WorkflowService {
    * 处理随访话术结果（复用AiScriptService的逻辑）
    */
   private async processFollowupScript(
-    scriptText: string, 
-    customerId: number, 
+    scriptText: string,
+    customerId: number,
     orderId: number
   ): Promise<void> {
     // 创建随访话术记录
@@ -400,13 +378,13 @@ export class WorkflowService {
    */
   private getUnifiedApiKey(): string {
     const apiKey = this.configService.get<string>('DIFY_UNIFIED_WORKFLOW_API_KEY');
-    
+
     if (!apiKey) {
       throw new Error(
         '统一工作流API Key未配置，请在环境变量中设置 DIFY_UNIFIED_WORKFLOW_API_KEY'
       );
     }
-    
+
     return apiKey;
   }
 
@@ -419,27 +397,30 @@ export class WorkflowService {
     orderId: number
   ): Promise<void> {
     try {
-      const referralReasons = JSON.parse(referralReasonsStr);
-      this.logger.log(`处理一建转诊，订单ID: ${orderId}，原因数量: ${Array.isArray(referralReasons) ? referralReasons.length : 0}`);
-      this.logger.debug?.(`转诊原因: ${referralReasonsStr}`);
-      // 将 ReferralReason 转换为 CreateReferralReasonDto
-      const reasonDtos: CreateReferralReasonDto[] = referralReasons.map((reason) => ({
-        reasonDescription: reason.reason_description,
-        severity: reason.severity,
-        source: reason.source ?? "ai",
-        healthIndicatorType: reason.health_indicator_type,
-        healthIndicatorValue: reason.health_indicator_value,
-        suggestion: reason.suggestion,
-        recommendedDepartmentKey: reason.recommended_department_key,
-        recommendedDepartmentName: reason.recommended_department_name,
-        recommendedDepartmentIcon: reason.recommended_department_icon,
-        recommendedDepartmentDescription: reason.recommended_department_description,
-        recommendedDepartmentIconColor: reason.recommended_department_icon_color,
-      }));
-      // 先删除该订单下所有 AI 生成的原因，再进行保存，避免重复与相似堆叠
-      await this.referralReasonService.removeAiReasonsByOrderId(orderId);
-      await this.referralReasonService.createReasonsForOrder(orderId, reasonDtos, undefined);
-      this.logger.log(`成功保存 ${reasonDtos.length} 条转诊原因到订单 ${orderId}`);
+
+      if (referralReasonsStr) {
+        const referralReasons = JSON.parse(referralReasonsStr);
+        this.logger.log(`处理一建转诊，订单ID: ${orderId}，原因数量: ${Array.isArray(referralReasons) ? referralReasons.length : 0}`);
+        this.logger.debug?.(`转诊原因: ${referralReasonsStr}`);
+        // 将 ReferralReason 转换为 CreateReferralReasonDto
+        const reasonDtos: CreateReferralReasonDto[] = referralReasons.map((reason) => ({
+          reasonDescription: reason.reason_description,
+          severity: reason.severity,
+          source: reason.source ?? "ai",
+          healthIndicatorType: reason.health_indicator_type,
+          healthIndicatorValue: reason.health_indicator_value,
+          suggestion: reason.suggestion,
+          recommendedDepartmentKey: reason.recommended_department_key,
+          recommendedDepartmentName: reason.recommended_department_name,
+          recommendedDepartmentIcon: reason.recommended_department_icon,
+          recommendedDepartmentDescription: reason.recommended_department_description,
+          recommendedDepartmentIconColor: reason.recommended_department_icon_color,
+        }));
+        // 先删除该订单下所有 AI 生成的原因，再进行保存，避免重复与相似堆叠
+        await this.referralReasonService.removeAiReasonsByOrderId(orderId);
+        await this.referralReasonService.createReasonsForOrder(orderId, reasonDtos, undefined);
+        this.logger.log(`成功保存 ${reasonDtos.length} 条转诊原因到订单 ${orderId}`);
+      }
     } catch (error) {
       this.logger.error(`保存转诊原因失败: ${error.message}`, error.stack);
       throw error;
