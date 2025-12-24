@@ -333,6 +333,9 @@ document.addEventListener("DOMContentLoaded", function () {
       const feedback = document.createElement('div');
       feedback.className = 'invalid-feedback';
       feedback.style.display = 'block';
+      feedback.style.marginTop = '0.5rem';
+      feedback.style.position = 'relative';
+      feedback.style.zIndex = '10';
       feedback.textContent = '两次输入的密码不一致';
       password2.parentNode.appendChild(feedback);
       
@@ -352,6 +355,9 @@ document.addEventListener("DOMContentLoaded", function () {
       const feedback = document.createElement('div');
       feedback.className = 'invalid-feedback';
       feedback.style.display = 'block';
+      feedback.style.marginTop = '0.5rem';
+      feedback.style.position = 'relative';
+      feedback.style.zIndex = '10';
       feedback.textContent = policyValidation.errors.join('；');
       password2.parentNode.appendChild(feedback);
       
@@ -367,7 +373,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
   loadSelectOptions();
   loadUsers();
-  fetchPasswordPolicy();
   fetchPasswordPolicy();
 
   // 添加用户表单提交

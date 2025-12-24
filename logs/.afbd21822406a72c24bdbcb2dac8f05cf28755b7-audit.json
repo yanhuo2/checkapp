@@ -9,6 +9,11 @@
             "date": 1766473269799,
             "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/error-2025-12-23.log",
             "hash": "b35b7d9fc5153436e2ad8ba5c0279473bfff9cf7be6022aa3911292dac853f69"
+        },
+        {
+            "date": 1766549268517,
+            "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/error-2025-12-24.log",
+            "hash": "9f08ec8eb06becb22d1ea1133a35ecf7a599e49c889418f9433b8531ff7df05a"
         }
     ],
     "hashType": "sha256"

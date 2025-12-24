@@ -8,3 +8,4 @@ package-lock.json
 server.log
 *.log
 /uploads
+logs/*
