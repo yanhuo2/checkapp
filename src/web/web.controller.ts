@@ -14,6 +14,15 @@ import { WebService } from './web.service';
 
 @Controller()
 export class WebController {
+  @Get('/change-password')
+  @Render('change-password')
+  changePassword(@Req() req: Request) {
+    return {
+      title: '修改密码',
+      session: req.session,
+    };
+  }
+
   constructor(
     // private readonly wxBizDataCryptService: WxBizDataCryptService,
     private readonly webService: WebService,

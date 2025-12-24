@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository, InjectEntityManager } from '@nestjs/typeorm';
 import {
   Repository,
@@ -16,6 +16,7 @@ import { Campus } from '../campus/entities/campus.entity';
 import { Department } from '../department/entities/department.entity';
 import { StaffPosition } from '../position/entities/staff-position.entity';
 import { createHash } from 'crypto';
+import { PasswordValidationService } from '../common/password/password-validation.service';
 
 @Injectable()
 export class UserService {
@@ -24,6 +25,7 @@ export class UserService {
     private readonly userRepository: Repository<User>,
     @InjectEntityManager()
     private readonly entityManager: EntityManager,
+    private readonly passwordValidationService: PasswordValidationService,
   ) {}
 
   private readonly relations: FindOptionsRelations<User> = {
@@ -65,6 +67,15 @@ export class UserService {
   }
 
   async create(createUserDto: CreateUserDto): Promise<User> {
+    // 验证密码是否符合策略
+    const validationResult = await this.passwordValidationService.validatePasswordComplete(
+      createUserDto.password,
+    );
+    
+    if (!validationResult.isValid) {
+      throw new BadRequestException(validationResult.errors.join('；'));
+    }
+
     const user = this.userRepository.create({
       ...createUserDto,
       password: this.hashPassword(createUserDto.password),
@@ -184,6 +195,13 @@ export class UserService {
       throw new Error('User not found');
     }
 
+    // 验证密码是否符合策略
+    const validationResult = await this.passwordValidationService.validatePasswordComplete(password);
+    
+    if (!validationResult.isValid) {
+      throw new BadRequestException(validationResult.errors.join('；'));
+    }
+
     user.password = this.hashPassword(password);
     await this.userRepository.save(user);
   }
@@ -290,6 +308,14 @@ export class UserService {
     if (!user) {
       return;
     }
+
+    // 验证密码是否符合策略
+    const validationResult = await this.passwordValidationService.validatePasswordComplete(password);
+    
+    if (!validationResult.isValid) {
+      throw new BadRequestException(validationResult.errors.join('；'));
+    }
+
     user.password = this.hashPassword(password);
     await this.userRepository.save(user);
   }

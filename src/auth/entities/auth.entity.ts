@@ -49,5 +49,10 @@ export class Auth {
   @Column({ default: 1 })
   Enable: number;
 
+  @Column({ name: 'force_change_password', default: 0 })
+  force_change_password?: number;
+
   redirect?: string;
+  forceChangePassword?: boolean;
+  message?: string;
 }

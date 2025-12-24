@@ -111,6 +111,18 @@ export class AuthController {
       req.session.userName = loggedInUser.Name; // 使用真实姓名而不是用户名
       req.session.userRole = this.getUserRoleByPosition(loggedInUser.PositionID);
 
+      // 检查是否需要强制修改密码
+      if (loggedInUser.forceChangePassword) {
+        return {
+          ...loggedInUser,
+          userName: loggedInUser.Username,
+          password: loggedInUser.Password,
+          redirect: '/change-password',
+          forceChangePassword: true,
+          message: '检测到您使用的密码过于简单，请立即修改密码',
+        };
+      }
+
       // v1.0版本统一重定向到随访任务页面
       let redirectUrl = '/followup-tasks';
 
@@ -175,61 +187,6 @@ export class AuthController {
       });
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
-  }
-
-  @Post('validate-password')
-  @ApiOperation({ summary: '验证用户密码' })
-  @ApiBody({
-    description: '用户ID和密码',
-    schema: {
-      type: 'object',
-      properties: {
-        userId: { type: 'number', description: '用户ID' },
-        password: { type: 'string', description: '密码' },
-      },
-    },
-  })
-  @ApiResponse({ status: 200, description: '密码验证成功' })
-  @ApiResponse({ status: 400, description: '密码验证失败' })
-  @ApiResponse({ status: 500, description: '服务器错误' })
-  async validatePassword(
-    @Body() data: { userId: number; password: string },
-  ): Promise<{ valid: boolean }> {
-    try {
-      const { userId, password } = data;
-
-      // 查找用户
-      const user = await this.authService.findOne(userId);
-
-      if (!user) {
-        throw new HttpException('用户不存在', HttpStatus.BAD_REQUEST);
-      }
-
-      // 使用登录方法验证密码
-      try {
-        // 创建一个临时的登录请求对象
-        const loginData = {
-          userName: user.Username,
-          password: password,
-        };
-
-        // 尝试登录，但不设置会话
-        const result = await this.authService.login(loginData);
-        return { valid: true };
-      } catch (error) {
-        console.error('Password validation failed:', error);
-        throw new HttpException('密码不正确', HttpStatus.BAD_REQUEST);
-      }
-    } catch (error) {
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      console.error('Error in validatePassword:', error);
-      throw new HttpException(
-        error.message || '服务器错误',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
     }
   }
 
@@ -330,6 +287,66 @@ export class AuthController {
       await this.authService.remove(+id);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Post('validate-password')
+  @ApiOperation({ summary: '验证用户密码' })
+  @ApiBody({
+    description: '用户ID和密码',
+    schema: {
+      type: 'object',
+      properties: {
+        userId: { type: 'number' },
+        password: { type: 'string' },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: '密码验证成功' })
+  @ApiResponse({ status: 401, description: '密码错误' })
+  async validatePassword(
+    @Body() body: { userId: number; password: string },
+  ): Promise<{ valid: boolean }> {
+    const isValid = await this.authService.validateUserPassword(
+      body.userId,
+      body.password,
+    );
+    if (!isValid) {
+      throw new UnauthorizedException('密码错误');
+    }
+    return { valid: true };
+  }
+
+  @Post('force-change-password')
+  @ApiOperation({ summary: '强制修改密码' })
+  @ApiBody({
+    description: '用户ID和新密码',
+    schema: {
+      type: 'object',
+      properties: {
+        userId: { type: 'number' },
+        newPassword: { type: 'string' },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: '密码修改成功' })
+  @ApiResponse({ status: 400, description: '密码不符合策略要求' })
+  async forceChangePassword(
+    @Body() body: { userId: number; newPassword: string },
+    @Req() req,
+  ): Promise<{ message: string }> {
+    try {
+      await this.authService.forceChangePassword(body.userId, body.newPassword);
+      
+      // 清除会话，要求重新登录
+      req.session.destroy();
+      
+      return { message: '密码修改成功，请重新登录' };
+    } catch (error) {
+      throw new HttpException(
+        error.message || '修改密码失败',
+        error.status || HttpStatus.BAD_REQUEST,
+      );
     }
   }
 }

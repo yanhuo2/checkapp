@@ -192,6 +192,15 @@
             .then(data => {
                 if (data.redirect) {
                     localStorage.setItem('username', username);
+                    
+                    // 检查是否需要强制修改密码
+                    if (data.forceChangePassword) {
+                        // 显示提示信息
+                        if (data.message) {
+                            alert(data.message);
+                        }
+                    }
+                    
                     window.location.href = data.redirect;
                 } else {
                     alert('登录失败，请检查用户名和密码');

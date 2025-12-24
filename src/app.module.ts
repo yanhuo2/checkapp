@@ -96,6 +96,7 @@ import { ReferralModule } from "./referral/referral.module";
 import { TcccGetRecordModule } from "./tccc-get-record/tccc-get-record.module";
 import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prompt-template.module";
 import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.module";
+import { PasswordModule } from "./common/password/password.module";
 
 @Module({
   imports: [
@@ -222,6 +223,7 @@ import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.
     TcccGetRecordModule,
     ScriptPromptTemplateModule,
     PromptEditorAuthModule,
+    PasswordModule,
   ],
   controllers: [
     AppController,

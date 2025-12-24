@@ -1,0 +1,20 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 30
+    },
+    "auditLog": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/.6b732bbf626378adffd62ce96a293f151a3ea491-audit.json",
+    "files": [
+        {
+            "date": 1766473269800,
+            "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/warn-2025-12-23.log",
+            "hash": "edab2146a57e25441a7679b660d225ae9abe0a2b687607e10d0bd679b9212b1b"
+        },
+        {
+            "date": 1766523600293,
+            "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/warn-2025-12-24.log",
+            "hash": "4a6e1697a3a7087091a199bec754e19dc4bff936511941671150ed7d6d34fcf1"
+        }
+    ],
+    "hashType": "sha256"
+}

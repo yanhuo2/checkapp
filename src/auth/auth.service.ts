@@ -1,11 +1,15 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { AuthRepository } from './auth.repository';
 import { Auth } from './entities/auth.entity';
 import { createHash } from 'crypto';
+import { PasswordValidationService } from '../common/password/password-validation.service';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly authRepository: AuthRepository) {}
+  constructor(
+    private readonly authRepository: AuthRepository,
+    private readonly passwordValidationService: PasswordValidationService,
+  ) {}
 
   private hashPassword(password: string): string {
     return createHash('sha256').update(password).digest('hex');
@@ -19,7 +23,7 @@ export class AuthService {
     return this.authRepository.save(newUser);
   }
 
-  async login(auth: Partial<Auth>): Promise<Auth> {
+  async login(auth: Partial<Auth>): Promise<Auth & { forceChangePassword?: boolean }> {
     const { userName, password } = auth;
 
     if (!userName || !password) {
@@ -44,6 +48,19 @@ export class AuthService {
       throw new UnauthorizedException('用户名或密码错误');
     }
 
+    // 检查是否使用弱密码
+    const isWeak = await this.passwordValidationService.isWeakPassword(password);
+    if (isWeak) {
+      // 标记用户需要强制修改密码
+      await this.authRepository.update(
+        { ID: user.ID },
+        { force_change_password: 1 } as any,
+      );
+      
+      // 返回用户信息，并添加forceChangePassword标记
+      return Object.assign(user, { forceChangePassword: true });
+    }
+
     return user;
   }
 
@@ -62,5 +79,46 @@ export class AuthService {
 
   async remove(id: number): Promise<void> {
     await this.authRepository.delete({ ID: id });
+  }
+
+  /**
+   * 验证用户密码是否正确
+   */
+  async validateUserPassword(userId: number, password: string): Promise<boolean> {
+    const user = await this.authRepository.findOne({
+      where: { ID: userId },
+    });
+
+    if (!user) {
+      return false;
+    }
+
+    const hashedPassword = this.hashPassword(password);
+    return user.Password === hashedPassword;
+  }
+
+  /**
+   * 修改用户密码（强制修改密码时使用）
+   */
+  async forceChangePassword(
+    userId: number,
+    newPassword: string,
+  ): Promise<void> {
+    // 验证新密码是否符合策略
+    const validationResult = await this.passwordValidationService.validatePasswordComplete(newPassword);
+    
+    if (!validationResult.isValid) {
+      throw new BadRequestException(validationResult.errors.join('；'));
+    }
+
+    // 更新密码并清除强制修改标记
+    const hashedPassword = this.hashPassword(newPassword);
+    await this.authRepository.update(
+      { ID: userId },
+      { 
+        Password: hashedPassword,
+        force_change_password: 0,
+      } as any,
+    );
   }
 }

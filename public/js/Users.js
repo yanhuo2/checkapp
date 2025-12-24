@@ -1,8 +1,8 @@
 document.addEventListener("DOMContentLoaded", function () {
-  // 编辑状态标志
   let isEditing = false;
   const positionId = $('#session-data').data('position-id');
   const userId = $('#session-data').data('user-id');
+  let passwordPolicy = null;
 
   // 获取DOM元素
   const messageContainer = document.createElement('div');
@@ -257,8 +257,66 @@ document.addEventListener("DOMContentLoaded", function () {
     setTimeout(() => alertDiv.remove(), 3000);
   }
 
+  // 获取密码策略
+  async function fetchPasswordPolicy() {
+    try {
+      const response = await fetch('/api/password/policy');
+      if (!response.ok) {
+        throw new Error('获取密码策略失败');
+      }
+      passwordPolicy = await response.json();
+      
+      // 在添加用户和修改密码表单中显示密码策略提示
+      if (passwordPolicy && passwordPolicy.enabled) {
+        const policyHint = `<small class="text-muted d-block mt-1 password-policy-hint">${passwordPolicy.description || '请设置安全的密码'}</small>`;
+        
+        // 添加用户表单
+        const addPasswordInput = document.querySelector('#addUserForm [name="password"]');
+        if (addPasswordInput && addPasswordInput.parentNode) {
+          const existingHint = addPasswordInput.parentNode.querySelector('.password-policy-hint');
+          if (!existingHint) {
+            addPasswordInput.parentNode.insertAdjacentHTML('beforeend', policyHint);
+          }
+        }
+        
+        // 修改密码表单
+        const changePasswordInput = document.querySelector('#changePasswordForm [name="password"]');
+        if (changePasswordInput && changePasswordInput.parentNode) {
+          const existingHint = changePasswordInput.parentNode.querySelector('.password-policy-hint');
+          if (!existingHint) {
+            changePasswordInput.parentNode.insertAdjacentHTML('beforeend', policyHint);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching password policy:', error);
+    }
+  }
+
+  // 验证密码是否符合策略
+  async function validatePasswordPolicy(password) {
+    try {
+      const response = await fetch('/api/password/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ password })
+      });
+      
+      if (!response.ok) {
+        throw new Error('密码验证失败');
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Error validating password:', error);
+      return { isValid: false, errors: ['密码验证失败'] };
+    }
+  }
+
   // 添加密码验证函数
-  function validatePasswords(form, password1Selector, password2Selector) {
+  async function validatePasswords(form, password1Selector, password2Selector) {
     const password1 = form.querySelector(password1Selector);
     const password2 = form.querySelector(password2Selector);
     
@@ -275,10 +333,35 @@ document.addEventListener("DOMContentLoaded", function () {
       const feedback = document.createElement('div');
       feedback.className = 'invalid-feedback';
       feedback.style.display = 'block';
+      feedback.style.marginTop = '0.5rem';
+      feedback.style.position = 'relative';
+      feedback.style.zIndex = '10';
       feedback.textContent = '两次输入的密码不一致';
       password2.parentNode.appendChild(feedback);
       
       showMessage("两次输入的密码不一致", "error");
+      return false;
+    }
+    
+    // 验证密码策略
+    const policyValidation = await validatePasswordPolicy(password1.value);
+    if (!policyValidation.isValid) {
+      password1.classList.add('is-invalid');
+      password2.classList.add('is-invalid');
+      
+      const existingFeedback = form.querySelectorAll('.invalid-feedback');
+      existingFeedback.forEach(el => el.remove());
+      
+      const feedback = document.createElement('div');
+      feedback.className = 'invalid-feedback';
+      feedback.style.display = 'block';
+      feedback.style.marginTop = '0.5rem';
+      feedback.style.position = 'relative';
+      feedback.style.zIndex = '10';
+      feedback.textContent = policyValidation.errors.join('；');
+      password2.parentNode.appendChild(feedback);
+      
+      showMessage(policyValidation.errors.join('；'), "error");
       return false;
     }
     
@@ -288,9 +371,9 @@ document.addEventListener("DOMContentLoaded", function () {
     return true;
   }
 
-  // 初始化页面
   loadSelectOptions();
   loadUsers();
+  fetchPasswordPolicy();
 
   // 添加用户表单提交
   addUserForm.addEventListener("submit", async function (event) {
@@ -308,8 +391,9 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
 
-    // 验证密码确认
-    if (!validatePasswords(this, '[name="password"]', '[name="confirmPassword"]')) {
+    // 验证密码确认和策略
+    const isValid = await validatePasswords(this, '[name="password"]', '[name="confirmPassword"]');
+    if (!isValid) {
       return;
     }
 
@@ -405,8 +489,9 @@ document.addEventListener("DOMContentLoaded", function () {
   changePasswordForm.addEventListener("submit", async function (event) {
     event.preventDefault();
     
-    // 验证密码确认
-    if (!validatePasswords(this, '[name="password"]', '[name="confirmPassword"]')) {
+    // 验证密码确认和策略
+    const isValid = await validatePasswords(this, '[name="password"]', '[name="confirmPassword"]');
+    if (!isValid) {
       return;
     }
 
