@@ -1,11 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
 import { FollowupRepairService } from '../services/followup-repair.service';
 import { SystemConfigService } from '../../system-config/system-config.service';
-import { WorkflowService } from '../../workflow/workflow.service';
-import { WorkflowCallSource } from '../../workflow/types/workflow.types';
 
 /**
  * 随访任务修复定时任务
@@ -17,9 +13,6 @@ export class FollowupRepairTask {
   constructor(
     private readonly repairService: FollowupRepairService,
     private readonly systemConfigService: SystemConfigService,
-    @InjectDataSource()
-    private readonly dataSource: DataSource,
-    private readonly workflowService: WorkflowService,
   ) { }
 
   /**
@@ -76,9 +69,6 @@ export class FollowupRepairTask {
         );
         // TODO: 发送告警通知（钉钉、邮件等）
       }
-
-      // 执行AI话术记录处理任务
-      await this.processAiScriptRecords();
     } catch (error) {
       this.logger.error(
         `定时修复任务执行失败: ${error.message}`,
@@ -95,99 +85,5 @@ export class FollowupRepairTask {
   async manualRepair(days: number = 14, dryRun: boolean = false): Promise<any> {
     this.logger.log(`手动触发修复任务 (days=${days}, dryRun=${dryRun})`);
     return await this.repairService.repairOrders(days, dryRun);
-  }
-
-  /**
-   * 睡眠等待指定毫秒数
-   * @param ms 毫秒数
-   */
-  private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
-
-  /**
-   * 处理AI话术记录 - 查找符合条件的客户并调用统一工作流
-   */
-  private async processAiScriptRecords(): Promise<void> {
-    this.logger.log('========== 开始执行AI话术记录处理任务 ==========');
-
-    try {
-      // 一次性查询符合条件的客户及其最新订单ID
-      const query = `
-        SELECT DISTINCT 
-          asr.customer_id,
-          o.ID as order_id,
-          o.Order_Time as order_time
-        FROM ai_script_records asr
-        INNER JOIN Orders o ON asr.customer_id = o.Customer_ID
-        WHERE asr.created_at >= '2025-12-18'
-          AND asr.generated_content NOT LIKE '%每一年的数据变化%'
-          AND asr.generated_content IS NOT NULL
-          AND o.ID = (
-            SELECT ID 
-            FROM Orders o2 
-            WHERE o2.Customer_ID = asr.customer_id 
-            ORDER BY o2.Order_Time DESC 
-            LIMIT 1
-          )
-        ORDER BY asr.customer_id
-      `;
-
-      this.logger.log('执行查询SQL:', query);
-      const customerOrders = await this.dataSource.query(query);
-
-      this.logger.log(`查询到 ${customerOrders.length} 个符合条件的客户及其最新订单`);
-
-      if (customerOrders.length === 0) {
-        this.logger.log('没有找到符合条件的客户订单记录，跳过处理');
-        return;
-      }
-
-      // 处理每个客户的订单
-      let processedCount = 0;
-      let errorCount = 0;
-
-      for (let i = 0; i < customerOrders.length; i++) {
-        const customerOrder = customerOrders[i];
-        const customerId = customerOrder.customer_id;
-        const orderId = customerOrder.order_id;
-
-        try {
-          this.logger.log(`[${i + 1}/${customerOrders.length}] 客户 ${customerId} 的最新订单ID: ${orderId}`);
-
-          // 调用统一工作流
-          await this.workflowService.processUnifiedWorkflow({
-            orderId: orderId,
-            source: WorkflowCallSource.SCHEDULED_TASK
-          });
-
-          processedCount++;
-          
-          this.logger.log(`✅ 成功处理客户 ${customerId}，订单 ${orderId}`);
-
-        } catch (error) {
-          errorCount++;
-          this.logger.error(`❌ 处理客户 ${customerId} 失败: ${error.message}`, error.stack);
-        }
-
-        // 如果不是最后一个，等待20秒再处理下一个
-        if (i < customerOrders.length - 1) {
-          this.logger.log(`等待20秒后处理下一个客户...`);
-          await this.sleep(20000); // 等待20秒
-        }
-      }
-
-      this.logger.log(`
-        ========== AI话术记录处理任务完成 ==========
-        符合条件客户数: ${customerOrders.length}
-        处理成功数: ${processedCount}
-        错误数: ${errorCount}
-        ==========================================
-      `);
-
-    } catch (error) {
-      this.logger.error(`AI话术记录处理任务执行失败: ${error.message}`, error.stack);
-      throw error;
-    }
   }
 }
