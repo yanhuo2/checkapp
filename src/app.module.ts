@@ -97,6 +97,7 @@ import { TcccGetRecordModule } from "./tccc-get-record/tccc-get-record.module";
 import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prompt-template.module";
 import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.module";
 import { PasswordModule } from "./common/password/password.module";
+import { HealthCheckModule } from "./gzh";
 
 @Module({
   imports: [
@@ -224,6 +225,8 @@ import { PasswordModule } from "./common/password/password.module";
     ScriptPromptTemplateModule,
     PromptEditorAuthModule,
     PasswordModule,
+
+    HealthCheckModule,
   ],
   controllers: [
     AppController,
@@ -239,9 +242,7 @@ import { PasswordModule } from "./common/password/password.module";
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(HttpLoggingMiddleware)
-      .forRoutes("/api*");
+    consumer.apply(HttpLoggingMiddleware).forRoutes("/api*");
 
     consumer
       .apply(
