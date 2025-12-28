@@ -235,11 +235,15 @@
                 <!-- 第四行 -->
                 <div class="col-md-3">
                   <label class="form-label small">体检类型</label>
-                  <input type="text" class="form-control form-control-sm" id="filter-biz-type" placeholder="输入体检类型关键词">
+                  <select class="form-select form-select-sm" id="filter-biz-type">
+                    <option value="">全部体检类型</option>
+                  </select>
                 </div>
                 <div class="col-md-3">
                   <label class="form-label small">体检类别</label>
-                  <input type="text" class="form-control form-control-sm" id="filter-sub-biz-type" placeholder="输入体检类别关键词">
+                  <select class="form-select form-select-sm" id="filter-sub-biz-type">
+                    <option value="">全部体检类别</option>
+                  </select>
                 </div>
 
                 <!-- 搜索按钮行 -->
@@ -1168,6 +1172,52 @@
         }
       }
 
+      // 加载体检类型（bizType）去重值到下拉框
+      async function loadBizTypeOptions() {
+        try {
+          const response = await fetch('/api/orders/biz-types');
+          if (!response.ok) {
+            throw new Error(`加载体检类型失败: ${response.status}`);
+          }
+          const bizTypes = await response.json();
+          const select = document.getElementById('filter-biz-type');
+          if (select) {
+            select.innerHTML = '<option value="">全部体检类型</option>';
+            bizTypes.forEach(bt => {
+              const option = document.createElement('option');
+              option.value = bt || '';
+              option.textContent = bt || '';
+              select.appendChild(option);
+            });
+          }
+        } catch (error) {
+          console.error('加载体检类型失败:', error);
+        }
+      }
+
+      // 加载体检类别（subBizType）去重值到下拉框
+      async function loadSubBizTypeOptions() {
+        try {
+          const response = await fetch('/api/orders/sub-biz-types');
+          if (!response.ok) {
+            throw new Error(`加载体检类别失败: ${response.status}`);
+          }
+          const subBizTypes = await response.json();
+          const select = document.getElementById('filter-sub-biz-type');
+          if (select) {
+            select.innerHTML = '<option value="">全部体检类别</option>';
+            subBizTypes.forEach(sbt => {
+              const option = document.createElement('option');
+              option.value = sbt || '';
+              option.textContent = sbt || '';
+              select.appendChild(option);
+            });
+          }
+        } catch (error) {
+          console.error('加载体检类别失败:', error);
+        }
+      }
+
       // 页面加载完成后初始化
       document.addEventListener('DOMContentLoaded', function () {
         console.log('CustomerList页面DOM加载完成，开始初始化...');
@@ -1184,6 +1234,9 @@
         // 初始化随访任务类型选项（延时确保DOM元素已加载）
         setTimeout(() => {
           loadFollowupTaskTypesForFilter();
+          // 加载体检类型和体检类别下拉选项
+          if (typeof loadBizTypeOptions === 'function') loadBizTypeOptions();
+          if (typeof loadSubBizTypeOptions === 'function') loadSubBizTypeOptions();
         }, 100);
 
         // 首先尝试直接加载数据，不等待

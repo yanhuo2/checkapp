@@ -200,6 +200,28 @@ export class OrderController {
     }
   }
 
+  @Get("biz-types")
+  @ApiOperation({ summary: "Get all distinct bizType values from orders" })
+  @ApiResponse({ status: 200, description: "Return an array of bizType strings" })
+  async getBizTypes(): Promise<string[]> {
+    try {
+      return this.orderService.getDistinctBizTypes();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Get("sub-biz-types")
+  @ApiOperation({ summary: "Get all distinct subBizType values from orders" })
+  @ApiResponse({ status: 200, description: "Return an array of subBizType strings" })
+  async getSubBizTypes(): Promise<string[]> {
+    try {
+      return this.orderService.getDistinctSubBizTypes();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get(":id")
   @ApiOperation({ summary: "Retrieve an order by ID" })
   @ApiParam({

@@ -679,6 +679,44 @@ export class OrderService {
     }
   }
 
+  /**
+   * 获取 Orders 表中去重的 bizType 列值
+   */
+  async getDistinctBizTypes(): Promise<string[]> {
+    try {
+      const query = `
+        SELECT DISTINCT bizType
+        FROM Orders
+        WHERE bizType IS NOT NULL AND bizType != ''
+        ORDER BY bizType
+      `;
+      const result = await this.orderRepository.query(query);
+      return result.map((r) => r.bizType);
+    } catch (error) {
+      this.logger.error(`获取去重 bizType 失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取 Orders 表中去重的 subBizType 列值
+   */
+  async getDistinctSubBizTypes(): Promise<string[]> {
+    try {
+      const query = `
+        SELECT DISTINCT subBizType
+        FROM Orders
+        WHERE subBizType IS NOT NULL AND subBizType != ''
+        ORDER BY subBizType
+      `;
+      const result = await this.orderRepository.query(query);
+      return result.map((r) => r.subBizType);
+    } catch (error) {
+      this.logger.error(`获取去重 subBizType 失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
   async cancelAssignment(orderIds: string[]): Promise<void> {
     try {
       // 开始事务

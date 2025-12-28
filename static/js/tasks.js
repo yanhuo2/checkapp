@@ -2308,6 +2308,63 @@ async function loadTaskTypeFilterOptions() {
     } catch (error) {
         console.error('加载任务类型筛选选项失败:', error);
     }
+    // 同步加载体检类型和体检类别选项
+    if (typeof loadBizTypeOptions === 'function') {
+        loadBizTypeOptions();
+    }
+    if (typeof loadSubBizTypeOptions === 'function') {
+        loadSubBizTypeOptions();
+    }
+}
+
+/**
+ * 加载体检类型（bizType）去重值到下拉框
+ */
+async function loadBizTypeOptions() {
+    try {
+        const response = await fetch('/api/orders/biz-types');
+        if (!response.ok) {
+            throw new Error(`加载体检类型失败: ${response.status}`);
+        }
+        const bizTypes = await response.json();
+        const select = document.getElementById('filter-biz-type');
+        if (select) {
+            select.innerHTML = '<option value="">全部体检类型</option>';
+            bizTypes.forEach(bt => {
+                const option = document.createElement('option');
+                option.value = bt || '';
+                option.textContent = bt || '';
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('加载体检类型失败:', error);
+    }
+}
+
+/**
+ * 加载体检类别（subBizType）去重值到下拉框
+ */
+async function loadSubBizTypeOptions() {
+    try {
+        const response = await fetch('/api/orders/sub-biz-types');
+        if (!response.ok) {
+            throw new Error(`加载体检类别失败: ${response.status}`);
+        }
+        const subBizTypes = await response.json();
+        const select = document.getElementById('filter-sub-biz-type');
+        if (select) {
+            select.innerHTML = '<option value="">全部体检类别</option>';
+            subBizTypes.forEach(sbt => {
+                const option = document.createElement('option');
+                option.value = sbt || '';
+                option.textContent = sbt || '';
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('加载体检类别失败:', error);
+    }
 }
 
 /**
