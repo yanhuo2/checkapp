@@ -701,15 +701,27 @@ export class OrderService {
   /**
    * 获取 Orders 表中去重的 subBizType 列值
    */
-  async getDistinctSubBizTypes(): Promise<string[]> {
+  async getDistinctSubBizTypes(bizType?: string): Promise<string[]> {
     try {
-      const query = `
-        SELECT DISTINCT subBizType
-        FROM Orders
-        WHERE subBizType IS NOT NULL AND subBizType != ''
-        ORDER BY subBizType
-      `;
-      const result = await this.orderRepository.query(query);
+      let query: string;
+      let params: any[] = [];
+      if (bizType) {
+        query = `
+          SELECT DISTINCT subBizType
+          FROM Orders
+          WHERE subBizType IS NOT NULL AND subBizType != '' AND bizType = ?
+          ORDER BY subBizType
+        `;
+        params = [bizType];
+      } else {
+        query = `
+          SELECT DISTINCT subBizType
+          FROM Orders
+          WHERE subBizType IS NOT NULL AND subBizType != ''
+          ORDER BY subBizType
+        `;
+      }
+      const result = await this.orderRepository.query(query, params);
       return result.map((r) => r.subBizType);
     } catch (error) {
       this.logger.error(`获取去重 subBizType 失败: ${error.message}`, error.stack);

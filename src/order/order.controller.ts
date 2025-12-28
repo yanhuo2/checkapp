@@ -212,11 +212,11 @@ export class OrderController {
   }
 
   @Get("sub-biz-types")
-  @ApiOperation({ summary: "Get all distinct subBizType values from orders" })
+  @ApiOperation({ summary: "Get all distinct subBizType values from orders (optional filter by bizType)" })
   @ApiResponse({ status: 200, description: "Return an array of subBizType strings" })
-  async getSubBizTypes(): Promise<string[]> {
+  async getSubBizTypesFiltered(@Query("bizType") bizType?: string): Promise<string[]> {
     try {
-      return this.orderService.getDistinctSubBizTypes();
+      return this.orderService.getDistinctSubBizTypes(bizType);
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }
