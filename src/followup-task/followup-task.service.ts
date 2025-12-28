@@ -58,6 +58,11 @@ export class FollowupTaskService {
         c.emergency_contact as customer_emergency_contact,
         c.emergency_phone as customer_emergency_phone,
         cp.Phone as customer_phone,
+        COALESCE(
+          recent_groups.group1,
+          recent_groups.group2,
+          '-'
+        ) AS recent_group_name,
         fr.create_time as last_call_time,
         fr.call_duration,
         fr.contact_result,
@@ -78,6 +83,19 @@ export class FollowupTaskService {
             ) as rn
           FROM Customer_Phone
         ) cp ON c.ID = cp.Customer_ID AND cp.rn = 1
+        LEFT JOIN (
+          SELECT
+            Customer_ID,
+            MAX(CASE WHEN rn = 1 AND COALESCE(Check_Group_Name,'') <> '' THEN Check_Group_Name END) AS group1,
+            MAX(CASE WHEN rn = 2 AND COALESCE(Check_Group_Name,'') <> '' THEN Check_Group_Name END) AS group2
+          FROM (
+            SELECT o2.Customer_ID, o2.Check_Group_Name,
+                   ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
+            FROM Orders o2
+          ) t_recent
+          WHERE rn <= 2
+          GROUP BY Customer_ID
+        ) recent_groups ON recent_groups.Customer_ID = c.ID
         LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
           AND fr.create_time = (
             SELECT MAX(create_time) 
@@ -139,6 +157,7 @@ export class FollowupTaskService {
               emergency_contact: row.customer_emergency_contact,
               emergency_phone: row.customer_emergency_phone,
               phone: row.customer_phone,
+              groupName: row.recent_group_name || '-',
             }
           : null,
       };
@@ -316,6 +335,11 @@ export class FollowupTaskService {
         c.emergency_contact as customer_emergency_contact,
         c.emergency_phone as customer_emergency_phone,
         cp.Phone as customer_phone,
+        COALESCE(
+          recent_groups.group1,
+          recent_groups.group2,
+          '-'
+        ) AS recent_group_name,
         fr.create_time as last_call_time,
         fr.call_duration,
         fr.contact_result,
@@ -337,6 +361,19 @@ export class FollowupTaskService {
             ) as rn
           FROM Customer_Phone
         ) cp ON c.ID = cp.Customer_ID AND cp.rn = 1
+        LEFT JOIN (
+          SELECT
+            Customer_ID,
+            MAX(CASE WHEN rn = 1 AND COALESCE(Check_Group_Name,'') <> '' THEN Check_Group_Name END) AS group1,
+            MAX(CASE WHEN rn = 2 AND COALESCE(Check_Group_Name,'') <> '' THEN Check_Group_Name END) AS group2
+          FROM (
+            SELECT o2.Customer_ID, o2.Check_Group_Name,
+                   ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
+            FROM Orders o2
+          ) t_recent
+          WHERE rn <= 2
+          GROUP BY Customer_ID
+        ) recent_groups ON recent_groups.Customer_ID = c.ID
         LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
           AND fr.create_time = (
             SELECT MAX(create_time) 
@@ -454,6 +491,7 @@ export class FollowupTaskService {
               emergency_contact: row.customer_emergency_contact,
               emergency_phone: row.customer_emergency_phone,
               phone: row.customer_phone,
+              groupName: row.recent_group_name || '-',
             }
           : null,
       };

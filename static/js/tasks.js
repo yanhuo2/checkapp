@@ -52,7 +52,8 @@ function getCustomerInfo(task) {
     const customer = task.customer || {};
     return {
         name: customer.name || `客户${task.customer_id}`,
-        phone: customer.phone || '未知电话'
+        phone: customer.phone || '未知电话',
+        groupName: customer.groupName || customer.group_name || task.recent_group_name || '-'
     };
 }
 
@@ -1838,6 +1839,11 @@ async function renderTaskList(tasks, taskCategory = null) {
                             </span>
                         </td>
                         <td>
+                            <span class="task-group-display">
+                                ${customer.groupName || '-'}
+                            </span>
+                        </td>
+                        <td>
                             <span class="status-badge ${status.class}">
                                 <i class="fas fa-circle"></i>
                                 ${status.text}
@@ -1885,6 +1891,7 @@ async function renderTaskList(tasks, taskCategory = null) {
                             <th width="60">序号</th>
                             <th>客户姓名</th>
                             <th>手机号码</th>
+                            <th>团检单位名称</th>
                             <th>任务状态</th>
                             <th>上次拨打时间</th>
                             <th>通话时长</th>
