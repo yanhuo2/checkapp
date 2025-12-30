@@ -14,6 +14,7 @@ import { ReviewEntity } from "../data-sync/entities/review.entity";
 import { OrderReviewEntity } from "../data-sync/entities/order-review.entity";
 import { OrderSummaryEntity } from "../data-sync/entities/order-summary.entity";
 import { SummaryExamEntity } from "../data-sync/entities/summary-exam.entity";
+import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { SummaryExamEntity } from "../data-sync/entities/summary-exam.entity";
       OrderReviewEntity,
       OrderSummaryEntity,
       SummaryExamEntity,
+      SummaryRecheck,
     ]),
   ],
   controllers: [HealthCheckController],

@@ -6,7 +6,7 @@ import {
   IsDateString,
   IsEnum,
 } from "class-validator";
-import { Type } from "class-transformer";
+import { Type, Transform } from "class-transformer";
 
 // 时间周期类型枚举
 export enum TimePeriodType {
@@ -76,8 +76,26 @@ export class GetOrderListRequestDto {
     required: false,
   })
   @IsOptional()
-  @IsEnum(TimePeriodType)
-  timePeriodType?: TimePeriodType;
+  @IsString()
+  @Transform(({ value }) => {
+    // 如果传入的是空值（null, undefined, 空字符串），返回 undefined
+    if (!value || value === "" || value === null) return undefined;
+
+    // 转换为小写进行比较
+    const lowerValue = String(value).toLowerCase().trim();
+
+    // 支持多种格式：createTime, CREATE_TIME, createtime 等
+    if (lowerValue === "createtime" || lowerValue === "create_time") {
+      return "createTime";
+    }
+    if (lowerValue === "completedtime" || lowerValue === "completed_time") {
+      return "completedTime";
+    }
+
+    // 默认返回 createTime
+    return "createTime";
+  })
+  timePeriodType?: string;
 
   @ApiProperty({
     description: "开始时间",

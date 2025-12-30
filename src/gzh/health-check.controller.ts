@@ -25,13 +25,12 @@ import {
   TimePeriodType,
 } from "./dto/health-check-request.dto";
 import {
-  GetReportsResponseDto,
-  GetOrderDetailResponseDto,
-  GetOrderListResponseDto,
-  GetExamDetailResponseDto,
-  GetExamHistoryResponseDto,
-  DownloadExamResponseDto,
-} from "./dto/health-check-response.dto";
+  ReportListResponseDto,
+  OrderDetailDto,
+  OrderListResponseDto,
+  ExamDto,
+  ExamHistoryResponseDto,
+} from "./dto/health-check-api-response.dto";
 
 @ApiTags("公众号体检报告接口")
 @Controller("api/report/health-check")
@@ -42,8 +41,15 @@ export class HealthCheckController {
 
   @Post("test")
   async test(@Body() body: any): Promise<any> {
-    console.log("Test endpoint called with body:", JSON.stringify(body));
-    return { success: true, receivedBody: body };
+    console.log("=== Test endpoint called ===");
+    console.log("Body:", JSON.stringify(body));
+    console.log("=== Test endpoint executing ===");
+    return {
+      success: true,
+      receivedBody: body,
+      message: "如果你看到这个消息，说明接口没有被拦截",
+      timestamp: new Date().toISOString(),
+    };
   }
 
   @Post("report/list")
@@ -51,7 +57,7 @@ export class HealthCheckController {
   @ApiResponse({
     status: 200,
     description: "成功",
-    type: GetReportsResponseDto,
+    type: ReportListResponseDto,
   })
   @UsePipes(
     new ValidationPipe({
@@ -62,17 +68,9 @@ export class HealthCheckController {
     })
   )
   async getReports(
-    @Body() body: { orderId: string }
-  ): Promise<GetReportsResponseDto> {
-    const result = await this.healthCheckService.getReports(
-      Number(body.orderId)
-    );
-    return {
-      code: 200,
-      message: "success",
-      data: result,
-      timestamp: Date.now(),
-    };
+    @Body() body: GetReportsRequestDto
+  ): Promise<ReportListResponseDto> {
+    return await this.healthCheckService.getReports(Number(body.orderId));
   }
 
   @Get("report/download")
@@ -119,18 +117,12 @@ export class HealthCheckController {
   @ApiResponse({
     status: 200,
     description: "获取订单详情成功",
-    type: GetOrderDetailResponseDto,
+    type: OrderDetailDto,
   })
   async getOrderDetail(
     @Query("id", ParseIntPipe) id: number
-  ): Promise<GetOrderDetailResponseDto> {
-    const data = await this.healthCheckService.getOrderDetail(id);
-    return {
-      code: 200,
-      message: "success",
-      data,
-      timestamp: Date.now(),
-    };
+  ): Promise<OrderDetailDto> {
+    return await this.healthCheckService.getOrderDetail(id);
   }
 
   @Post("order/list")
@@ -138,26 +130,17 @@ export class HealthCheckController {
   @ApiResponse({
     status: 200,
     description: "成功",
-    type: GetOrderListResponseDto,
+    type: OrderListResponseDto,
   })
-  @UsePipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: false,
-      skipMissingProperties: true,
-    })
-  )
-  async getOrderList(@Body() query: any): Promise<GetOrderListResponseDto> {
+  async getOrderList(
+    @Body() query: GetOrderListRequestDto
+  ): Promise<OrderListResponseDto> {
     try {
-      console.log("Received query:", JSON.stringify(query));
-      const data = await this.healthCheckService.getOrderList(query);
-      return {
-        code: 200,
-        message: "success",
-        data,
-        timestamp: Date.now(),
-      };
+      console.log("=== Controller received query ===");
+      console.log("Raw query:", JSON.stringify(query, null, 2));
+      console.log("timePeriodType value:", query.timePeriodType);
+      console.log("timePeriodType type:", typeof query.timePeriodType);
+      return await this.healthCheckService.getOrderList(query);
     } catch (error) {
       console.error("Error in getOrderList:", error);
       throw error;
@@ -173,29 +156,29 @@ export class HealthCheckController {
   @ApiResponse({
     status: 200,
     description: "获取检查单详情成功",
-    type: GetExamDetailResponseDto,
+    type: ExamDto,
   })
-  async getExamDetail(
-    @Query("id", ParseIntPipe) id: number
-  ): Promise<GetExamDetailResponseDto> {
-    const data = await this.healthCheckService.getExamDetail(id);
-    return {
-      code: 200,
-      message: "success",
-      data,
-      timestamp: Date.now(),
-    };
+  async getExamDetail(@Query("id", ParseIntPipe) id: number): Promise<ExamDto> {
+    return await this.healthCheckService.getExamDetail(id);
   }
 
   @Get("exam/download-report")
   @ApiOperation({ summary: "下载检查单报告" })
+  @ApiQuery({ name: "id", description: "检查单ID", type: Number })
   @ApiResponse({
     status: 200,
     description: "成功",
-    type: DownloadExamResponseDto,
+    content: {
+      "application/pdf": {
+        schema: {
+          type: "string",
+          format: "binary",
+        },
+      },
+    },
   })
   async downloadExam(
-    @Query("id") id: number,
+    @Query("id", ParseIntPipe) id: number,
     @Res() res: Response
   ): Promise<void> {
     const { file, filename, contentType } =
@@ -214,24 +197,7 @@ export class HealthCheckController {
   @ApiResponse({
     status: 200,
     description: "成功",
-    schema: {
-      type: "object",
-      properties: {
-        code: { type: "number", example: 200 },
-        message: { type: "string", example: "success" },
-        data: {
-          type: "object",
-          properties: {
-            items: {
-              type: "array",
-              items: { $ref: "#/components/schemas/ExamHistoryItemDto" },
-            },
-            totalCount: { type: "number", example: 10 },
-          },
-        },
-        timestamp: { type: "number", example: 1640995200000 },
-      },
-    },
+    type: ExamHistoryResponseDto,
   })
   @UsePipes(
     new ValidationPipe({
@@ -241,16 +207,9 @@ export class HealthCheckController {
       skipMissingProperties: true,
     })
   )
-  async getExamHistory(@Body() query: GetExamHistoryRequestDto): Promise<any> {
-    const result = await this.healthCheckService.getExamHistory(query);
-    return {
-      code: 200,
-      message: "success",
-      data: {
-        items: result.exams,
-        totalCount: result.totalCount,
-      },
-      timestamp: Date.now(),
-    };
+  async getExamHistory(
+    @Body() query: GetExamHistoryRequestDto
+  ): Promise<ExamHistoryResponseDto> {
+    return await this.healthCheckService.getExamHistory(query);
   }
 }
