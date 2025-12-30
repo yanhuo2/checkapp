@@ -68,69 +68,6 @@ export class HealthCheckService {
   ) {}
 
   /**
-   * 从网络地址下载文件
-   * @param url 文件的网络地址
-   * @param defaultFilename 默认文件名
-   * @returns 文件内容、文件名和内容类型
-   */
-  private async downloadFileFromUrl(
-    url: string,
-    defaultFilename: string
-  ): Promise<{ file: Buffer; filename: string; contentType: string }> {
-    try {
-      const response = await firstValueFrom(
-        this.httpService.get(url, {
-          responseType: "arraybuffer",
-          timeout: 30000, // 30秒超时
-        })
-      );
-
-      // 从响应头获取内容类型，默认为 PDF
-      const contentType = response.headers["content-type"] || "application/pdf";
-
-      // 从 URL 或响应头获取文件扩展名
-      let fileExtension = "pdf";
-      const contentDisposition = response.headers["content-disposition"];
-
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
-        if (filenameMatch) {
-          const originalFilename = filenameMatch[1];
-          const extMatch = originalFilename.match(/\.([^.]+)$/);
-          if (extMatch) {
-            fileExtension = extMatch[1];
-          }
-        }
-      } else {
-        // 从 URL 获取扩展名
-        const urlMatch = url.match(/\.([^./?#]+)(?:[?#]|$)/);
-        if (urlMatch) {
-          fileExtension = urlMatch[1];
-        }
-      }
-
-      // 如果默认文件名已经有扩展名，则使用默认文件名
-      const filename = defaultFilename.includes(".")
-        ? defaultFilename
-        : `${defaultFilename}.${fileExtension}`;
-
-      return {
-        file: Buffer.from(response.data),
-        filename,
-        contentType,
-      };
-    } catch (error) {
-      console.error("下载文件失败:", { url, error: error.message });
-      if (error.response) {
-        throw new BadRequestException(
-          `无法下载文件: HTTP ${error.response.status}`
-        );
-      }
-      throw new BadRequestException("无法下载文件，请稍后重试");
-    }
-  }
-
-  /**
    * 获取报告列表
    */
   async getReports(orderId: number): Promise<ReportListResponseDto> {
@@ -156,10 +93,7 @@ export class HealthCheckService {
   /**
    * 下载报告
    */
-  async downloadReport(
-    orderId: number,
-    name: string
-  ): Promise<{ file: Buffer; filename: string; contentType: string }> {
+  async downloadReport(orderId: number, name: string): Promise<string> {
     // 查找对应的报告
     const orderReview = await this.orderReviewRepository.findOne({
       where: { orderId: orderId },
@@ -178,56 +112,7 @@ export class HealthCheckService {
     if (!review.reportUrl) {
       throw new NotFoundException("报告文件不存在");
     }
-
-    try {
-      // 从网络地址下载文件
-      const response = await firstValueFrom(
-        this.httpService.get(review.reportUrl, {
-          responseType: "arraybuffer",
-          timeout: 30000, // 30秒超时
-        })
-      );
-
-      // 从响应头获取内容类型，默认为 PDF
-      const contentType = response.headers["content-type"] || "application/pdf";
-
-      // 从 URL 或响应头获取文件扩展名
-      let fileExtension = "pdf";
-      const contentDisposition = response.headers["content-disposition"];
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
-        if (filenameMatch) {
-          const originalFilename = filenameMatch[1];
-          const extMatch = originalFilename.match(/\.([^.]+)$/);
-          if (extMatch) {
-            fileExtension = extMatch[1];
-          }
-        }
-      } else {
-        // 从 URL 获取扩展名
-        const urlMatch = review.reportUrl.match(/\.([^./?#]+)(?:[?#]|$)/);
-        if (urlMatch) {
-          fileExtension = urlMatch[1];
-        }
-      }
-
-      // 如果原始文件名已经有扩展名，则使用原始文件名
-      const filename = name.includes(".") ? name : `${name}.${fileExtension}`;
-
-      return {
-        file: Buffer.from(response.data),
-        filename,
-        contentType,
-      };
-    } catch (error) {
-      console.error("下载报告失败:", error);
-      if (error.response) {
-        throw new BadRequestException(
-          `无法下载报告文件: HTTP ${error.response.status}`
-        );
-      }
-      throw new BadRequestException("无法下载报告文件，请稍后重试");
-    }
+    return review.reportUrl;
   }
 
   /**
@@ -569,9 +454,7 @@ export class HealthCheckService {
   /**
    * 下载检查单
    */
-  async downloadExam(
-    id: number
-  ): Promise<{ file: Buffer; filename: string; contentType: string }> {
+  async downloadExam(id: number): Promise<string> {
     const exam = await this.examRepository.findOne({
       where: { ID: id },
     });
@@ -584,65 +467,7 @@ export class HealthCheckService {
       throw new NotFoundException("检查单报告不存在");
     }
 
-    try {
-      // 从网络地址下载文件
-      const response = await firstValueFrom(
-        this.httpService.get(exam.ReportURL, {
-          responseType: "arraybuffer",
-          timeout: 30000, // 30秒超时
-        })
-      );
-
-      // 从 URL 获取文件扩展名
-      let fileExtension = "pdf";
-      const urlMatch = exam.ReportURL.match(/\.([^./?#]+)(?:[?#]|$)/);
-      if (urlMatch) {
-        fileExtension = urlMatch[1].toLowerCase();
-      }
-
-      // 从响应���获取内容类型
-      let contentType = response.headers["content-type"];
-
-      // 如果响应头没有 content-type，根据文件扩展名设置
-      if (!contentType) {
-        const contentTypeMap: Record<string, string> = {
-          pdf: "application/pdf",
-          jpg: "image/jpeg",
-          jpeg: "image/jpeg",
-          png: "image/png",
-          gif: "image/gif",
-          bmp: "image/bmp",
-          doc: "application/msword",
-          docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          xls: "application/vnd.ms-excel",
-          xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        };
-        contentType =
-          contentTypeMap[fileExtension] || "application/octet-stream";
-      }
-
-      console.log("下载检查单报告:", {
-        examName: exam.Exam_Name,
-        reportURL: exam.ReportURL,
-        fileExtension,
-        contentType,
-        responseContentType: response.headers["content-type"],
-      });
-
-      return {
-        file: Buffer.from(response.data),
-        filename: `${exam.Exam_Name}.${fileExtension}`,
-        contentType,
-      };
-    } catch (error) {
-      console.error("下载检查单报告失败:", error);
-      if (error.response) {
-        throw new BadRequestException(
-          `无法下载报告文件: HTTP ${error.response.status}`
-        );
-      }
-      throw new BadRequestException("无法下载报告文件，请稍后重试");
-    }
+    return exam.ReportURL;
   }
 
   /**
