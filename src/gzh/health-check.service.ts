@@ -5,6 +5,8 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, SelectQueryBuilder } from "typeorm";
+import { HttpService } from "@nestjs/axios";
+import { firstValueFrom } from "rxjs";
 import { Order } from "../order/entities/order.entity";
 import { Customer } from "../customer/entities/customer.entity";
 import { CustomerPhoneEntity } from "../data-sync/entities/customer-phone.entity";
@@ -61,8 +63,72 @@ export class HealthCheckService {
     @InjectRepository(SummaryExamEntity)
     private readonly summaryExamRepository: Repository<SummaryExamEntity>,
     @InjectRepository(SummaryRecheck)
-    private readonly summaryRecheckRepository: Repository<SummaryRecheck>
+    private readonly summaryRecheckRepository: Repository<SummaryRecheck>,
+    private readonly httpService: HttpService
   ) {}
+
+  /**
+   * 从网络地址下载文件
+   * @param url 文件的网络地址
+   * @param defaultFilename 默认文件名
+   * @returns 文件内容、文件名和内容类型
+   */
+  private async downloadFileFromUrl(
+    url: string,
+    defaultFilename: string
+  ): Promise<{ file: Buffer; filename: string; contentType: string }> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(url, {
+          responseType: "arraybuffer",
+          timeout: 30000, // 30秒超时
+        })
+      );
+
+      // 从响应头获取内容类型，默认为 PDF
+      const contentType = response.headers["content-type"] || "application/pdf";
+
+      // 从 URL 或响应头获取文件扩展名
+      let fileExtension = "pdf";
+      const contentDisposition = response.headers["content-disposition"];
+
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
+        if (filenameMatch) {
+          const originalFilename = filenameMatch[1];
+          const extMatch = originalFilename.match(/\.([^.]+)$/);
+          if (extMatch) {
+            fileExtension = extMatch[1];
+          }
+        }
+      } else {
+        // 从 URL 获取扩展名
+        const urlMatch = url.match(/\.([^./?#]+)(?:[?#]|$)/);
+        if (urlMatch) {
+          fileExtension = urlMatch[1];
+        }
+      }
+
+      // 如果默认文件名已经有扩展名，则使用默认文件名
+      const filename = defaultFilename.includes(".")
+        ? defaultFilename
+        : `${defaultFilename}.${fileExtension}`;
+
+      return {
+        file: Buffer.from(response.data),
+        filename,
+        contentType,
+      };
+    } catch (error) {
+      console.error("下载文件失败:", { url, error: error.message });
+      if (error.response) {
+        throw new BadRequestException(
+          `无法下载文件: HTTP ${error.response.status}`
+        );
+      }
+      throw new BadRequestException("无法下载文件，请稍后重试");
+    }
+  }
 
   /**
    * 获取报告列表
@@ -109,19 +175,58 @@ export class HealthCheckService {
       throw new NotFoundException("指定的报告不存在");
     }
 
-    // 这里应该根据实际的文件存储方式来获取文件
-    // 示例：从文件系统读取
+    if (!review.reportUrl) {
+      throw new NotFoundException("报告文件不存在");
+    }
+
     try {
-      const filePath = review.reportUrl; // 假设URL是文件路径
-      const file = fs.readFileSync(filePath);
+      // 从网络地址下载文件
+      const response = await firstValueFrom(
+        this.httpService.get(review.reportUrl, {
+          responseType: "arraybuffer",
+          timeout: 30000, // 30秒超时
+        })
+      );
+
+      // 从响应头获取内容类型，默认为 PDF
+      const contentType = response.headers["content-type"] || "application/pdf";
+
+      // 从 URL 或响应头获取文件扩展名
+      let fileExtension = "pdf";
+      const contentDisposition = response.headers["content-disposition"];
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
+        if (filenameMatch) {
+          const originalFilename = filenameMatch[1];
+          const extMatch = originalFilename.match(/\.([^.]+)$/);
+          if (extMatch) {
+            fileExtension = extMatch[1];
+          }
+        }
+      } else {
+        // 从 URL 获取扩展名
+        const urlMatch = review.reportUrl.match(/\.([^./?#]+)(?:[?#]|$)/);
+        if (urlMatch) {
+          fileExtension = urlMatch[1];
+        }
+      }
+
+      // 如果原始文件名已经有扩展名，则使用原始文件名
+      const filename = name.includes(".") ? name : `${name}.${fileExtension}`;
 
       return {
-        file,
-        filename: name,
-        contentType: "application/pdf",
+        file: Buffer.from(response.data),
+        filename,
+        contentType,
       };
     } catch (error) {
-      throw new NotFoundException("文件不存在或无法访问");
+      console.error("下载报告失败:", error);
+      if (error.response) {
+        throw new BadRequestException(
+          `无法下载报告文件: HTTP ${error.response.status}`
+        );
+      }
+      throw new BadRequestException("无法下载报告文件，请稍后重试");
     }
   }
 
@@ -425,10 +530,10 @@ export class HealthCheckService {
     });
 
     // 判断是否所有的unit都没有数据
-    const hasAnyUnit = examDetails.some(
-      (detail) => detail.Unit && detail.Unit.trim() !== ""
-    );
-    const itemDataType = hasAnyUnit ? "数据" : "普通";
+    // const hasAnyUnit = examDetails.some(
+    //   (detail) => detail.Unit && detail.Unit.trim() !== ""
+    // );
+    // const itemDataType = hasAnyUnit ? "数据" : "普通";
 
     // 判断是否为影像类型（医技）
     const unitType = this.isImagingType(examDetails) ? "医技" : "";
@@ -444,7 +549,7 @@ export class HealthCheckService {
       resultFlag: detail.Result_Flag,
       isRisk: Boolean(detail.Is_Risk),
       sort: detail.Sort,
-      itemDataType,
+      itemDataType: detail.Ref_Range ? "数据" : "普通",
     }));
 
     return {
@@ -453,7 +558,7 @@ export class HealthCheckService {
       orderId: orderExam?.orderId?.toString() || "",
       name: exam.Exam_Name,
       unitType,
-      unionId: "",
+      unionId: exam.Exam_Name,
       reportDateTime: exam.Report_Datetime?.toISOString(),
       reviewDateTime: exam.Review_Datetime?.toISOString(),
       haveReport: Boolean(exam.ReportURL),
@@ -475,20 +580,101 @@ export class HealthCheckService {
       throw new NotFoundException("检查单不存在");
     }
 
-    // 这里应该根据实际的文件存储方式来获取文件
-    // 示例：从文件系统读取
+    if (!exam.ReportURL) {
+      throw new NotFoundException("检查单报告不存在");
+    }
+
     try {
-      const filePath = exam.ReportURL; // 假设URL是文件路径
-      const file = fs.readFileSync(filePath);
+      // 从网络地址下载文件
+      const response = await firstValueFrom(
+        this.httpService.get(exam.ReportURL, {
+          responseType: "arraybuffer",
+          timeout: 30000, // 30秒超时
+        })
+      );
+
+      // 从 URL 获取文件扩展名
+      let fileExtension = "pdf";
+      const urlMatch = exam.ReportURL.match(/\.([^./?#]+)(?:[?#]|$)/);
+      if (urlMatch) {
+        fileExtension = urlMatch[1].toLowerCase();
+      }
+
+      // 从响应���获取内容类型
+      let contentType = response.headers["content-type"];
+
+      // 如果响应头没有 content-type，根据文件扩展名设置
+      if (!contentType) {
+        const contentTypeMap: Record<string, string> = {
+          pdf: "application/pdf",
+          jpg: "image/jpeg",
+          jpeg: "image/jpeg",
+          png: "image/png",
+          gif: "image/gif",
+          bmp: "image/bmp",
+          doc: "application/msword",
+          docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          xls: "application/vnd.ms-excel",
+          xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        };
+        contentType =
+          contentTypeMap[fileExtension] || "application/octet-stream";
+      }
+
+      console.log("下载检查单报告:", {
+        examName: exam.Exam_Name,
+        reportURL: exam.ReportURL,
+        fileExtension,
+        contentType,
+        responseContentType: response.headers["content-type"],
+      });
 
       return {
-        file,
-        filename: `${exam.Exam_Name}.pdf`,
-        contentType: "application/pdf",
+        file: Buffer.from(response.data),
+        filename: `${exam.Exam_Name}.${fileExtension}`,
+        contentType,
       };
     } catch (error) {
-      throw new NotFoundException("文件不存在或无法访问");
+      console.error("下载检查单报告失败:", error);
+      if (error.response) {
+        throw new BadRequestException(
+          `无法下载报告文件: HTTP ${error.response.status}`
+        );
+      }
+      throw new BadRequestException("无法下载报告文件，请稍后重试");
     }
+  }
+
+  /**
+   * 获取检查单报告URL（用于微信浏览器预览）
+   */
+  async getExamReportUrl(
+    id: number
+  ): Promise<{ url: string; filename: string; fileType: string }> {
+    const exam = await this.examRepository.findOne({
+      where: { ID: id },
+    });
+
+    if (!exam) {
+      throw new NotFoundException("检查单不存在");
+    }
+
+    if (!exam.ReportURL) {
+      throw new NotFoundException("检查单报告不存在");
+    }
+
+    // 从 URL 获取文件扩展名
+    let fileExtension = "pdf";
+    const urlMatch = exam.ReportURL.match(/\.([^./?#]+)(?:[?#]|$)/);
+    if (urlMatch) {
+      fileExtension = urlMatch[1].toLowerCase();
+    }
+
+    return {
+      url: exam.ReportURL,
+      filename: `${exam.Exam_Name}.${fileExtension}`,
+      fileType: fileExtension,
+    };
   }
 
   /**
@@ -545,12 +731,6 @@ export class HealthCheckService {
         order: { Sort: "ASC" },
       });
 
-      // ��断是否所有的unit都没有数据
-      const hasAnyUnit = examDetails.some(
-        (detail) => detail.Unit && detail.Unit.trim() !== ""
-      );
-      const itemDataType = hasAnyUnit ? "数据" : "普通";
-
       // 判断是否为影像类型（医技）
       const unitType = this.isImagingType(examDetails) ? "医技" : "";
 
@@ -565,7 +745,7 @@ export class HealthCheckService {
         resultFlag: detail.Result_Flag,
         isRisk: Boolean(detail.Is_Risk),
         sort: detail.Sort,
-        itemDataType,
+        itemDataType: detail.Ref_Range ? "数据" : "普通",
       }));
 
       items.push({
@@ -607,12 +787,6 @@ export class HealthCheckService {
         order: { Sort: "ASC" },
       });
 
-      // 判断是否所有的unit都没有数据
-      const hasAnyUnit = examDetails.some(
-        (detail) => detail.Unit && detail.Unit.trim() !== ""
-      );
-      const itemDataType = hasAnyUnit ? "数据" : "普通";
-
       // 判断是否为影像类型（医技）
       const unitType = this.isImagingType(examDetails) ? "医技" : "";
 
@@ -627,7 +801,7 @@ export class HealthCheckService {
         resultFlag: detail.Result_Flag,
         isRisk: Boolean(detail.Is_Risk),
         sort: detail.Sort,
-        itemDataType,
+        itemDataType: detail.Ref_Range ? "数据" : "普通",
       }));
 
       exams.push({
@@ -636,7 +810,7 @@ export class HealthCheckService {
         orderId: orderId.toString(),
         name: exam.Exam_Name,
         unitType,
-        unionId: "",
+        unionId: exam.Exam_Name,
         reportDateTime: exam.Report_Datetime?.toISOString(),
         reviewDateTime: exam.Review_Datetime?.toISOString(),
         haveReport: Boolean(exam.ReportURL),

@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { HttpModule } from "@nestjs/axios";
 import { HealthCheckController } from "./health-check.controller";
 import { HealthCheckService } from "./health-check.service";
 
@@ -15,6 +16,7 @@ import { OrderReviewEntity } from "../data-sync/entities/order-review.entity";
 import { OrderSummaryEntity } from "../data-sync/entities/order-summary.entity";
 import { SummaryExamEntity } from "../data-sync/entities/summary-exam.entity";
 import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
+import { OrderExam } from "src/exam/entities/order-exam.entity";
 
 @Module({
   imports: [
@@ -30,7 +32,12 @@ import { SummaryRecheck } from "../summary/entities/summary_recheck.entity";
       OrderSummaryEntity,
       SummaryExamEntity,
       SummaryRecheck,
+      OrderExam,
     ]),
+    HttpModule.register({
+      timeout: 30000,
+      maxRedirects: 5,
+    }),
   ],
   controllers: [HealthCheckController],
   providers: [HealthCheckService],
