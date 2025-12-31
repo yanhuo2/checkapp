@@ -1262,18 +1262,62 @@ class CustomerMedicalRecords {
         examDate: record.exam_date,
       });
 
-      // 获取医院信息和报告信息
+      // 获取医院信息和报告信息（hospitalName 仅作为回退，不会直接显示为卡片内容，除非需要）
       const hospitalName = await this.getHospitalName(order);
       const reportInfo = await this.getReportInfo(order.ID);
 
       // 获取诊断情况
       const diagnosisData = await this.getDiagnosisData(order.ID);
 
+      // 如订单来源的数据可能未包含 bizType/subBizType 等字段，
+      // 这里尝试拉取订单详情以补全字段（接口返回可能包含更多字段）
+      try {
+        const detailRespForOrder = await fetch(`/api/orders/${order.ID}`);
+        if (detailRespForOrder.ok) {
+          const detailData = await detailRespForOrder.json();
+          const detailInfo = Array.isArray(detailData)
+            ? detailData[0] || {}
+            : detailData.data && Array.isArray(detailData.data)
+            ? detailData.data[0] || {}
+            : detailData;
+          // 补全可能缺失的字段
+          order.Check_Group_Name = order.Check_Group_Name || detailInfo.Check_Group_Name || detailInfo.check_group_name || null;
+          order.bizType = order.bizType || detailInfo.bizType || detailInfo.BizType || detailInfo.biz_type || null;
+          order.subBizType = order.subBizType || detailInfo.subBizType || detailInfo.SubBizType || detailInfo.sub_biz_type || null;
+        } else {
+          console.debug(`Fetch order details failed for ${order.ID}: ${detailRespForOrder.status}`);
+        }
+      } catch (e) {
+        console.debug('Error fetching order details for order.ID=' + order.ID, e && e.message ? e.message : e);
+      }
+
       // 转换为原有的exam对象格式
       const examData = {
         id: order.ID,
         packageName: order.pkg_name || "暂无套餐",
-        hospital: hospitalName,
+        // 标准化并优先使用团检单位/体检类型字段，兼容多种返回字段名
+        groupName:
+          order.Check_Group_Name ||
+          order.check_group_name ||
+          order.checkGroupName ||
+          order.groupName ||
+          null,
+        // 体检类型与体检类别（可选，兼容不同命名）
+        bizType:
+          order.bizType ||
+          order.BizType ||
+          order.biz_type ||
+          null,
+        subBizType:
+          order.subBizType ||
+          order.SubBizType ||
+          order.sub_biz_type ||
+          order.subBizType ||
+          null,
+        // hospital 字段仅作为显示团检单位（如果有），否则为空（以便上层决定是否显示医院名或隐藏）
+        hospital: order.Check_Group_Name || order.check_group_name || null,
+        // 原始订单对象，供渲染时备用（兼容不同字段命名）
+        rawOrder: order,
         examDate: order.Order_Time
           ? new Date(order.Order_Time).toLocaleDateString("zh-CN")
           : "未知日期",
@@ -1293,8 +1337,30 @@ class CustomerMedicalRecords {
           bust: record.bust,
         },
       };
-
-      console.log(`📝 生成的examData:`, examData);
+      // 调试日志：只打印关键字段并列出订单键，避免直接打印整个对象导致控制台错误
+      try {
+        const debugOrderFields = {
+          ID: order.ID,
+          Check_Group_Name:
+            order.Check_Group_Name || order.check_group_name || order.groupName || null,
+          bizType: order.bizType || order.BizType || order.biz_type || null,
+          subBizType:
+            order.subBizType || order.SubBizType || order.sub_biz_type || null,
+          Order_Type: order.Order_Type || order.orderType || null,
+          pkg_name: order.pkg_name || null,
+        };
+        const orderKeys = Object.keys(order || {}).slice(0, 100);
+        console.log(`🧭 Debug Order fields for order.ID=${order.ID}:`, debugOrderFields, "keys:", orderKeys);
+      } catch (e) {
+        console.log("🧭 Debug Order fields - failed to read order keys:", e && e.message ? e.message : e);
+      }
+      console.log("📝 生成的examData:", {
+        id: examData.id,
+        packageName: examData.packageName,
+        groupName: examData.groupName,
+        bizType: examData.bizType,
+        subBizType: examData.subBizType,
+      });
 
       // 使用原有的renderExamCard函数，传入索引以判断是否是第一条记录
       const examCardHTML = this.renderExamCard(examData, i);
@@ -2291,6 +2357,20 @@ class CustomerMedicalRecords {
       ? exam.positiveIndicators.length
       : 0;
 
+    // 兼容性处理：确保 bizType/subBizType 能从 exam 或原始订单中读取到
+    const displayBizType =
+      exam.bizType ||
+      (exam.rawOrder &&
+        (exam.rawOrder.bizType || exam.rawOrder.BizType || exam.rawOrder.biz_type || null));
+    const displaySubBizType =
+      exam.subBizType ||
+      (exam.rawOrder &&
+        (exam.rawOrder.subBizType ||
+          exam.rawOrder.SubBizType ||
+          exam.rawOrder.sub_biz_type ||
+          exam.rawOrder.subBizType ||
+          null));
+
     return `
             <div class="collapse-card">
                 <div class="collapse-card-header" onclick="customerMedicalRecords.toggleCollapseCard(this)">
@@ -2298,10 +2378,16 @@ class CustomerMedicalRecords {
                         <div class="collapse-card-title">
                             ${exam.packageName}
                         </div>
+                        ${ (exam.hospital || exam.bizType || exam.subBizType) ? `
                         <div class="collapse-card-meta">
-                            <span><i class="fas fa-hospital me-1"></i>${exam.hospital}</span>
+                            ${ exam.hospital ? `<span><i class="fas fa-hospital me-1"></i>${exam.hospital}</span>` : '' }
                             <span><i class="fas fa-calendar-alt me-1"></i>${exam.examDate}</span>
-                        </div>
+                            ${displayBizType ? `<span><i class="fas fa-layer-group me-1"></i>${displayBizType}</span>` : ''}
+                            ${displaySubBizType ? `<span><i class="fas fa-tags me-1"></i>${displaySubBizType}</span>` : ''}
+                        </div>` : `
+                        <div class="collapse-card-meta">
+                            <span><i class="fas fa-calendar-alt me-1"></i>${exam.examDate}</span>
+                        </div>`}
                         <div class="collapse-card-summary">
                             <span class="summary-item">
                                 <i class="fas fa-hashtag me-1"></i>订单号: ${exam.orderNo}

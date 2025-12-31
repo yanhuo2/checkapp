@@ -330,6 +330,8 @@ export class OrderService {
             o.Order_Type,
             o.Check_Group_ID,
             o.Check_Group_Name,
+            o.bizType,
+            o.subBizType,
             o.api_id,
             COALESCE(hsa.name, '-') as data_source_name,
             c.name,
@@ -679,6 +681,86 @@ export class OrderService {
     }
   }
 
+  /**
+   * 获取 Orders 表中去重的 bizType 列值
+   */
+  async getDistinctBizTypes(): Promise<string[]> {
+    try {
+      const query = `
+        SELECT DISTINCT bizType
+        FROM Orders
+        WHERE bizType IS NOT NULL AND bizType != ''
+        ORDER BY bizType
+      `;
+      const result = await this.orderRepository.query(query);
+      return result.map((r) => r.bizType);
+    } catch (error) {
+      this.logger.error(`获取去重 bizType 失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取 Orders 表中去重的 subBizType 列值
+   */
+  async getDistinctSubBizTypes(bizType?: string): Promise<string[]> {
+    try {
+      let query: string;
+      let params: any[] = [];
+      if (bizType) {
+        query = `
+          SELECT DISTINCT subBizType
+          FROM Orders
+          WHERE subBizType IS NOT NULL AND subBizType != '' AND bizType = ?
+          ORDER BY subBizType
+        `;
+        params = [bizType];
+      } else {
+        query = `
+          SELECT DISTINCT subBizType
+          FROM Orders
+          WHERE subBizType IS NOT NULL AND subBizType != ''
+          ORDER BY subBizType
+        `;
+      }
+      const result = await this.orderRepository.query(query, params);
+      return result.map((r) => r.subBizType);
+    } catch (error) {
+      this.logger.error(`获取去重 subBizType 失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取 Orders 表中去重的 Check_Group_Name 列值（团检单位名称）
+   */
+  async getDistinctCheckGroupNames(): Promise<string[]> {
+    try {
+      const cacheKey = "check_group_names";
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && Date.now() - cachedData.timestamp < this.CACHE_TTL) {
+        return cachedData.data;
+      }
+
+      const query = `
+        SELECT DISTINCT Check_Group_Name
+        FROM Orders
+        WHERE Check_Group_Name IS NOT NULL AND Check_Group_Name != ''
+        ORDER BY Check_Group_Name
+      `;
+
+      const result = await this.orderRepository.query(query);
+      const names = result.map((r) => r.Check_Group_Name);
+
+      this.cache.set(cacheKey, { data: names, timestamp: Date.now() });
+      this.logger.log(`获取到 ${names.length} 条团检单位名称`);
+      return names;
+    } catch (error) {
+      this.logger.error(`获取去重团检单位名称失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
   async cancelAssignment(orderIds: string[]): Promise<void> {
     try {
       // 开始事务
@@ -785,6 +867,8 @@ export class OrderService {
           o.Order_Time,
           o.Order_Type,
           o.Check_Group_Name,
+          o.bizType,
+          o.subBizType,
           o.pkg_name,
           o.hospital_id,
           o.system_id,

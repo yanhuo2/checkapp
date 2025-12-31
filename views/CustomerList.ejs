@@ -235,11 +235,13 @@
                 <!-- 第四行 -->
                 <div class="col-md-3">
                   <label class="form-label small">体检类型</label>
-                  <input type="text" class="form-control form-control-sm" id="filter-biz-type" placeholder="输入体检类型关键词">
+                  <input type="text" class="form-control form-control-sm" id="filter-biz-type" list="datalist-biz-type" placeholder="选择或输入体检类型关键词">
+                  <datalist id="datalist-biz-type"></datalist>
                 </div>
                 <div class="col-md-3">
                   <label class="form-label small">体检类别</label>
-                  <input type="text" class="form-control form-control-sm" id="filter-sub-biz-type" placeholder="输入体检类别关键词">
+                  <input type="text" class="form-control form-control-sm" id="filter-sub-biz-type" list="datalist-sub-biz-type" placeholder="选择或输入体检类别关键词">
+                  <datalist id="datalist-sub-biz-type"></datalist>
                 </div>
 
                 <!-- 搜索按钮行 -->
@@ -1168,6 +1170,69 @@
         }
       }
 
+      // 加载体检类型（bizType）去重值到 datalist
+      async function loadBizTypeOptions() {
+        try {
+          const response = await fetch('/api/orders/biz-types');
+          if (!response.ok) {
+            throw new Error(`加载体检类型失败: ${response.status}`);
+          }
+          const bizTypes = await response.json();
+          console.log('bizTypes:', bizTypes);
+          const datalist = document.getElementById('datalist-biz-type');
+          if (datalist) {
+            datalist.innerHTML = '';
+            if (Array.isArray(bizTypes) && bizTypes.length > 0) {
+              bizTypes.forEach(bt => {
+                const option = document.createElement('option');
+                option.value = bt || '';
+                datalist.appendChild(option);
+              });
+            } else {
+              // 占位，避免“无建议”过早出现
+              const option = document.createElement('option');
+              option.value = '';
+              datalist.appendChild(option);
+            }
+          }
+        } catch (error) {
+          console.error('加载体检类型失败:', error);
+        }
+      }
+
+      // 加载体检类别（subBizType）去重值到 datalist，可选按 bizType 过滤
+      async function loadSubBizTypeOptions(bizType) {
+        try {
+          let url = '/api/orders/sub-biz-types';
+          if (bizType) {
+            url += `?bizType=${encodeURIComponent(bizType)}`;
+          }
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error(`加载体检类别失败: ${response.status}`);
+          }
+          const subBizTypes = await response.json();
+          console.log('subBizTypes for', bizType, subBizTypes);
+          const datalist = document.getElementById('datalist-sub-biz-type');
+          if (datalist) {
+            datalist.innerHTML = '';
+            if (Array.isArray(subBizTypes) && subBizTypes.length > 0) {
+              subBizTypes.forEach(sbt => {
+                const option = document.createElement('option');
+                option.value = sbt || '';
+                datalist.appendChild(option);
+              });
+            } else {
+              const option = document.createElement('option');
+              option.value = '';
+              datalist.appendChild(option);
+            }
+          }
+        } catch (error) {
+          console.error('加载体检类别失败:', error);
+        }
+      }
+
       // 页面加载完成后初始化
       document.addEventListener('DOMContentLoaded', function () {
         console.log('CustomerList页面DOM加载完成，开始初始化...');
@@ -1184,7 +1249,122 @@
         // 初始化随访任务类型选项（延时确保DOM元素已加载）
         setTimeout(() => {
           loadFollowupTaskTypesForFilter();
+          // 加载体检类型和体检类别下拉/建议选项
+          if (typeof loadBizTypeOptions === 'function') loadBizTypeOptions();
+          if (typeof loadSubBizTypeOptions === 'function') loadSubBizTypeOptions();
         }, 100);
+
+        // 父级变更联动：当 bizType 更改时刷新 subBizType 建议
+        const bizInput = document.getElementById('filter-biz-type');
+        if (bizInput) {
+          bizInput.addEventListener('change', function (e) {
+            const val = e.target.value;
+            if (typeof loadSubBizTypeOptions === 'function') {
+              loadSubBizTypeOptions(val);
+            }
+          });
+        }
+        // 创建可点击显示所有建议的下拉（用于 datalist 在部分浏览器上不明显的问题）
+        function createSuggestionDropdownForCustomer(inputId, datalistId) {
+          const input = document.getElementById(inputId);
+          const datalist = document.getElementById(datalistId);
+          if (!input || !datalist) return;
+          const wrapper = document.createElement('div');
+          wrapper.style.position = 'relative';
+          input.parentNode.insertBefore(wrapper, input);
+          wrapper.appendChild(input);
+          // 不创建右侧按钮，改为在输入获取焦点时显示建议下拉（挂到 body 避免被遮挡）
+          const container = document.createElement('div');
+          container.className = 'suggestion-container';
+          container.style.position = 'fixed';
+          container.style.maxHeight = '240px';
+          container.style.overflow = 'auto';
+          container.style.border = '1px solid #ddd';
+          container.style.background = '#fff';
+          container.style.display = 'none';
+          container.style.zIndex = '20000';
+          container.style.boxShadow = '0 6px 18px rgba(0,0,0,0.08)';
+          document.body.appendChild(container);
+          function renderOptions(filter = '') {
+            const options = Array.from(datalist.options).map(o => o.value).filter(v => v);
+            container.innerHTML = '';
+            const filtered = filter
+                ? options.filter(v => v.toLowerCase().includes(filter.toLowerCase()))
+                : options;
+            if (filtered.length === 0) {
+              const empty = document.createElement('div');
+              empty.className = 'p-2 text-muted';
+              empty.textContent = '无建议';
+              container.appendChild(empty);
+              return;
+            }
+            filtered.forEach(v => {
+              const item = document.createElement('div');
+              item.className = 'suggestion-item';
+              item.style.padding = '6px 8px';
+              item.style.cursor = 'pointer';
+              item.textContent = v;
+              item.addEventListener('click', function () {
+                input.value = v;
+                container.style.display = 'none';
+              });
+              container.appendChild(item);
+            });
+          }
+          function updateContainerPositionForCustomer() {
+            const rect = input.getBoundingClientRect();
+            container.style.left = rect.left + 'px';
+            container.style.top = rect.bottom + 'px';
+            container.style.width = rect.width + 'px';
+          }
+
+          function showSuggestionContainerForCustomer() {
+            if (container.style.display === 'none') {
+              if (datalist.querySelectorAll('option').length === 0) {
+                if (inputId === 'filter-biz-type' && typeof loadBizTypeOptions === 'function') {
+                  loadBizTypeOptions().then(() => { renderOptions(); updateContainerPositionForCustomer(); }).catch(() => { renderOptions(); updateContainerPositionForCustomer(); });
+                } else if (inputId === 'filter-sub-biz-type' && typeof loadSubBizTypeOptions === 'function') {
+                  const parent = document.getElementById('filter-biz-type');
+                  const parentVal = parent ? parent.value : '';
+                  loadSubBizTypeOptions(parentVal).then(() => { renderOptions(); updateContainerPositionForCustomer(); }).catch(() => { renderOptions(); updateContainerPositionForCustomer(); });
+                } else {
+                  renderOptions();
+                  updateContainerPositionForCustomer();
+                }
+              } else {
+                renderOptions(input.value || '');
+                updateContainerPositionForCustomer();
+              }
+              container.style.display = 'block';
+            } else {
+              updateContainerPositionForCustomer();
+              container.style.display = 'block';
+            }
+          }
+
+          input.addEventListener('focus', function () {
+            showSuggestionContainerForCustomer();
+          });
+          input.addEventListener('click', function (e) {
+            e.stopPropagation();
+            showSuggestionContainerForCustomer();
+          });
+          window.addEventListener('scroll', updateContainerPositionForCustomer, true);
+          window.addEventListener('resize', updateContainerPositionForCustomer);
+          input.addEventListener('input', function () {
+            if (container.style.display !== 'none') {
+              renderOptions(input.value || '');
+            }
+          });
+          document.addEventListener('click', function (e) {
+            if (e.target !== input && !container.contains(e.target)) {
+              container.style.display = 'none';
+            }
+          });
+        }
+        // 为客户页面的两个输入创建建议下拉
+        createSuggestionDropdownForCustomer('filter-biz-type', 'datalist-biz-type');
+        createSuggestionDropdownForCustomer('filter-sub-biz-type', 'datalist-sub-biz-type');
 
         // 首先尝试直接加载数据，不等待
         try {
