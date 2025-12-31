@@ -279,6 +279,14 @@ export class FollowupTaskService {
       queryParams.push(`%${filterDto.subBizType}%`);
     }
 
+    // 团检单位名称筛选（模糊匹配），匹配任务关联订单或客户最近两次订单的团检名称
+    if (filterDto.groupName) {
+      whereConditions.push("(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)");
+      queryParams.push(`%${filterDto.groupName}%`);
+      queryParams.push(`%${filterDto.groupName}%`);
+      queryParams.push(`%${filterDto.groupName}%`);
+    }
+
     // 优先级筛选
     if (filterDto.priority) {
       whereConditions.push("t.priority = ?");
@@ -330,6 +338,19 @@ export class FollowupTaskService {
           ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
         FROM Orders o2
       ) latest_order ON latest_order.Customer_ID = c.ID AND latest_order.rn = 1
+      LEFT JOIN (
+        SELECT
+          Customer_ID,
+          MAX(CASE WHEN rn = 1 AND COALESCE(Check_Group_Name,'') <> '' THEN Check_Group_Name END) AS group1,
+          MAX(CASE WHEN rn = 2 AND COALESCE(Check_Group_Name,'') <> '' THEN Check_Group_Name END) AS group2
+        FROM (
+          SELECT o2.Customer_ID, o2.Check_Group_Name,
+                 ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
+          FROM Orders o2
+        ) t_recent
+        WHERE rn <= 2
+        GROUP BY Customer_ID
+      ) recent_groups ON recent_groups.Customer_ID = c.ID
       LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
         AND fr.create_time = (
           SELECT MAX(create_time) 

@@ -849,6 +849,11 @@ function buildQueryParams(options = {}) {
         params.append('groupId', options.groupId.toString());
     }
 
+    // 添加团检单位名称（模糊搜索）
+    if (options.groupName) {
+        params.append('groupName', options.groupName);
+    }
+
     // 添加分页参数
     if (options.page !== undefined && options.page !== null) {
         params.append('page', options.page.toString());
@@ -902,6 +907,7 @@ async function fetchTaskList(options = {}) {
             bizType: currentFilters.bizType,
             subBizType: currentFilters.subBizType,
             groupId: currentFilters.groupId,
+            groupName: currentFilters.groupName,
             ...options  // 传入的 options 会覆盖上面的默认值
         };
 
@@ -2352,6 +2358,9 @@ async function loadTaskTypeFilterOptions() {
     if (typeof loadSubBizTypeOptions === 'function') {
         loadSubBizTypeOptions();
     }
+    if (typeof loadCheckGroupOptions === 'function') {
+        loadCheckGroupOptions();
+    }
 }
 
 /**
@@ -2416,6 +2425,34 @@ async function loadSubBizTypeOptions(bizType) {
     }
 }
 
+/**
+ * 加载去重的团检单位名称到下拉建议
+ */
+async function loadCheckGroupOptions() {
+    try {
+        const response = await fetch('/api/orders/check-groups');
+        if (!response.ok) {
+            throw new Error(`加载团检单位失败: ${response.status}`);
+        }
+        const groups = await response.json();
+        const datalist = document.getElementById('datalist-check-group-name');
+        const input = document.getElementById('filter-check-group-name');
+        if (datalist) {
+            datalist.innerHTML = '';
+            groups.forEach(g => {
+                const option = document.createElement('option');
+                option.value = g || '';
+                datalist.appendChild(option);
+            });
+        }
+        if (input && !input.value) {
+            // 保留用户输入，不自动覆盖
+        }
+    } catch (error) {
+        console.error('加载团检单位名称失败:', error);
+    }
+}
+
 // 绑定父项变化以实现联动（在页面初始化时调用）
 document.addEventListener('DOMContentLoaded', function () {
     const bizInput = document.getElementById('filter-biz-type');
@@ -2434,6 +2471,15 @@ document.addEventListener('DOMContentLoaded', function () {
         const input = document.getElementById(inputId);
         const datalist = document.getElementById(datalistId);
         if (!input || !datalist) return;
+        // 禁用浏览器原生的 datalist 下拉和自动完成，使用自定义下拉避免重叠问题
+        try {
+            input.removeAttribute('list');
+            input.setAttribute('autocomplete', 'off');
+            input.setAttribute('autocorrect', 'off');
+            input.setAttribute('spellcheck', 'false');
+        } catch (e) {
+            // ignore
+        }
 
         // 包裹 input （确保样式不被破坏）
         const wrapper = document.createElement('div');
@@ -2492,7 +2538,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function showSuggestionContainer() {
-            if (container.style.display === 'none') {
+            // Hide any other suggestion containers (so only one is visible at a time)
+            document.querySelectorAll('.suggestion-container').forEach(function (other) {
+                if (other !== container) {
+                    other.style.display = 'none';
+                }
+            });
+            if (container.style.display === 'none' || container.style.display === '') {
                 if (datalist.querySelectorAll('option').length === 0) {
                     if (inputId === 'filter-biz-type' && typeof loadBizTypeOptions === 'function') {
                         loadBizTypeOptions().then(() => { renderOptions(); updateContainerPosition(); }).catch(() => { renderOptions(); updateContainerPosition(); });
@@ -2500,6 +2552,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         const parent = document.getElementById('filter-biz-type');
                         const parentVal = parent ? parent.value : '';
                         loadSubBizTypeOptions(parentVal).then(() => { renderOptions(); updateContainerPosition(); }).catch(() => { renderOptions(); updateContainerPosition(); });
+                    } else if (inputId === 'filter-check-group-name' && typeof loadCheckGroupOptions === 'function') {
+                        loadCheckGroupOptions().then(() => { renderOptions(); updateContainerPosition(); }).catch(() => { renderOptions(); updateContainerPosition(); });
                     } else {
                         renderOptions();
                         updateContainerPosition();
@@ -2541,9 +2595,10 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 为两个输入创建建议下拉
+    // 为输入创建建议下拉
     createSuggestionDropdown('filter-biz-type', 'datalist-biz-type');
     createSuggestionDropdown('filter-sub-biz-type', 'datalist-sub-biz-type');
+    createSuggestionDropdown('filter-check-group-name', 'datalist-check-group-name');
 });
 
 /**
@@ -2584,6 +2639,7 @@ async function applyFilters() {
     const staffSelect = document.getElementById('filter-staff');
     const bizTypeInput = document.getElementById('filter-biz-type');
     const subBizTypeInput = document.getElementById('filter-sub-biz-type');
+    const checkGroupInput = document.getElementById('filter-check-group-name');
 
     // 解析日期时间
     let startDateTime = startTimeInput.value ? new Date(startTimeInput.value) : null;
@@ -2612,7 +2668,8 @@ async function applyFilters() {
         staffId: staffSelect ? staffSelect.value : '',
         bizType: bizTypeInput ? bizTypeInput.value.trim() : '',
         subBizType: subBizTypeInput ? subBizTypeInput.value.trim() : '',
-        groupId: currentFilters.groupId || ''
+            groupId: currentFilters.groupId || '',
+            groupName: checkGroupInput ? checkGroupInput.value.trim() : ''
     };
 
     console.log('✅ 全局筛选条件:', currentFilters);
@@ -3017,48 +3074,87 @@ async function updateTaskCategoriesWithStatistics(statisticsResult, taskDicts, p
         });
 
         // 处理统计结果
-        statisticsResult.categories.forEach(category => {
-            const dict = taskDictMap[category.dictId];
-            if (!dict) return;
-
-            const dateKey = category.date; // YYYY-MM-DD格式
-            const uniqueId = `${dateKey}_${category.dictId}`;
-
-            // 检查是否缺少关键字段
-            if (!category.startDateTime || !category.endDateTime) {
-                console.warn('⚠️ [updateTaskCategoriesWithStatistics] 卡片缺少日期范围:', {
-                    uniqueId,
-                    name: category.dictName,
-                    startDateTime: category.startDateTime,
-                    endDateTime: category.endDateTime,
-                    原始分类数据: category
-                });
-            }
-
-            // 🔍 调试：打印后端返回的日期范围
-            console.log(`🔍 [updateTaskCategoriesWithStatistics] 卡片 ${uniqueId} 的日期范围:`, {
-                dateKey: dateKey,
-                startDateTime: category.startDateTime,
-                endDateTime: category.endDateTime
+        const isFilterMode = window.originalTaskCategories !== undefined && window.originalTaskCategories !== null;
+        if (isFilterMode) {
+            // 在筛选模式下，二次确认每个分类在当前筛选条件下是否有实际任务（避免后端统计未包含所有筛选时显示空分类）
+            const checks = statisticsResult.categories.map(async (category) => {
+                const dict = taskDictMap[category.dictId];
+                if (!dict) return null;
+                const dateKey = category.date;
+                const uniqueId = `${dateKey}_${category.dictId}`;
+                if (!category.startDateTime || !category.endDateTime) {
+                    console.warn('⚠️ [updateTaskCategoriesWithStatistics] 卡片缺少日期范围:', {
+                        uniqueId,
+                        name: category.dictName,
+                        startDateTime: category.startDateTime,
+                        endDateTime: category.endDateTime,
+                        原始分类数据: category
+                    });
+                    return null;
+                }
+                try {
+                    const sample = await fetchTaskList({
+                        startDateTime: category.startDateTime,
+                        endDateTime: category.endDateTime,
+                        taskType: category.dictId,
+                        page: 1,
+                        pageSize: 1
+                    });
+                    const actualTotal = sample && sample.total ? sample.total : 0;
+                    if (actualTotal > 0) {
+                        return { category, uniqueId };
+                    }
+                } catch (err) {
+                    console.warn('⚠️ [updateTaskCategoriesWithStatistics] 二次确认分类失败，跳过该分类:', uniqueId, err);
+                }
+                return null;
             });
-
-            taskCategories[uniqueId] = {
-                id: uniqueId,
-                name: category.dictName,
-                code: category.dictCode,
-                category: category.dictCategory,
-                icon: category.dictIcon,
-                color: category.dictColor,
-                sortOrder: category.dictSortOrder,
-                totalCount: category.totalCount,
-                completedCount: category.completedCount,
-                completionPercentage: category.completionPercentage,
-                dateKey: dateKey,
-                dictId: category.dictId,
-                startDateTime: category.startDateTime,  // 用于查询
-                endDateTime: category.endDateTime      // 用于查询
-            };
-        });
+            const checkResults = await Promise.all(checks);
+            checkResults.forEach(item => {
+                if (!item) return;
+                const { category, uniqueId } = item;
+                const dateKey = category.date;
+                taskCategories[uniqueId] = {
+                    id: uniqueId,
+                    name: category.dictName,
+                    code: category.dictCode,
+                    category: category.dictCategory,
+                    icon: category.dictIcon,
+                    color: category.dictColor,
+                    sortOrder: category.dictSortOrder,
+                    totalCount: category.totalCount,
+                    completedCount: category.completedCount,
+                    completionPercentage: category.completionPercentage,
+                    dateKey: dateKey,
+                    dictId: category.dictId,
+                    startDateTime: category.startDateTime,
+                    endDateTime: category.endDateTime
+                };
+            });
+        } else {
+            statisticsResult.categories.forEach(category => {
+                const dict = taskDictMap[category.dictId];
+                if (!dict) return;
+                const dateKey = category.date; // YYYY-MM-DD格式
+                const uniqueId = `${dateKey}_${category.dictId}`;
+                taskCategories[uniqueId] = {
+                    id: uniqueId,
+                    name: category.dictName,
+                    code: category.dictCode,
+                    category: category.dictCategory,
+                    icon: category.dictIcon,
+                    color: category.dictColor,
+                    sortOrder: category.dictSortOrder,
+                    totalCount: category.totalCount,
+                    completedCount: category.completedCount,
+                    completionPercentage: category.completionPercentage,
+                    dateKey: dateKey,
+                    dictId: category.dictId,
+                    startDateTime: category.startDateTime,  // 用于查询
+                    endDateTime: category.endDateTime      // 用于查询
+                };
+            });
+        }
 
         console.log('✅ [updateTaskCategoriesWithStatistics] 筛选后的任务分类处理完成:', Object.keys(taskCategories).length, '个分类');
 

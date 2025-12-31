@@ -211,6 +211,20 @@ export class OrderController {
     }
   }
 
+  @Get("check-groups")
+  @ApiOperation({ summary: "Get all distinct check group names" })
+  @ApiResponse({
+    status: 200,
+    description: "Return an array of check group names",
+  })
+  async getCheckGroups(): Promise<string[]> {
+    try {
+      return this.orderService.getDistinctCheckGroupNames();
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get("sub-biz-types")
   @ApiOperation({ summary: "Get all distinct subBizType values from orders (optional filter by bizType)" })
   @ApiResponse({ status: 200, description: "Return an array of subBizType strings" })

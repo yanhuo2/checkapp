@@ -729,6 +729,36 @@ export class OrderService {
     }
   }
 
+  /**
+   * 获取 Orders 表中去重的 Check_Group_Name 列值（团检单位名称）
+   */
+  async getDistinctCheckGroupNames(): Promise<string[]> {
+    try {
+      const cacheKey = "check_group_names";
+      const cachedData = this.cache.get(cacheKey);
+      if (cachedData && Date.now() - cachedData.timestamp < this.CACHE_TTL) {
+        return cachedData.data;
+      }
+
+      const query = `
+        SELECT DISTINCT Check_Group_Name
+        FROM Orders
+        WHERE Check_Group_Name IS NOT NULL AND Check_Group_Name != ''
+        ORDER BY Check_Group_Name
+      `;
+
+      const result = await this.orderRepository.query(query);
+      const names = result.map((r) => r.Check_Group_Name);
+
+      this.cache.set(cacheKey, { data: names, timestamp: Date.now() });
+      this.logger.log(`获取到 ${names.length} 条团检单位名称`);
+      return names;
+    } catch (error) {
+      this.logger.error(`获取去重团检单位名称失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
   async cancelAssignment(orderIds: string[]): Promise<void> {
     try {
       // 开始事务

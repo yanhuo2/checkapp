@@ -46,12 +46,12 @@
                                 <div class="collapse" id="filterCollapse">
                                     <div class="card-body">
                                         <div class="row align-items-center">
-                                            <div class="col-md-2">
+                                            <div class="col-md-3">
                                                 <label class="form-label fw-500">开始时间</label>
                                                 <input type="datetime-local" class="form-control" id="filter-start-time"
                                                     max="">
                                             </div>
-                                            <div class="col-md-2">
+                                            <div class="col-md-3">
                                                 <label class="form-label fw-500">结束时间</label>
                                                 <input type="datetime-local" class="form-control" id="filter-end-time"
                                                     max="">
@@ -67,24 +67,29 @@
                                                 </select>
                                             </div>
                                             <div class="col-md-2">
+                                                <label class="form-label fw-500">团检单位</label>
+                                                <input type="text" list="datalist-check-group-name" class="form-control" id="filter-check-group-name" placeholder="选择或输入团检单位">
+                                                <datalist id="datalist-check-group-name"></datalist>
+                                            </div>
+                                            <div class="col-md-2">
                                                 <label class="form-label fw-500">任务类型</label>
                                                 <select class="form-select" id="filter-task-type">
                                                     <option value="">全部类型</option>
                                                     <!-- 任务类型选项将动态加载 -->
                                                 </select>
                                             </div>
-                                            <div class="col-md-2">
+                                        </div>
+                                        <div class="row align-items-center mt-3">
+                                            <div class="col-md-3">
                                                 <label class="form-label fw-500">客户姓名</label>
                                                 <input type="text" class="form-control" id="filter-customer-name"
                                                     placeholder="请输入客户姓名">
                                             </div>
-                                            <div class="col-md-2">
+                                            <div class="col-md-3">
                                                 <label class="form-label fw-500">手机号码</label>
                                                 <input type="text" class="form-control" id="filter-customer-phone"
                                                     placeholder="请输入手机号码">
                                             </div>
-                                        </div>
-                                        <div class="row align-items-center mt-3">
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">体检类型</label>
                                                 <input class="form-control" id="filter-biz-type" list="datalist-biz-type" placeholder="选择或输入体检类型">
@@ -102,7 +107,9 @@
                                                     <!-- 健管师选项将动态加载 -->
                                                 </select>
                                             </div>
-                                            <div class="col-md-6">
+                                        </div>
+                                        <div class="row align-items-center mt-3">
+                                            <div class="col-md-12">
                                                 <label class="form-label fw-500">&nbsp;</label>
                                                 <div class="d-flex gap-1">
                                                     <button class="btn btn-primary btn-sm" onclick="applyFilters()">

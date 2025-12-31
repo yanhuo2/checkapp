@@ -91,6 +91,15 @@ export class FollowupTaskFilterDto {
   bizType?: string;
 
   @ApiProperty({
+    description: "团检单位名称（模糊匹配）",
+    required: false,
+    example: "集团公司A",
+  })
+  @IsOptional()
+  @IsString()
+  groupName?: string;
+
+  @ApiProperty({
     description: "体检类别",
     required: false,
     example: "入职体检",
