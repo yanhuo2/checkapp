@@ -948,6 +948,7 @@ function buildStatisticsQueryParams(filters = {}) {
         taskType: filters.taskType,
         staffId: filters.staffId,
         groupId: filters.groupId,
+        groupName: filters.groupName, // 包含团检单位名称以便统计接口也能按该字段筛选
         customerName: filters.customerName,
         customerPhone: filters.customerPhone,
         bizType: filters.bizType,

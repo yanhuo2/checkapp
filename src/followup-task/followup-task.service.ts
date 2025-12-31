@@ -279,12 +279,13 @@ export class FollowupTaskService {
       queryParams.push(`%${filterDto.subBizType}%`);
     }
 
-    // 团检单位名称筛选（模糊匹配），匹配任务关联订单或客户最近两次订单的团检名称
+    // 团检单位名称筛选（精确匹配），只匹配任务关联订单或客户最近两次订单的团检名称（与前端显示一致）
     if (filterDto.groupName) {
-      whereConditions.push("(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)");
-      queryParams.push(`%${filterDto.groupName}%`);
-      queryParams.push(`%${filterDto.groupName}%`);
-      queryParams.push(`%${filterDto.groupName}%`);
+      const trimmedGroupName = String(filterDto.groupName).trim();
+      whereConditions.push("(TRIM(o.Check_Group_Name) = ? OR TRIM(recent_groups.group1) = ? OR TRIM(recent_groups.group2) = ?)");
+      queryParams.push(trimmedGroupName);
+      queryParams.push(trimmedGroupName);
+      queryParams.push(trimmedGroupName);
     }
 
     // 优先级筛选
@@ -1103,10 +1104,11 @@ export class FollowupTaskService {
       queryParams.push(parseInt(filters.minAge), parseInt(filters.maxAge));
     }
 
-    // 团检组织筛选条件
+    // 团检组织筛选条件（精确匹配，保持与随访任务列表一致）
     if (filters.groupName) {
-      whereConditions.push("latest_order.Check_Group_Name LIKE ?");
-      queryParams.push(`%${filters.groupName}%`);
+      const trimmedGroup = String(filters.groupName).trim();
+      whereConditions.push("TRIM(latest_order.Check_Group_Name) = ?");
+      queryParams.push(trimmedGroup);
     }
 
     // 体检类型筛选条件
@@ -1852,6 +1854,13 @@ export class FollowupTaskService {
         queryParams.push(`%${filterDto.subBizType}%`);
       }
 
+    // 团检单位名称筛选（精确匹配，用于统计接口）
+    if (filterDto.groupName) {
+      const trimmedGroupName = String(filterDto.groupName).trim();
+      whereConditions.push("(TRIM(o.Check_Group_Name) = ? OR TRIM(recent_groups.group1) = ? OR TRIM(recent_groups.group2) = ?)");
+      queryParams.push(trimmedGroupName, trimmedGroupName, trimmedGroupName);
+    }
+
       const whereClause =
         whereConditions.length > 0
           ? "WHERE " + whereConditions.join(" AND ")
@@ -1871,11 +1880,24 @@ export class FollowupTaskService {
           d.sort_order as dictSortOrder,
           COUNT(*) as totalCount,
           SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) as completedCount
-        FROM Followup_Task t
-        LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
-        LEFT JOIN Customer c ON t.customer_id = c.ID
-        LEFT JOIN Orders o ON t.order_id = o.ID
-        ${whereClause}
+      FROM Followup_Task t
+      LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
+      LEFT JOIN Customer c ON t.customer_id = c.ID
+      LEFT JOIN Orders o ON t.order_id = o.ID
+      LEFT JOIN (
+        SELECT
+          Customer_ID,
+          MAX(CASE WHEN rn = 1 AND COALESCE(Check_Group_Name,'') <> '' THEN Check_Group_Name END) AS group1,
+          MAX(CASE WHEN rn = 2 AND COALESCE(Check_Group_Name,'') <> '' THEN Check_Group_Name END) AS group2
+        FROM (
+          SELECT o2.Customer_ID, o2.Check_Group_Name,
+                 ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
+          FROM Orders o2
+        ) t_recent
+        WHERE rn <= 2
+        GROUP BY Customer_ID
+      ) recent_groups ON recent_groups.Customer_ID = c.ID
+      ${whereClause}
         GROUP BY DATE(t.startDateTime), t.dict_id, d.name, d.code, d.category, d.icon, d.color, d.sort_order
         ORDER BY DATE(t.startDateTime) DESC, d.sort_order ASC
       `;

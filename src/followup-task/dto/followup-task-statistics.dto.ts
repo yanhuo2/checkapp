@@ -64,6 +64,15 @@ export class FollowupTaskStatisticsDto {
   groupId?: number;
 
   @ApiProperty({
+    description: "团检单位名称（用于统计筛选，精确匹配）",
+    required: false,
+    example: "健康证",
+  })
+  @IsOptional()
+  @IsString()
+  groupName?: string;
+
+  @ApiProperty({
     description: "体检类型",
     required: false,
     example: "职业体检",
