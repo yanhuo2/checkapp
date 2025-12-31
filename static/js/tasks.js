@@ -1817,7 +1817,6 @@ async function renderTaskList(tasks, taskCategory = null) {
             'serialNumber',
             'customerName',
             'phone',
-            'groupName',
             // bizType / subBizType 默认不显示（用户可选）
             'status',
             'lastCallTime',
@@ -2750,6 +2749,8 @@ function clearFilters() {
     if (staffSelect) staffSelect.value = '';
     if (bizTypeInput) bizTypeInput.value = '';
     if (subBizTypeInput) subBizTypeInput.value = '';
+    const checkGroupInput = document.getElementById('filter-check-group-name');
+    if (checkGroupInput) checkGroupInput.value = '';
 
     // 重置日期范围快捷按钮的状态
     document.querySelectorAll('.btn-outline-primary').forEach(btn => {
@@ -2767,7 +2768,8 @@ function clearFilters() {
         staffId: '',
         bizType: '',
         subBizType: '',
-        groupId: ''
+        groupId: '',
+        groupName: ''
     };
 
     // 清除卡片筛选条件
