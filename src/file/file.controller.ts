@@ -23,11 +23,7 @@ export class FileController {
     @UploadedFile() file: Express.Multer.File,
     @Body() uploadFileDto: UploadFileDto
   ): Promise<{ path: string }> {
-    const path = await this.fileService.uploadFile(
-      file,
-      uploadFileDto.type,
-      uploadFileDto.record_id
-    );
+    const path = await this.fileService.uploadFile(file, uploadFileDto);
     return { path };
   }
 }
