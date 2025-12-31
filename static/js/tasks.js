@@ -1805,76 +1805,101 @@ async function renderTaskList(tasks, taskCategory = null) {
         // 计算序号起始值（考虑分页）
         const startIndex = (taskCurrentPage - 1) * taskPageSize;
 
-        // 创建任务列表表格 - 与CallCenter API表格保持一致的格式
+        // 可见列设置（从 localStorage 中读取）
+        const DEFAULT_VISIBLE_COLUMNS = [
+            'serialNumber',
+            'customerName',
+            'phone',
+            'groupName',
+            // bizType / subBizType 默认不显示（用户可选）
+            'status',
+            'lastCallTime',
+            'callDuration',
+            'staff',
+            'contactResult',
+            'cooperation',
+            'actions'
+        ];
+
+        function getVisibleColumns() {
+            try {
+                const saved = localStorage.getItem('followup_task_visible_columns');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('读取可见列配置失败，使用默认值', e);
+            }
+            return DEFAULT_VISIBLE_COLUMNS;
+        }
+
+        const visibleColumns = getVisibleColumns();
+
+        // 创建任务列表表格 - 根据可见列动态生成行
         const tableRows = tasks.map((task, index) => {
             try {
-                // 处理任务状态
                 const status = TASK_STATUS_MAP[task.status] || { text: '未知', class: 'status-unknown', bgClass: 'bg-secondary' };
-
-                // 处理客户配合度
                 const cooperationLevel = task.latest_customer_cooperation || 0;
                 const cooperationStars = generateCooperationStars(cooperationLevel);
-
-                // 格式化时间
-
-                // 格式化通话时长
-
-                // 获取客户信息
                 const customer = getCustomerInfo(task);
-
-                // 使用后端返回的客户任务数量（整个结果集中的数量，不是当前页）
                 const taskCount = task.customer_task_count || 1;
                 const customerNameDisplay = taskCount > 1 ? `${customer.name} (${taskCount})` : customer.name;
-
-                // 计算正确的序号（考虑分页）
                 const rowNumber = startIndex + index + 1;
 
-                return `
-                    <tr class="task-row">
-                        <td class="text-center"><strong>${rowNumber}</strong></td>
-                        <td><strong style="color: ${taskCount > 1 ? 'red' : ''}">${customerNameDisplay}</strong></td>
-                        <td>
-                            <span class="task-phone-display">
-                                ${customer.phone}
-                            </span>
-                        </td>
-                        <td>
-                            <span class="task-group-display">
-                                ${customer.groupName || '-'}
-                            </span>
-                        </td>
-                        <td>
-                            <span class="status-badge ${status.class}">
-                                <i class="fas fa-circle"></i>
-                                ${status.text}
-                            </span>
-                        </td>
-                        <td>${formatDateTime(task.last_call_time)}</td>
-                        <td>${formatCallDuration(task.latest_call_duration)}</td>
-                        <td>${task.staff_name || '未分配'}</td>
-                        <td>
-                            ${task.latest_contact_result ? `<span class="call-status ${getCallStatusClass(task.latest_contact_result)}">
-                                ${task.latest_contact_result}
-                            </span>` : '未记录'
-                    }
-                        </td>
-                        <td>
-                            <div class="cooperation-level">
-                                ${cooperationStars}
-                            </div>
-                        </td>
-                        <td class="actions">
-                            <button class="btn btn-primary btn-sm" onclick="openCustomerHealth(${task.customer_id}, 'customers', '${task.id}')">
-                                <i class="fas fa-user-md"></i> 健康管理
-                            </button>
-                        </td>
-                    </tr>
-                `;
+                const cells = [];
+
+                if (visibleColumns.includes('serialNumber')) {
+                    cells.push(`<td class="text-center"><strong>${rowNumber}</strong></td>`);
+                }
+                if (visibleColumns.includes('customerName')) {
+                    cells.push(`<td><strong style="color: ${taskCount > 1 ? 'red' : ''}">${customerNameDisplay}</strong></td>`);
+                }
+                if (visibleColumns.includes('phone')) {
+                    cells.push(`<td><span class="task-phone-display">${customer.phone}</span></td>`);
+                }
+                if (visibleColumns.includes('groupName')) {
+                    cells.push(`<td><span class="task-group-display">${customer.groupName || '-'}</span></td>`);
+                }
+                if (visibleColumns.includes('bizType')) {
+                    const biz = task.bizType || (task.order && task.order.bizType) || '-';
+                    cells.push(`<td><span class="task-biz-type">${biz || '-'}</span></td>`);
+                }
+                if (visibleColumns.includes('subBizType')) {
+                    const subBiz = task.subBizType || (task.order && task.order.subBizType) || '-';
+                    cells.push(`<td><span class="task-sub-biz-type">${subBiz || '-'}</span></td>`);
+                }
+                if (visibleColumns.includes('status')) {
+                    cells.push(`<td><span class="status-badge ${status.class}"><i class="fas fa-circle"></i> ${status.text}</span></td>`);
+                }
+                if (visibleColumns.includes('lastCallTime')) {
+                    cells.push(`<td>${formatDateTime(task.last_call_time)}</td>`);
+                }
+                if (visibleColumns.includes('callDuration')) {
+                    cells.push(`<td>${formatCallDuration(task.latest_call_duration)}</td>`);
+                }
+                if (visibleColumns.includes('staff')) {
+                    cells.push(`<td>${task.staff_name || '未分配'}</td>`);
+                }
+                if (visibleColumns.includes('contactResult')) {
+                    const contactHtml = task.latest_contact_result ? `<span class="call-status ${getCallStatusClass(task.latest_contact_result)}">${task.latest_contact_result}</span>` : '未记录';
+                    cells.push(`<td>${contactHtml}</td>`);
+                }
+                if (visibleColumns.includes('cooperation')) {
+                    cells.push(`<td><div class="cooperation-level">${cooperationStars}</div></td>`);
+                }
+                if (visibleColumns.includes('actions')) {
+                    cells.push(`<td class="actions"><button class="btn btn-primary btn-sm" onclick="openCustomerHealth(${task.customer_id}, 'customers', '${task.id}')"><i class="fas fa-user-md"></i> 健康管理</button></td>`);
+                }
+
+                return `<tr class="task-row">${cells.join('')}</tr>`;
             } catch (rowError) {
                 console.error(`处理第 ${index + 1} 个任务记录时出错:`, rowError, task);
                 return `
                     <tr class="task-row">
-                        <td colspan="10" class="text-danger">
+                        <td colspan="12" class="text-danger">
                             <i class="fas fa-exclamation-triangle"></i> 
                             处理任务数据时出错: ${rowError.message}
                         </td>
@@ -1883,23 +1908,35 @@ async function renderTaskList(tasks, taskCategory = null) {
             }
         }).join('');
 
+        const COLUMN_TITLES = {
+            serialNumber: '序号',
+            customerName: '客户姓名',
+            phone: '手机号码',
+            groupName: '团检单位名称',
+            bizType: '体检类型',
+            subBizType: '体检类别',
+            status: '任务状态',
+            lastCallTime: '上次拨打时间',
+            callDuration: '通话时长',
+            staff: '健管师',
+            contactResult: '上次接入状态',
+            cooperation: '客户配合度',
+            actions: '操作'
+        };
+
+        const headerCols = visibleColumns.map(key => {
+            const title = COLUMN_TITLES[key] || key;
+            if (key === 'serialNumber') {
+                return `<th width="60">${title}</th>`;
+            }
+            return `<th>${title}</th>`;
+        }).join('');
+
         const tableHtml = `
             <div class="table-responsive">
                 <table class="table table-hover task-table">
                     <thead>
-                        <tr>
-                            <th width="60">序号</th>
-                            <th>客户姓名</th>
-                            <th>手机号码</th>
-                            <th>团检单位名称</th>
-                            <th>任务状态</th>
-                            <th>上次拨打时间</th>
-                            <th>通话时长</th>
-                            <th>健管师</th>
-                            <th>上次接入状态</th>
-                            <th>客户配合度</th>
-                            <th>操作</th>
-                        </tr>
+                        <tr>${headerCols}</tr>
                     </thead>
                     <tbody>
                         ${tableRows}

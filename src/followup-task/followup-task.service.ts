@@ -38,11 +38,15 @@ export class FollowupTaskService {
 
   async findAllWithCustomer(): Promise<any[]> {
     // 使用原生SQL进行连表查询，包含随访记录信息
-    const query = `
+      const query = `
       SELECT 
         t.*,
         u.Name as staff_name,
         d.name as followup_type_name,
+        o.ID as order_source_id,
+        latest_order.ID as latest_order_id,
+        COALESCE(o.bizType, latest_order.bizType) as bizType,
+        COALESCE(o.subBizType, latest_order.subBizType) as subBizType,
         c.ID as customer_ID,
         c.Customer_Number as customer_Customer_Number,
         c.name as customer_name,
@@ -58,17 +62,16 @@ export class FollowupTaskService {
         c.emergency_contact as customer_emergency_contact,
         c.emergency_phone as customer_emergency_phone,
         cp.Phone as customer_phone,
-        COALESCE(
-          recent_groups.group1,
-          recent_groups.group2,
-          '-'
-        ) AS recent_group_name,
+        o.Check_Group_Name AS task_order_group,
+        latest_order.Check_Group_Name AS latest_order_group,
+        COALESCE(o.Check_Group_Name, latest_order.Check_Group_Name, recent_groups.group1, recent_groups.group2, '-') AS coalesced_group_name,
         fr.create_time as last_call_time,
         fr.call_duration,
         fr.contact_result,
         fr.customer_cooperation
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
+        LEFT JOIN Orders o ON t.order_id = o.ID
         LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
         LEFT JOIN Customer c ON t.customer_id = c.ID
         LEFT JOIN (
@@ -102,10 +105,26 @@ export class FollowupTaskService {
             FROM Followup_Record fr2 
             WHERE fr2.task_id = t.id
           )
+        LEFT JOIN (
+          SELECT 
+            o2.Customer_ID, 
+            o2.ID,
+            o2.bizType,
+            o2.subBizType,
+            ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
+          FROM Orders o2
+        ) latest_order ON latest_order.Customer_ID = c.ID AND latest_order.rn = 1
         ORDER BY t.startDateTime DESC, t.priority DESC
     `;
 
-    const results = await this.FollowupTaskRepository.query(query);
+    let results;
+    try {
+      results = await this.FollowupTaskRepository.query(query);
+    } catch (err) {
+      this.logger.error('Error executing followup task query (findAllWithCustomer)', err.stack || err.message);
+      this.logger.debug('Query:', query);
+      throw err;
+    }
 
     // 转换结果格式
     return results.map((row) => {
@@ -140,6 +159,8 @@ export class FollowupTaskService {
         latest_call_duration: row.call_duration,
         latest_contact_result: row.contact_result,
         latest_customer_cooperation: row.customer_cooperation,
+        order_source_id: row.order_source_id || null,
+        latest_order_id: row.latest_order_id || null,
         customer: row.customer_ID
           ? {
               ID: row.customer_ID,
@@ -157,7 +178,7 @@ export class FollowupTaskService {
               emergency_contact: row.customer_emergency_contact,
               emergency_phone: row.customer_emergency_phone,
               phone: row.customer_phone,
-              groupName: row.recent_group_name || '-',
+              groupName: row.coalesced_group_name || '-',
             }
           : null,
       };
@@ -246,13 +267,15 @@ export class FollowupTaskService {
 
     // 体检类型筛选
     if (filterDto.bizType) {
-      whereConditions.push("o.bizType LIKE ?");
+      whereConditions.push("(o.bizType LIKE ? OR latest_order.bizType LIKE ?)");
+      queryParams.push(`%${filterDto.bizType}%`);
       queryParams.push(`%${filterDto.bizType}%`);
     }
 
     // 体检类别筛选
     if (filterDto.subBizType) {
-      whereConditions.push("o.subBizType LIKE ?");
+      whereConditions.push("(o.subBizType LIKE ? OR latest_order.subBizType LIKE ?)");
+      queryParams.push(`%${filterDto.subBizType}%`);
       queryParams.push(`%${filterDto.subBizType}%`);
     }
 
@@ -298,6 +321,15 @@ export class FollowupTaskService {
           ) as rn
         FROM Customer_Phone
       ) cp ON c.ID = cp.Customer_ID AND cp.rn = 1
+      LEFT JOIN (
+        SELECT 
+          o2.Customer_ID, 
+          o2.ID,
+          o2.bizType,
+          o2.subBizType,
+          ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
+        FROM Orders o2
+      ) latest_order ON latest_order.Customer_ID = c.ID AND latest_order.rn = 1
       LEFT JOIN Followup_Record fr ON t.id = fr.task_id 
         AND fr.create_time = (
           SELECT MAX(create_time) 
@@ -380,16 +412,46 @@ export class FollowupTaskService {
             FROM Followup_Record fr2 
             WHERE fr2.task_id = t.id
           )
+        LEFT JOIN (
+          SELECT 
+            o2.Customer_ID, 
+            o2.ID as latest_order_id,
+            o2.bizType,
+            o2.subBizType,
+            ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
+          FROM Orders o2
+        ) latest_order ON latest_order.Customer_ID = c.ID AND latest_order.rn = 1
         ${whereClause}
         ORDER BY t.startDateTime DESC, t.priority DESC, t.id DESC
         LIMIT ? OFFSET ?
     `;
 
     const paginatedParams = [...queryParams, pageSize, offset];
-    const results = await this.FollowupTaskRepository.query(
-      query,
-      paginatedParams
-    );
+    let results;
+    try {
+      results = await this.FollowupTaskRepository.query(query, paginatedParams);
+    } catch (err) {
+      this.logger.error('Error executing followup task filtered query', err.stack || err.message);
+      this.logger.debug('Query:', query);
+      this.logger.debug('Params:', JSON.stringify(paginatedParams));
+      throw err;
+    }
+
+    // 调试日志：当使用体检类型或体检类别筛选时，记录首条返回记录的来源订单信息，便于排查显示为空的问题
+    try {
+      if (filterDto.bizType || filterDto.subBizType) {
+        const debugSample = results && results.length > 0 ? results[0] : null;
+        if (debugSample) {
+          this.logger.debug(
+            `FollowupTask filter sample - task_id=${debugSample.id}, task_order_id=${debugSample.order_id || 'NULL'}, latest_order_id=${debugSample.latest_order_id || 'NULL'}, bizType=${debugSample.bizType || 'NULL'}, subBizType=${debugSample.subBizType || 'NULL'}`
+          );
+        } else {
+          this.logger.debug('FollowupTask filter returned no results for bizType/subBizType filter');
+        }
+      }
+    } catch (e) {
+      this.logger.debug('Failed to log followup task debug sample: ' + e.message);
+    }
 
     // 查询每个客户在当天的任务数量（用于前端显示红色名字）
     // 注意：只使用时间范围条件，忽略其他筛选条件（状态、任务类型等）
@@ -439,8 +501,52 @@ export class FollowupTaskService {
       customerTaskCountMap[row.customer_id] = row.task_count;
     });
 
-    // 转换结果格式
-    const data = results.map((row) => {
+    // 转换结果格式（逐行处理，必要时回退查询 Orders，保证能拿到 bizType/subBizType）
+    const data: any[] = [];
+    for (const row of results) {
+      // start with values returned by main query
+      let biz = row.bizType || null;
+      let subBiz = row.subBizType || null;
+
+      // debug holders for source values
+      let orderSourceBiz: string | null = null;
+      let orderSourceSubBiz: string | null = null;
+      let latestOrderBiz: string | null = null;
+      let latestOrderSubBiz: string | null = null;
+
+      try {
+        // first, try the task's associated order (row.order_id)
+        if ((!biz || !subBiz) && row.order_id) {
+          const orderRows = await this.FollowupTaskRepository.query(
+            'SELECT bizType, subBizType, Check_Group_Name FROM Orders WHERE ID = ?',
+            [row.order_id]
+          );
+          if (orderRows && orderRows.length > 0) {
+            orderSourceBiz = orderRows[0].bizType || null;
+            orderSourceSubBiz = orderRows[0].subBizType || null;
+            if (!biz && orderSourceBiz) biz = orderSourceBiz;
+            if (!subBiz && orderSourceSubBiz) subBiz = orderSourceSubBiz;
+          }
+        }
+
+        // second, if still missing, fallback to customer's latest order
+        if ((!biz || !subBiz) && row.customer_id) {
+          const latestRows = await this.FollowupTaskRepository.query(
+            'SELECT ID, bizType, subBizType, Check_Group_Name FROM Orders WHERE Customer_ID = ? ORDER BY Order_Time DESC, ID DESC LIMIT 1',
+            [row.customer_id]
+          );
+          if (latestRows && latestRows.length > 0) {
+            latestOrderBiz = latestRows[0].bizType || null;
+            latestOrderSubBiz = latestRows[0].subBizType || null;
+            if (!biz && latestOrderBiz) biz = latestOrderBiz;
+            if (!subBiz && latestOrderSubBiz) subBiz = latestOrderSubBiz;
+          }
+        }
+      } catch (err) {
+        // log but don't fail whole request
+        this.logger.debug('Error querying Orders for bizType fallback: ' + (err && err.message ? err.message : String(err)));
+      }
+
       const task = {
         id: row.id,
         dict_id: row.dict_id,
@@ -474,6 +580,16 @@ export class FollowupTaskService {
         latest_call_duration: row.call_duration,
         latest_contact_result: row.contact_result,
         latest_customer_cooperation: row.customer_cooperation,
+        // 订单相关的体检类型/类别（优先主订单，其次客户最新订单）
+        bizType: biz,
+        subBizType: subBiz,
+        // debug fields to help trace data source
+        _debug_order_source_biz: orderSourceBiz,
+        _debug_order_source_subbiz: orderSourceSubBiz,
+        _debug_latest_order_biz: latestOrderBiz,
+        _debug_latest_order_subbiz: latestOrderSubBiz,
+        _debug_main_row_biz: row.bizType || null,
+        _debug_main_row_subbiz: row.subBizType || null,
         customer: row.customer_ID
           ? {
               ID: row.customer_ID,
@@ -496,8 +612,8 @@ export class FollowupTaskService {
           : null,
       };
 
-      return task;
-    });
+      data.push(task);
+    }
 
     return {
       data,

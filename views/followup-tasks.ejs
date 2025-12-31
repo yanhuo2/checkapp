@@ -161,6 +161,56 @@
                                             <small class="text-muted" id="task-count-info">加载中...</small>
                                         </div>
                                         <div class="task-actions d-flex gap-2">
+                                            <button class="btn btn-outline-primary btn-sm" id="columnVisibilityBtn" title="显示设置">
+                                                <i class="fas fa-columns me-1"></i>显示设置
+                                            </button>
+                                            <div id="column-visibility-dropdown" class="card p-2" style="position:absolute;right:140px;top:72px;display:none;z-index:1200;min-width:220px;">
+                                                <div style="max-height:320px;overflow:auto;">
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="serialNumber"> <span class="form-check-label">序号</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="customerName"> <span class="form-check-label">客户姓名</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="phone"> <span class="form-check-label">手机号码</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="groupName"> <span class="form-check-label">团检单位名称</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="bizType"> <span class="form-check-label">体检类型</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="subBizType"> <span class="form-check-label">体检类别</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="status"> <span class="form-check-label">任务状态</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="lastCallTime"> <span class="form-check-label">上次拨打时间</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="callDuration"> <span class="form-check-label">通话时长</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="staff"> <span class="form-check-label">健管师</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="contactResult"> <span class="form-check-label">上次接入状态</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="cooperation"> <span class="form-check-label">客户配合度</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="actions"> <span class="form-check-label">操作</span>
+                                                    </label>
+                                                </div>
+                                                <div class="d-flex justify-content-between mt-2">
+                                                    <button class="btn btn-sm btn-outline-secondary" id="reset-column-settings">重置默认</button>
+                                                    <button class="btn btn-sm btn-primary" id="apply-column-settings">应用</button>
+                                                </div>
+                                            </div>
                                             <button class="btn btn-outline-primary btn-sm"
                                                 onclick="showBatchAssignModal()" title="任务分配">
                                                 <i class="fas fa-tasks me-1"></i>任务分配
@@ -487,6 +537,85 @@
                 document.body.appendChild(errorOverlay);
             }
 
+        </script>
+        <script>
+            // 初始化显示列设置UI（显示设置按钮和下拉面板）
+            document.addEventListener('DOMContentLoaded', function () {
+                try {
+                    const btn = document.getElementById('columnVisibilityBtn');
+                    const dropdown = document.getElementById('column-visibility-dropdown');
+                    if (!btn || !dropdown) return;
+
+                    const toggles = Array.from(dropdown.querySelectorAll('.column-toggle'));
+
+                    const DEFAULT_VISIBLE = [
+                        'serialNumber',
+                        'customerName',
+                        'phone',
+                        'status',
+                        'lastCallTime',
+                        'callDuration',
+                        'staff',
+                        'contactResult',
+                        'cooperation',
+                        'actions'
+                    ];
+
+                    function loadSettingsToUI() {
+                        try {
+                            const saved = localStorage.getItem('followup_task_visible_columns');
+                            const arr = saved ? JSON.parse(saved) : DEFAULT_VISIBLE;
+                            toggles.forEach(cb => {
+                                const key = cb.dataset.key;
+                                cb.checked = arr.includes(key);
+                            });
+                        } catch (e) {
+                            console.warn('加载显示设置失败，使用默认', e);
+                            toggles.forEach(cb => {
+                                cb.checked = DEFAULT_VISIBLE.includes(cb.dataset.key);
+                            });
+                        }
+                    }
+
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+                    });
+
+                    // 点击页面任意位置关闭下拉
+                    document.addEventListener('click', function (e) {
+                        if (!dropdown.contains(e.target) && e.target !== btn) {
+                            dropdown.style.display = 'none';
+                        }
+                    });
+
+                    document.getElementById('apply-column-settings').addEventListener('click', function () {
+                        const selected = toggles.filter(cb => cb.checked).map(cb => cb.dataset.key);
+                        if (selected.length === 0) {
+                            alert('请至少选择一个要显示的字段');
+                            return;
+                        }
+                        localStorage.setItem('followup_task_visible_columns', JSON.stringify(selected));
+                        dropdown.style.display = 'none';
+                        // 重新渲染任务列表，保持当前分类/分页
+                        if (typeof renderTaskList === 'function') {
+                            renderTaskList(window.currentTasks || [], window.currentTaskCategory || null);
+                        } else {
+                            // 如果 renderTaskList 不可用，刷新页面以应用设置
+                            window.location.reload();
+                        }
+                    });
+
+                    document.getElementById('reset-column-settings').addEventListener('click', function () {
+                        localStorage.removeItem('followup_task_visible_columns');
+                        loadSettingsToUI();
+                    });
+
+                    loadSettingsToUI();
+                } catch (err) {
+                    console.error('初始化显示设置UI失败:', err);
+                }
+            });
         </script>
         <script>
             // 筛选条件折叠功能
