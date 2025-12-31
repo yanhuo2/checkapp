@@ -279,13 +279,12 @@ export class FollowupTaskService {
       queryParams.push(`%${filterDto.subBizType}%`);
     }
 
-    // 团检单位名称筛选（精确匹配），只匹配任务关联订单或客户最近两次订单的团检名称（与前端显示一致）
+    // 团检单位名称筛选（模糊匹配），匹配任务关联订单或客户最近两次订单的团检名称
     if (filterDto.groupName) {
       const trimmedGroupName = String(filterDto.groupName).trim();
-      whereConditions.push("(TRIM(o.Check_Group_Name) = ? OR TRIM(recent_groups.group1) = ? OR TRIM(recent_groups.group2) = ?)");
-      queryParams.push(trimmedGroupName);
-      queryParams.push(trimmedGroupName);
-      queryParams.push(trimmedGroupName);
+      const likePattern = `%${trimmedGroupName}%`;
+      whereConditions.push("(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)");
+      queryParams.push(likePattern, likePattern, likePattern);
     }
 
     // 优先级筛选
@@ -1104,11 +1103,11 @@ export class FollowupTaskService {
       queryParams.push(parseInt(filters.minAge), parseInt(filters.maxAge));
     }
 
-    // 团检组织筛选条件（精确匹配，保持与随访任务列表一致）
+    // 团检组织筛选条件（模糊匹配，保持与随访任务列表一致）
     if (filters.groupName) {
       const trimmedGroup = String(filters.groupName).trim();
-      whereConditions.push("TRIM(latest_order.Check_Group_Name) = ?");
-      queryParams.push(trimmedGroup);
+      whereConditions.push("latest_order.Check_Group_Name LIKE ?");
+      queryParams.push(`%${trimmedGroup}%`);
     }
 
     // 体检类型筛选条件
@@ -1854,11 +1853,12 @@ export class FollowupTaskService {
         queryParams.push(`%${filterDto.subBizType}%`);
       }
 
-    // 团检单位名称筛选（精确匹配，用于统计接口）
+    // 团检单位名称筛选（模糊匹配，用于统计接口，与列表保持一致）
     if (filterDto.groupName) {
       const trimmedGroupName = String(filterDto.groupName).trim();
-      whereConditions.push("(TRIM(o.Check_Group_Name) = ? OR TRIM(recent_groups.group1) = ? OR TRIM(recent_groups.group2) = ?)");
-      queryParams.push(trimmedGroupName, trimmedGroupName, trimmedGroupName);
+      const likePattern = `%${trimmedGroupName}%`;
+      whereConditions.push("(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)");
+      queryParams.push(likePattern, likePattern, likePattern);
     }
 
       const whereClause =
