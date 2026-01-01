@@ -10,6 +10,7 @@ import { OrderReviewEntity } from "../../data-sync/entities/order-review.entity"
 import { Order } from "../../order/entities/order.entity";
 import { Customer } from "../../customer/entities/customer.entity";
 import { HospitalSystemApi } from "../../hospital/entities/hospital-system-api.entity";
+import { cleanTrimForString } from "src/common/utils/helper.util";
 
 /**
  * Review业务逻辑服务
@@ -47,10 +48,12 @@ export class ReviewBusinessService {
     if (!order) {
       throw new NotFoundException(`未找到订单号为 ${orderCode} 的订单`);
     }
-
-    if (order.customer.name !== customerName) {
+    if (
+      cleanTrimForString(order.customer.name) !==
+      cleanTrimForString(customerName)
+    ) {
       throw new BadRequestException(
-        `订单号 ${orderCode} 对应的客户姓名不匹配，期望: ${order.customer.name}，实际: ${customerName}`
+        `订单号 ${orderCode} 对应的客户姓名不匹配，期望: ${cleanTrimForString(order.customer.name)}，实际: ${cleanTrimForString(customerName)}`
       );
     }
 

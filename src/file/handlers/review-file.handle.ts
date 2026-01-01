@@ -72,6 +72,8 @@ export class ReviewFileHandler extends BaseFileHandler {
       orderCode,
       customerName
     );
+
+    throw new BadRequestException("成功了");
     await this.reviewBusinessService.checkFileHashExists(fileHash);
     return this.generateFileSaveConfig(fileHash, file.originalname);
   }
