@@ -18,7 +18,13 @@ export class FileController {
   @Post("upload")
   @ApiOperation({ summary: "上传文件" })
   @ApiConsumes("multipart/form-data")
-  @UseInterceptors(FileInterceptor("file"))
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: {
+        fileSize: 100 * 1024 * 1024, // 100MB
+      },
+    })
+  )
   async uploadFile(
     @UploadedFile() file: Express.Multer.File,
     @Body() uploadFileDto: UploadFileDto
