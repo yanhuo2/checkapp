@@ -5,6 +5,7 @@ import { CheckinStatisticsController } from './controllers/checkin-statistics.co
 import { MobileStatisticsController } from './controllers/mobile-statistics.controller';
 import { FollowupStatisticsController } from './controllers/followup-statistics.controller';
 import { CheckinStatisticsService } from './services/checkin-statistics.service';
+import { CustomerServiceWorkloadService } from './services/customer-service-workload.service';
 
 @Module({
   controllers: [
@@ -13,7 +14,15 @@ import { CheckinStatisticsService } from './services/checkin-statistics.service'
     MobileStatisticsController,
     FollowupStatisticsController,
   ],
-  providers: [StatisticsService, CheckinStatisticsService],
-  exports: [StatisticsService, CheckinStatisticsService],
+  providers: [
+    StatisticsService,
+    CheckinStatisticsService,
+    CustomerServiceWorkloadService,
+  ],
+  exports: [
+    StatisticsService,
+    CheckinStatisticsService,
+    CustomerServiceWorkloadService,
+  ],
 })
 export class StatisticsModule {}

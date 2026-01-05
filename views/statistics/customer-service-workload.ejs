@@ -4,120 +4,708 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>客服工作量汇总表 - 健康管理系统</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <link href="/static/css/libs/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <style>
-    body {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      min-height: 100vh;
-      font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+    /* 卡片样式 */
+    .card {
+      margin-bottom: 20px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+      border-radius: 16px;
+      overflow: hidden;
+      border: none;
+      transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      transform: translateY(-2px);
+    }
+    
+    .card-header {
+      font-weight: 600;
+      padding: 1rem 1.5rem;
+      color: #4a5568;
+      font-size: 1rem;
+      background-color: #f8f9fa;
+    }
+    
+    /* 筛选区域 - 压缩高度 */
+    .filter-section {
+      background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+      border: 1px solid #edf2f7;
+    }
+    
+    .filter-section .form-label {
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
     }
 
-    .container {
-      padding-top: 2rem;
-      padding-bottom: 2rem;
+    .filter-section .form-control,
+    .filter-section .form-select {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+      height: auto;
     }
-
-    .page-header {
+    
+    /* 统计卡片 */
+    .stat-card {
       background: white;
-      border-radius: 15px;
-      padding: 2rem;
-      margin-bottom: 2rem;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    }
-
-    .page-title {
-      color: #2d3748;
-      font-weight: 700;
-      font-size: 2rem;
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-    }
-
-    .page-title i {
-      color: #667eea;
-    }
-
-    .content-card {
-      background: white;
-      border-radius: 15px;
-      padding: 3rem;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      padding: 1.25rem;
       text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e2e8f0;
     }
-
-    .empty-state {
-      padding: 3rem 0;
+    
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
     }
-
-    .empty-state i {
-      font-size: 5rem;
-      color: #cbd5e0;
-      margin-bottom: 1.5rem;
+    
+    .stat-card .stat-icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
     }
-
-    .empty-state h3 {
+    
+    .stat-card .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #2d3748;
+    }
+    
+    .stat-card .stat-label {
+      font-size: 0.875rem;
+      color: #718096;
+      font-weight: 500;
+    }
+    
+    .stat-card.primary { border-left: 4px solid #4299e1; }
+    .stat-card.primary .stat-icon { color: #4299e1; }
+    
+    .stat-card.success { border-left: 4px solid #48bb78; }
+    .stat-card.success .stat-icon { color: #48bb78; }
+    
+    .stat-card.warning { border-left: 4px solid #ed8936; }
+    .stat-card.warning .stat-icon { color: #ed8936; }
+    
+    .stat-card.info { border-left: 4px solid #667eea; }
+    .stat-card.info .stat-icon { color: #667eea; }
+    
+    .stat-card.danger { border-left: 4px solid #f56565; }
+    .stat-card.danger .stat-icon { color: #f56565; }
+    
+    /* 表格样式 */
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+    
+    .table thead th {
+      background-color: #f7fafc;
       color: #4a5568;
       font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+    }
+    
+    .table tbody td {
+      padding: 0.75rem;
+      vertical-align: middle;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    
+    /* 排名徽章 */
+    .rank-badge {
+      display: inline-block;
+      min-width: 32px;
+      padding: 4px 8px;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 0.875rem;
+      text-align: center;
+    }
+    
+    .rank-1 { background: linear-gradient(135deg, #ffd700, #ffed4e); color: #744210; }
+    .rank-2 { background: linear-gradient(135deg, #c0c0c0, #e8e8e8); color: #4a5568; }
+    .rank-3 { background: linear-gradient(135deg, #cd7f32, #e89b5c); color: #744210; }
+    .rank-other { background-color: #e2e8f0; color: #4a5568; }
+    
+    /* 比率标签 */
+    .rate-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.8125rem;
+    }
+    
+    .rate-high { background-color: #c6f6d5; color: #22543d; }
+    .rate-medium { background-color: #feebc8; color: #7c2d12; }
+    .rate-low { background-color: #fed7d7; color: #742a2a; }
+    
+    /* 图表容器 */
+    .chart-container {
+      position: relative;
+      height: 280px;
+      padding: 1rem;
+    }
+    
+    /* 按钮 */
+    .btn {
+      border-radius: 8px;
+      padding: 0.5rem 1.25rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    /* 加载动画 */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .loading-spinner {
+      text-align: center;
+    }
+    
+    .loading-spinner .spinner-border {
+      width: 3rem;
+      height: 3rem;
+      border-width: 0.3rem;
+    }
+    
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #a0aec0;
+    }
+    
+    .empty-state i {
+      font-size: 3rem;
       margin-bottom: 1rem;
     }
-
+    
     .empty-state p {
-      color: #718096;
-      font-size: 1.1rem;
+      margin: 0;
+      font-size: 1rem;
     }
 
-    .back-button {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      padding: 0.75rem 2rem;
-      border-radius: 10px;
-      font-weight: 600;
-      transition: all 0.3s ease;
-      text-decoration: none;
-      display: inline-block;
-      margin-top: 1.5rem;
-    }
-
-    .back-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-      color: white;
-    }
-
-    .back-button i {
-      margin-right: 0.5rem;
+    /* 页面标题 */
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 1.5rem;
     }
   </style>
 </head>
 <body>
-  <%- include('../partials/navigation', { session: session, currentPage: 'statistics' }) %>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
 
-  <div class="container">
-    <div class="page-header">
-      <h1 class="page-title">
-        <i class="fas fa-chart-line"></i>
-        客服工作量汇总表
+  <div class="container-fluid p-4">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="page-title mb-0">
+        <i class="fas fa-chart-line me-2"></i>客服工作量汇总表
       </h1>
+      <button id="exportBtn" class="btn btn-success">
+        <i class="fas fa-file-excel me-2"></i>导出Excel
+      </button>
     </div>
 
-    <div class="content-card">
-      <div class="empty-state">
-        <i class="fas fa-clipboard-list"></i>
-        <h3>页面开发中</h3>
-        <p>客服工作量汇总表功能正在开发中，敬请期待...</p>
-        <a href="/statistics/index" class="back-button">
-          <i class="fas fa-arrow-left"></i>
-          返回统计首页
-        </a>
+    <!-- 筛选条件 -->
+    <div class="filter-section">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label for="timeRange" class="form-label">时间范围</label>
+          <select class="form-select" id="timeRange">
+            <option value="day">今天</option>
+            <option value="week">本周</option>
+            <option value="month" selected>本月</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label for="dateRange" class="form-label">日期区间</label>
+          <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
+        </div>
+        <div class="col-md-3">
+          <label for="staffSelect" class="form-label">客服人员</label>
+          <select class="form-select" id="staffSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="taskTypeSelect" class="form-label">任务类型</label>
+          <select class="form-select" id="taskTypeSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button class="btn btn-primary w-100" id="searchBtn">
+            <i class="fas fa-search me-2"></i>查询
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 汇总统计卡片 -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-4 col-lg-2-4">
+        <div class="stat-card primary">
+          <div class="stat-icon"><i class="fas fa-tasks"></i></div>
+          <div class="stat-value" id="totalAssignedTasks">0</div>
+          <div class="stat-label">总分配任务</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2-4">
+        <div class="stat-card success">
+          <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+          <div class="stat-value" id="totalCompletedTasks">0</div>
+          <div class="stat-label">总完成任务</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2-4">
+        <div class="stat-card warning">
+          <div class="stat-icon"><i class="fas fa-phone-alt"></i></div>
+          <div class="stat-value" id="totalCalls">0</div>
+          <div class="stat-label">总拨打电话</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2-4">
+        <div class="stat-card info">
+          <div class="stat-icon"><i class="fas fa-phone-volume"></i></div>
+          <div class="stat-value" id="totalConnectedCalls">0</div>
+          <div class="stat-label">总接通电话</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2-4">
+        <div class="stat-card danger">
+          <div class="stat-icon"><i class="fas fa-clock"></i></div>
+          <div class="stat-value" id="totalDuration">0分钟</div>
+          <div class="stat-label">总通话时长</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-bar me-2"></i>任务数量对比 (Top 10)
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="taskChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-pie me-2"></i>任务完成率分布
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="completionChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工作量详情表格 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-table me-2"></i>客服工作量明细
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>客服姓名</th>
+                <th>分配任务数</th>
+                <th>完成任务数</th>
+                <th>完成率</th>
+                <th>拨打电话数</th>
+                <th>接通电话数</th>
+                <th>接通率</th>
+                <th>总通话时长</th>
+                <th>平均通话时长</th>
+                <th>人均日任务量</th>
+                <th>人均日通话量</th>
+              </tr>
+            </thead>
+            <tbody id="workloadTableBody">
+              <tr>
+                <td colspan="12" class="empty-state">
+                  <i class="fas fa-inbox"></i>
+                  <p>暂无数据，请点击查询按钮获取数据</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- 加载动画 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-3 text-primary fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  
+  <script>
+    let taskChart = null;
+    let completionChart = null;
+    let currentData = [];
+
+    $(document).ready(function() {
+      // 初始化日期选择器
+      $('#dateRange').daterangepicker({
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          firstDay: 1
+        },
+        startDate: moment().startOf('month'),
+        endDate: moment()
+      });
+
+      // 时间范围改变时的处理
+      $('#timeRange').change(function() {
+        if ($(this).val() === 'custom') {
+          $('#dateRange').prop('disabled', false);
+        } else {
+          $('#dateRange').prop('disabled', true);
+        }
+      });
+
+      // 绑定查询按钮
+      $('#searchBtn').click(function() {
+        loadWorkloadData();
+      });
+
+      // 绑定导出按钮
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      // 加载下拉框数据
+      loadStaffList();
+      loadTaskTypes();
+      
+      // 自动加载一次数据
+      loadWorkloadData();
+    });
+
+    // 加载客服列表
+    function loadStaffList() {
+      $.get('/statistics/customer-service-workload/staff-list', function(data) {
+        const select = $('#staffSelect');
+        select.empty();
+        data.forEach(function(staff) {
+          select.append(`<option value="${staff.id}">${staff.name}</option>`);
+        });
+      }).fail(function(error) {
+        console.error('加载客服列表失败:', error);
+      });
+    }
+
+    // 加载任务类型
+    function loadTaskTypes() {
+      $.get('/statistics/customer-service-workload/task-types', function(data) {
+        const select = $('#taskTypeSelect');
+        select.empty();
+        data.forEach(function(type) {
+          select.append(`<option value="${type.id}">${type.name}</option>`);
+        });
+      }).fail(function(error) {
+        console.error('加载任务类型失败:', error);
+      });
+    }
+
+    // 加载工作量数据
+    function loadWorkloadData() {
+      showLoading();
+
+      const params = {
+        timeRange: $('#timeRange').val()
+      };
+
+      if (params.timeRange === 'custom') {
+        const dateRange = $('#dateRange').val().split(' 至 ');
+        params.startDate = dateRange[0];
+        params.endDate = dateRange[1];
+      }
+
+      const selectedStaff = $('#staffSelect').val();
+      if (selectedStaff && selectedStaff.length > 0) {
+        params.staffIds = selectedStaff.join(',');
+      }
+
+      const selectedTypes = $('#taskTypeSelect').val();
+      if (selectedTypes && selectedTypes.length > 0) {
+        params.dictIds = selectedTypes.join(',');
+      }
+
+      console.log('查询参数:', params);
+
+      // 加载明细数据
+      $.get('/statistics/customer-service-workload/data', params, function(response) {
+        console.log('明细数据响应:', response);
+        if (response.code === 200) {
+          currentData = response.data;
+          renderTable(response.data);
+          renderCharts(response.data);
+        } else {
+          console.error('获取明细数据失败:', response.message);
+          alert('获取明细数据失败: ' + response.message);
+        }
+      }).fail(function(error) {
+        console.error('请求明细数据失败:', error);
+        alert('请求明细数据失败，请查看控制台');
+        hideLoading();
+      });
+
+      // 加载汇总数据
+      $.get('/statistics/customer-service-workload/summary', params, function(response) {
+        console.log('汇总数据响应:', response);
+        if (response.code === 200) {
+          renderSummary(response.data);
+        } else {
+          console.error('获取汇总数据失败:', response.message);
+        }
+        hideLoading();
+      }).fail(function(error) {
+        console.error('请求汇总数据失败:', error);
+        hideLoading();
+      });
+    }
+
+    // 渲染汇总数据
+    function renderSummary(data) {
+      $('#totalAssignedTasks').text(data.totalAssignedTasks || 0);
+      $('#totalCompletedTasks').text(data.totalCompletedTasks || 0);
+      $('#totalCalls').text(data.totalCalls || 0);
+      $('#totalConnectedCalls').text(data.totalConnectedCalls || 0);
+      $('#totalDuration').text(Math.floor((data.totalDuration || 0) / 60) + '分钟');
+    }
+
+    // 渲染表格
+    function renderTable(data) {
+      const tbody = $('#workloadTableBody');
+      tbody.empty();
+
+      if (data.length === 0) {
+        tbody.append(`
+          <tr>
+            <td colspan="12" class="empty-state">
+              <i class="fas fa-inbox"></i>
+              <p>暂无数据</p>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      data.forEach(function(item, index) {
+        const rank = index + 1;
+        let rankBadgeClass = 'rank-other';
+        if (rank === 1) rankBadgeClass = 'rank-1';
+        else if (rank === 2) rankBadgeClass = 'rank-2';
+        else if (rank === 3) rankBadgeClass = 'rank-3';
+
+        const completionRate = parseFloat(item.completionRate);
+        let completionClass = 'rate-low';
+        if (completionRate >= 80) completionClass = 'rate-high';
+        else if (completionRate >= 60) completionClass = 'rate-medium';
+
+        const connectionRate = parseFloat(item.connectionRate);
+        let connectionClass = 'rate-low';
+        if (connectionRate >= 80) connectionClass = 'rate-high';
+        else if (connectionRate >= 60) connectionClass = 'rate-medium';
+
+        tbody.append(`
+          <tr>
+            <td><span class="rank-badge ${rankBadgeClass}">${rank}</span></td>
+            <td><strong>${item.staffName}</strong></td>
+            <td>${item.assignedTasks}</td>
+            <td>${item.completedTasks}</td>
+            <td><span class="rate-badge ${completionClass}">${item.completionRate}</span></td>
+            <td>${item.totalCalls}</td>
+            <td>${item.connectedCalls}</td>
+            <td><span class="rate-badge ${connectionClass}">${item.connectionRate}</span></td>
+            <td>${Math.floor(item.totalDuration / 60)}分${item.totalDuration % 60}秒</td>
+            <td>${item.avgDuration}</td>
+            <td>${item.avgDailyTasks}</td>
+            <td>${item.avgDailyCalls}</td>
+          </tr>
+        `);
+      });
+    }
+
+    // 渲染图表
+    function renderCharts(data) {
+      if (data.length === 0) return;
+
+      // 任务数量对比图
+      const taskCtx = document.getElementById('taskChart').getContext('2d');
+      if (taskChart) taskChart.destroy();
+
+      const top10 = data.slice(0, 10);
+      taskChart = new Chart(taskCtx, {
+        type: 'bar',
+        data: {
+          labels: top10.map(item => item.staffName),
+          datasets: [{
+            label: '分配任务数',
+            data: top10.map(item => item.assignedTasks),
+            backgroundColor: 'rgba(102, 126, 234, 0.8)',
+          }, {
+            label: '完成任务数',
+            data: top10.map(item => item.completedTasks),
+            backgroundColor: 'rgba(72, 187, 120, 0.8)',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+            }
+          }
+        }
+      });
+
+      // 完成率分布饼图
+      const completionCtx = document.getElementById('completionChart').getContext('2d');
+      if (completionChart) completionChart.destroy();
+
+      const highRate = data.filter(item => parseFloat(item.completionRate) >= 80).length;
+      const mediumRate = data.filter(item => {
+        const rate = parseFloat(item.completionRate);
+        return rate >= 60 && rate < 80;
+      }).length;
+      const lowRate = data.filter(item => parseFloat(item.completionRate) < 60).length;
+
+      completionChart = new Chart(completionCtx, {
+        type: 'pie',
+        data: {
+          labels: ['高完成率(≥80%)', '中等完成率(60-80%)', '低完成率(<60%)'],
+          datasets: [{
+            data: [highRate, mediumRate, lowRate],
+            backgroundColor: [
+              'rgba(72, 187, 120, 0.8)',
+              'rgba(237, 137, 54, 0.8)',
+              'rgba(245, 101, 101, 0.8)'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+            }
+          }
+        }
+      });
+    }
+
+    // 导出Excel
+    function exportToExcel() {
+      if (currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const exportData = currentData.map((item, index) => ({
+        '排名': index + 1,
+        '客服姓名': item.staffName,
+        '分配任务数': item.assignedTasks,
+        '完成任务数': item.completedTasks,
+        '完成率': item.completionRate,
+        '拨打电话数': item.totalCalls,
+        '接通电话数': item.connectedCalls,
+        '接通率': item.connectionRate,
+        '总通话时长(秒)': item.totalDuration,
+        '平均通话时长': item.avgDuration,
+        '人均日任务量': item.avgDailyTasks,
+        '人均日通话量': item.avgDailyCalls
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '客服工作量汇总');
+
+      const fileName = `客服工作量汇总表_${moment().format('YYYY-MM-DD')}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    }
+
+    // 显示加载动画
+    function showLoading() {
+      $('#loadingOverlay').css('display', 'flex');
+    }
+
+    // 隐藏加载动画
+    function hideLoading() {
+      $('#loadingOverlay').hide();
+    }
+  </script>
 </body>
 </html>
-
