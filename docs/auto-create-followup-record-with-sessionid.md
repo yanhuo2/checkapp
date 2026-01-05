@@ -34,11 +34,15 @@
    ↓
 6. 后端接收 sessionId 参数
    ↓
-7. 后端创建随访记录（包含 sessionId）
+7. 后端检查任务是否已有随访记录
    ↓
-8. 后端通过 sessionId 精确匹配 Tel_Record 表
+8a. 如果已有记录 → ⏭️ 跳过自动创建，只更新状态
    ↓
-9. ✅ 成功关联录音记录
+8b. 如果没有记录 → 📝 创建随访记录（包含 sessionId）
+   ↓
+9. 后端通过 sessionId 精确匹配 Tel_Record 表
+   ↓
+10. ✅ 成功关联录音记录
 ```
 
 ## 🔧 代码改动
@@ -72,6 +76,17 @@ async updateStatus(
   sessionId?: string  // 新增参数
 ): Promise<FollowupTask> {
   // ... 状态更新逻辑 ...
+  
+  // ⭐ 检查任务是否已有随访记录
+  const existingRecords = await this.dataSource.query(
+    'SELECT COUNT(*) as count FROM Followup_Record WHERE task_id = ?',
+    [task.id]
+  );
+  
+  if (existingRecords[0].count > 0) {
+    this.logger.log('任务已有随访记录，跳过自动创建');
+    return updatedTask;
+  }
   
   // 创建随访记录时包含 sessionId
   const createRecordDto: CreateFollowupRecordDto = {
@@ -192,23 +207,29 @@ async function panelUpdateTaskStatus(taskId, newStatus) {
 
 ## 📊 测试验证
 
-### 测试场景1：正常流程
+### 测试场景1：正常流程（无随访记录）
 1. 拨打电话 → 通话结束
 2. 立即点击"完成任务"
-3. **预期**：✅ 通过 sessionId 精确匹配成功
+3. **预期**：✅ 通过 sessionId 精确匹配成功，自动创建随访记录
 
-### 测试场景2：延迟完成
+### 测试场景2：已有随访记录
+1. 拨打电话 → 通话结束
+2. 手动提交随访记录
+3. 再次点击"完成任务"
+4. **预期**：⏭️ 检测到已有记录，跳过自动创建，只更新状态
+
+### 测试场景3：延迟完成
 1. 拨打电话 → 通话结束
 2. 5分钟后点击"完成任务"
 3. **预期**：✅ sessionId 仍在 localStorage，精确匹配成功
 
-### 测试场景3：跨客户操作
+### 测试场景4：跨客户操作
 1. 客户A：拨打电话 → 通话结束
 2. 切换到客户B
 3. 客户B：点击"完成任务"
 4. **预期**：❌ sessionId 验证失败（customerId 不匹配），使用备用策略
 
-### 测试场景4：TCCC 数据未同步
+### 测试场景5：TCCC 数据未同步
 1. 拨打电话 → 通话结束
 2. 立即点击"完成任务"
 3. Tel_Record 表还没有数据
@@ -216,18 +237,26 @@ async function panelUpdateTaskStatus(taskId, newStatus) {
 
 ## 🔍 日志输出
 
-### 成功场景
+### 成功场景（无随访记录）
 ```
-[FollowupTaskService] 任务 46611 状态从 pending 变更为 completed，准备自动创建随访记录
+[FollowupTaskService] 任务 46611 状态从 pending 变更为 completed，检查是否需要自动创建随访记录
+[FollowupTaskService] 📝 任务 46611 没有随访记录，准备自动创建
 [FollowupTaskService] 📝 使用前端传递的 SessionId: 34dfc47f-4768-4b81-822f-97e923129444
 [FollowupTaskService] ✅ 自动创建随访记录成功: ID=5418, 任务ID=46611, SessionId=34dfc47f-4768-4b81-822f-97e923129444
 [FollowupTaskService] 🎯 使用 SessionId 精确匹配: 34dfc47f-4768-4b81-822f-97e923129444
 [FollowupTaskService] ✅ 通过 SessionId 成功关联录音: 随访记录ID=5418, 录音ID=64a8e21a-b71a-4a4a-af4f-13abab59f8db, SessionID=34dfc47f-4768-4b81-822f-97e923129444
 ```
 
+### 跳过场景（已有随访记录）
+```
+[FollowupTaskService] 任务 46611 状态从 pending 变更为 completed，检查是否需要自动创建随访记录
+[FollowupTaskService] ⏭️  任务 46611 已有随访记录（2条），跳过自动创建
+```
+
 ### 备用策略场景
 ```
-[FollowupTaskService] 任务 46611 状态从 pending 变更为 completed，准备自动创建随访记录
+[FollowupTaskService] 任务 46611 状态从 pending 变更为 completed，检查是否需要自动创建随访记录
+[FollowupTaskService] 📝 任务 46611 没有随访记录，准备自动创建
 [FollowupTaskService] ✅ 自动创建随访记录成功: ID=5418, 任务ID=46611, SessionId=无
 [FollowupTaskService] 🔍 使用电话号码和时间窗口模糊匹配
 [FollowupTaskService] ✅ 通过电话号码成功关联录音: 随访记录ID=5418, 录音ID=xxx, SessionID=xxx, 客户电话=008618611302740
@@ -235,20 +264,25 @@ async function panelUpdateTaskStatus(taskId, newStatus) {
 
 ## ⚠️ 注意事项
 
-1. **localStorage 清空时机**：
+1. **避免重复创建**：⭐ **重要改进**
+   - 在创建自动记录前，先检查任务是否已有随访记录
+   - 如果已有记录，跳过自动创建，只更新状态
+   - 避免用户手动提交记录后，再次操作状态时重复创建
+
+2. **localStorage 清空时机**：
    - 只有在成功传递给后端后才清空
    - 避免重复使用同一个 sessionId
 
-2. **客户ID验证**：
+3. **客户ID验证**：
    - 必须验证 sessionId 是否属于当前客户
    - 避免将A客户的通话记录关联到B客户
 
-3. **TCCC 数据同步延迟**：
+4. **TCCC 数据同步延迟**：
    - 即使有 sessionId，如果 Tel_Record 表还没有数据，仍然无法关联
    - 建议等待几秒后再点击"完成任务"
    - 或者定期运行补充关联脚本
 
-4. **兼容性**：
+5. **兼容性**：
    - sessionId 参数是可选的
    - 如果前端没有传递，自动降级到备用策略
    - 不影响现有功能
@@ -269,6 +303,23 @@ async function panelUpdateTaskStatus(taskId, newStatus) {
 - ✅ 实现了通过 sessionId 精确匹配录音记录
 - ✅ 保留了备用策略，确保兼容性
 - ✅ 大幅提高了录音关联的成功率
+- ✅ **避免重复创建**：检查任务是否已有记录，防止重复创建
 
-感谢用户的正确建议！🙏
+### 完整的工作流程
+
+```
+场景1：用户只完成任务，不提交记录
+  拨打电话 → 通话结束 → 点击"完成任务"
+  → 检查：无随访记录 → 自动创建记录 → 关联录音 ✅
+
+场景2：用户手动提交记录后，再操作状态
+  拨打电话 → 通话结束 → 手动提交记录 → 点击"完成任务"
+  → 检查：已有随访记录 → 跳过自动创建 → 只更新状态 ✅
+
+场景3：用户多次操作状态
+  第一次：pending → processing → 检查：无记录 → 自动创建 ✅
+  第二次：processing → completed → 检查：已有记录 → 跳过创建 ✅
+```
+
+感谢用户的正确建议和反馈！🙏
 

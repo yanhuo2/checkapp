@@ -904,11 +904,27 @@ export class FollowupTaskService {
     // 保存任务状态
     const updatedTask = await this.FollowupTaskRepository.save(task);
 
-    // 如果状态发生了变化，自动创建随访记录
+    // 如果状态发生了变化，检查是否需要自动创建随访记录
     if (oldStatus !== status) {
-      this.logger.log(`任务 ${id} 状态从 ${oldStatus} 变更为 ${status}，准备自动创建随访记录`);
+      this.logger.log(`任务 ${id} 状态从 ${oldStatus} 变更为 ${status}，检查是否需要自动创建随访记录`);
       
       try {
+        // 检查该任务是否已有随访记录
+        const existingRecordsQuery = `
+          SELECT COUNT(*) as count 
+          FROM Followup_Record 
+          WHERE task_id = ?
+        `;
+        const existingRecords = await this.dataSource.query(existingRecordsQuery, [task.id]);
+        const hasExistingRecords = existingRecords[0].count > 0;
+
+        if (hasExistingRecords) {
+          this.logger.log(`⏭️  任务 ${id} 已有随访记录（${existingRecords[0].count}条），跳过自动创建`);
+          return updatedTask;
+        }
+
+        this.logger.log(`📝 任务 ${id} 没有随访记录，准备自动创建`);
+        
         // 使用任务的负责人ID，如果有传入currentUserId则使用currentUserId
         const staffId = currentUserId || task.staff_id;
         

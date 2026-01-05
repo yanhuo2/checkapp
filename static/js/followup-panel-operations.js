@@ -219,6 +219,8 @@
 
         setTimeout(() => {
             container.innerHTML = taskCardsHTML;
+            // 渲染完成后检查记录权限
+            checkRecordPermissions();
         }, 1000);
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
         
@@ -504,7 +506,14 @@
         // 生成记录部分的HTML
         let recordsHTML = '';
         if (records && records.length > 0) {
-            recordsHTML = records.map(record => {
+            // 按创建时间降序排序（最新的在前）
+            const sortedRecords = [...records].sort((a, b) => {
+                const timeA = new Date(a.createTime || a.create_time);
+                const timeB = new Date(b.createTime || b.create_time);
+                return timeB - timeA; // 降序
+            });
+            
+            recordsHTML = sortedRecords.map(record => {
                 const createTimeStr = record.createTime ?
                     new Date(record.createTime).toLocaleString('zh-CN') : '未知时间';
 
@@ -585,10 +594,22 @@
                         </table>
                         <div class="record-footer">
                             <div class="record-actions">
-                                <button class="btn btn-outline-primary btn-xs" onclick="editFollowupRecord(${record.id})" title="编辑记录">
+                                <button class="btn btn-outline-primary btn-xs record-edit-btn" 
+                                    data-record-id="${record.id}" 
+                                    data-staff-id="${record.staffId || record.staff_id}" 
+                                    data-create-time="${record.createTime || record.create_time}" 
+                                    onclick="editFollowupRecord(${record.id})" 
+                                    title="编辑记录" 
+                                    style="display: none;">
                                     <i class="fas fa-edit me-1"></i>编辑
                                 </button>
-                                <button class="btn btn-outline-danger btn-xs" onclick="deleteInlineRecord(${record.id})" title="删除记录">
+                                <button class="btn btn-outline-danger btn-xs record-delete-btn" 
+                                    data-record-id="${record.id}" 
+                                    data-staff-id="${record.staffId || record.staff_id}" 
+                                    data-create-time="${record.createTime || record.create_time}" 
+                                    onclick="deleteInlineRecord(${record.id})" 
+                                    title="删除记录" 
+                                    style="display: none;">
                                     <i class="fas fa-trash me-1"></i>删除
                                 </button>
                                 <button 
@@ -934,6 +955,70 @@
         showTaskDetailModal(taskId);
     }
 
+    // 检查当前用户是否为管理员
+    async function isCurrentUserAdmin() {
+        try {
+            const response = await fetch('/api/users/current');
+            if (response.ok) {
+                const user = await response.json();
+                // 管理员判断：positionId === 1 或 ID === 1 或 角色包含"管理员"
+                return user.positionId === 1 || user.ID === 1 || user.id === 1 || 
+                       (user.role && user.role.includes('管理员'));
+            }
+        } catch (error) {
+            console.error('获取用户信息失败:', error);
+        }
+        return false;
+    }
+
+    // 检查随访记录的编辑删除权限
+    async function checkRecordPermissions() {
+        try {
+            const response = await fetch('/api/users/current');
+            if (!response.ok) return;
+            
+            const user = await response.json();
+            const currentUserId = user.ID || user.id;
+            const isAdmin = user.positionId === 1 || currentUserId === 1 || (user.role && user.role.includes('管理员'));
+            
+            // 遍历所有记录的编辑删除按钮
+            document.querySelectorAll('.record-edit-btn, .record-delete-btn').forEach(btn => {
+                const recordStaffId = parseInt(btn.dataset.staffId);
+                const createTime = btn.dataset.createTime;
+                
+                // 管理员可以操作所有记录
+                if (isAdmin) {
+                    btn.style.display = '';
+                    return;
+                }
+                
+                // 非管理员：检查是否是本人创建的
+                if (recordStaffId !== currentUserId) {
+                    btn.style.display = 'none';
+                    return;
+                }
+                
+                // 检查是否超过24小时
+                if (createTime) {
+                    const createdDate = new Date(createTime);
+                    const now = new Date();
+                    const hoursDiff = (now - createdDate) / (1000 * 60 * 60);
+                    
+                    if (hoursDiff > 24) {
+                        btn.style.display = 'none';
+                        btn.title = '记录创建超过24小时，无法编辑/删除';
+                    } else {
+                        btn.style.display = '';
+                    }
+                } else {
+                    btn.style.display = '';
+                }
+            });
+        } catch (error) {
+            console.error('检查记录权限失败:', error);
+        }
+    }
+
     // 显示任务详情编辑模态框
     async function showTaskDetailModal(taskId) {
         console.log('显示任务详情模态框，taskId:', taskId);
@@ -1096,13 +1181,13 @@
                             </form>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-danger" onclick="deleteTask('${task.id}')" style="margin-right: auto;">
+                            <button type="button" class="btn btn-danger task-admin-only" onclick="deleteTask('${task.id}')" style="margin-right: auto; display: none;">
                                 <i class="fas fa-trash me-1"></i>删除任务
                             </button>
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                 <i class="fas fa-times me-1"></i>关闭
                             </button>
-                            <button type="button" class="btn btn-primary" onclick="saveTaskDetails()">
+                            <button type="button" class="btn btn-primary task-admin-only" onclick="saveTaskDetails()" style="display: none;">
                                 <i class="fas fa-save me-1"></i>保存修改
                             </button>
                         </div>
@@ -1126,6 +1211,23 @@
         // 显示模态框
         const modal = new bootstrap.Modal(document.getElementById('taskDetailsModal'));
         modal.show();
+
+        // 检查权限并显示/隐藏编辑删除按钮
+        const isAdmin = await isCurrentUserAdmin();
+        if (isAdmin) {
+            document.querySelectorAll('.task-admin-only').forEach(btn => {
+                btn.style.display = '';
+            });
+            // 启用所有表单字段
+            document.querySelectorAll('#taskDetailsForm input, #taskDetailsForm select, #taskDetailsForm textarea').forEach(field => {
+                field.disabled = false;
+            });
+        } else {
+            // 非管理员：禁用所有表单字段
+            document.querySelectorAll('#taskDetailsForm input, #taskDetailsForm select, #taskDetailsForm textarea').forEach(field => {
+                field.disabled = true;
+            });
+        }
 
         // 模态框显示后重新初始化TinyMCE
         setTimeout(() => {
@@ -2801,7 +2903,7 @@
 
             // 发送更新请求
             const response = await fetch(`/api/followup-record/${recordId}`, {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json'
                 },
@@ -5963,7 +6065,7 @@
             submitBtn.disabled = true;
 
             const response = await fetch(`/api/followup-record/${recordId}`, {
-                method: 'PUT',
+                method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json'
                 },
