@@ -154,7 +154,7 @@ export class CustomerServiceWorkloadService {
   }
 
   /**
-   * 获取客服列表
+   * 获取客服列表（只返回健管师 PositionID=3）
    */
   private async getStaffList(
     staffIds?: string,
@@ -164,6 +164,7 @@ export class CustomerServiceWorkloadService {
         SELECT U.ID as id, U.Name as name
         FROM User U
         WHERE U.Enable = 1
+        AND U.PositionID = 3
       `;
 
       const params = [];
@@ -241,7 +242,7 @@ export class CustomerServiceWorkloadService {
         INNER JOIN Followup_Record fr ON tr.session_id = fr.session_id
         INNER JOIN Followup_Task t ON fr.task_id = t.id
         WHERE t.staff_id = ?
-        AND DATE(FROM_UNIXTIME(tr.time / 1000)) BETWEEN ? AND ?
+        AND DATE(FROM_UNIXTIME(tr.time)) BETWEEN ? AND ?
       `;
 
       if (dictIds) {
@@ -332,7 +333,7 @@ export class CustomerServiceWorkloadService {
   }
 
   /**
-   * 获取所有客服列表
+   * 获取所有客服列表（只返回健管师 PositionID=3）
    */
   async getAllStaff(): Promise<Array<{ id: number; name: string }>> {
     try {
@@ -340,6 +341,7 @@ export class CustomerServiceWorkloadService {
         SELECT U.ID as id, U.Name as name
         FROM User U
         WHERE U.Enable = 1
+        AND U.PositionID = 3
         ORDER BY U.Name
       `;
       const result = await this.dataSource.query(query);
@@ -403,7 +405,7 @@ export class CustomerServiceWorkloadService {
         FROM Tel_Record tr
         INNER JOIN Followup_Record fr ON tr.session_id = fr.session_id
         INNER JOIN Followup_Task t ON fr.task_id = t.id
-        WHERE DATE(FROM_UNIXTIME(tr.time / 1000)) BETWEEN ? AND ?
+        WHERE DATE(FROM_UNIXTIME(tr.time)) BETWEEN ? AND ?
       `;
 
       if (query.staffIds) {
