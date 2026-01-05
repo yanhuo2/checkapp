@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Between, Repository } from "typeorm";
+import { Between, Repository, DataSource } from "typeorm";
 import { CreateFollowupTaskDto } from "./dto/create-followup-task.dto";
 import { UpdateFollowupTaskDto } from "./dto/update-followup-task.dto";
 import { FollowupTaskFilterDto } from "./dto/followup-task-filter.dto";
@@ -11,6 +11,8 @@ import {
 } from "./dto/followup-task-statistics.dto";
 import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
+import { FollowupRecordService } from "../followup-record/followup-record.service";
+import { CreateFollowupRecordDto } from "../followup-record/dto/create-followup-record.dto";
 
 @Injectable()
 export class FollowupTaskService {
@@ -18,7 +20,9 @@ export class FollowupTaskService {
 
   constructor(
     @InjectRepository(FollowupTask)
-    private FollowupTaskRepository: Repository<FollowupTask>
+    private FollowupTaskRepository: Repository<FollowupTask>,
+    private readonly followupRecordService: FollowupRecordService,
+    private readonly dataSource: DataSource
   ) {}
 
   async create(
@@ -881,13 +885,216 @@ export class FollowupTaskService {
     return this.FollowupTaskRepository.save(task);
   }
 
-  async updateStatus(id: number, status: string): Promise<FollowupTask> {
+  /**
+   * 更新任务状态
+   * 当状态改变时，自动创建一条随访记录（用于记录客服完成任务但未提交详细记录的情况）
+   * @param id 任务ID
+   * @param status 新状态
+   * @param currentUserId 当前用户ID（可选，从请求上下文获取）
+   * @param sessionId 通话会话ID（可选，从前端 localStorage 传递）
+   * @returns 更新后的任务
+   */
+  async updateStatus(id: number, status: string, currentUserId?: number, sessionId?: string): Promise<FollowupTask> {
     const task = await this.findOne(id);
+    const oldStatus = task.status;
 
     task.status = status;
     task.update_time = new Date();
 
-    return this.FollowupTaskRepository.save(task);
+    // 保存任务状态
+    const updatedTask = await this.FollowupTaskRepository.save(task);
+
+    // 如果状态发生了变化，自动创建随访记录
+    if (oldStatus !== status) {
+      this.logger.log(`任务 ${id} 状态从 ${oldStatus} 变更为 ${status}，准备自动创建随访记录`);
+      
+      try {
+        // 使用任务的负责人ID，如果有传入currentUserId则使用currentUserId
+        const staffId = currentUserId || task.staff_id;
+        
+        // 创建随访记录DTO
+        const createRecordDto: CreateFollowupRecordDto = {
+          task_id: task.id,
+          customer_id: task.customer_id,
+          staff_id: staffId,
+          content: '未提交随访记录',
+          contact_method: 'other', // 使用"其他"方式
+          contact_result: '其他/特殊情况', // 使用"其他/特殊情况"结果
+          call_duration: null,
+          customer_cooperation: null,
+          has_recording: 0,
+          recording_id: null,
+          session_id: sessionId || null, // 使用前端传递的 sessionId
+        };
+
+        // 如果有 sessionId，记录日志
+        if (sessionId) {
+          this.logger.log(`📝 使用前端传递的 SessionId: ${sessionId}`);
+        }
+
+        // 创建随访记录
+        const followupRecord = await this.followupRecordService.create(createRecordDto);
+        this.logger.log(`✅ 自动创建随访记录成功: ID=${followupRecord.id}, 任务ID=${task.id}, SessionId=${sessionId || '无'}`);
+
+        // 如果有 sessionId，尝试通过 sessionId 关联录音记录
+        // 如果没有 sessionId，尝试通过电话号码和时间窗口关联
+        await this.linkRecordingToFollowupRecord(followupRecord.id, task.customer_id, sessionId);
+        
+      } catch (error) {
+        // 记录错误但不影响状态更新
+        this.logger.error(`自动创建随访记录失败: ${error.message}`, error.stack);
+      }
+    }
+
+    return updatedTask;
+  }
+
+  /**
+   * 关联录音记录到随访记录
+   * 
+   * 关联策略（按优先级）：
+   * 1. 优先通过 session_id 精确匹配（如果前端传递了 sessionId）
+   * 2. 通过客户电话号码和时间窗口模糊匹配最近的通话记录
+   * 
+   * 注意：Tel_Record 表的数据是由腾讯云呼叫中心（TCCC）webhook 自动插入的，
+   * 前端在提交随访记录时会将 sessionId 从 localStorage 读取并保存到 Followup_Record 表。
+   * 现在支持在更新任务状态时，前端将 sessionId 作为参数传递给后端。
+   * 
+   * @param followupRecordId 随访记录ID
+   * @param customerId 客户ID
+   * @param sessionId 通话会话ID（可选，如果提供则优先使用）
+   */
+  private async linkRecordingToFollowupRecord(followupRecordId: number, customerId: number, sessionId?: string): Promise<void> {
+    try {
+      // 策略1：如果提供了 sessionId，优先通过 sessionId 精确匹配
+      if (sessionId) {
+        this.logger.log(`🎯 使用 SessionId 精确匹配: ${sessionId}`);
+        
+        const telRecordBySessionQuery = `
+          SELECT 
+            tr.id,
+            tr.record_id,
+            tr.session_id,
+            tr.duration
+          FROM Tel_Record tr
+          WHERE tr.session_id = ?
+          LIMIT 1
+        `;
+
+        const telRecords = await this.dataSource.query(telRecordBySessionQuery, [sessionId]);
+
+        if (telRecords && telRecords.length > 0) {
+          const telRecord = telRecords[0];
+          
+          // 更新随访记录，关联录音信息
+          const updateQuery = `
+            UPDATE Followup_Record
+            SET 
+              recording_id = ?,
+              session_id = ?,
+              has_recording = 1,
+              call_duration = ?
+            WHERE id = ?
+          `;
+
+          await this.dataSource.query(updateQuery, [
+            telRecord.record_id,
+            telRecord.session_id,
+            telRecord.duration || 0,
+            followupRecordId,
+          ]);
+
+          this.logger.log(`✅ 通过 SessionId 成功关联录音: 随访记录ID=${followupRecordId}, 录音ID=${telRecord.record_id}, SessionID=${sessionId}`);
+          return; // 成功关联，直接返回
+        } else {
+          this.logger.log(`⚠️ 通过 SessionId 未找到通话记录: ${sessionId}，尝试使用备用方案（电话号码+时间窗口）`);
+          // 继续执行策略2
+        }
+      }
+
+      // 策略2：通过客户电话号码和时间窗口模糊匹配
+      this.logger.log(`🔍 使用电话号码和时间窗口模糊匹配`);
+      
+      // 查询客户的电话号码
+      const customerPhoneQuery = `
+        SELECT Phone 
+        FROM Customer_Phone 
+        WHERE Customer_ID = ?
+        ORDER BY 
+          CASE WHEN is_primary = 1 THEN 0 ELSE 1 END,
+          ID ASC
+        LIMIT 1
+      `;
+      
+      const customerPhones = await this.dataSource.query(customerPhoneQuery, [customerId]);
+      
+      if (!customerPhones || customerPhones.length === 0) {
+        this.logger.log(`未找到客户电话: 客户ID=${customerId}`);
+        return;
+      }
+      
+      const customerPhone = customerPhones[0].Phone;
+      
+      // 格式化电话号码（添加0086前缀）
+      const formattedPhone = customerPhone.startsWith('0086') 
+        ? customerPhone 
+        : `0086${customerPhone}`;
+      
+      // 查询最近5分钟内该客户的通话记录
+      // time 字段是 Unix 时间戳（秒）
+      const fiveMinutesAgo = Math.floor(Date.now() / 1000) - 5 * 60;
+      
+      const telRecordQuery = `
+        SELECT 
+          tr.id,
+          tr.record_id,
+          tr.session_id,
+          tr.duration,
+          tr.time,
+          tr.callee
+        FROM Tel_Record tr
+        WHERE tr.callee = ?
+          AND tr.time >= ?
+          AND tr.session_id IS NOT NULL
+        ORDER BY tr.time DESC
+        LIMIT 1
+      `;
+
+      const telRecords = await this.dataSource.query(telRecordQuery, [
+        formattedPhone,
+        fiveMinutesAgo,
+      ]);
+
+      if (telRecords && telRecords.length > 0) {
+        const telRecord = telRecords[0];
+        
+        // 更新随访记录，关联录音信息
+        const updateQuery = `
+          UPDATE Followup_Record
+          SET 
+            recording_id = ?,
+            session_id = ?,
+            has_recording = 1,
+            call_duration = ?
+          WHERE id = ?
+        `;
+
+        await this.dataSource.query(updateQuery, [
+          telRecord.record_id,
+          telRecord.session_id,
+          telRecord.duration || 0,
+          followupRecordId,
+        ]);
+
+        this.logger.log(`✅ 通过电话号码成功关联录音: 随访记录ID=${followupRecordId}, 录音ID=${telRecord.record_id}, SessionID=${telRecord.session_id}, 客户电话=${formattedPhone}`);
+      } else {
+        this.logger.log(`未找到最近的通话记录: 客户ID=${customerId}, 电话=${formattedPhone}, 随访记录ID=${followupRecordId}`);
+        this.logger.log(`提示: Tel_Record 表的数据由 TCCC webhook 异步插入，可能存在延迟。如果通话刚结束，录音数据可能还未同步。`);
+      }
+    } catch (error) {
+      this.logger.error(`关联录音记录失败: ${error.message}`, error.stack);
+      // 不抛出错误，避免影响主流程
+    }
   }
 
   async remove(id: number): Promise<void> {

@@ -9,6 +9,7 @@ import {
   Query,
   UseGuards,
   BadRequestException,
+  Req,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -270,13 +271,18 @@ export class FollowupTaskController {
   @ApiOperation({ summary: "更新指定ID的随访任务状态" })
   @ApiParam({ name: "id", description: "任务ID" })
   @ApiQuery({ name: "status", description: "状态", required: true })
+  @ApiQuery({ name: "sessionId", description: "通话会话ID（可选）", required: false })
   @ApiResponse({ status: 200, description: "更新成功", type: FollowupTask })
   @ApiResponse({ status: 404, description: "任务不存在" })
   async updateStatus(
     @Param("id") id: string,
-    @Query("status") status: string
+    @Query("status") status: string,
+    @Query("sessionId") sessionId: string,
+    @Req() req: any
   ): Promise<FollowupTask> {
-    return this.FollowupTaskService.updateStatus(+id, status);
+    // 从会话中获取当前用户ID
+    const currentUserId = req.session?.userId;
+    return this.FollowupTaskService.updateStatus(+id, status, currentUserId, sessionId);
   }
 
   @Delete(":id")
