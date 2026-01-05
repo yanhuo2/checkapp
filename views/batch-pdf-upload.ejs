@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF报告上传管理</title>
+    <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin-top: 30px;
+        }
+
+        .upload-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #ccc;
+            border-radius: 12px;
+            padding: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background-color: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #0d6efd;
+            background-color: #f0f7ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #0d6efd;
+            background-color: #e7f3ff;
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            color: #6c757d;
+            margin-bottom: 20px;
+        }
+
+        .file-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            background-color: white;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .file-icon {
+            font-size: 24px;
+            color: #dc3545;
+        }
+
+        .result-card {
+            margin-top: 30px;
+        }
+
+        .result-item {
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .result-item.success {
+            border-left: 4px solid #28a745;
+            background-color: #f8fff9;
+        }
+
+        .result-item.failure {
+            border-left: 4px solid #dc3545;
+            background-color: #fff8f8;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .loading-overlay.show {
+            display: flex;
+        }
+
+        .spinner-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .progress-info {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .nav-tabs .nav-link {
+            color: #6c757d;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: #0d6efd;
+            font-weight: bold;
+        }
+
+        .record-table {
+            font-size: 14px;
+        }
+
+        .status-badge {
+            font-size: 12px;
+            padding: 4px 8px;
+        }
+
+        .filter-card {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .btn-sm-custom {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .table-responsive {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <%- include('header', { path: '/batch-pdf-upload' , session: session, user: user }) %>
+
+        <div class="container">
+            <div class="upload-card">
+                <h2 class="mb-4">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                    PDF报告上传管理
+                </h2>
+
+                <!-- Tab导航 -->
+                <ul class="nav nav-tabs mb-4" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="upload-tab" data-bs-toggle="tab"
+                            data-bs-target="#upload-panel" type="button">
+                            <i class="bi bi-cloud-upload"></i> 批量上传
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="records-tab" data-bs-toggle="tab" data-bs-target="#records-panel"
+                            type="button" onclick="loadRecords()">
+                            <i class="bi bi-list-ul"></i> 上传记录
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Tab内容 -->
+                <div class="tab-content">
+                    <!-- 上传Tab -->
+                    <div class="tab-pane fade show active" id="upload-panel">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i>
+                            <strong>支持的文件类型：</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>单个或多个PDF文件</li>
+                                <li>ZIP压缩包（包含PDF文件）</li>
+                                <li>系统会自动提取PDF中的姓名和订单号</li>
+                                <li>单个文件最大100MB，最多支持50个文件</li>
+                                <li>订单未同步的PDF会保存到待处理列表，次日凌晨4点自动处理</li>
+                            </ul>
+                        </div>
+
+                        <div class="upload-area" id="uploadArea">
+                            <i class="bi bi-cloud-arrow-up upload-icon"></i>
+                            <h4>拖拽文件到这里或点击选择文件</h4>
+                            <p class="text-muted">支持 PDF 和 ZIP 格式</p>
+                            <input type="file" id="fileInput" multiple accept=".pdf,.zip" style="display: none;">
+                        </div>
+
+                        <div id="fileListContainer" style="display: none;">
+                            <h5 class="mt-4 mb-3">已选择的文件 (<span id="fileCount">0</span>)：</h5>
+                            <div class="file-list" id="fileList"></div>
+
+                            <div class="d-flex gap-2 mt-3">
+                                <button class="btn btn-primary" id="uploadBtn">
+                                    <i class="bi bi-upload"></i> 开始上传
+                                </button>
+                                <button class="btn btn-outline-secondary" id="clearBtn">
+                                    <i class="bi bi-x-circle"></i> 清空列表
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="resultContainer" class="result-card" style="display: none;">
+                            <h4 class="mb-3">
+                                <i class="bi bi-check-circle text-success"></i>
+                                上传结果
+                            </h4>
+
+                            <div class="alert alert-success" id="resultSummary"></div>
+
+                            <h6 class="mb-3">详细结果：</h6>
+                            <div id="resultList"></div>
+                        </div>
+                    </div>
+
+                    <!-- 记录Tab -->
+                    <div class="tab-pane fade" id="records-panel">
+                        <div class="filter-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-info-circle text-primary me-2"></i>
+                                    此处展示的数据均为次日凌晨4点自动处理的数据，如果存在多日未处理，可点击右侧按钮手动触发处理。
+                                </div>
+                                <button class="btn btn-warning" onclick="manualProcessPendingPdfs()"
+                                    id="manualProcessBtn">
+                                    <i class="bi bi-play-circle me-1"></i>
+                                    手动触发处理
+                                </button>
+                            </div>
+                        </div>
+                        <!-- 查询条件 -->
+                        <div class="filter-card">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">订单号</label>
+                                    <input type="text" class="form-control" id="filterOrderCode" placeholder="请输入订单号">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">客户姓名</label>
+                                    <input type="text" class="form-control" id="filterCustomerName" placeholder="请输入姓名">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">状态</label>
+                                    <select class="form-select" id="filterStatus">
+                                        <option value="">全部</option>
+                                        <option value="pending">待处理</option>
+                                        <option value="success">成功</option>
+                                        <option value="failed">失败</option>
+                                        <option value="expired">过期</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">开始日期</label>
+                                    <input type="date" class="form-control" id="filterStartDate">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">&nbsp;</label>
+                                    <div class="d-grid">
+                                        <button class="btn btn-primary" onclick="searchRecords()">
+                                            <i class="bi bi-search"></i> 查询
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 记录列表 -->
+                        <div class="table-responsive">
+                            <table class="table table-hover record-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>文件名</th>
+                                        <th>订单号</th>
+                                        <th>客户姓名</th>
+                                        <th>上传时间</th>
+                                        <th>状态</th>
+                                        <th>错误信息</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recordsTableBody">
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted">暂无数据</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 分页 -->
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <div id="paginationInfo" class="text-muted">共 0 条记录</div>
+                            <nav>
+                                <ul class="pagination mb-0" id="pagination"></ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner-container">
+                <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                    <span class="visually-hidden">处理中...</span>
+                </div>
+                <h5 class="mt-3">正在处理...</h5>
+                <div class="progress-info" id="progressInfo">请稍候...</div>
+            </div>
+        </div>
+
+        <script src="/static/js/bootstrap.bundle.min.js"></script>
+        <script>
+            // ==================== 上传功能 ====================
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const fileListContainer = document.getElementById('fileListContainer');
+            const fileList = document.getElementById('fileList');
+            const fileCount = document.getElementById('fileCount');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const resultContainer = document.getElementById('resultContainer');
+            const resultList = document.getElementById('resultList');
+            const resultSummary = document.getElementById('resultSummary');
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const progressInfo = document.getElementById('progressInfo');
+
+            let selectedFiles = [];
+            let currentPage = 1;
+            let pageSize = 20;
+
+            // 点击上传区域触发文件选择
+            uploadArea.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            // 文件选择变化
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+
+            // 拖拽事件
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            // 处理文件
+            function handleFiles(files) {
+                selectedFiles = Array.from(files);
+                updateFileList();
+            }
+
+            // 更新文件列表显示
+            function updateFileList() {
+                if (selectedFiles.length === 0) {
+                    fileListContainer.style.display = 'none';
+                    return;
+                }
+
+                fileListContainer.style.display = 'block';
+                fileCount.textContent = selectedFiles.length;
+                fileList.innerHTML = '';
+
+                selectedFiles.forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+
+                    const isPdf = file.name.toLowerCase().endsWith('.pdf');
+                    const iconClass = isPdf ? 'bi-file-pdf' : 'bi-file-zip';
+
+                    const fileInfo = document.createElement('div');
+                    fileInfo.className = 'file-info';
+                    fileInfo.innerHTML = `
+                    <i class="bi ${iconClass} file-icon"></i>
+                    <div>
+                        <div><strong>${escapeHtml(file.name)}</strong></div>
+                        <small class="text-muted">${formatFileSize(file.size)}</small>
+                    </div>
+                `;
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'btn btn-sm btn-outline-danger';
+                    deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                    deleteBtn.onclick = () => removeFile(index);
+
+                    fileItem.appendChild(fileInfo);
+                    fileItem.appendChild(deleteBtn);
+                    fileList.appendChild(fileItem);
+                });
+            }
+
+            // 移除文件
+            function removeFile(index) {
+                selectedFiles.splice(index, 1);
+                updateFileList();
+            }
+
+            // 清空文件列表
+            clearBtn.addEventListener('click', () => {
+                selectedFiles = [];
+                fileInput.value = '';
+                updateFileList();
+                resultContainer.style.display = 'none';
+            });
+
+            // 并发控制上传单个文件
+            async function uploadSingleFile(file) {
+                const formData = new FormData();
+                formData.append('files', file);
+
+                const response = await fetch('/file/batch-upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || '上传失败');
+                }
+
+                // 返回第一个结果（因为只上传了一个文件）
+                return result.results && result.results.length > 0
+                    ? result.results[0]
+                    : { success: false, filename: file.name, error: '上传失败' };
+            }
+
+            // 并发控制函数
+            async function uploadWithConcurrency(files, concurrency = 3) {
+                const results = new Array(files.length);
+                let completed = 0;
+                let successCount = 0;
+                let failureCount = 0;
+                let currentIndex = 0;
+
+                // 执行单个上传任务
+                async function executeTask() {
+                    while (currentIndex < files.length) {
+                        const index = currentIndex++;
+                        const file = files[index];
+
+                        try {
+                            const result = await uploadSingleFile(file);
+
+                            completed++;
+                            if (result.success) {
+                                successCount++;
+                            } else {
+                                failureCount++;
+                            }
+
+                            results[index] = result;
+
+                            // 更新进度
+                            progressInfo.textContent = `正在上传: ${completed}/${files.length} (成功: ${successCount}, 失败: ${failureCount})`;
+                        } catch (error) {
+                            completed++;
+                            failureCount++;
+
+                            results[index] = {
+                                success: false,
+                                filename: file.name,
+                                error: error.message || '上传失败'
+                            };
+
+                            progressInfo.textContent = `正在上传: ${completed}/${files.length} (成功: ${successCount}, 失败: ${failureCount})`;
+                        }
+                    }
+                }
+
+                // 创建并发执行池
+                const workers = Array(Math.min(concurrency, files.length))
+                    .fill(null)
+                    .map(() => executeTask());
+
+                // 等待所有任务完成
+                await Promise.all(workers);
+
+                return {
+                    total: files.length,
+                    successCount,
+                    failureCount,
+                    results
+                };
+            }
+
+            // 上传文件
+            uploadBtn.addEventListener('click', async () => {
+                if (selectedFiles.length === 0) {
+                    alert('请先选择文件');
+                    return;
+                }
+
+                loadingOverlay.classList.add('show');
+                progressInfo.textContent = `准备上传 ${selectedFiles.length} 个文件...`;
+
+                try {
+                    // 使用并发控制上传，最多同时上传3个文件
+                    const result = await uploadWithConcurrency(selectedFiles, 3);
+                    showResults(result);
+                } catch (error) {
+                    console.error('上传错误:', error);
+                    alert('上传失败: ' + error.message);
+                } finally {
+                    loadingOverlay.classList.remove('show');
+                }
+            });
+
+            // 显示结果
+            function showResults(result) {
+                resultContainer.style.display = 'block';
+
+                // 显示摘要
+                resultSummary.innerHTML = `
+                <strong>处理完成！</strong><br>
+                总文件数: ${result.total} | 
+                成功: <span class="text-success">${result.successCount}</span> | 
+                失败: <span class="text-danger">${result.failureCount}</span>
+            `;
+
+                // 显示详细结果
+                resultList.innerHTML = '';
+                result.results.forEach(item => {
+                    const resultItem = document.createElement('div');
+
+                    if (item.success) {
+                        // 成功上传
+                        if (item.isPending) {
+                            // 待处理状态 - 用警告色表示
+                            resultItem.className = 'result-item success';
+                            resultItem.innerHTML = `
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <i class="bi bi-check-circle-fill text-warning me-2"></i>
+                                    <strong>${escapeHtml(item.filename)}</strong>
+                                    <span class="badge bg-warning text-dark ms-2">待处理</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 ms-4">
+                                <small class="text-warning">${item.message || '已保存到待处理列表'}</small>
+                                <br><small class="text-muted">姓名: ${escapeHtml(item.customerName)} | 订单号: ${escapeHtml(item.orderCode)}</small>
+                            </div>
+                        `;
+                        } else {
+                            // 直接上传成功
+                            resultItem.className = 'result-item success';
+                            resultItem.innerHTML = `
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                    <strong>${escapeHtml(item.filename)}</strong>
+                                </div>
+                            </div>
+                            <div class="mt-2 ms-4">
+                                <small class="text-muted">
+                                    姓名: ${escapeHtml(item.customerName)} | 
+                                    订单号: ${escapeHtml(item.orderCode)}
+                                </small>
+                            </div>
+                        `;
+                        }
+                    } else {
+                        // 上传失败
+                        resultItem.className = 'result-item failure';
+                        resultItem.innerHTML = `
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <i class="bi bi-x-circle-fill text-danger me-2"></i>
+                                <strong>${escapeHtml(item.filename)}</strong>
+                            </div>
+                        </div>
+                        <div class="mt-2 ms-4">
+                            <small class="text-danger">${escapeHtml(item.error || '上传失败')}</small>
+                            ${item.customerName ? `<br><small class="text-muted">姓名: ${escapeHtml(item.customerName)} | 订单号: ${escapeHtml(item.orderCode)}</small>` : ''}
+                        </div>
+                    `;
+                    }
+
+                    resultList.appendChild(resultItem);
+                });
+
+                // 滚动到结果区域
+                resultContainer.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            // 格式化文件大小
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+            }
+
+            // 转义HTML特殊字符
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // ==================== 记录查询功能 ====================
+
+            // 加载记录
+            async function loadRecords(page = 1) {
+                currentPage = page;
+
+                const queryParams = new URLSearchParams({
+                    page: currentPage,
+                    pageSize: pageSize,
+                });
+
+                const orderCode = document.getElementById('filterOrderCode')?.value;
+                const customerName = document.getElementById('filterCustomerName')?.value;
+                const status = document.getElementById('filterStatus')?.value;
+                const startDate = document.getElementById('filterStartDate')?.value;
+
+                if (orderCode) queryParams.append('orderCode', orderCode);
+                if (customerName) queryParams.append('customerName', customerName);
+                if (status) queryParams.append('status', status);
+                if (startDate) queryParams.append('startDate', startDate);
+
+                loadingOverlay.classList.add('show');
+                progressInfo.textContent = '正在加载记录...';
+
+                try {
+                    const response = await fetch(`/file/pending-pdf/query?${queryParams}`);
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        displayRecords(result);
+                    } else {
+                        throw new Error(result.message || '查询失败');
+                    }
+                } catch (error) {
+                    console.error('查询错误:', error);
+                    alert('查询失败: ' + error.message);
+                } finally {
+                    loadingOverlay.classList.remove('show');
+                }
+            }
+
+            // 显示记录
+            function displayRecords(data) {
+                const tbody = document.getElementById('recordsTableBody');
+                tbody.innerHTML = '';
+
+                if (data.records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无数据</td></tr>';
+                    document.getElementById('paginationInfo').textContent = '共 0 条记录';
+                    document.getElementById('pagination').innerHTML = '';
+                    return;
+                }
+
+                data.records.forEach(record => {
+                    const row = document.createElement('tr');
+                    const statusBadge = getStatusBadge(record.status);
+                    const uploadTime = new Date(record.uploadTime).toLocaleString('zh-CN');
+
+                    // 创建单元格
+                    row.innerHTML = `
+                    <td>${record.id}</td>
+                    <td><small>${escapeHtml(record.filename)}</small></td>
+                    <td>${escapeHtml(record.orderCode)}</td>
+                    <td>${escapeHtml(record.customerName)}</td>
+                    <td><small>${uploadTime}</small></td>
+                    <td>${statusBadge}</td>
+                    <td><small class="text-danger">${escapeHtml(record.errorMessage || '-')}</small></td>
+                `;
+
+                    // 创建操作列单元格
+                    const actionCell = document.createElement('td');
+                    const downloadBtn = document.createElement('button');
+                    downloadBtn.className = 'btn btn-sm btn-primary btn-sm-custom';
+                    downloadBtn.innerHTML = '<i class="bi bi-download"></i> 下载';
+                    downloadBtn.addEventListener('click', () => downloadFile(record.id, record.filename));
+
+                    actionCell.appendChild(downloadBtn);
+                    row.appendChild(actionCell);
+                    tbody.appendChild(row);
+                });
+
+                // 更新分页信息
+                document.getElementById('paginationInfo').textContent = `共 ${data.total} 条记录`;
+                renderPagination(data.total, data.page, data.pageSize);
+            }
+
+            // 获取状态徽章
+            function getStatusBadge(status) {
+                const badges = {
+                    pending: '<span class="badge bg-warning status-badge">待处理</span>',
+                    success: '<span class="badge bg-success status-badge">成功</span>',
+                    failed: '<span class="badge bg-danger status-badge">失败</span>',
+                    expired: '<span class="badge bg-secondary status-badge">过期</span>'
+                };
+                return badges[status] || status;
+            }
+
+            // 渲染分页
+            function renderPagination(total, page, pageSize) {
+                const totalPages = Math.ceil(total / pageSize);
+                const pagination = document.getElementById('pagination');
+                pagination.innerHTML = '';
+
+                if (totalPages <= 1) return;
+
+                // 上一页
+                const prevLi = document.createElement('li');
+                prevLi.className = `page-item ${page === 1 ? 'disabled' : ''}`;
+                prevLi.innerHTML = `<a class="page-link" href="javascript:void(0)" onclick="loadRecords(${page - 1})">上一页</a>`;
+                pagination.appendChild(prevLi);
+
+                // 页码
+                const startPage = Math.max(1, page - 2);
+                const endPage = Math.min(totalPages, page + 2);
+
+                for (let i = startPage; i <= endPage; i++) {
+                    const li = document.createElement('li');
+                    li.className = `page-item ${i === page ? 'active' : ''}`;
+                    li.innerHTML = `<a class="page-link" href="javascript:void(0)" onclick="loadRecords(${i})">${i}</a>`;
+                    pagination.appendChild(li);
+                }
+
+                // 下一页
+                const nextLi = document.createElement('li');
+                nextLi.className = `page-item ${page === totalPages ? 'disabled' : ''}`;
+                nextLi.innerHTML = `<a class="page-link" href="javascript:void(0)" onclick="loadRecords(${page + 1})">下一页</a>`;
+                pagination.appendChild(nextLi);
+            }
+
+            // 搜索记录
+            function searchRecords() {
+                loadRecords(1);
+            }
+
+            // 下载文件
+            async function downloadFile(id, filename) {
+                try {
+                    const response = await fetch(`/file/pending-pdf/download/${id}`);
+
+                    if (!response.ok) {
+                        throw new Error('下载失败');
+                    }
+
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                } catch (error) {
+                    console.error('下载错误:', error);
+                    alert('下载失败: ' + error.message);
+                }
+            }
+
+            // 手动触发待处理PDF处理任务
+            async function manualProcessPendingPdfs() {
+                const btn = document.getElementById('manualProcessBtn');
+
+                if (!confirm('确定要手动触发待处理PDF的处理任务吗？\n\n这将处理所有待处理的PDF记录。')) {
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>处理中...';
+
+                try {
+                    const response = await fetch('/file/pending-pdf/process-manual', {
+                        method: 'POST',
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        alert(
+                            `✅ ${result.message}\n\n` +
+                            `处理结果：\n` +
+                            `- 总计: ${result.data.processed.total} 条\n` +
+                            `- 成功: ${result.data.processed.success} 条\n` +
+                            `- 失败: ${result.data.processed.failed} 条\n` +
+                            `- 过期: ${result.data.expired} 条`
+                        );
+
+                        // 刷新记录列表
+                        loadRecords(currentPage);
+                    } else {
+                        alert(`❌ ${result.message}`);
+                    }
+                } catch (error) {
+                    console.error('手动处理错误:', error);
+                    alert('处理失败: ' + error.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-play-circle me-1"></i>手动触发处理';
+                }
+            }
+        </script>
+</body>
+
+</html>

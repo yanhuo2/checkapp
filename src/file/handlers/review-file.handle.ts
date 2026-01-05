@@ -72,9 +72,7 @@ export class ReviewFileHandler extends BaseFileHandler {
       orderCode,
       customerName
     );
-
-    throw new BadRequestException("成功了");
-    await this.reviewBusinessService.checkFileHashExists(fileHash);
+    await this.reviewBusinessService.checkFileHashExistsOrThrow(fileHash);
     return this.generateFileSaveConfig(fileHash, file.originalname);
   }
 
@@ -95,7 +93,7 @@ export class ReviewFileHandler extends BaseFileHandler {
       orderCode,
       customerName
     );
-    await this.reviewBusinessService.checkFileHashExists(fileHash);
+    await this.reviewBusinessService.checkFileHashExistsOrThrow(fileHash);
     const config = this.generateFileSaveConfig(fileHash, file.originalname);
     const filePath = await this.saveFile(file, config);
     const reportUrl = this.buildReportUrl(filePath);

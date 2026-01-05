@@ -70,13 +70,23 @@ export class ReviewBusinessService {
       where: { reportName: fileHash },
     });
 
+    return !!existingReview;
+  }
+
+  /**
+   * 检查文件hash是否已存在，如果存在则抛出异常
+   * @param fileHash 文件hash值
+   */
+  async checkFileHashExistsOrThrow(fileHash: string): Promise<void> {
+    const existingReview = await this.reviewRepository.findOne({
+      where: { reportName: fileHash },
+    });
+
     if (existingReview) {
       throw new BadRequestException(
         `该文件已存在，hash: ${fileHash}，Review ID: ${existingReview.ID}`
       );
     }
-
-    return false;
   }
 
   /**
