@@ -182,7 +182,37 @@ async function executeOtherFollowup(taskId) {
  */
 async function updateTaskStatus(taskId, status) {
     try {
-        const response = await fetch(`/followup-task/${taskId}/status?status=${status}`, {
+        // 🎯 检查是否有待提交的通话记录（从 localStorage 读取 sessionId）
+        let sessionId = null;
+        try {
+            const pendingCall = localStorage.getItem('pendingFollowupCall');
+            if (pendingCall) {
+                const callData = JSON.parse(pendingCall);
+                // 检查是否是当前客户的通话记录
+                const urlParams = new URLSearchParams(window.location.search);
+                const currentCustomerId = parseInt(urlParams.get('customerId'));
+                
+                if (callData.customerId === currentCustomerId && callData.sessionId) {
+                    sessionId = callData.sessionId;
+                    console.log('📝 从 localStorage 读取到 SessionId:', sessionId);
+                    
+                    // 清空 localStorage（因为已经使用了）
+                    localStorage.removeItem('pendingFollowupCall');
+                    console.log('✅ 已清空 localStorage 中的通话记录');
+                }
+            }
+        } catch (error) {
+            console.warn('读取 localStorage 失败:', error);
+        }
+
+        // 构建 URL，如果有 sessionId 则添加到查询参数
+        let url = `/followup-task/${taskId}/status?status=${status}`;
+        if (sessionId) {
+            url += `&sessionId=${encodeURIComponent(sessionId)}`;
+            console.log('🔗 将 SessionId 添加到请求参数');
+        }
+
+        const response = await fetch(url, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json'
