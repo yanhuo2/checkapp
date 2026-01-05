@@ -19,6 +19,11 @@
             "date": 1767609432757,
             "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/warn-2026-01-05.log",
             "hash": "ef6c7bb7043a84f538269c4999c9e857ee1ea531cc753ee3da37b31b3bd14abb"
+        },
+        {
+            "date": 1767628834741,
+            "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/warn-2026-01-06.log",
+            "hash": "83e2d325a6ac5a0682265afe88b495517604aa35da076b3b1439dd52e0ab3a99"
         }
     ],
     "hashType": "sha256"

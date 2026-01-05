@@ -10,6 +10,7 @@ import {
   UseGuards,
   BadRequestException,
   Req,
+  ForbiddenException,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -227,15 +228,28 @@ export class FollowupTaskController {
   @ApiResponse({ status: 200, description: "更新成功", type: FollowupTask })
   @ApiResponse({ status: 404, description: "任务不存在" })
   @ApiResponse({ status: 400, description: "验证失败" })
+  @ApiResponse({ status: 403, description: "权限不足" })
   async update(
     @Param("id") id: string,
-    @Body() updateFollowupTaskDto: UpdateFollowupTaskDto
+    @Body() updateFollowupTaskDto: UpdateFollowupTaskDto,
+    @Req() req: any
   ): Promise<{
     code: number;
     message: string;
     data: FollowupTask;
   }> {
     try {
+      // 权限检查：只有管理员可以编辑随访任务
+      const positionId = req.session?.positionId;
+      const userRole = req.session?.userRole;
+      const userId = req.session?.userId;
+      
+      const isAdmin = positionId === 1 || userId === 1 || userRole?.includes('管理员');
+      
+      if (!isAdmin) {
+        throw new ForbiddenException('只有管理员可以编辑随访任务');
+      }
+
       const updatedTask = await this.FollowupTaskService.update(
         +id,
         updateFollowupTaskDto
@@ -290,7 +304,19 @@ export class FollowupTaskController {
   @ApiParam({ name: "id", description: "任务ID" })
   @ApiResponse({ status: 200, description: "删除成功" })
   @ApiResponse({ status: 404, description: "任务不存在" })
-  async remove(@Param("id") id: string): Promise<void> {
+  @ApiResponse({ status: 403, description: "权限不足" })
+  async remove(@Param("id") id: string, @Req() req: any): Promise<void> {
+    // 权限检查：只有管理员可以删除随访任务
+    const positionId = req.session?.positionId;
+    const userRole = req.session?.userRole;
+    const userId = req.session?.userId;
+    
+    const isAdmin = positionId === 1 || userId === 1 || userRole?.includes('管理员');
+    
+    if (!isAdmin) {
+      throw new ForbiddenException('只有管理员可以删除随访任务');
+    }
+
     return this.FollowupTaskService.remove(+id);
   }
 
