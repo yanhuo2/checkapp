@@ -70,6 +70,27 @@ export class PendingPdfService {
   }
 
   /**
+   * 创建上传成功状态的记录
+   */
+  async createSuccessRecord(data: {
+    filename: string;
+    filePath: string;
+    fileHash: string;
+    customerName: string;
+    orderCode: string;
+  }): Promise<PendingPdfUpload> {
+    const record = this.pendingPdfRepository.create({
+      ...data,
+      uploadTime: new Date(),
+      status: PendingPdfStatus.SUCCESS,
+      processedTime: new Date(),
+      retryCount: 0,
+    });
+
+    return await this.pendingPdfRepository.save(record);
+  }
+
+  /**
    * 更新待处理PDF记录的上传时间（重新上传的情况）
    */
   async updateUploadTime(id: number): Promise<void> {

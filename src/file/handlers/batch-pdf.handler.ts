@@ -74,9 +74,10 @@ export class BatchPdfHandler {
       const ext = path.extname(file.originalname).toLowerCase();
 
       if (ext === ".pdf") {
-        // 直接是PDF文件
+        // 直接是PDF文件，解码文件名
+        const decodedName = this.decodeFilename(file.originalname);
         pdfFiles.push({
-          filename: file.originalname,
+          filename: decodedName,
           buffer: file.buffer,
         });
       } else if (ext === ".zip") {
@@ -229,6 +230,28 @@ export class BatchPdfHandler {
           await this.pendingPdfService.markAsSuccess(existingPending.id);
           this.logger.log(
             `✅ 待处理记录已匹配成功: ${filename} (ID: ${existingPending.id})`
+          );
+        } else {
+          // 上传成功时也创建一条成功状态的记录
+          // 保存文件到临时目录（用于记录）
+          const pendingFilePath = await this.savePendingFile(
+            buffer,
+            fileHash,
+            filename
+          );
+
+          // 创建成功状态的记录
+          const successRecord =
+            await this.pendingPdfService.createSuccessRecord({
+              filename,
+              filePath: pendingFilePath,
+              fileHash,
+              customerName: info.customerName,
+              orderCode: info.orderCode,
+            });
+
+          this.logger.log(
+            `✅ 创建上传成功记录: ${filename} (ID: ${successRecord.id})`
           );
         }
 
