@@ -10,6 +10,8 @@ import {
   UseGuards,
   UseInterceptors,
   UploadedFiles,
+  Req,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -198,16 +200,45 @@ export class FollowupRecordController {
     type: FollowupRecord,
   })
   @ApiResponse({ status: 400, description: '参数错误' })
+  @ApiResponse({ status: 403, description: '权限不足' })
   @ApiResponse({ status: 404, description: '记录不存在' })
   async update(
     @Param('id') id: string,
     @Body() updateFollowupRecordDto: UpdateFollowupRecordDto,
+    @Req() req: any,
   ): Promise<{
     code: number;
     message: string;
     data: FollowupRecord;
   }> {
     try {
+      // 获取当前用户信息
+      const currentUserId = req.session?.userId;
+      const positionId = req.session?.positionId;
+      const userRole = req.session?.userRole;
+      
+      // 管理员不受限制
+      const isAdmin = positionId === 1 || currentUserId === 1 || userRole?.includes('管理员');
+      
+      if (!isAdmin) {
+        // 获取记录信息
+        const record = await this.followupRecordService.findOne(+id);
+        
+        // 检查是否是执行人本人
+        if (record.staffId !== currentUserId) {
+          throw new ForbiddenException('只能编辑自己创建的随访记录');
+        }
+        
+        // 检查是否超过24小时
+        const createdTime = new Date(record.createTime);
+        const now = new Date();
+        const hoursDiff = (now.getTime() - createdTime.getTime()) / (1000 * 60 * 60);
+        
+        if (hoursDiff > 24) {
+          throw new ForbiddenException('随访记录创建超过24小时后不可编辑');
+        }
+      }
+
       const record = await this.followupRecordService.update(+id, updateFollowupRecordDto);
       return {
         code: 200,
@@ -227,14 +258,43 @@ export class FollowupRecordController {
     status: 200,
     description: '删除成功',
   })
+  @ApiResponse({ status: 403, description: '权限不足' })
   @ApiResponse({ status: 404, description: '记录不存在' })
   async remove(
     @Param('id') id: string,
+    @Req() req: any,
   ): Promise<{
     code: number;
     message: string;
   }> {
     try {
+      // 获取当前用户信息
+      const currentUserId = req.session?.userId;
+      const positionId = req.session?.positionId;
+      const userRole = req.session?.userRole;
+      
+      // 管理员不受限制
+      const isAdmin = positionId === 1 || currentUserId === 1 || userRole?.includes('管理员');
+      
+      if (!isAdmin) {
+        // 获取记录信息
+        const record = await this.followupRecordService.findOne(+id);
+        
+        // 检查是否是执行人本人
+        if (record.staffId !== currentUserId) {
+          throw new ForbiddenException('只能删除自己创建的随访记录');
+        }
+        
+        // 检查是否超过24小时
+        const createdTime = new Date(record.createTime);
+        const now = new Date();
+        const hoursDiff = (now.getTime() - createdTime.getTime()) / (1000 * 60 * 60);
+        
+        if (hoursDiff > 24) {
+          throw new ForbiddenException('随访记录创建超过24小时后不可删除');
+        }
+      }
+
       await this.followupRecordService.remove(+id);
       return {
         code: 200,

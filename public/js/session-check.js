@@ -449,8 +449,16 @@ function createLoginModal() {
             submitButton.classList.remove('btn-loading');
             submitButton.textContent = originalText;
 
-            // 不做任何业务操作（不恢复请求、不派发事件），仅关闭登录框
-            debugLog('登录成功，仅关闭登录模态框，不执行其他操作');
+            // 检查当前页面是否是随访任务页面，如果是则刷新整个页面
+            if (window.location.pathname === '/followup-tasks') {
+              debugLog('登录成功，刷新随访任务页面');
+              setTimeout(() => {
+                window.location.reload();
+              }, 300);
+            } else {
+              // 不做任何业务操作（不恢复请求、不派发事件），仅关闭登录框
+              debugLog('登录成功，仅关闭登录模态框，不执行其他操作');
+            }
           } else {
             throw new Error('登录成功但未返回重定向信息');
           }

@@ -14,6 +14,16 @@
             "date": 1766512800159,
             "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/queue-2025-12-24.log",
             "hash": "4f278cceb8cbbbbe2f304357ba435452f2d9d31ff2ab2e508586c2b21a5c7de0"
+        },
+        {
+            "date": 1767609432757,
+            "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/queue-2026-01-05.log",
+            "hash": "fdb6a1330a76d218ed5ffe374d744550d524982af28e8620343abd625446d8f0"
+        },
+        {
+            "date": 1767628860307,
+            "name": "/Users/darklonely/PycharmProjects/hm-project/check-in-app/logs/queue-2026-01-06.log",
+            "hash": "42fce02e786093034707b0af8c8b55ee228aea1862a978561da2ffbd2769fc03"
         }
     ],
     "hashType": "sha256"

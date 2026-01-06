@@ -28,6 +28,7 @@ import { VipFollowupHandler } from "./services/handlers/vip-followup.handler";
 import { NormalFollowupHandler } from "./services/handlers/normal-followup.handler";
 import { SystemConfigModule } from "src/system-config/system-config.module";
 import { FollowupTaskRuleModule } from "../followup-task-rule/followup-task-rule.module";
+import { FollowupRecordModule } from "../followup-record/followup-record.module";
 // Repair
 import { FollowupRepairService } from "./services/followup-repair.service";
 import { FollowupRepairController } from "./controllers/followup-repair.controller";
@@ -51,6 +52,7 @@ import { FollowupRepairTask } from "./tasks/followup-repair.task";
     ]),
     FollowupTaskDictModule,
     FollowupTaskRuleModule,
+    FollowupRecordModule,
     BullModule.registerQueue({
       name: getQueueNames().FOLLOWUP_TASK_GENERATION,
     }),
