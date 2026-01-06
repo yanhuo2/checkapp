@@ -914,18 +914,18 @@
                 throw new Error(result.message || '上传失败');
             }
 
-            // 返回第一个结果（因为只上传了一个文件）
+            // 返回所有结果（如果是 ZIP 文件，会有多条结果）
             return result.results && result.results.length > 0
-                ? result.results[0]
-                : { success: false, filename: file.name, error: '上传失败' };
+                ? result.results
+                : [{ success: false, filename: file.name, error: '上传失败' }];
         }
 
         // 并发控制函数
         async function uploadWithConcurrency(files, concurrency = 3) {
-            const results = new Array(files.length);
+            const allResults = [];
             let completed = 0;
-            let successCount = 0;
-            let failureCount = 0;
+            let totalSuccessCount = 0;
+            let totalFailureCount = 0;
             let currentIndex = 0;
 
             // 执行单个上传任务
@@ -935,30 +935,36 @@
                     const file = files[index];
 
                     try {
-                        const result = await uploadSingleFile(file);
+                        // uploadSingleFile 现在返回数组（对于 ZIP 可能有多条结果）
+                        const resultArray = await uploadSingleFile(file);
 
                         completed++;
-                        if (result.success) {
-                            successCount++;
-                        } else {
-                            failureCount++;
-                        }
 
-                        results[index] = result;
+                        // 统计每个结果
+                        resultArray.forEach(result => {
+                            if (result.success) {
+                                totalSuccessCount++;
+                            } else {
+                                totalFailureCount++;
+                            }
+                        });
+
+                        // 将所有结果添加到总结果列表
+                        allResults.push(...resultArray);
 
                         // 更新进度
-                        progressInfo.textContent = `正在上传: ${completed}/${files.length} (成功: ${successCount}, 失败: ${failureCount})`;
+                        progressInfo.textContent = `正在上传: ${completed}/${files.length} (成功: ${totalSuccessCount}, 失败: ${totalFailureCount})`;
                     } catch (error) {
                         completed++;
-                        failureCount++;
+                        totalFailureCount++;
 
-                        results[index] = {
+                        allResults.push({
                             success: false,
                             filename: file.name,
                             error: error.message || '上传失败'
-                        };
+                        });
 
-                        progressInfo.textContent = `正在上传: ${completed}/${files.length} (成功: ${successCount}, 失败: ${failureCount})`;
+                        progressInfo.textContent = `正在上传: ${completed}/${files.length} (成功: ${totalSuccessCount}, 失败: ${totalFailureCount})`;
                     }
                 }
             }
@@ -972,10 +978,10 @@
             await Promise.all(workers);
 
             return {
-                total: files.length,
-                successCount,
-                failureCount,
-                results
+                total: allResults.length,
+                successCount: totalSuccessCount,
+                failureCount: totalFailureCount,
+                results: allResults
             };
         }
 
