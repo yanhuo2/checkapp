@@ -53,6 +53,22 @@ export class FileController {
       limits: {
         fileSize: 100 * 1024 * 1024, // 100MB
       },
+      preservePath: true, // 保留文件路径
+      fileFilter: (req, file, cb) => {
+        // 修复中文文件名乱码问题
+        // Multer 默认使用 latin1 编码解析文件名，需要转换为 UTF-8
+        try {
+          const originalName = Buffer.from(
+            file.originalname,
+            "latin1"
+          ).toString("utf8");
+          file.originalname = originalName;
+        } catch (error) {
+          // 如果转换失败，保持原文件名
+          console.warn("文件名编码转换失败:", file.originalname, error);
+        }
+        cb(null, true);
+      },
     })
   )
   async uploadFile(
@@ -75,6 +91,22 @@ export class FileController {
       // 最多50个文件
       limits: {
         fileSize: 100 * 1024 * 1024, // 单个文件最大100MB
+      },
+      preservePath: true, // 保留文件路径
+      fileFilter: (req, file, cb) => {
+        // 修复中文文件名乱码问题
+        // Multer 默认使用 latin1 编码解析文件名，需要转换为 UTF-8
+        try {
+          const originalName = Buffer.from(
+            file.originalname,
+            "latin1"
+          ).toString("utf8");
+          file.originalname = originalName;
+        } catch (error) {
+          // 如果转换失败，保持原文件名
+          console.warn("文件名编码转换失败:", file.originalname, error);
+        }
+        cb(null, true);
       },
     })
   )

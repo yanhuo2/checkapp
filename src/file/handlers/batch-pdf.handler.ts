@@ -38,25 +38,94 @@ export class BatchPdfHandler {
   ) {}
 
   /**
-   * 解码文件名（处理中文乱码）
-   * @param rawName 原始文件名
+   * 解码 ZIP 文件内的文件名（处理中文乱码）
+   * ZIP 文件的文件名编码比较复杂，需要尝试多种编码方式
+   * @param rawName ZIP 条目的原始文件名
    * @returns 解码后的文件名
    */
-  private decodeFilename(rawName: string): string {
+  private decodeZipFilename(rawName: string): string {
     try {
-      // 检测是否包含乱码字符
-      const hasGarbledChars = /[\u0080-\u00FF]/.test(rawName);
-
-      if (hasGarbledChars) {
-        // 尝试从 GBK 解码
-        const buffer = Buffer.from(rawName, "binary");
-        return iconv.decode(buffer, "gbk");
+      // 尝试多种编码方式解码
+      // 1. 首先检查是否已经是正确的UTF-8编码
+      if (this.isValidUtf8(rawName)) {
+        return rawName;
       }
 
+      // 2. 尝试从 CP437 (DOS/OEM) 转换为 UTF-8
+      // 这是 ZIP 文件的默认编码
+      try {
+        const buffer = Buffer.from(rawName, "binary");
+        const decoded = iconv.decode(buffer, "cp437");
+        if (this.isValidUtf8(decoded)) {
+          this.logger.debug(
+            `ZIP文件名从 CP437 解码成功: ${rawName} -> ${decoded}`
+          );
+          return decoded;
+        }
+      } catch (e) {
+        // 继续尝试其他方法
+      }
+
+      // 3. 尝试从 GBK 解码（处理 Windows 系统的中文文件名）
+      try {
+        const buffer = Buffer.from(rawName, "binary");
+        const decoded = iconv.decode(buffer, "gbk");
+        if (this.isValidUtf8(decoded)) {
+          this.logger.debug(
+            `ZIP文件名从 GBK 解码成功: ${rawName} -> ${decoded}`
+          );
+          return decoded;
+        }
+      } catch (e) {
+        // 继续尝试其他方法
+      }
+
+      // 4. 尝试从 latin1 (ISO-8859-1) 转换为 UTF-8
+      try {
+        const buffer = Buffer.from(rawName, "latin1");
+        const decoded = buffer.toString("utf8");
+        if (this.isValidUtf8(decoded)) {
+          this.logger.debug(
+            `ZIP文件名从 latin1 解码成功: ${rawName} -> ${decoded}`
+          );
+          return decoded;
+        }
+      } catch (e) {
+        // 继续尝试其他方法
+      }
+
+      // 5. 如果所有方法都失败，返回原始文件名
+      this.logger.warn(`ZIP文件名解码失败，使用原始文件名: ${rawName}`);
       return rawName;
     } catch (error) {
-      this.logger.warn(`文件名解码失败: ${rawName}`, error);
+      this.logger.error(`ZIP文件名解码异常: ${rawName}`, error);
       return rawName;
+    }
+  }
+
+  /**
+   * 检查字符串是否为有效的 UTF-8 编码
+   * @param str 待检查的字符串
+   * @returns 是否为有效的 UTF-8
+   */
+  private isValidUtf8(str: string): boolean {
+    try {
+      // 检查是否包含常见的乱码字符
+      const hasGarbledChars = /[\uFFFD\u0000-\u001F\u007F-\u009F]/.test(str);
+      if (hasGarbledChars) {
+        return false;
+      }
+
+      // 检查是否包含中文字符（如果有中文，说明解码成功）
+      const hasChinese = /[\u4e00-\u9fa5]/.test(str);
+      if (hasChinese) {
+        return true;
+      }
+
+      // 如果没有中文但也没有乱码，认为是有效的
+      return true;
+    } catch (error) {
+      return false;
     }
   }
 
@@ -74,10 +143,9 @@ export class BatchPdfHandler {
       const ext = path.extname(file.originalname).toLowerCase();
 
       if (ext === ".pdf") {
-        // 直接是PDF文件，解码文件名
-        const decodedName = this.decodeFilename(file.originalname);
+        // 直接是PDF文件，文件名已在 Controller 层处理过编码
         pdfFiles.push({
-          filename: decodedName,
+          filename: file.originalname,
           buffer: file.buffer,
         });
       } else if (ext === ".zip") {
@@ -92,11 +160,14 @@ export class BatchPdfHandler {
               continue;
             }
 
-            // 解码文件名
-            const decodedName = this.decodeFilename(entry.name);
+            // ZIP 文件内的文件名需要特殊处理编码
+            const decodedName = this.decodeZipFilename(entry.name);
             const entryExt = path.extname(decodedName).toLowerCase();
 
             if (entryExt === ".pdf") {
+              this.logger.debug(
+                `从 ZIP 提取文件: ${entry.name} -> ${decodedName}`
+              );
               pdfFiles.push({
                 filename: decodedName,
                 buffer: entry.getData(),

@@ -204,12 +204,6 @@ export class WebController {
   getBatchUploadPage(@Req() req: Request, @Res() res: Response) {
     return res.render("batch-pdf-upload", {
       title: "批量PDF上传",
-      session: req.session,
-      user: {
-        id: req.session["userId"],
-        name: req.session["userName"] || "李医生",
-        role: req.session["userRole"] || "健管师",
-      },
     });
   }
 
