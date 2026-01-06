@@ -59,10 +59,41 @@ export class FollowupRecordService {
     const savedRecord = await this.followupRecordRepository.save(followupRecord);
     console.log('随访记录创建成功:', savedRecord);
     
+    // 如果用户手动提交了记录，删除该任务的"未提交随访记录"
+    await this.deleteUnsubmittedRecordIfExists(createFollowupRecordDto.task_id, savedRecord.id);
+    
     // 检查这是否是该任务的首次随访记录，如果是则自动更新任务负责人
     await this.updateTaskStaffIfFirstRecord(createFollowupRecordDto.task_id, createFollowupRecordDto.staff_id);
     
     return savedRecord;
+  }
+
+  /**
+   * 删除该任务的"未提交随访记录"（如果存在）
+   * @param taskId 任务ID
+   * @param currentRecordId 当前创建的记录ID（避免删除自己）
+   */
+  private async deleteUnsubmittedRecordIfExists(taskId: number, currentRecordId: number): Promise<void> {
+    try {
+      // 查找该任务的"未提交随访记录"
+      const unsubmittedRecords = await this.followupRecordRepository.find({
+        where: {
+          taskId,
+          content: '未提交随访记录',
+        }
+      });
+
+      // 删除所有"未提交随访记录"（排除当前记录）
+      for (const record of unsubmittedRecords) {
+        if (record.id !== currentRecordId) {
+          await this.followupRecordRepository.delete(record.id);
+          console.log(`✅ 已删除任务 ${taskId} 的"未提交随访记录" (ID: ${record.id})`);
+        }
+      }
+    } catch (error) {
+      // 记录错误但不影响随访记录的创建
+      console.error('删除"未提交随访记录"失败:', error);
+    }
   }
 
   /**
