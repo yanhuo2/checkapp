@@ -21,15 +21,14 @@ export class PendingPdfQueryDto {
   @IsEnum(PendingPdfStatus)
   status?: PendingPdfStatus;
 
-  @ApiProperty({ description: "开始日期", required: false })
+  @ApiProperty({
+    description:
+      "时间范围（支持相对时间：today/yesterday/dayBeforeYesterday/lastWeek 或 ISO日期字符串）",
+    required: false,
+  })
   @IsOptional()
-  @IsDateString()
+  @IsString()
   startDate?: string;
-
-  @ApiProperty({ description: "结束日期", required: false })
-  @IsOptional()
-  @IsDateString()
-  endDate?: string;
 
   @ApiProperty({ description: "页码", required: false, default: 1 })
   @IsOptional()

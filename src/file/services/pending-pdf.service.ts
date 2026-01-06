@@ -226,6 +226,60 @@ export class PendingPdfService {
   }
 
   /**
+   * 将相对时间转换为日期范围
+   */
+  private convertRelativeTimeToDateRange(relativeTime: string): {
+    startDate: Date;
+    endDate: Date;
+  } | null {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    switch (relativeTime) {
+      case "today": {
+        // 今天：从今天00:00:00到明天00:00:00
+        return {
+          startDate: today,
+          endDate: tomorrow,
+        };
+      }
+      case "yesterday": {
+        // 昨天：从昨天00:00:00到今天00:00:00
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        return {
+          startDate: yesterday,
+          endDate: today,
+        };
+      }
+      case "dayBeforeYesterday": {
+        // 前天：从前天00:00:00到昨天00:00:00
+        const dayBeforeYesterday = new Date(today);
+        dayBeforeYesterday.setDate(dayBeforeYesterday.getDate() - 2);
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        return {
+          startDate: dayBeforeYesterday,
+          endDate: yesterday,
+        };
+      }
+      case "lastWeek": {
+        // 近一周：从7天前00:00:00到明天00:00:00
+        const lastWeek = new Date(today);
+        lastWeek.setDate(lastWeek.getDate() - 7);
+        return {
+          startDate: lastWeek,
+          endDate: tomorrow,
+        };
+      }
+      default:
+        return null;
+    }
+  }
+
+  /**
    * 查询待处理PDF记录（支持分页和多条件筛选）
    */
   async queryRecords(
@@ -236,7 +290,6 @@ export class PendingPdfService {
       customerName,
       status,
       startDate,
-      endDate,
       page = 1,
       pageSize = 20,
     } = queryDto;
@@ -256,10 +309,26 @@ export class PendingPdfService {
       where.status = status;
     }
 
-    if (startDate && endDate) {
-      where.uploadTime = Between(new Date(startDate), new Date(endDate));
-    } else if (startDate) {
-      where.uploadTime = Between(new Date(startDate), new Date());
+    // 处理时间范围
+    if (startDate) {
+      // 尝试转换相对时间
+      const dateRange = this.convertRelativeTimeToDateRange(startDate);
+      if (dateRange) {
+        // 相对时间
+        where.uploadTime = Between(dateRange.startDate, dateRange.endDate);
+        this.logger.debug(
+          `使用相对时间查询: ${startDate}, 范围: ${dateRange.startDate.toISOString()} - ${dateRange.endDate.toISOString()}`
+        );
+      } else {
+        // ISO日期字符串
+        try {
+          const start = new Date(startDate);
+          const end = new Date();
+          where.uploadTime = Between(start, end);
+        } catch (error) {
+          this.logger.warn(`无效的日期格式: ${startDate}`);
+        }
+      }
     }
 
     // 查询总数

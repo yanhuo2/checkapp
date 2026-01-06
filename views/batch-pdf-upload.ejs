@@ -280,8 +280,14 @@
                                     </select>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="form-label">开始日期</label>
-                                    <input type="date" class="form-control" id="filterStartDate">
+                                    <label class="form-label">时间范围</label>
+                                    <select class="form-select" id="filterStartDate">
+                                        <option value="">全部</option>
+                                        <option value="today">今天</option>
+                                        <option value="yesterday">昨天</option>
+                                        <option value="dayBeforeYesterday">前天</option>
+                                        <option value="lastWeek">近一周</option>
+                                    </select>
                                 </div>
                                 <div class="col-md-2">
                                     <label class="form-label">&nbsp;</label>
