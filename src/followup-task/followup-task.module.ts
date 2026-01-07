@@ -3,8 +3,6 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { BullModule } from "@nestjs/bullmq";
 import { FollowupTaskService } from "./followup-task.service";
 import { FollowupTaskGeneratorService } from "./services/followup-task-generator.service";
-import { SeriousReminderService } from "./services/serious-reminder.service";
-import { YearlyReminderService } from "./services/yearly-reminder.service";
 import { FollowupTaskController } from "./followup-task.controller";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { FollowupTaskSource } from "./entities/followup-task-source.entity";
@@ -23,9 +21,6 @@ import { getQueueNames } from "../common/queue/queue.constants";
 import { FollowupTaskGenerationProcessor } from "./processors/followup-task-generation.processor";
 import { QueueConfigModule } from "../queue-config/queue-config.module";
 // Handlers
-import { SeriousAbnormalFollowupHandler } from "./services/handlers/serious-abnormal-followup.handler";
-import { VipFollowupHandler } from "./services/handlers/vip-followup.handler";
-import { NormalFollowupHandler } from "./services/handlers/normal-followup.handler";
 import { SystemConfigModule } from "src/system-config/system-config.module";
 import { FollowupTaskRuleModule } from "../followup-task-rule/followup-task-rule.module";
 import { FollowupRecordModule } from "../followup-record/followup-record.module";
@@ -67,23 +62,15 @@ import { FollowupRepairTask } from "./tasks/followup-repair.task";
     // Services
     FollowupTaskService,
     FollowupTaskGeneratorService,
-    SeriousReminderService,
-    YearlyReminderService,
     FollowupRepairService,
     // Processor
     FollowupTaskGenerationProcessor,
-    // Handlers（由FollowupTaskGeneratorService注入使用）
-    SeriousAbnormalFollowupHandler,
-    VipFollowupHandler,
-    NormalFollowupHandler,
     // Tasks
     FollowupRepairTask,
   ],
   exports: [
     FollowupTaskService,
     FollowupTaskGeneratorService,
-    SeriousReminderService,
-    YearlyReminderService,
   ],
 })
 export class FollowupTaskModule {}
