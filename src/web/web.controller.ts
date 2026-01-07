@@ -11,6 +11,7 @@ import {
 import { Request, Response } from "express";
 import { WxBizDataCryptService } from "../WXBizDataCrypt/wx-biz-data-crypt.service";
 import { WebService } from "./web.service";
+import { SystemConfigService } from "../system-config/system-config.service";
 
 @Controller()
 export class WebController {
@@ -25,7 +26,8 @@ export class WebController {
 
   constructor(
     // private readonly wxBizDataCryptService: WxBizDataCryptService,
-    private readonly webService: WebService
+    private readonly webService: WebService,
+    private readonly systemConfigService: SystemConfigService
   ) {}
 
   @Get("/Setup")
@@ -682,6 +684,65 @@ export class WebController {
     } catch (err) {
       console.error("Error decrypting data:", err.message);
       res.status(500).json({ error: err.message });
+    }
+  }
+
+  /**
+   * PDF上传页面登录接口
+   */
+  @Post("/api/pdf-login")
+  async pdfLogin(@Body() body: { username: string; password: string }) {
+    try {
+      const { username, password } = body;
+
+      // 验证参数
+      if (!username || !password) {
+        return {
+          success: false,
+          message: "用户名和密码不能为空",
+        };
+      }
+
+      // 从系统配置中获取 PDF 用户数据
+      const configValue =
+        await this.systemConfigService.getConfigValue("system.pdf_user");
+
+      if (!configValue) {
+        return {
+          success: false,
+          message: "系统配置未找到",
+        };
+      }
+
+      // 解析配置中的用户列表
+      const userList = configValue.user || [];
+
+      // 查找匹配的用户
+      const matchedUser = userList.find(
+        (user: { username: string; password: string }) =>
+          user.username === username && user.password === password
+      );
+
+      if (matchedUser) {
+        return {
+          success: true,
+          message: "登录成功",
+          data: {
+            username: matchedUser.username,
+          },
+        };
+      } else {
+        return {
+          success: false,
+          message: "用户名或密码错误",
+        };
+      }
+    } catch (error) {
+      console.error("PDF登录失败:", error);
+      return {
+        success: false,
+        message: "登录失败,请稍后重试",
+      };
     }
   }
 }
