@@ -38,36 +38,72 @@ export class AbnormalClassificationService {
         items: Array<{ itemName: string; result: string; reason: string }>,
     ): Promise<AbnormalClassificationBatch> {
         try {
-            // 创建批次记录
-            const batch = this.batchRepository.create({
-                orderId,
-                customerId,
-                classificationType,
-                examCategory,
-                aiThinkingProcess: thinkingProcess,
-                createdBy: 'system',
+            let batchId: number;
+
+            // 1. 检查是否已存在相同的批次记录
+            let batch = await this.batchRepository.findOne({
+                where: {
+                    orderId,
+                    customerId,
+                    classificationType,
+                    examCategory,
+                },
             });
 
-            const savedBatch = await this.batchRepository.save(batch);
+            if (batch) {
+                this.logger.log(
+                    `批次已存在，将复用该批次: OrderID=${orderId}, Type=${classificationType}, Category=${examCategory}, BatchID=${batch.id}`,
+                );
+                batchId = batch.id;
+            } else {
+                // 2. 创建新批次记录
+                const newBatch = this.batchRepository.create({
+                    orderId,
+                    customerId,
+                    classificationType,
+                    examCategory,
+                    aiThinkingProcess: thinkingProcess,
+                    createdBy: 'system',
+                });
+                const savedBatch = await this.batchRepository.save(newBatch);
+                batch = savedBatch;
+                batchId = savedBatch.id;
+                this.logger.log(`创建新批次: BatchID=${batchId}`);
+            }
 
-            // 批量创建明细记录
-            const itemEntities = items.map((item) =>
-                this.itemRepository.create({
-                    batchId: savedBatch.id,
-                    itemName: item.itemName,
-                    result: item.result,
-                    reason: item.reason,
-                }),
-            );
+            // 3. 获取该批次下已存在的所有项目名称
+            const existingItems = await this.itemRepository.find({
+                where: { batchId },
+                select: ['itemName'],
+            });
+            const existingItemNames = new Set(existingItems.map(i => i.itemName));
 
-            await this.itemRepository.save(itemEntities);
+            // 4. 过滤掉已存在的项目，只插入新项目
+            const newItemsToSave = items.filter(item => !existingItemNames.has(item.itemName));
 
-            this.logger.log(
-                `保存${classificationType}类${examCategory === 'lab' ? '检验' : '影像'}异常 ` +
-                `${items.length}条,批次ID: ${savedBatch.id}`,
-            );
+            if (newItemsToSave.length > 0) {
+                const itemEntities = newItemsToSave.map((item) =>
+                    this.itemRepository.create({
+                        batchId: batchId,
+                        itemName: item.itemName,
+                        result: item.result,
+                        reason: item.reason,
+                    }),
+                );
 
-            return savedBatch;
+                await this.itemRepository.save(itemEntities);
+
+                this.logger.log(
+                    `保存${classificationType}类${examCategory === 'lab' ? '检验' : '影像'}异常: ` +
+                    `新增${newItemsToSave.length}条, 跳过${items.length - newItemsToSave.length}条重复项, 批次ID: ${batchId}`,
+                );
+            } else {
+                this.logger.log(
+                    `所有项目均已存在，无新增数据。批次ID: ${batchId}`,
+                );
+            }
+
+            return batch;
         } catch (error) {
             this.logger.error(
                 `保存AB类异常批次失败: ${error.message}`,
