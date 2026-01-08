@@ -393,7 +393,7 @@
         </div>
 
         <!-- 筛选条件卡片 -->
-        <div class="card fade-in">
+        <div class="card fade-in" style="position: relative; z-index: 50;">
             <div class="card-header">
                 <span><i class="fas fa-filter me-2"></i>筛选查询</span>
             </div>
@@ -440,17 +440,17 @@
                                 
                                 <!-- 按季度 -->
                                 <div id="quarterYearSelector" style="display: none;">
-                                    <div class="input-group">
+                                    <div class="d-flex">
                                         <div class="dropdown" style="flex: 1;">
                                             <button class="form-select text-start w-100" type="button" id="quarterYearDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #fff; border-top-right-radius: 0; border-bottom-right-radius: 0;">
-                                                <span id="quarterYearDropdownText">年份</span>
+                                                <span id="quarterYearDropdownText" style="white-space: nowrap;">年份</span>
                                             </button>
-                                            <ul class="dropdown-menu w-100" id="quarterYearDropdownMenu" style="max-height: 300px; overflow-y: auto;z-index: 100;">
+                                            <ul class="dropdown-menu w-100" id="quarterYearDropdownMenu" style="max-height: 300px; overflow-y: auto;">
                                                 <!-- JS动态生成年份选项 -->
                                             </ul>
                                             <input type="hidden" id="quarterYearInput">
                                         </div>
-                                        <select class="form-select" id="quarterInput" style="flex: 2;">
+                                        <select class="form-select" id="quarterInput" style="flex: 2; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px;">
                                             <option value="1">第一季度 (1-3月)</option>
                                             <option value="2">第二季度 (4-6月)</option>
                                             <option value="3">第三季度 (7-9月)</option>
