@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AB类异常检出率报表 - 健康管理系统</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/fonts.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --danger-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --warning-gradient: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            --success-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --bg-gradient: linear-gradient(180deg, #f8f9fc 0%, #e9ecef 100%);
+            --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            --card-shadow-hover: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            background: var(--bg-gradient);
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #2d3748;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+            padding: 1.5rem 0;
+        }
+
+        .page-title {
+            color: #1a202c;
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .page-title i {
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .card {
+            border: none;
+            border-radius: 1rem;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 2rem;
+            background: #fff;
+            /* overflow: hidden; 移除此属性以允许下拉菜单溢出 */
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #f8f9fc 0%, #e9ecef 100%);
+            border-bottom: 2px solid #e2e8f0;
+            padding: 1.25rem 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+            font-size: 1.1rem;
+            border-radius: 1rem 1rem 0 0; /* 保持顶部圆角 */
+        }
+
+        .card-header i {
+            color: #667eea;
+            margin-right: 0.5rem;
+        }
+
+        .filter-section {
+            padding: 1rem;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control, .form-select {
+            border-radius: 0.5rem;
+            border: 2px solid #e2e8f0;
+            padding: 0.65rem 1rem;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-group .btn {
+            font-size: 0.9rem;
+            padding: 0.65rem 1.25rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-outline-primary {
+            color: #667eea;
+            border-color: #667eea;
+            border-width: 2px;
+        }
+
+        .btn-outline-primary:hover,
+        .btn-outline-primary.active {
+            background: var(--primary-gradient);
+            border-color: transparent;
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            border: none;
+            padding: 0.65rem 2rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 统计卡片样式 - 全新设计 */
+        .stat-card {
+            position: relative;
+            border-radius: 1rem;
+            padding: 2rem;
+            background: #fff;
+            box-shadow: var(--card-shadow);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            overflow: hidden;
+            height: 100%;
+            border: 2px solid transparent;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--card-gradient);
+            transition: height 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--card-shadow-hover);
+            border-color: var(--card-border-color);
+        }
+
+        .stat-card:hover::before {
+            height: 8px;
+        }
+
+        .stat-card-primary {
+            --card-gradient: var(--primary-gradient);
+            --card-border-color: #667eea;
+        }
+
+        .stat-card-danger {
+            --card-gradient: var(--danger-gradient);
+            --card-border-color: #f5576c;
+        }
+
+        .stat-card-warning {
+            --card-gradient: var(--warning-gradient);
+            --card-border-color: #fcb69f;
+        }
+
+        .stat-card-icon {
+            position: absolute;
+            right: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 4rem;
+            opacity: 0.1;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover .stat-card-icon {
+            opacity: 0.15;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .stat-card-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #718096;
+            margin-bottom: 0.75rem;
+        }
+
+        .stat-card-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--card-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            line-height: 1;
+        }
+
+        .stat-card-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .stat-card-percentage {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: #4a5568;
+        }
+
+        .stat-card-progress {
+            flex: 1;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .stat-card-progress-bar {
+            height: 100%;
+            background: var(--card-gradient);
+            transition: width 0.6s ease;
+            border-radius: 10px;
+        }
+
+        .stat-card-footer {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .current-period {
+            background: #fff;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .current-period h5 {
+            margin: 0;
+            color: #2d3748;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .table {
+            color: #4a5568;
+            margin-bottom: 0;
+        }
+
+        .table thead th {
+            background: linear-gradient(135deg, #f8f9fc 0%, #e9ecef 100%);
+            color: #2d3748;
+            border-bottom: 2px solid #e2e8f0;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            padding: 1rem;
+            letter-spacing: 0.5px;
+        }
+
+        .table td {
+            padding: 1rem;
+            vertical-align: middle;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .badge-status {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.4em 0.8em;
+            border-radius: 0.5rem;
+        }
+        
+        .badge-completed { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); color: #fff; }
+        .badge-pending { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); color: #fff; }
+        .badge-processing { background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%); color: #fff; }
+        .badge-cancelled { background: #9ca3af; color: #fff; }
+
+        /* 动画效果 */
+        .fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(20px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+
+        .modal-content {
+            border-radius: 1rem;
+            border: none;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: var(--primary-gradient);
+            color: #fff;
+            border: none;
+            padding: 1.5rem;
+        }
+
+        .modal-header .btn-close {
+            filter: brightness(0) invert(1);
+        }
+
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin: 0;
+        }
+
+        .breadcrumb-item + .breadcrumb-item::before {
+            color: #cbd5e0;
+        }
+
+        .breadcrumb-item a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .breadcrumb-item a:hover {
+            color: #764ba2;
+        }
+
+        .breadcrumb-item.active {
+            color: #4a5568;
+        }
+    </style>
+</head>
+<body>
+    <%- include('../partials/navigation') %>
+
+    <div class="container mt-4 mb-5">
+        <!-- 页面标题 -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3">AB类异常检出率报表</h1>
+            <div>
+                <button class="btn btn-outline-secondary" onclick="loadStatistics()">
+                    <i class="fas fa-sync-alt me-1"></i> 刷新数据
+                </button>
+            </div>
+        </div>
+
+        <!-- 筛选条件卡片 -->
+        <div class="card fade-in">
+            <div class="card-header">
+                <span><i class="fas fa-filter me-2"></i>筛选查询</span>
+            </div>
+            <div class="card-body" style="padding: 1rem;">
+                <form id="filterForm">
+                    <div class="d-flex align-items-center flex-wrap gap-3">
+                        <!-- 左侧：筛选类型和时间选择 -->
+                        <div class="d-flex align-items-center gap-3 flex-grow-1">
+                            <label class="form-label mb-0 text-nowrap fw-bold">统计周期类型</label>
+                            
+                            <div class="btn-group" role="group">
+                                <input type="radio" class="btn-check" name="filterType" id="filterMonth" value="month" checked>
+                                <label class="btn btn-outline-primary" for="filterMonth">按月</label>
+
+                                <input type="radio" class="btn-check" name="filterType" id="filterYear" value="year">
+                                <label class="btn btn-outline-primary" for="filterYear">按年</label>
+
+                                <input type="radio" class="btn-check" name="filterType" id="filterQuarter" value="quarter">
+                                <label class="btn btn-outline-primary" for="filterQuarter">按季度</label>
+
+                                <input type="radio" class="btn-check" name="filterType" id="filterCustom" value="custom">
+                                <label class="btn btn-outline-primary" for="filterCustom">自定义</label>
+                            </div>
+
+                            <!-- 时间范围输入框容器 -->
+                            <div class="ms-2" style="min-width: 250px; max-width: 400px;">
+                                <!-- 按月 -->
+                                <div id="monthSelector">
+                                    <input type="month" class="form-control" id="monthInput" onclick="this.showPicker()">
+                                </div>
+                                
+                                <!-- 按年 -->
+                                <div id="yearSelector" style="display: none;">
+                                    <div class="dropdown">
+                                        <button class="form-select text-start w-100" type="button" id="yearDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #fff;">
+                                            <span id="yearDropdownText">选择年份</span>
+                                        </button>
+                                        <ul class="dropdown-menu w-100" id="yearDropdownMenu" style="max-height: 300px; overflow-y: auto;z-index: 100;">
+                                            <!-- JS动态生成年份选项 -->
+                                        </ul>
+                                        <input type="hidden" id="yearInput">
+                                    </div>
+                                </div>
+                                
+                                <!-- 按季度 -->
+                                <div id="quarterYearSelector" style="display: none;">
+                                    <div class="input-group">
+                                        <div class="dropdown" style="flex: 1;">
+                                            <button class="form-select text-start w-100" type="button" id="quarterYearDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #fff; border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                                                <span id="quarterYearDropdownText">年份</span>
+                                            </button>
+                                            <ul class="dropdown-menu w-100" id="quarterYearDropdownMenu" style="max-height: 300px; overflow-y: auto;z-index: 100;">
+                                                <!-- JS动态生成年份选项 -->
+                                            </ul>
+                                            <input type="hidden" id="quarterYearInput">
+                                        </div>
+                                        <select class="form-select" id="quarterInput" style="flex: 2;">
+                                            <option value="1">第一季度 (1-3月)</option>
+                                            <option value="2">第二季度 (4-6月)</option>
+                                            <option value="3">第三季度 (7-9月)</option>
+                                            <option value="4">第四季度 (10-12月)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <!-- 自定义 -->
+                                <div id="customDateSelector" style="display: none;">
+                                    <div class="input-group">
+                                        <input type="date" class="form-control" id="startDateInput" placeholder="开始" onclick="this.showPicker()">
+                                        <span class="input-group-text">至</span>
+                                        <input type="date" class="form-control" id="endDateInput" placeholder="结束" onclick="this.showPicker()">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右侧：查询按钮 -->
+                        <div class="ms-auto">
+                            <button type="button" class="btn btn-primary px-4" onclick="loadStatistics()">
+                                <i class="fas fa-search me-2"></i>查询
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 统计结果区域 -->
+        <div id="statisticsArea" class="fade-in" style="animation-delay: 0.1s;">
+
+            <!-- 数据概览卡片 -->
+            <div class="row g-4 mb-4">
+                <!-- 总检人数卡片 -->
+                <div class="col-xl-4 col-md-6">
+                    <div class="stat-card stat-card-primary">
+                        <i class="fas fa-users stat-card-icon"></i>
+                        <div class="stat-card-label">总检人数</div>
+                        <div class="stat-card-value" id="statTotalOrders">-</div>
+                    </div>
+                </div>
+
+                <!-- A类异常卡片 -->
+                <div class="col-xl-4 col-md-6">
+                    <div class="stat-card stat-card-danger" onclick="showUserList('A')" title="点击查看A类异常用户列表">
+                        <i class="fas fa-exclamation-circle stat-card-icon"></i>
+                        <div class="stat-card-label">A类异常 (重大阳性)</div>
+                        <div class="stat-card-value">
+                            <span id="statACount">-</span>
+                        </div>
+                        <div class="stat-card-meta">
+                            <div class="stat-card-percentage">
+                                <i class="fas fa-chart-pie"></i>
+                                <span>占比 <strong id="statAPercent">-</strong>%</span>
+                            </div>
+                        </div>
+                        <div class="stat-card-progress">
+                            <div class="stat-card-progress-bar" id="progressA" style="width: 0%"></div>
+                        </div>
+                        <div class="stat-card-footer">
+                            <i class="fas fa-check-circle"></i>
+                            <span>随访完成率: <strong id="statAFollowup">-</strong>%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B类异常卡片 -->
+                <div class="col-xl-4 col-md-6">
+                    <div class="stat-card stat-card-warning" onclick="showUserList('B')" title="点击查看B类异常用户列表">
+                        <i class="fas fa-exclamation-triangle stat-card-icon"></i>
+                        <div class="stat-card-label">B类异常 (重要阳性)</div>
+                        <div class="stat-card-value">
+                            <span id="statBCount">-</span>
+                        </div>
+                        <div class="stat-card-meta">
+                            <div class="stat-card-percentage">
+                                <i class="fas fa-chart-pie"></i>
+                                <span>占比 <strong id="statBPercent">-</strong>%</span>
+                            </div>
+                        </div>
+                        <div class="stat-card-progress">
+                            <div class="stat-card-progress-bar" id="progressB" style="width: 0%"></div>
+                        </div>
+                        <div class="stat-card-footer">
+                            <i class="fas fa-check-circle"></i>
+                            <span>随访完成率: <strong id="statBFollowup">-</strong>%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- AB类异常分布 -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    AB类异常分布
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="chart-container">
+                                <canvas id="abnormalChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="table-responsive">
+                                <table class="table table-bordered mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>类型</th>
+                                            <th>人数</th>
+                                            <th>占比</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="abnormalDistributionTable">
+                                        <tr>
+                                            <td><span class="badge" style="background-color: #f5576c;">A</span> A类异常</td>
+                                            <td><strong id="tableACount">-</strong></td>
+                                            <td><span id="tableAPercent">-</span>%</td>
+                                            <td><button class="btn btn-sm btn-outline-primary" onclick="showUserList('A')"><i class="fas fa-list me-1"></i>查看详情</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td><span class="badge" style="background-color: #fcb69f;">B</span> B类异常</td>
+                                            <td><strong id="tableBCount">-</strong></td>
+                                            <td><span id="tableBPercent">-</span>%</td>
+                                            <td><button class="btn btn-sm btn-outline-primary" onclick="showUserList('B')"><i class="fas fa-list me-1"></i>查看详情</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用户列表模态框 -->
+    <div class="modal fade" id="userListModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="userListModalLabel">
+                        <i class="fas fa-list-ul me-2"></i>异常用户列表
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">客户姓名</th>
+                                    <th>体检号</th>
+                                    <th>体检日期</th>
+                                    <th>随访任务</th>
+                                    <th>状态</th>
+                                    <th>负责人</th>
+                                    <th class="text-end pe-4">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userListTableBody">
+                                <!-- 数据将通过JS加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- 加载状态 -->
+                    <div id="userListLoading" class="text-center py-5" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 text-muted">正在加载数据...</p>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light justify-content-between">
+                    <div class="text-muted small" id="userListInfo">共 0 条记录</div>
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination pagination-sm mb-0" id="userListPagination">
+                            <!-- 分页将通过JS生成 -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AB类数据展示模态框 -->
+    <div class="modal fade" id="abDataModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-white">
+                    <h5 class="modal-title fw-bold" id="abDataModalLabel">
+                        <i class="fas fa-exclamation-triangle me-2"></i>AB类异常检出明细
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- 加载状态 -->
+                    <div id="abDataLoading" class="text-center py-5">
+                        <div class="spinner-border text-warning" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 text-muted">正在加载AB类数据...</p>
+                    </div>
+                    <!-- AB类数据展示区域 -->
+                    <div id="abDataContent" style="display:none;">
+                        <div class="accordion" id="abDataAccordion">
+                            <!-- 动态生成折叠项 -->
+                        </div>
+                    </div>
+                    <!-- 无数据提示 -->
+                    <div id="abDataEmpty" class="text-center py-5" style="display:none;">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">该订单暂无AB类异常数据</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/vendor/jquery/jquery.min.js"></script>
+    <script src="/static/js/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // 当前查询参数缓存
+        let currentQueryParams = {};
+        let currentUserListType = '';
+        let currentUserListPage = 1;
+
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查Chart库是否已加载
+            console.log('Chart库加载状态:', typeof Chart !== 'undefined' ? '已加载' : '未加载');
+            if (typeof Chart !== 'undefined') {
+                console.log('Chart版本:', Chart.version);
+            }
+            
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            
+            // 初始化年份选择器
+            initYearSelects(year);
+            
+            // 设置默认月份为当前月
+            document.getElementById('monthInput').value = `${year}-${month}`;
+            
+            // 设置默认年份为当前年
+            document.getElementById('yearInput').value = year;
+            document.getElementById('quarterYearInput').value = year;
+            
+            // 设置默认季度
+            const currentQuarter = Math.floor((now.getMonth() + 3) / 3);
+            document.getElementById('quarterInput').value = currentQuarter;
+            
+            // 自动加载数据
+            loadStatistics();
+
+            // 监听筛选类型切换
+            document.querySelectorAll('input[name="filterType"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    toggleFilterInputs(this.value);
+                });
+            });
+        });
+
+        // 初始化年份选择下拉框
+        function initYearSelects(currentYear) {
+            const startYear = 2000;
+            const endYear = 2099;
+            let itemsHtml = '';
+            
+            for (let y = startYear; y <= endYear; y++) {
+                // 默认选中当前年份
+                const activeClass = y === currentYear ? 'active' : '';
+                itemsHtml += `<li><a class="dropdown-item ${activeClass}" href="#" onclick="selectYear(this, ${y}); return false;" data-year="${y}">${y}年</a></li>`;
+            }
+            
+            // 初始化两个下拉框
+            const dropdowns = [
+                { menuId: 'yearDropdownMenu', inputId: 'yearInput', btnId: 'yearDropdownBtn', textId: 'yearDropdownText' },
+                { menuId: 'quarterYearDropdownMenu', inputId: 'quarterYearInput', btnId: 'quarterYearDropdownBtn', textId: 'quarterYearDropdownText' }
+            ];
+
+            dropdowns.forEach(d => {
+                const menu = document.getElementById(d.menuId);
+                const btn = document.getElementById(d.btnId);
+                
+                if (menu) {
+                    menu.innerHTML = itemsHtml;
+                    
+                    // 设置默认值
+                    document.getElementById(d.inputId).value = currentYear;
+                    document.getElementById(d.textId).innerText = `${currentYear}年`;
+
+                    // 监听下拉菜单打开事件，自动滚动到选中项
+                    btn.addEventListener('shown.bs.dropdown', function () {
+                        const activeItem = menu.querySelector('.dropdown-item.active');
+                        if (activeItem) {
+                            // 计算滚动位置：选中项的offsetTop - 菜单高度的一半 + 选中项高度的一半
+                            // 这样可以将选中项居中显示
+                            const scrollTop = activeItem.offsetTop - (menu.clientHeight / 2) + (activeItem.clientHeight / 2);
+                            menu.scrollTop = scrollTop;
+                        }
+                    });
+                }
+            });
+        }
+
+        // 选择年份
+        function selectYear(element, year) {
+            // 找到对应的下拉框容器
+            const dropdown = element.closest('.dropdown');
+            const btnText = dropdown.querySelector('span[id$="DropdownText"]');
+            const input = dropdown.querySelector('input[type="hidden"]');
+            const menu = dropdown.querySelector('.dropdown-menu');
+            
+            // 更新显示和值
+            btnText.innerText = `${year}年`;
+            input.value = year;
+
+            // 更新选中状态样式
+            menu.querySelectorAll('.dropdown-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        // 切换筛选输入框显示
+        function toggleFilterInputs(type) {
+            document.getElementById('monthSelector').style.display = 'none';
+            document.getElementById('yearSelector').style.display = 'none';
+            document.getElementById('quarterYearSelector').style.display = 'none';
+            document.getElementById('customDateSelector').style.display = 'none';
+
+            if (type === 'month') {
+                document.getElementById('monthSelector').style.display = 'block';
+            } else if (type === 'year') {
+                document.getElementById('yearSelector').style.display = 'block';
+            } else if (type === 'quarter') {
+                document.getElementById('quarterYearSelector').style.display = 'block';
+            } else if (type === 'custom') {
+                document.getElementById('customDateSelector').style.display = 'block';
+            }
+        }
+
+
+        // 加载统计数据
+        async function loadStatistics() {
+            try {
+                const params = getFilterParams();
+                if (!params) return;
+
+                // 保存当前查询参数供用户列表使用
+                currentQueryParams = params;
+
+                const queryString = new URLSearchParams(params).toString();
+                const response = await fetch(`/api/abnormal-statistics/report?${queryString}`);
+                
+                if (!response.ok) throw new Error('网络请求失败');
+                
+                const data = await response.json();
+                if (data.success) {
+                    renderStatistics(data.data);
+                } else {
+                    throw new Error(data.message || '获取数据失败');
+                }
+                
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: '加载失败',
+                    text: error.message
+                });
+            }
+        }
+
+        // 获取筛选参数
+        function getFilterParams() {
+            const filterType = document.querySelector('input[name="filterType"]:checked').value;
+            
+            // 基础参数
+            let params = { filterType };
+
+            if (filterType === 'month') {
+                const val = document.getElementById('monthInput').value;
+                if (!val) {
+                    Swal.fire('提示', '请选择月份', 'warning');
+                    return null;
+                }
+                params.month = val;
+            } else if (filterType === 'year') {
+                const val = document.getElementById('yearInput').value;
+                if (!val) {
+                    Swal.fire('提示', '请选择年份', 'warning');
+                    return null;
+                }
+                params.year = val;
+            } else if (filterType === 'quarter') {
+                const year = document.getElementById('quarterYearInput').value;
+                const quarter = document.getElementById('quarterInput').value;
+                if (!year) {
+                    Swal.fire('提示', '请选择年份', 'warning');
+                    return null;
+                }
+                params.year = year;
+                params.quarter = quarter;
+            } else if (filterType === 'custom') {
+                const start = document.getElementById('startDateInput').value;
+                const end = document.getElementById('endDateInput').value;
+                if (!start || !end) {
+                    Swal.fire('提示', '请选择开始和结束日期', 'warning');
+                    return null;
+                }
+                params.startDate = start;
+                params.endDate = end;
+            }
+
+            return params;
+        }
+
+        // 渲染统计结果
+        function renderStatistics(data) {
+            
+            // 总检人数
+            document.getElementById('statTotalOrders').innerText = data.totalOrders;
+
+            // A类数据
+            document.getElementById('statACount').innerText = data.aTypeCount;
+            document.getElementById('statAPercent').innerText = data.aTypePercentage;
+            document.getElementById('statAFollowup').innerText = data.aFollowupRate;
+            document.getElementById('progressA').style.width = `${data.aTypePercentage}%`;
+
+            // B类数据
+            document.getElementById('statBCount').innerText = data.bTypeCount;
+            document.getElementById('statBPercent').innerText = data.bTypePercentage;
+            document.getElementById('statBFollowup').innerText = data.bFollowupRate;
+            document.getElementById('progressB').style.width = `${data.bTypePercentage}%`;
+            
+            // 渲染AB类异常分布图表
+            renderAbnormalChart(data);
+        }
+
+        // 渲染AB类异常分布饼图
+        function renderAbnormalChart(data) {
+            const ctx = document.getElementById('abnormalChart');
+            if (!ctx) return;
+            
+            // 销毁旧图表
+            if (window.abnormalChart && typeof window.abnormalChart.destroy === 'function') {
+                window.abnormalChart.destroy();
+            }
+            
+            const aCount = parseInt(data.aTypeCount) || 0;
+            const bCount = parseInt(data.bTypeCount) || 0;
+            const total = aCount + bCount;
+            
+            // 更新表格数据
+            document.getElementById('tableACount').textContent = aCount;
+            document.getElementById('tableAPercent').textContent = data.aTypePercentage || '0.00';
+            document.getElementById('tableBCount').textContent = bCount;
+            document.getElementById('tableBPercent').textContent = data.bTypePercentage || '0.00';
+            
+            if (total === 0) {
+                // 无数据时显示灰色饼图
+                window.abnormalChart = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['暂无数据'],
+                        datasets: [{
+                            data: [1],
+                            backgroundColor: ['#e2e8f0']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            } else {
+                window.abnormalChart = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['A类异常', 'B类异常'],
+                        datasets: [{
+                            data: [aCount, bCount],
+                            // 更新颜色: A类深红(#dc3545), B类深橙(#fd7e14)
+                            backgroundColor: ['#dc3545', '#fd7e14'],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    font: {
+                                        size: 13
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed || 0;
+                                        const percentage = total > 0 ? ((value / total) * 100).toFixed(2) : 0;
+                                        return label + ': ' + value + ' 人 (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        },
+                        animation: {
+                            animateRotate: true,
+                            animateScale: true,
+                            duration: 1000
+                        }
+                    }
+                });
+            }
+        }
+
+        // 显示用户列表
+        function showUserList(type) {
+            currentUserListType = type;
+            currentUserListPage = 1;
+            
+            const modalTitle = document.getElementById('userListModalLabel');
+            modalTitle.innerHTML = `<i class="fas fa-list-ul me-2"></i>${type}类异常用户列表`;
+            
+            const modal = new bootstrap.Modal(document.getElementById('userListModal'));
+            modal.show();
+            
+            loadUserList();
+        }
+
+        // 计算日期范围（将filterType转换为startDate/endDate）
+        function calculateDateRange(queryParams) {
+            let startDate, endDate;
+            
+            switch (queryParams.filterType) {
+                case 'month':
+                    // month格式为 YYYY-MM
+                    const [year, month] = queryParams.month.split('-');
+                    const monthNum = parseInt(month);
+                    startDate = new Date(parseInt(year), monthNum - 1, 1);
+                    endDate = new Date(parseInt(year), monthNum, 1);
+                    break;
+                    
+                case 'year':
+                    const y = parseInt(queryParams.year);
+                    startDate = new Date(y, 0, 1);
+                    endDate = new Date(y + 1, 0, 1);
+                    break;
+                    
+                case 'quarter':
+                    const qYear = parseInt(queryParams.year);
+                    const q = parseInt(queryParams.quarter);
+                    const qStartMonth = (q - 1) * 3;
+                    startDate = new Date(qYear, qStartMonth, 1);
+                    endDate = new Date(qYear, qStartMonth + 3, 1);
+                    break;
+                    
+                case 'custom':
+                    startDate = new Date(queryParams.startDate);
+                    endDate = new Date(queryParams.endDate);
+                    endDate.setDate(endDate.getDate() + 1); // 包含结束日期当天
+                    break;
+            }
+            
+            // 格式化为 YYYY-MM-DD
+            return {
+                startDate: startDate.toISOString().split('T')[0],
+                endDate: endDate.toISOString().split('T')[0]
+            };
+        }
+
+        // 加载用户列表数据
+        async function loadUserList() {
+            const tableBody = document.getElementById('userListTableBody');
+            const loading = document.getElementById('userListLoading');
+            
+            tableBody.innerHTML = '';
+            loading.style.display = 'block';
+
+            try {
+                // 计算日期范围
+                const dateRange = calculateDateRange(currentQueryParams);
+                
+                const params = {
+                    classificationType: currentUserListType,
+                    startDate: dateRange.startDate,
+                    endDate: dateRange.endDate,
+                    page: currentUserListPage,
+                    pageSize: 10
+                };
+                
+                // 如果有hospitalId，添加到参数中
+                if (currentQueryParams.hospitalId) {
+                    params.hospitalId = currentQueryParams.hospitalId;
+                }
+
+                const queryString = new URLSearchParams(params).toString();
+                const response = await fetch(`/api/abnormal-statistics/user-list?${queryString}`);
+                
+                if (!response.ok) throw new Error('加载列表失败');
+                
+                const result = await response.json();
+                if (result.success) {
+                    renderUserList(result.data);
+                } else {
+                    throw new Error(result.message || '获取列表失败');
+                }
+                
+            } catch (error) {
+                console.error('加载用户列表失败:', error);
+                tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">加载失败，请重试</td></tr>';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        // 渲染用户列表
+        function renderUserList(result) {
+            const tbody = document.getElementById('userListTableBody');
+            tbody.innerHTML = '';
+
+            if (result.list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">暂无数据</td></tr>';
+                document.getElementById('userListInfo').innerText = '共 0 条记录';
+                document.getElementById('userListPagination').innerHTML = '';
+                return;
+            }
+
+           result.list.forEach(item => {
+                const statusBadge = getStatusBadge(item.taskStatus);
+                const tr = document.createElement('tr');
+                
+                // 查看任务详情按钮（如果有taskId）
+                const taskDetailButton = item.taskId 
+                    ? `\u003ca href=\"/followup-tasks?taskId=${item.taskId}\" class=\"btn btn-sm btn-outline-primary me-1\" target=\"_blank\" title=\"查看任务详情\"\u003e\u003ci class=\"fas fa-tasks\"\u003e\u003c/i\u003e 任务\u003c/a\u003e`
+                    : '';
+                
+                // 查看AB类数据按钮（始终显示），传递当前列表类型
+                const abDataButton = `\u003cbutton class=\"btn btn-sm btn-warning\" onclick=\"showABDataModal(${item.orderId}, '${item.customerName}', '${currentUserListType}')\" title=\"查看${currentUserListType}类数据\"\u003e\u003ci class=\"fas fa-exclamation-triangle\"\u003e\u003c/i\u003e ${currentUserListType}类\u003c/button\u003e`;
+                
+                tr.innerHTML = `
+                    \u003ctd class=\"ps-4 fw-bold\"\u003e${item.customerName || '-'}\u003c/td\u003e
+                    \u003ctd\u003e${item.orderCode || '-'}\u003c/td\u003e
+                    \u003ctd\u003e${formatDate(item.orderTime)}\u003c/td\u003e
+                    \u003ctd\u003e${item.taskTypeName || '-'}\u003c/td\u003e
+                    \u003ctd\u003e${statusBadge}\u003c/td\u003e
+                    \u003ctd\u003e${item.staffName || '-'}\u003c/td\u003e
+                    \u003ctd class=\"text-end pe-4\"\u003e
+                        ${taskDetailButton}
+                        ${abDataButton}
+                    \u003c/td\u003e
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // 更新分页信息
+            document.getElementById('userListInfo').innerText = `共 ${result.total} 条记录`;
+            renderPagination(result.total, result.page, result.pageSize);
+        }
+
+        // 获取状态徽章
+        function getStatusBadge(status) {
+            const map = {
+                'pending': '<span class="badge badge-pending">待处理</span>',
+                'processing': '<span class="badge badge-processing">处理中</span>',
+                'completed': '<span class="badge badge-completed">已完成</span>',
+                'cancelled': '<span class="badge badge-cancelled">已取消</span>'
+            };
+            return map[status] || '<span class="badge bg-secondary">未知</span>';
+        }
+
+        // 格式化日期
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('zh-CN');
+        }
+
+        // 渲染分页
+        function renderPagination(total, currentPage, pageSize) {
+            const totalPages = Math.ceil(total / pageSize);
+            const pagination = document.getElementById('userListPagination');
+            pagination.innerHTML = '';
+
+            if (totalPages <= 1) return;
+
+            // 上一页
+            pagination.innerHTML += `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="changePage(${currentPage - 1}); return false;">上一页</a>
+                </li>
+            `;
+
+            // 页码 (简化版，只显示当前页附近的页码)
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    pagination.innerHTML += `
+                        <li class="page-item ${i === currentPage ? 'active' : ''}">
+                            <a class="page-link" href="#" onclick="changePage(${i}); return false;">${i}</a>
+                        </li>
+                    `;
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    pagination.innerHTML += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                }
+            }
+
+            // 下一页
+            pagination.innerHTML += `
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="changePage(${currentPage + 1}); return false;">下一页</a>
+                </li>
+            `;
+        }
+
+        // 切换页码
+        function changePage(page) {
+            if (page < 1) return;
+            currentUserListPage = page;
+            loadUserList();
+        }
+
+        // ===========================================
+        // AB类数据展示功能
+        // ===========================================
+
+        /**
+         * 显示AB类数据模态框
+         * @param {number} orderId - 订单ID
+         * @param {string} customerName - 客户姓名
+         * @param {string} classificationType - 分类类型 ('A' 或 'B')
+         */
+        async function showABDataModal(orderId, customerName, classificationType) {
+            // 更新标题
+            const modalHeader = document.querySelector('#abDataModal .modal-header');
+            modalHeader.classList.remove('bg-danger', 'bg-warning');
+            modalHeader.classList.add(classificationType === 'A' ? 'bg-danger' : 'bg-warning');
+            
+            document.getElementById('abDataModalLabel').innerHTML = 
+                `<i class="fas fa-exclamation-triangle me-2"></i>${customerName} - ${classificationType}类异常检出明细`;
+            
+            // 显示模态框
+            const modal = new bootstrap.Modal(document.getElementById('abDataModal'));
+            modal.show();
+            
+            // 重置状态
+            document.getElementById('abDataLoading').style.display = 'block';
+            document.getElementById('abDataContent').style.display = 'none';
+            document.getElementById('abDataEmpty').style.display = 'none';
+            
+            // 加载数据（传递类型参数）
+            await loadABData(orderId, classificationType);
+        }
+
+        /**
+         * 加载AB类数据
+         * @param {number} orderId - 订单ID
+         * @param {string} classificationType - 分类类型 ('A' 或 'B')
+         */
+        async function loadABData(orderId, classificationType) {
+            try {
+                const response = await fetch(`/api/abnormal-statistics/order/${orderId}/details`);
+                
+                if (!response.ok) {
+                    throw new Error('网络请求失败');
+                }
+                
+                const result = await response.json();
+                
+                // 隐藏加载状态
+                document.getElementById('abDataLoading').style.display = 'none';
+                
+                if (result.success && result.data && result.data.length > 0) {
+                    // 根据类型过滤数据
+                    const filteredData = result.data.filter(batch => 
+                        batch.classificationType === classificationType
+                    );
+                    
+                    if (filteredData.length > 0) {
+                        renderABData(filteredData);
+                        document.getElementById('abDataContent').style.display = 'block';
+                    } else {
+                        document.getElementById('abDataEmpty').style.display = 'block';
+                        document.getElementById('abDataEmpty').innerHTML = `
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">该订单暂无${classificationType}类异常数据</p>
+                        `;
+                    }
+                } else {
+                    document.getElementById('abDataEmpty').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('加载AB类数据失败:', error);
+                document.getElementById('abDataLoading').style.display = 'none';
+                document.getElementById('abDataEmpty').style.display = 'block';
+                document.getElementById('abDataEmpty').innerHTML = `
+                    <i class="fas fa-exclamation-circle fa-3x text-danger mb-3"></i>
+                    <p class="text-danger">加载失败，请重试</p>
+                `;
+            }
+        }
+
+        /**
+         * 渲染AB类数据
+         * @param {Array} dataList - AB类数据列表
+         */
+        function renderABData(dataList) {
+            const accordion = document.getElementById('abDataAccordion');
+            accordion.innerHTML = '';
+
+            dataList.forEach((batch, index) => {
+                const collapseId = `abCollapse${index}`;
+                const typeColor = batch.classificationType === 'A' ? 'danger' : 'warning';
+                const headerText = `${batch.classificationType}类异常 - ${batch.examCategoryName}`;
+
+                const accordionItem = document.createElement('div');
+                accordionItem.className = 'accordion-item';
+                accordionItem.innerHTML = `
+                    <h2 class="accordion-header" id="heading${index}">
+                        <button class="accordion-button ${index === 0 ? '' : 'collapsed'}" type="button" 
+                                data-bs-toggle="collapse" data-bs-target="#${collapseId}" 
+                                aria-expanded="${index === 0 ? 'true' : 'false'}" aria-controls="${collapseId}">
+                            <span class="badge bg-${typeColor} me-2">${batch.classificationType}类</span>
+                            ${headerText} (${batch.items ? batch.items.length : 0} 项)
+                        </button>
+                    </h2>
+                    <div id="${collapseId}" class="accordion-collapse collapse ${index === 0 ? 'show' : ''}" 
+                         aria-labelledby="heading${index}" data-bs-parent="#abDataAccordion">
+                        <div class="accordion-body">
+                            <!-- 异常项目表格 -->
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 25%">项目名称</th>
+                                            <th style="width: 35%">检查结果</th>
+                                            <th style="width: 40%">分类原因</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${renderABItemRows(batch.items)}
+                                    </tbody>
+                                </table>
+                            </div>
+                            ${batch.aiThinkingProcess ? renderThinkingProcess(batch.aiThinkingProcess, index) : ''}
+                        </div>
+                    </div>
+                `;
+
+                accordion.appendChild(accordionItem);
+            });
+        }
+
+        /**
+         * 渲染异常项目表格行
+         * @param {Array} items - 异常项目列表
+         * @returns {string} HTML字符串
+         */
+        function renderABItemRows(items) {
+            if (!items || items.length === 0) {
+                return '<tr><td colspan="3" class="text-center text-muted">无数据</td></tr>';
+            }
+
+            return items.map(item => `
+                <tr>
+                    <td><strong>${item.itemName || '-'}</strong></td>
+                    <td>${item.result || '-'}</td>
+                    <td>${item.reason || '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        /**
+         * 渲染AI思考过程区域
+         * @param {string} thinkingProcess - 思考过程文本
+         * @param {number} index - 批次索引
+         * @returns {string} HTML字符串
+         */
+        function renderThinkingProcess(thinkingProcess, index) {
+            const thinkingId = `thinking${index}`;
+            return `
+                <div class="mt-3">
+                    <div class="card border-info">
+                        <div class="card-header bg-info bg-opacity-10 p-0">
+                            <button class="btn btn-link w-100 text-start text-decoration-none text-dark p-3 collapsed" type="button" 
+                                    data-bs-toggle="collapse" data-bs-target="#${thinkingId}" aria-expanded="false">
+                                <i class="fas fa-brain me-2"></i>AI思考过程 (调试信息)
+                                <i class="fas fa-chevron-down float-end mt-1"></i>
+                            </button>
+                        </div>
+                        <div class="collapse" id="${thinkingId}">
+                            <div class="card-body">
+                                <pre class="mb-0" style="font-size: 0.85rem; max-height: 300px; overflow-y: auto; overflow-x: hidden; white-space: pre-wrap; word-wrap: break-word; background-color: #f8f9fa; padding: 10px; border-radius: 4px;">${thinkingProcess}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

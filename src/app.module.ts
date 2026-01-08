@@ -97,6 +97,7 @@ import { TcccGetRecordModule } from "./tccc-get-record/tccc-get-record.module";
 import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prompt-template.module";
 import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.module";
 import { PasswordModule } from "./common/password/password.module";
+import { AbnormalClassificationModule } from "./abnormal-classification/abnormal-classification.module";
 
 @Module({
   imports: [
@@ -224,6 +225,7 @@ import { PasswordModule } from "./common/password/password.module";
     ScriptPromptTemplateModule,
     PromptEditorAuthModule,
     PasswordModule,
+    AbnormalClassificationModule,
   ],
   controllers: [
     AppController,

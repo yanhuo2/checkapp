@@ -26,7 +26,7 @@ export class WebController {
   constructor(
     // private readonly wxBizDataCryptService: WxBizDataCryptService,
     private readonly webService: WebService,
-  ) {}
+  ) { }
 
   @Get('/Setup')
   @Render('setup')
@@ -40,14 +40,14 @@ export class WebController {
   @Get('/CustomerList')
   customerList(@Req() req: Request, @Res() res: Response) {
     console.log('[WebController] 访问客户列表页面，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
-    
+
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
       console.log('[WebController] 用户未登录，返回401状态码');
-      
+
       // 检查是否是XHR请求
       const isXHR = req.xhr || (req.headers.accept && req.headers.accept.indexOf('json') > -1);
-      
+
       if (isXHR) {
         // 对于XHR请求，返回401状态码，前端会处理弹出登录模态框
         return res.status(401).json({ message: 'Unauthorized', showLoginModal: true });
@@ -149,14 +149,14 @@ export class WebController {
   @Get('/followup-tasks')
   followupTasks(@Req() req: Request, @Res() res: Response) {
     console.log('[WebController] 访问随访任务页面，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
-    
+
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
       console.log('[WebController] 用户未登录，返回401状态码');
-      
+
       // 检查是否是XHR请求
       const isXHR = req.xhr || (req.headers.accept && req.headers.accept.indexOf('json') > -1);
-      
+
       if (isXHR) {
         // 对于XHR请求，返回401状态码，前端会处理弹出登录模态框
         return res.status(401).json({ message: 'Unauthorized', showLoginModal: true });
@@ -188,7 +188,7 @@ export class WebController {
     });
   }
 
-    @Get('/customer-health')
+  @Get('/customer-health')
   customerHealth(@Req() req: Request, @Res() res: Response) {
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
@@ -205,7 +205,7 @@ export class WebController {
         name: req.session['userName'] || '李医生',
         role: req.session['userRole'] || '健管师'
       },
-            customerId: (req.query.customerId as string) || '3981'
+      customerId: (req.query.customerId as string) || '3981'
     });
   }
 
@@ -236,7 +236,7 @@ export class WebController {
     // 获取转诊单ID和相关参数
     const referralId = req.query.id as string || 'REF' + Date.now();
     const customerId = req.query.customerId as string;
-    
+
     return {
       title: '转诊单 - 黄冈中医院',
       session: req.session,
@@ -289,7 +289,7 @@ export class WebController {
   async generateFollowupScript(@Body() body: any) {
     try {
       const { customerId, customerName, customerPhone, purpose, context } = body;
-      
+
       if (!customerId || !customerName) {
         return {
           success: false,
@@ -299,7 +299,7 @@ export class WebController {
 
       // 构建AI提示词
       const systemPrompt = `你是一位专业的健管师，专门负责为客户生成个性化的随访话术。请根据客户信息生成专业、友好、有效的随访话术。`;
-      
+
       const userPrompt = `请为以下客户生成随访话术：
 客户姓名：${customerName}
 客户电话：${customerPhone || '未知'}
@@ -317,7 +317,7 @@ export class WebController {
 
       // 调用AI服务
       const result = await this.webService.AI_query(systemPrompt, userPrompt, 'followup-script');
-      
+
       if (result.error) {
         return {
           success: false,
@@ -350,7 +350,7 @@ export class WebController {
   async generateHealthPlan(@Body() body: any) {
     try {
       const { model, systemPrompt, userPrompt, planId } = body;
-      
+
       if (!model || !systemPrompt || !userPrompt || !planId) {
         return {
           success: false,
@@ -369,7 +369,7 @@ export class WebController {
 
       // 调用AI服务
       const result = await this.webService.AI_query(systemPrompt, userPrompt, 'health-plan', model);
-      
+
       if (result.error) {
         return {
           success: false,
@@ -393,7 +393,7 @@ export class WebController {
         success: false,
         message: '生成健康管理方案失败，请稍后重试'
       };
-      }
+    }
   }
 
   @Get('/Record')
@@ -444,11 +444,11 @@ export class WebController {
   @Render('followup-task-dict-settings')
   followupTaskDictSettings(@Req() req: Request) {
     console.log('[WebController] 访问随访任务类别设置页面，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
-    
+
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
       console.log('[WebController] 用户未登录，返回需要登录标记');
-      
+
       // 返回带有needLogin标记的页面，前端脚本会检测到并弹出登录模态框
       return {
         title: '随访任务类别设置 - 健康管理系统',
@@ -485,11 +485,11 @@ export class WebController {
   @Get('/tccc-seat-pool-management')
   tcccSeatPoolManagement(@Req() req: Request, @Res() res: Response) {
     console.log('[WebController] 访问TCCC座席池管理页面，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
-    
+
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
       console.log('[WebController] 用户未登录，返回需要登录标记');
-      
+
       return res.render('tccc-seat-pool-management', {
         title: 'TCCC座席池管理 - 健康管理系统',
         user: null,
@@ -512,14 +512,14 @@ export class WebController {
   @Get('/tccc-workspace')
   tcccWorkspace(@Req() req: Request, @Res() res: Response) {
     console.log('[WebController] 访问TCCC自由呼叫工作台，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
-    
+
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
       console.log('[WebController] 用户未登录，返回401状态码');
-      
+
       // 检查是否是XHR请求
       const isXHR = req.xhr || (req.headers.accept && req.headers.accept.indexOf('json') > -1);
-      
+
       if (isXHR) {
         // 对于XHR请求，返回401状态码，前端会处理弹出登录模态框
         return res.status(401).json({ message: 'Unauthorized', showLoginModal: true });
@@ -554,14 +554,14 @@ export class WebController {
   @Get('/auto-callout-tasks')
   autoCalloutTasks(@Req() req: Request, @Res() res: Response) {
     console.log('[WebController] 访问自动外呼任务管理，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
-    
+
     // 检查用户是否已登录
     if (!req.session || !req.session['userId']) {
       console.log('[WebController] 用户未登录，返回401状态码');
-      
+
       // 检查是否是XHR请求
       const isXHR = req.xhr || (req.headers.accept && req.headers.accept.indexOf('json') > -1);
-      
+
       if (isXHR) {
         // 对于XHR请求，返回401状态码，前端会处理弹出登录模态框
         return res.status(401).json({ message: 'Unauthorized', showLoginModal: true });
@@ -636,5 +636,28 @@ export class WebController {
       console.error('Error decrypting data:', err.message);
       res.status(500).json({ error: err.message });
     }
+  }
+
+  @Get('/statistics/abnormal-detection-report')
+  abnormalDetectionReport(@Req() req: Request, @Res() res: Response) {
+    console.log('[WebController] 访问AB类异常检出率报表，会话状态:', req.session && req.session['userId'] ? '已登录' : '未登录');
+
+    // 检查用户是否已登录
+    if (!req.session || !req.session['userId']) {
+      console.log('[WebController] 用户未登录，重定向到登录页');
+      return res.redirect('/login');
+    }
+
+    // 用户已登录，渲染页面
+    return res.render('statistics/abnormal-detection-report', {
+      title: 'AB类异常检出率报表 - 健康管理系统',
+      session: req.session,
+      currentPage: 'statistics',
+      user: {
+        id: req.session['userId'],
+        name: req.session['userName'] || '用户',
+        role: req.session['userRole'] || '健管师'
+      }
+    });
   }
 }

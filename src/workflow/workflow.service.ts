@@ -18,6 +18,7 @@ import { RuleExecutorService } from 'src/followup-task-rule/services/rule-execut
 import { FollowupTaskDictService } from 'src/followup-task-dict/followup-task-dict.service';
 import { ReferralReasonService } from '../referral/services/referral-reason.service';
 import { CreateReferralReasonDto } from '../referral/dto';
+import { AbnormalClassificationService } from '../abnormal-classification/abnormal-classification.service';
 
 /**
  * 统一工作流处理服务
@@ -44,7 +45,8 @@ export class WorkflowService {
     private readonly summaryRecheckRepository: Repository<SummaryRecheck>,
     @InjectRepository(AiScriptRecord)
     private readonly aiScriptRecordRepository: Repository<AiScriptRecord>,
-    private readonly referralReasonService: ReferralReasonService
+    private readonly referralReasonService: ReferralReasonService,
+    private readonly abnormalClassificationService: AbnormalClassificationService,
   ) { }
 
   /**
@@ -89,6 +91,12 @@ export class WorkflowService {
       };
 
     } catch (error) {
+
+      console.log('工作流失败', error)
+
+      debugger
+
+
       this.logger.error(`统一工作流处理失败: ${error.message}`, error.stack);
       // 抛出异常，让调用方处理（队列会进入失败队列，HTTP会返回错误）
       throw error;
@@ -247,7 +255,8 @@ export class WorkflowService {
     return {
       text: workflowResult?.text,
       scriptText: workflowResult?.scriptText,
-      referral_reasons: workflowResult?.referral_reasons
+      referral_reasons: workflowResult?.referral_reasons,
+      ABJSON: workflowResult?.ABJSON
     };
   }
 
@@ -303,6 +312,26 @@ export class WorkflowService {
           success: false,
           error: error.message,
           message: `随访话术处理失败: ${error.message}`
+        };
+      }
+    }
+
+    // 处理AB类异常分类结果(新格式:从ABJSON字段中获取)
+    if (results.ABJSON) {
+      try {
+        const targetCustomerId = customerId || await this.getCustomerIdFromOrder(orderId);
+        await this.processAbnormalClassifications(results, orderId, targetCustomerId);
+        processResults.abnormalClassifications = {
+          success: true,
+          message: "AB类异常分类处理成功"
+        };
+      } catch (error) {
+        this.logger.error(`AB类异常分类处理失败: ${error.message}`, error.stack);
+        errors.push(`AB类异常分类失败: ${error.message}`);
+        processResults.abnormalClassifications = {
+          success: false,
+          error: error.message,
+          message: `AB类异常分类处理失败: ${error.message}`
         };
       }
     }
@@ -423,6 +452,96 @@ export class WorkflowService {
       }
     } catch (error) {
       this.logger.error(`保存转诊原因失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 处理AB类异常分类结果(从ABJSON字段中提取)
+   */
+  private async processAbnormalClassifications(
+    results: WorkflowResponse,
+    orderId: number,
+    customerId: number,
+  ): Promise<void> {
+    try {
+      // 先解析ABJSON字段
+      let abData: any;
+      if (typeof results.ABJSON === 'string') {
+        try {
+          abData = JSON.parse(results.ABJSON);
+        } catch (parseError) {
+          this.logger.error(`解析ABJSON失败: ${parseError.message}`);
+          return;
+        }
+      } else if (typeof results.ABJSON === 'object') {
+        abData = results.ABJSON;
+      } else {
+        this.logger.warn('ABJSON字段不存在或格式不正确');
+        return;
+      }
+
+      this.logger.log('开始处理AB类异常数据');
+
+      const categories = [
+        { key: 'abnormal_a_lab', type: 'A' as const, category: 'lab' as const },
+        { key: 'abnormal_a_imaging', type: 'A' as const, category: 'imaging' as const },
+        { key: 'abnormal_b_lab', type: 'B' as const, category: 'lab' as const },
+        { key: 'abnormal_b_imaging', type: 'B' as const, category: 'imaging' as const },
+      ];
+
+      for (const { key, type, category } of categories) {
+        const data = abData[key];
+        if (!data) continue;
+
+        this.logger.log(`处理${type}类${category === 'lab' ? '检验' : '影像'}异常数据`);
+
+        try {
+          // 解析JSON数据(可能是字符串或对象)
+          const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+
+          // 提取思考过程(支持中英文字段名)
+          const thinkingProcess = parsed.thinking_process || parsed.思考过程 || '';
+
+          // 提取项目列表(支持中英文字段名)
+          const items = parsed.items || parsed.检查项目 || [];
+
+          if (!Array.isArray(items) || items.length === 0) {
+            this.logger.warn(`${type}类${category}异常数据中没有项目列表`);
+            continue;
+          }
+
+          // 格式化项目数据
+          const formattedItems = items.map(item => ({
+            itemName: item.Item || item.检查名称 || item.item_name || '',
+            result: item.result || item.检查结果 || '',
+            reason: item.reason || item.原因 || '',
+          }));
+
+          // 保存到数据库
+          await this.abnormalClassificationService.saveBatchWithItems(
+            orderId,
+            customerId,
+            type,
+            category,
+            thinkingProcess,
+            formattedItems,
+          );
+
+          this.logger.log(
+            `成功保存${type}类${category === 'lab' ? '检验' : '影像'}异常 ` +
+            `${formattedItems.length}条记录`,
+          );
+        } catch (error) {
+          this.logger.error(
+            `处理${type}类${category}异常失败: ${error.message}`,
+            error.stack,
+          );
+          // 继续处理其他类型,不抛出异常
+        }
+      }
+    } catch (error) {
+      this.logger.error(`处理AB类异常分类失败: ${error.message}`, error.stack);
       throw error;
     }
   }
