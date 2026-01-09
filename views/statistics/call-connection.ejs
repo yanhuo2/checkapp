@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电话接通率分析报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <style>
+    .filter-section {
+      background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+      border: 1px solid #edf2f7;
+    }
+    
+    .filter-section .form-label {
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    .filter-section .form-control,
+    .filter-section .form-select {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+      height: auto;
+    }
+    
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e2e8f0;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+    
+    .stat-card .stat-icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+    }
+    
+    .stat-card .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #2d3748;
+    }
+    
+    .stat-card .stat-label {
+      font-size: 0.875rem;
+      color: #718096;
+      font-weight: 500;
+    }
+    
+    .stat-card.primary { border-left: 4px solid #4299e1; }
+    .stat-card.primary .stat-icon { color: #4299e1; }
+    
+    .stat-card.success { border-left: 4px solid #48bb78; }
+    .stat-card.success .stat-icon { color: #48bb78; }
+    
+    .stat-card.warning { border-left: 4px solid #ed8936; }
+    .stat-card.warning .stat-icon { color: #ed8936; }
+    
+    .stat-card.danger { border-left: 4px solid #f56565; }
+    .stat-card.danger .stat-icon { color: #f56565; }
+    
+    .stat-card.info { border-left: 4px solid #4299e1; }
+    .stat-card.info .stat-icon { color: #4299e1; }
+    
+    .stat-card.secondary { border-left: 4px solid #a0aec0; }
+    .stat-card.secondary .stat-icon { color: #a0aec0; }
+
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      background: white;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 1rem 1.25rem;
+      font-weight: 600;
+      color: #2d3748;
+      border-radius: 12px 12px 0 0 !important;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 350px;
+    }
+
+    .table {
+      margin-bottom: 0;
+    }
+
+    .table thead th {
+      background: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    .table tbody td {
+      padding: 0.75rem;
+      vertical-align: middle;
+      font-size: 0.875rem;
+    }
+
+    .table-hover tbody tr:hover {
+      background-color: #f7fafc;
+    }
+
+    .rate-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .rate-high {
+      background-color: #c6f6d5;
+      color: #22543d;
+    }
+
+    .rate-medium {
+      background-color: #feebc8;
+      color: #7c2d12;
+    }
+
+    .rate-low {
+      background-color: #fed7d7;
+      color: #742a2a;
+    }
+
+    .btn {
+      font-size: 0.875rem;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .btn-outline-secondary {
+      min-width: 42px;
+    }
+
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 0;
+    }
+
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.9);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .loading-spinner {
+      text-align: center;
+    }
+
+    .empty-state {
+      padding: 3rem;
+      text-align: center;
+      color: #718096;
+    }
+
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="page-title mb-0">
+        <i class="fas fa-phone-alt me-2"></i>电话接通率分析报表
+      </h1>
+      <button id="exportBtn" class="btn btn-success">
+        <i class="fas fa-file-excel me-2"></i>导出Excel
+      </button>
+    </div>
+
+    <div class="filter-section">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label for="timeRange" class="form-label">时间范围</label>
+          <select class="form-select" id="timeRange">
+            <option value="today">今天</option>
+            <option value="yesterday">昨天</option>
+            <option value="thisWeek">本周</option>
+            <option value="lastWeek">上周</option>
+            <option value="thisMonth" selected>本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="last7Days">最近7天</option>
+            <option value="last30Days">最近30天</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="dateRange" class="form-label">日期区间</label>
+          <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
+        </div>
+        <div class="col-md-2">
+          <label for="granularity" class="form-label">统计粒度</label>
+          <select class="form-select" id="granularity">
+            <option value="hour">按小时</option>
+            <option value="day" selected>按日</option>
+            <option value="week">按周</option>
+            <option value="month">按月</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="staffSelect" class="form-label">
+            客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="staffSelect" multiple size="1"></select>
+        </div>
+        <div class="col-md-2">
+          <label for="taskTypeSelect" class="form-label">
+            任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="taskTypeSelect" multiple size="1"></select>
+        </div>
+        <div class="col-md-2">
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-fill" id="searchBtn">
+              <i class="fas fa-search me-2"></i>查询
+            </button>
+            <button class="btn btn-outline-secondary" id="resetBtn" title="重置筛选条件">
+              <i class="fas fa-redo-alt"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card primary">
+          <div class="stat-icon"><i class="fas fa-phone"></i></div>
+          <div class="stat-value" id="totalCalls">0</div>
+          <div class="stat-label">拨打总次数</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card success">
+          <div class="stat-icon"><i class="fas fa-phone-volume"></i></div>
+          <div class="stat-value" id="connectedCalls">0</div>
+          <div class="stat-label">接通次数</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card warning">
+          <div class="stat-icon"><i class="fas fa-phone-slash"></i></div>
+          <div class="stat-value" id="noAnswerCalls">0</div>
+          <div class="stat-label">未接听</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card danger">
+          <div class="stat-icon"><i class="fas fa-ban"></i></div>
+          <div class="stat-value" id="busyCalls">0</div>
+          <div class="stat-label">占线</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card info">
+          <div class="stat-icon"><i class="fas fa-exclamation-circle"></i></div>
+          <div class="stat-value" id="failedCalls">0</div>
+          <div class="stat-label">呼叫失败</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card secondary">
+          <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+          <div class="stat-value" id="connectionRate">0%</div>
+          <div class="stat-label">接通率</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-line me-2"></i>接通率趋势
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-pie me-2"></i>通话结果分布
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="distributionChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-table me-2"></i>电话接通率明细
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>时间段</th>
+                <th>拨打总次数</th>
+                <th>接通次数</th>
+                <th>未接听</th>
+                <th>占线</th>
+                <th>呼叫失败</th>
+                <th>接通率</th>
+                <th>平均拨打次数/任务</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <tr>
+                <td colspan="8" class="empty-state">
+                  <i class="fas fa-inbox"></i>
+                  <p>暂无数据，请点击查询按钮获取数据</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-3 text-primary fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  
+  <script>
+    let trendChart = null;
+    let distributionChart = null;
+    let currentData = [];
+
+    $(document).ready(function() {
+      $('#dateRange').daterangepicker({
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          firstDay: 1
+        },
+        startDate: moment().startOf('month'),
+        endDate: moment()
+      });
+
+      $('#timeRange').change(function() {
+        const value = $(this).val();
+        if (value === 'custom') {
+          $('#dateRange').prop('disabled', false);
+        } else {
+          $('#dateRange').prop('disabled', true);
+          updateDateRangeDisplay(value);
+        }
+      });
+
+      $('#staffSelect').change(function() {
+        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      });
+
+      $('#taskTypeSelect').change(function() {
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      });
+
+      $('#searchBtn').click(function() {
+        loadCallConnectionData();
+      });
+
+      $('#resetBtn').click(function() {
+        resetFilters();
+      });
+
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      loadStaffList();
+      loadTaskTypes();
+      updateDateRangeDisplay('thisMonth');
+      
+      setTimeout(() => {
+        loadCallConnectionData();
+      }, 500);
+    });
+
+    function updateDateRangeDisplay(timeRange) {
+      let startDate, endDate;
+      
+      switch(timeRange) {
+        case 'today':
+          startDate = endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'yesterday':
+          startDate = endDate = moment().subtract(1, 'days').format('YYYY-MM-DD');
+          break;
+        case 'thisWeek':
+          startDate = moment().startOf('week').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'lastWeek':
+          startDate = moment().subtract(1, 'weeks').startOf('week').format('YYYY-MM-DD');
+          endDate = moment().subtract(1, 'weeks').endOf('week').format('YYYY-MM-DD');
+          break;
+        case 'thisMonth':
+          startDate = moment().startOf('month').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'lastMonth':
+          startDate = moment().subtract(1, 'months').startOf('month').format('YYYY-MM-DD');
+          endDate = moment().subtract(1, 'months').endOf('month').format('YYYY-MM-DD');
+          break;
+        case 'last7Days':
+          startDate = moment().subtract(6, 'days').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'last30Days':
+          startDate = moment().subtract(29, 'days').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        default:
+          return;
+      }
+      
+      $('#dateRange').val(startDate + ' 至 ' + endDate);
+    }
+
+    function updateSelectLabel(selectId, labelId, name) {
+      const select = $('#' + selectId);
+      const selected = select.val();
+      const total = select.find('option').length;
+      
+      let labelText = '';
+      if (!selected || selected.length === 0 || selected.length === total) {
+        labelText = '(全选)';
+      } else {
+        labelText = `(已选${selected.length}项)`;
+      }
+      
+      $('#' + labelId).text(labelText);
+    }
+
+    function resetFilters() {
+      $('#timeRange').val('thisMonth').trigger('change');
+      $('#granularity').val('day');
+      $('#staffSelect option').prop('selected', true);
+      updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      $('#taskTypeSelect option').prop('selected', true);
+      updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      loadCallConnectionData();
+    }
+
+    function loadStaffList() {
+      $.get('/statistics/call-connection/staff-list', function(data) {
+        const select = $('#staffSelect');
+        select.empty();
+        data.forEach(function(staff) {
+          select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
+        });
+        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      });
+    }
+
+    function loadTaskTypes() {
+      $.get('/statistics/call-connection/task-types', function(data) {
+        const select = $('#taskTypeSelect');
+        select.empty();
+        data.forEach(function(type) {
+          select.append(`<option value="${type.id}" selected>${type.name}</option>`);
+        });
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      });
+    }
+
+    function loadCallConnectionData() {
+      showLoading();
+
+      const params = {
+        timeRange: $('#timeRange').val(),
+        granularity: $('#granularity').val()
+      };
+
+      if (params.timeRange === 'custom') {
+        const dateRange = $('#dateRange').val().split(' 至 ');
+        params.startDate = dateRange[0];
+        params.endDate = dateRange[1];
+      }
+
+      const selectedStaff = $('#staffSelect').val();
+      const totalStaff = $('#staffSelect option').length;
+      if (selectedStaff && selectedStaff.length > 0 && selectedStaff.length < totalStaff) {
+        params.staffIds = selectedStaff.join(',');
+      }
+
+      const selectedTypes = $('#taskTypeSelect').val();
+      const totalTypes = $('#taskTypeSelect option').length;
+      if (selectedTypes && selectedTypes.length > 0 && selectedTypes.length < totalTypes) {
+        params.dictIds = selectedTypes.join(',');
+      }
+
+      $.get('/statistics/call-connection/data', params, function(response) {
+        if (response.code === 200) {
+          currentData = response.data;
+          renderTable(response.data);
+          renderCharts(response.data);
+        }
+      }).fail(function(error) {
+        alert('获取数据失败');
+        hideLoading();
+      });
+
+      $.get('/statistics/call-connection/summary', params, function(response) {
+        if (response.code === 200) {
+          renderSummary(response.data);
+        }
+        hideLoading();
+      }).fail(function() {
+        hideLoading();
+      });
+    }
+
+    function renderSummary(data) {
+      $('#totalCalls').text(data.totalCalls);
+      $('#connectedCalls').text(data.connectedCalls);
+      $('#noAnswerCalls').text(data.noAnswerCalls);
+      $('#busyCalls').text(data.busyCalls);
+      $('#failedCalls').text(data.failedCalls);
+      $('#connectionRate').text(data.connectionRate);
+    }
+
+    function renderTable(data) {
+      const tbody = $('#dataTableBody');
+      tbody.empty();
+
+      if (data.length === 0) {
+        tbody.append(`
+          <tr>
+            <td colspan="8" class="empty-state">
+              <i class="fas fa-inbox"></i>
+              <p>暂无数据</p>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      data.forEach(function(item) {
+        const connectionRate = parseFloat(item.connectionRate);
+        let rateClass = 'rate-low';
+        if (connectionRate >= 70) rateClass = 'rate-high';
+        else if (connectionRate >= 50) rateClass = 'rate-medium';
+
+        tbody.append(`
+          <tr>
+            <td>${item.timePeriod}</td>
+            <td>${item.totalCalls}</td>
+            <td>${item.connectedCalls}</td>
+            <td>${item.noAnswerCalls}</td>
+            <td>${item.busyCalls}</td>
+            <td>${item.failedCalls}</td>
+            <td><span class="rate-badge ${rateClass}">${item.connectionRate}</span></td>
+            <td>${item.avgCallsPerTask}</td>
+          </tr>
+        `);
+      });
+    }
+
+    function renderCharts(data) {
+      if (data.length === 0) return;
+
+      const trendCtx = document.getElementById('trendChart').getContext('2d');
+      if (trendChart) trendChart.destroy();
+
+      trendChart = new Chart(trendCtx, {
+        type: 'line',
+        data: {
+          labels: data.map(item => item.timePeriod),
+          datasets: [{
+            label: '接通率',
+            data: data.map(item => parseFloat(item.connectionRate)),
+            borderColor: 'rgba(72, 187, 120, 1)',
+            backgroundColor: 'rgba(72, 187, 120, 0.1)',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function(value) {
+                  return value + '%';
+                }
+              }
+            }
+          }
+        }
+      });
+
+      const distributionCtx = document.getElementById('distributionChart').getContext('2d');
+      if (distributionChart) distributionChart.destroy();
+
+      const totalConnected = data.reduce((sum, item) => sum + item.connectedCalls, 0);
+      const totalNoAnswer = data.reduce((sum, item) => sum + item.noAnswerCalls, 0);
+      const totalBusy = data.reduce((sum, item) => sum + item.busyCalls, 0);
+      const totalFailed = data.reduce((sum, item) => sum + item.failedCalls, 0);
+
+      distributionChart = new Chart(distributionCtx, {
+        type: 'pie',
+        data: {
+          labels: ['已接通', '未接听', '占线', '呼叫失败'],
+          datasets: [{
+            data: [totalConnected, totalNoAnswer, totalBusy, totalFailed],
+            backgroundColor: [
+              'rgba(72, 187, 120, 0.8)',
+              'rgba(237, 137, 54, 0.8)',
+              'rgba(245, 101, 101, 0.8)',
+              'rgba(160, 174, 192, 0.8)'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+            }
+          }
+        }
+      });
+    }
+
+    function exportToExcel() {
+      if (currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const exportData = currentData.map((item) => ({
+        '时间段': item.timePeriod,
+        '拨打总次数': item.totalCalls,
+        '接通次数': item.connectedCalls,
+        '未接听次数': item.noAnswerCalls,
+        '占线次数': item.busyCalls,
+        '呼叫失败次数': item.failedCalls,
+        '接通率': item.connectionRate,
+        '平均拨打次数/任务': item.avgCallsPerTask
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '电话接通率分析');
+
+      const fileName = `电话接通率分析报表_${moment().format('YYYY-MM-DD')}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    }
+
+    function showLoading() {
+      $('#loadingOverlay').css('display', 'flex');
+    }
+
+    function hideLoading() {
+      $('#loadingOverlay').hide();
+    }
+  </script>
+</body>
+</html>

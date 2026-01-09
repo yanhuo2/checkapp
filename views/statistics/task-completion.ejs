@@ -751,6 +751,23 @@
         if (ontimeRate >= 80) ontimeClass = 'rate-high';
         else if (ontimeRate >= 60) ontimeClass = 'rate-medium';
 
+        // 格式化平均完成时长
+        let avgTimeDisplay = '';
+        const minutes = item.avgCompletionTime;
+        if (minutes < 0) {
+          avgTimeDisplay = '<span style="color: #f56565;">数据异常</span>';
+        } else if (minutes < 60) {
+          avgTimeDisplay = `${minutes}分钟`;
+        } else if (minutes < 1440) {
+          const hours = Math.floor(minutes / 60);
+          const mins = minutes % 60;
+          avgTimeDisplay = mins > 0 ? `${hours}小时${mins}分` : `${hours}小时`;
+        } else {
+          const days = Math.floor(minutes / 1440);
+          const hours = Math.floor((minutes % 1440) / 60);
+          avgTimeDisplay = hours > 0 ? `${days}天${hours}小时` : `${days}天`;
+        }
+
         tbody.append(`
           <tr>
             <td><span class="rank-badge ${rankBadgeClass}">${rank}</span></td>
@@ -761,7 +778,7 @@
             <td>${item.pendingTasks}</td>
             <td>${item.cancelledTasks}</td>
             <td><span class="rate-badge ${completionClass}">${item.completionRate}</span></td>
-            <td>${item.avgCompletionTime}分钟</td>
+            <td>${avgTimeDisplay}</td>
             <td>${item.overdueTasks}</td>
             <td><span class="rate-badge ${ontimeClass}">${item.ontimeRate}</span></td>
           </tr>
