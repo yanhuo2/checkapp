@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>客服绩效对比报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <link href="/static/css/libs/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    .card {
+      margin-bottom: 20px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+      border-radius: 16px;
+      overflow: hidden;
+      border: none;
+      transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      transform: translateY(-2px);
+    }
+    
+    .card-header {
+      font-weight: 600;
+      padding: 1rem 1.5rem;
+      color: #4a5568;
+      font-size: 1rem;
+      background-color: #f8f9fa;
+    }
+    
+    .filter-section {
+      background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+      border: 1px solid #edf2f7;
+    }
+    
+    .filter-section .form-label {
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    .filter-section .form-control,
+    .filter-section .form-select {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+      height: auto;
+    }
+    
+    .score-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e2e8f0;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .score-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+    }
+    
+    .score-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+    
+    .score-card .staff-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 1rem;
+    }
+    
+    .score-card .total-score {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #667eea;
+      margin-bottom: 0.5rem;
+    }
+    
+    .score-card .score-detail {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid #e2e8f0;
+    }
+    
+    .score-card .score-item {
+      text-align: center;
+    }
+    
+    .score-card .score-item .label {
+      font-size: 0.75rem;
+      color: #718096;
+      display: block;
+    }
+    
+    .score-card .score-item .value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #4a5568;
+    }
+    
+    .rank-badge {
+      display: inline-block;
+      min-width: 32px;
+      padding: 4px 8px;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 0.875rem;
+      text-align: center;
+    }
+    
+    .rank-1 { background: linear-gradient(135deg, #ffd700, #ffed4e); color: #744210; }
+    .rank-2 { background: linear-gradient(135deg, #c0c0c0, #e8e8e8); color: #4a5568; }
+    .rank-3 { background: linear-gradient(135deg, #cd7f32, #e89b5c); color: #744210; }
+    .rank-other { background-color: #e2e8f0; color: #4a5568; }
+    
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+    
+    .table thead th {
+      background-color: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+    }
+    
+    .table tbody td {
+      padding: 0.75rem;
+      vertical-align: middle;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    
+    .chart-container {
+      position: relative;
+      height: 300px;
+      padding: 1rem;
+    }
+    
+    .btn {
+      border-radius: 8px;
+      padding: 0.5rem 1.25rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .loading-spinner {
+      text-align: center;
+    }
+    
+    .loading-spinner .spinner-border {
+      width: 3rem;
+      height: 3rem;
+      border-width: 0.3rem;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #a0aec0;
+    }
+    
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+    
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 1.5rem;
+    }
+
+    .progress {
+      height: 8px;
+      border-radius: 4px;
+      background-color: #e2e8f0;
+    }
+
+    .progress-bar {
+      border-radius: 4px;
+    }
+
+    .metric-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.8125rem;
+    }
+    
+    .metric-high { background-color: #c6f6d5; color: #22543d; }
+    .metric-medium { background-color: #feebc8; color: #7c2d12; }
+    .metric-low { background-color: #fed7d7; color: #742a2a; }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">
+          <i class="fas fa-trophy me-2"></i>客服绩效对比报表
+        </h1>
+        <p class="text-muted mb-0" style="font-size: 0.875rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          综合评估客服工作表现，包括工作量、效率、质量三个维度，总分100分
+        </p>
+      </div>
+      <button id="exportBtn" class="btn btn-success">
+        <i class="fas fa-file-excel me-2"></i>导出Excel
+      </button>
+    </div>
+
+    <!-- 筛选条件 -->
+    <div class="filter-section">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label for="timeRange" class="form-label">时间范围</label>
+          <select class="form-select" id="timeRange">
+            <option value="today">今天</option>
+            <option value="thisWeek">本周</option>
+            <option value="thisMonth" selected>本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="thisQuarter">本季度</option>
+            <option value="thisYear">本年度</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="dateRange" class="form-label">日期区间</label>
+          <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
+        </div>
+        <div class="col-md-2">
+          <label for="comparisonType" class="form-label">对比维度</label>
+          <select class="form-select" id="comparisonType">
+            <option value="staff">客服之间对比</option>
+            <option value="average">与平均值对比</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="staffSelect" class="form-label">
+            客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="staffSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="taskTypeSelect" class="form-label">
+            任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="taskTypeSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-2">
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-fill" id="searchBtn">
+              <i class="fas fa-search me-2"></i>查询
+            </button>
+            <button class="btn btn-outline-secondary" id="resetBtn" title="重置筛选条件">
+              <i class="fas fa-redo-alt"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top 10 排行榜 -->
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-medal me-2"></i>Top 10 排行榜</span>
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-outline-primary active" data-metric="totalScore">综合得分</button>
+          <button type="button" class="btn btn-outline-primary" data-metric="taskCount">任务数</button>
+          <button type="button" class="btn btn-outline-primary" data-metric="completionRate">完成率</button>
+          <button type="button" class="btn btn-outline-primary" data-metric="connectionRate">接通率</button>
+          <button type="button" class="btn btn-outline-primary" data-metric="qualityScore">质量分</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3" id="topPerformersContainer">
+          <!-- 动态生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-radar me-2"></i>综合评分雷达图
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="radarChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-scatter me-2"></i>工作量 vs 质量 散点图
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="scatterChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 绩效对比表格 -->
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+          <i class="fas fa-table me-2"></i>绩效对比明细
+        </div>
+        <button class="btn btn-sm btn-outline-secondary" id="showMetricsInfo">
+          <i class="fas fa-question-circle me-1"></i>指标说明
+        </button>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>客服姓名</th>
+                <th>综合得分</th>
+                <th>工作量得分</th>
+                <th>效率得分</th>
+                <th>质量得分</th>
+                <th>任务数</th>
+                <th>通话数</th>
+                <th>完成率</th>
+                <th>接通率</th>
+                <th>配合度</th>
+                <th>录音完整率</th>
+              </tr>
+            </thead>
+            <tbody id="performanceTableBody">
+              <tr>
+                <td colspan="12" class="empty-state">
+                  <i class="fas fa-inbox"></i>
+                  <p>暂无数据，请点击查询按钮获取数据</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载动画 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-3 text-primary fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <!-- 指标说明模态框 -->
+  <div class="modal fade" id="metricsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>绩效指标说明</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <h6 class="text-primary mb-3"><i class="fas fa-calculator me-2"></i>综合评分构成（总分100分）</h6>
+          <table class="table table-bordered mb-4">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 25%;">评分维度</th>
+                <th style="width: 15%;">权重</th>
+                <th style="width: 60%;">计算说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>工作量得分</strong></td>
+                <td><span class="badge bg-primary">30分</span></td>
+                <td>
+                  <div>任务数贡献：15分（每50个任务得满分）</div>
+                  <div>通话数贡献：15分（每100通电话得满分）</div>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>效率得分</strong></td>
+                <td><span class="badge bg-success">40分</span></td>
+                <td>
+                  <div>任务完成率：20分（完成率 × 20%）</div>
+                  <div>电话接通率：15分（接通率 × 15%）</div>
+                  <div>通话时长：5分（平均300秒得满分）</div>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>质量得分</strong></td>
+                <td><span class="badge bg-warning">30分</span></td>
+                <td>
+                  <div>客户配合度：10分（配合度比例 × 10%）</div>
+                  <div>录音完整率：10分（有录音比例 × 10%）</div>
+                  <div>内容质量：10分（根据随访内容字数评分）</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h6 class="text-primary mb-3"><i class="fas fa-chart-line me-2"></i>各项指标详细说明</h6>
+          <table class="table table-bordered">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 25%;">指标名称</th>
+                <th style="width: 35%;">计算公式</th>
+                <th style="width: 40%;">数据来源</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>任务数</strong></td>
+                <td>COUNT(DISTINCT Followup_Task.id)</td>
+                <td>统计期间内分配给该客服的所有随访任务</td>
+              </tr>
+              <tr>
+                <td><strong>通话数</strong></td>
+                <td>COUNT(DISTINCT Tel_Record.id)</td>
+                <td>通过 Followup_Record.recording_id 关联 Tel_Record 表</td>
+              </tr>
+              <tr>
+                <td><strong>完成率</strong></td>
+                <td>完成任务数 / 总任务数 × 100%</td>
+                <td>Followup_Task.status = 'completed' 的任务比例</td>
+              </tr>
+              <tr>
+                <td><strong>接通率</strong></td>
+                <td>接通电话数 / 总拨打数 × 100%</td>
+                <td>Tel_Record.end_status = 1 的通话比例</td>
+              </tr>
+              <tr>
+                <td><strong>平均通话时长</strong></td>
+                <td>AVG(Tel_Record.duration) WHERE end_status=1</td>
+                <td>仅统计接通电话的平均时长（秒）</td>
+              </tr>
+              <tr>
+                <td><strong>配合度</strong></td>
+                <td>配合记录数 / 总记录数 × 100%</td>
+                <td>Followup_Record.cooperation_degree IN ('配合', '非常配合')</td>
+              </tr>
+              <tr>
+                <td><strong>录音完整率</strong></td>
+                <td>有录音数 / 总记录数 × 100%</td>
+                <td>Tel_Record.recording_url IS NOT NULL AND != ''</td>
+              </tr>
+              <tr>
+                <td><strong>内容质量分</strong></td>
+                <td>根据随访内容长度评分</td>
+                <td>
+                  &gt;100字: 10分<br>
+                  50-100字: 7分<br>
+                  20-50字: 5分<br>
+                  &lt;20字: 3分
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="alert alert-info mt-3">
+            <i class="fas fa-lightbulb me-2"></i>
+            <strong>提示：</strong>综合得分越高表示客服综合表现越好。建议关注工作量、效率、质量的平衡发展，避免偏废。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  
+  <script>
+    let radarChart = null;
+    let scatterChart = null;
+    let currentData = [];
+    let currentMetric = 'totalScore';
+
+    $(document).ready(function() {
+      // 初始化日期选择器
+      $('#dateRange').daterangepicker({
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          firstDay: 1
+        },
+        startDate: moment().startOf('month'),
+        endDate: moment()
+      });
+
+      // 时间范围改变时的处理
+      $('#timeRange').change(function() {
+        const value = $(this).val();
+        if (value === 'custom') {
+          $('#dateRange').prop('disabled', false);
+        } else {
+          $('#dateRange').prop('disabled', true);
+          updateDateRangeDisplay(value);
+        }
+      });
+
+      // 客服人员选择变化时更新标签
+      $('#staffSelect').change(function() {
+        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      });
+
+      // 任务类型选择变化时更新标签
+      $('#taskTypeSelect').change(function() {
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      });
+
+      // 绑定查询按钮
+      $('#searchBtn').click(function() {
+        loadPerformanceData();
+      });
+
+      // 绑定重置按钮
+      $('#resetBtn').click(function() {
+        resetFilters();
+      });
+
+      // 绑定导出按钮
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      // 绑定排行榜切换按钮
+      $('.btn-group button').click(function() {
+        $('.btn-group button').removeClass('active');
+        $(this).addClass('active');
+        currentMetric = $(this).data('metric');
+        loadTopPerformers();
+      });
+
+      // 绑定指标说明按钮
+      $('#showMetricsInfo').click(function() {
+        $('#metricsModal').modal('show');
+      });
+
+      // 加载下拉框数据
+      loadStaffList();
+      loadTaskTypes();
+      
+      // 初始化日期区间显示
+      updateDateRangeDisplay('thisMonth');
+      
+      // 自动加载一次数据
+      setTimeout(() => {
+        loadPerformanceData();
+      }, 500);
+    });
+
+    // 更新日期区间显示
+    function updateDateRangeDisplay(timeRange) {
+      let startDate, endDate;
+      
+      switch(timeRange) {
+        case 'today':
+          startDate = endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisWeek':
+          startDate = moment().startOf('week').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisMonth':
+          startDate = moment().startOf('month').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'lastMonth':
+          startDate = moment().subtract(1, 'months').startOf('month').format('YYYY-MM-DD');
+          endDate = moment().subtract(1, 'months').endOf('month').format('YYYY-MM-DD');
+          break;
+        case 'thisQuarter':
+          startDate = moment().startOf('quarter').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisYear':
+          startDate = moment().startOf('year').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        default:
+          return;
+      }
+      
+      $('#dateRange').val(startDate + ' 至 ' + endDate);
+    }
+
+    // 更新下拉框标签
+    function updateSelectLabel(selectId, labelId, name) {
+      const select = $('#' + selectId);
+      const selected = select.val();
+      const total = select.find('option').length;
+      
+      let labelText = '';
+      if (!selected || selected.length === 0 || selected.length === total) {
+        labelText = '(全选)';
+      } else {
+        labelText = `(已选${selected.length}项)`;
+      }
+      
+      $('#' + labelId).text(labelText);
+    }
+
+    // 重置筛选条件
+    function resetFilters() {
+      $('#timeRange').val('thisMonth').trigger('change');
+      $('#comparisonType').val('staff');
+      $('#staffSelect option').prop('selected', true);
+      updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      $('#taskTypeSelect option').prop('selected', true);
+      updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      loadPerformanceData();
+    }
+
+    // 加载客服列表
+    function loadStaffList() {
+      $.get('/statistics/performance-comparison/staff-list', function(data) {
+        const select = $('#staffSelect');
+        select.empty();
+        data.forEach(function(staff) {
+          select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
+        });
+        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      }).fail(function(error) {
+        console.error('加载客服列表失败:', error);
+      });
+    }
+
+    // 加载任务类型
+    function loadTaskTypes() {
+      $.get('/statistics/performance-comparison/task-types', function(data) {
+        const select = $('#taskTypeSelect');
+        select.empty();
+        data.forEach(function(type) {
+          select.append(`<option value="${type.id}" selected>${type.name}</option>`);
+        });
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      }).fail(function(error) {
+        console.error('加载任务类型失败:', error);
+      });
+    }
+
+    // 获取查询参数
+    function getQueryParams() {
+      const params = {
+        timeRange: $('#timeRange').val(),
+        comparisonType: $('#comparisonType').val()
+      };
+
+      if (params.timeRange === 'custom') {
+        const dateRange = $('#dateRange').val().split(' 至 ');
+        params.startDate = dateRange[0];
+        params.endDate = dateRange[1];
+      }
+
+      const selectedStaff = $('#staffSelect').val();
+      const totalStaff = $('#staffSelect option').length;
+      if (selectedStaff && selectedStaff.length > 0 && selectedStaff.length < totalStaff) {
+        params.staffIds = selectedStaff.join(',');
+      }
+
+      const selectedTypes = $('#taskTypeSelect').val();
+      const totalTypes = $('#taskTypeSelect option').length;
+      if (selectedTypes && selectedTypes.length > 0 && selectedTypes.length < totalTypes) {
+        params.dictIds = selectedTypes.join(',');
+      }
+
+      return params;
+    }
+
+    // 加载绩效数据
+    function loadPerformanceData() {
+      showLoading();
+      const params = getQueryParams();
+
+      $.get('/statistics/performance-comparison/data', params, function(response) {
+        if (response.code === 200) {
+          currentData = response.data;
+          renderTable(response.data);
+          renderCharts(response.data);
+          loadTopPerformers();
+        } else {
+          console.error('获取绩效数据失败:', response.message);
+          alert('获取绩效数据失败: ' + response.message);
+        }
+        hideLoading();
+      }).fail(function(error) {
+        console.error('请求绩效数据失败:', error);
+        alert('请求绩效数据失败，请查看控制台');
+        hideLoading();
+      });
+    }
+
+    // 加载Top排行榜
+    function loadTopPerformers() {
+      const params = getQueryParams();
+      params.metric = currentMetric;
+
+      $.get('/statistics/performance-comparison/top-performers', params, function(response) {
+        if (response.code === 200) {
+          renderTopPerformers(response.data);
+        }
+      });
+    }
+
+    // 渲染Top排行榜
+    function renderTopPerformers(data) {
+      const container = $('#topPerformersContainer');
+      container.empty();
+
+      if (data.length === 0) {
+        container.append('<div class="col-12 empty-state"><i class="fas fa-inbox"></i><p>暂无数据</p></div>');
+        return;
+      }
+
+      data.slice(0, 10).forEach(function(item, index) {
+        const rank = index + 1;
+        let rankBadgeClass = 'rank-other';
+        if (rank === 1) rankBadgeClass = 'rank-1';
+        else if (rank === 2) rankBadgeClass = 'rank-2';
+        else if (rank === 3) rankBadgeClass = 'rank-3';
+
+        container.append(`
+          <div class="col-md-6 col-lg-4">
+            <div class="score-card">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="staff-name">${item.staffName}</span>
+                <span class="rank-badge ${rankBadgeClass}">${rank}</span>
+              </div>
+              <div class="total-score">${item.totalScore}</div>
+              <div class="text-muted" style="font-size: 0.875rem;">综合得分</div>
+              <div class="score-detail">
+                <div class="score-item">
+                  <span class="label">工作量</span>
+                  <span class="value">${item.workloadScore}</span>
+                </div>
+                <div class="score-item">
+                  <span class="label">效率</span>
+                  <span class="value">${item.efficiencyScore}</span>
+                </div>
+                <div class="score-item">
+                  <span class="label">质量</span>
+                  <span class="value">${item.qualityScore}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    // 渲染表格
+    function renderTable(data) {
+      const tbody = $('#performanceTableBody');
+      tbody.empty();
+
+      if (data.length === 0) {
+        tbody.append(`
+          <tr>
+            <td colspan="12" class="empty-state">
+              <i class="fas fa-inbox"></i>
+              <p>暂无数据</p>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      data.forEach(function(item) {
+        let rankBadgeClass = 'rank-other';
+        if (item.rank === 1) rankBadgeClass = 'rank-1';
+        else if (item.rank === 2) rankBadgeClass = 'rank-2';
+        else if (item.rank === 3) rankBadgeClass = 'rank-3';
+
+        const completionClass = item.completionRate >= 80 ? 'metric-high' : (item.completionRate >= 60 ? 'metric-medium' : 'metric-low');
+        const connectionClass = item.connectionRate >= 80 ? 'metric-high' : (item.connectionRate >= 60 ? 'metric-medium' : 'metric-low');
+        const cooperationClass = item.cooperationRate >= 80 ? 'metric-high' : (item.cooperationRate >= 60 ? 'metric-medium' : 'metric-low');
+        const recordingClass = item.recordingIntegrityRate >= 80 ? 'metric-high' : (item.recordingIntegrityRate >= 60 ? 'metric-medium' : 'metric-low');
+
+        tbody.append(`
+          <tr>
+            <td><span class="rank-badge ${rankBadgeClass}">${item.rank}</span></td>
+            <td><strong>${item.staffName}</strong></td>
+            <td><strong style="color: #667eea;">${item.totalScore}</strong></td>
+            <td>${item.workloadScore}</td>
+            <td>${item.efficiencyScore}</td>
+            <td>${item.qualityScore}</td>
+            <td>${item.taskCount}</td>
+            <td>${item.callCount}</td>
+            <td><span class="metric-badge ${completionClass}">${item.completionRate}%</span></td>
+            <td><span class="metric-badge ${connectionClass}">${item.connectionRate}%</span></td>
+            <td><span class="metric-badge ${cooperationClass}">${item.cooperationRate}%</span></td>
+            <td><span class="metric-badge ${recordingClass}">${item.recordingIntegrityRate}%</span></td>
+          </tr>
+        `);
+      });
+    }
+
+    // 渲染图表
+    function renderCharts(data) {
+      if (data.length === 0) return;
+
+      // 雷达图 - 前5名客服的综合表现
+      const top5 = data.slice(0, 5);
+      const radarCtx = document.getElementById('radarChart').getContext('2d');
+      if (radarChart) radarChart.destroy();
+
+      radarChart = new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+          labels: ['工作量得分', '效率得分', '质量得分', '完成率', '接通率'],
+          datasets: top5.map((item, index) => ({
+            label: item.staffName,
+            data: [
+              item.workloadScore,
+              item.efficiencyScore,
+              item.qualityScore,
+              item.completionRate,
+              item.connectionRate
+            ],
+            backgroundColor: `rgba(${[102, 126, 234, 0.2][index % 4]})`,
+            borderColor: `rgba(${[102, 126, 234, 1][index % 4]})`,
+            pointBackgroundColor: `rgba(${[102, 126, 234, 1][index % 4]})`,
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 100
+            }
+          }
+        }
+      });
+
+      // 散点图 - 工作量 vs 质量
+      const scatterCtx = document.getElementById('scatterChart').getContext('2d');
+      if (scatterChart) scatterChart.destroy();
+
+      scatterChart = new Chart(scatterCtx, {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: '客服表现',
+            data: data.map(item => ({
+              x: item.taskCount,
+              y: item.qualityScore,
+              staffName: item.staffName
+            })),
+            backgroundColor: 'rgba(102, 126, 234, 0.6)',
+            borderColor: 'rgba(102, 126, 234, 1)',
+            pointRadius: 6,
+            pointHoverRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return context.raw.staffName + ': 任务' + context.raw.x + ', 质量分' + context.raw.y;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: '任务数量'
+              }
+            },
+            y: {
+              title: {
+                display: true,
+                text: '质量得分'
+              },
+              beginAtZero: true,
+              max: 30
+            }
+          }
+        }
+      });
+    }
+
+    // 导出Excel
+    function exportToExcel() {
+      if (currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const exportData = currentData.map((item) => ({
+        '排名': item.rank,
+        '客服姓名': item.staffName,
+        '综合得分': item.totalScore,
+        '工作量得分': item.workloadScore,
+        '效率得分': item.efficiencyScore,
+        '质量得分': item.qualityScore,
+        '任务数': item.taskCount,
+        '通话数': item.callCount,
+        '完成率': item.completionRate + '%',
+        '接通率': item.connectionRate + '%',
+        '配合度': item.cooperationRate + '%',
+        '录音完整率': item.recordingIntegrityRate + '%'
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '客服绩效对比');
+
+      const fileName = `客服绩效对比报表_${moment().format('YYYY-MM-DD')}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    }
+
+    // 显示加载动画
+    function showLoading() {
+      $('#loadingOverlay').css('display', 'flex');
+    }
+
+    // 隐藏加载动画
+    function hideLoading() {
+      $('#loadingOverlay').hide();
+    }
+  </script>
+</body>
+</html>

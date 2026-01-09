@@ -6,10 +6,16 @@ import { MobileStatisticsController } from './controllers/mobile-statistics.cont
 import { FollowupStatisticsController } from './controllers/followup-statistics.controller';
 import { TaskCompletionController } from './controllers/task-completion.controller';
 import { CallConnectionController } from './controllers/call-connection.controller';
+import { FollowupQualityController } from './controllers/followup-quality.controller';
+import { PerformanceComparisonController } from './controllers/performance-comparison.controller';
+import { TimeTrendController } from './controllers/time-trend.controller';
 import { CheckinStatisticsService } from './services/checkin-statistics.service';
 import { CustomerServiceWorkloadService } from './services/customer-service-workload.service';
 import { TaskCompletionService } from './services/task-completion.service';
 import { CallConnectionService } from './services/call-connection.service';
+import { FollowupQualityService } from './services/followup-quality.service';
+import { PerformanceComparisonService } from './services/performance-comparison.service';
+import { TimeTrendService } from './services/time-trend.service';
 
 @Module({
   controllers: [
@@ -19,6 +25,9 @@ import { CallConnectionService } from './services/call-connection.service';
     FollowupStatisticsController,
     TaskCompletionController,
     CallConnectionController,
+    FollowupQualityController,
+    PerformanceComparisonController,
+    TimeTrendController,
   ],
   providers: [
     StatisticsService,
@@ -26,6 +35,9 @@ import { CallConnectionService } from './services/call-connection.service';
     CustomerServiceWorkloadService,
     TaskCompletionService,
     CallConnectionService,
+    FollowupQualityService,
+    PerformanceComparisonService,
+    TimeTrendService,
   ],
   exports: [
     StatisticsService,
@@ -33,6 +45,9 @@ import { CallConnectionService } from './services/call-connection.service';
     CustomerServiceWorkloadService,
     TaskCompletionService,
     CallConnectionService,
+    FollowupQualityService,
+    PerformanceComparisonService,
+    TimeTrendService,
   ],
 })
 export class StatisticsModule {}

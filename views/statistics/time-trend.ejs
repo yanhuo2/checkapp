@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>时间趋势分析报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <link href="/static/css/libs/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    .card {
+      margin-bottom: 20px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+      border-radius: 16px;
+      overflow: hidden;
+      border: none;
+      transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      transform: translateY(-2px);
+    }
+    
+    .card-header {
+      font-weight: 600;
+      padding: 1rem 1.5rem;
+      color: #4a5568;
+      font-size: 1rem;
+      background-color: #f8f9fa;
+    }
+    
+    .filter-section {
+      background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+      border: 1px solid #edf2f7;
+    }
+    
+    .filter-section .form-label {
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    .filter-section .form-control,
+    .filter-section .form-select {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+      height: auto;
+    }
+    
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e2e8f0;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+    
+    .stat-card .stat-icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+    }
+    
+    .stat-card .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #2d3748;
+    }
+    
+    .stat-card .stat-label {
+      font-size: 0.875rem;
+      color: #718096;
+      font-weight: 500;
+    }
+    
+    .stat-card.peak { border-left: 4px solid #f56565; }
+    .stat-card.peak .stat-icon { color: #f56565; }
+    
+    .chart-container {
+      position: relative;
+      height: 350px;
+      padding: 1rem;
+    }
+
+    .chart-container-large {
+      position: relative;
+      height: 400px;
+      padding: 1rem;
+    }
+    
+    .comparison-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border: 1px solid #e2e8f0;
+      transition: all 0.3s ease;
+    }
+
+    .comparison-card:hover {
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+
+    .comparison-card .period-name {
+      font-size: 0.875rem;
+      color: #718096;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .comparison-card .values {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .comparison-card .value {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .comparison-card .current {
+      color: #4299e1;
+    }
+
+    .comparison-card .previous {
+      color: #a0aec0;
+    }
+
+    .comparison-card .change {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .comparison-card .change.increase {
+      color: #48bb78;
+    }
+
+    .comparison-card .change.decrease {
+      color: #f56565;
+    }
+
+    .comparison-card .change.stable {
+      color: #718096;
+    }
+    
+    .btn {
+      border-radius: 8px;
+      padding: 0.5rem 1.25rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .loading-spinner {
+      text-align: center;
+    }
+    
+    .loading-spinner .spinner-border {
+      width: 3rem;
+      height: 3rem;
+      border-width: 0.3rem;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #a0aec0;
+    }
+    
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+    
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 1.5rem;
+    }
+
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">
+          <i class="fas fa-chart-line me-2"></i>时间趋势分析报表
+        </h1>
+        <p class="text-muted mb-0" style="font-size: 0.875rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          分析随访业务的时间变化趋势，包括同比环比、峰值分析、业务量分布等维度
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="showMetricsInfo" class="btn btn-outline-secondary">
+          <i class="fas fa-question-circle me-2"></i>指标说明
+        </button>
+        <button id="exportBtn" class="btn btn-success">
+          <i class="fas fa-file-excel me-2"></i>导出Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- 筛选条件 -->
+    <div class="filter-section">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label for="timeRange" class="form-label">时间范围</label>
+          <select class="form-select" id="timeRange">
+            <option value="today">今天</option>
+            <option value="thisWeek">本周</option>
+            <option value="thisMonth" selected>本月</option>
+            <option value="last30Days">最近30天</option>
+            <option value="thisQuarter">本季度</option>
+            <option value="thisYear">本年度</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="dateRange" class="form-label">日期区间</label>
+          <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
+        </div>
+        <div class="col-md-2">
+          <label for="granularity" class="form-label">时间粒度</label>
+          <select class="form-select" id="granularity">
+            <option value="hour">按小时</option>
+            <option value="day" selected>按日</option>
+            <option value="week">按周</option>
+            <option value="month">按月</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="comparisonType" class="form-label">对比类型</label>
+          <select class="form-select" id="comparisonType">
+            <option value="mom" selected>月环比</option>
+            <option value="wow">周环比</option>
+            <option value="yoy">同比</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="staffSelect" class="form-label">
+            客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="staffSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-2">
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-fill" id="searchBtn">
+              <i class="fas fa-search me-2"></i>查询
+            </button>
+            <button class="btn btn-outline-secondary" id="resetBtn" title="重置筛选条件">
+              <i class="fas fa-redo-alt"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 峰值分析卡片 -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <div class="stat-card peak">
+          <div class="stat-icon"><i class="fas fa-clock"></i></div>
+          <div class="stat-value" id="peakHour">--</div>
+          <div class="stat-label">峰值时段</div>
+          <div class="text-muted" style="font-size: 0.75rem;" id="peakHourTasks">-- 任务</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card peak">
+          <div class="stat-icon"><i class="fas fa-calendar-day"></i></div>
+          <div class="stat-value" id="peakDay">--</div>
+          <div class="stat-label">峰值日期</div>
+          <div class="text-muted" style="font-size: 0.75rem;" id="peakDayTasks">-- 任务</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card peak">
+          <div class="stat-icon"><i class="fas fa-calendar-week"></i></div>
+          <div class="stat-value" id="peakWeek">--</div>
+          <div class="stat-label">峰值周次</div>
+          <div class="text-muted" style="font-size: 0.75rem;" id="peakWeekTasks">-- 任务</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图表区域 - 趋势折线图 -->
+    <div class="row mb-3">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="fas fa-chart-line me-2"></i>多指标时间趋势</span>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-outline-primary active" data-chart-view="all">全部指标</button>
+              <button type="button" class="btn btn-outline-primary" data-chart-view="task">任务量</button>
+              <button type="button" class="btn btn-outline-primary" data-chart-view="rate">完成率/接通率</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-container-large">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 同比环比分析 -->
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-exchange-alt me-2"></i>同比环比分析
+          </div>
+          <div class="card-body">
+            <div id="comparisonContainer">
+              <!-- 动态生成 -->
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-bar me-2"></i>不同时段业务量对比
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 每日业务量分布折线图 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-chart-area me-2"></i>每日业务量分布
+      </div>
+      <div class="card-body">
+        <div class="chart-container-large">
+          <canvas id="dailyDistributionChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载动画 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-3 text-primary fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <!-- 指标说明模态框 -->
+  <div class="modal fade" id="metricsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>趋势分析指标说明</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <h6 class="text-primary mb-3"><i class="fas fa-chart-line me-2"></i>核心趋势指标</h6>
+          <table class="table table-bordered mb-4">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 25%;">指标名称</th>
+                <th style="width: 35%;">计算公式</th>
+                <th style="width: 40%;">数据来源</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>任务数趋势</strong></td>
+                <td>COUNT(DISTINCT Followup_Task.id) 按时间分组</td>
+                <td>根据 Followup_Task.startDateTime 统计各时段任务量</td>
+              </tr>
+              <tr>
+                <td><strong>完成率趋势</strong></td>
+                <td>完成任务数 / 总任务数 × 100%</td>
+                <td>Followup_Task.status = 'completed' 的比例变化</td>
+              </tr>
+              <tr>
+                <td><strong>接通率趋势</strong></td>
+                <td>接通电话数 / 总拨打数 × 100%</td>
+                <td>Tel_Record.end_status = 1 的比例变化</td>
+              </tr>
+              <tr>
+                <td><strong>工作时长趋势</strong></td>
+                <td>SUM(Tel_Record.duration) WHERE end_status=1</td>
+                <td>接通电话的总时长（秒）按时段累计</td>
+              </tr>
+              <tr>
+                <td><strong>平均通话时长</strong></td>
+                <td>总时长 / 接通次数</td>
+                <td>各时段的平均单次通话时长</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h6 class="text-primary mb-3"><i class="fas fa-exchange-alt me-2"></i>同比环比分析说明</h6>
+          <table class="table table-bordered mb-4">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 30%;">对比类型</th>
+                <th style="width: 70%;">计算说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>同比（YoY）</strong></td>
+                <td>
+                  与去年同期对比。例如：2026年1月 vs 2025年1月<br>
+                  <code>变化率 = (当前期 - 去年同期) / 去年同期 × 100%</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>月环比（MoM）</strong></td>
+                <td>
+                  与上个月对比。例如：2026年1月 vs 2025年12月<br>
+                  <code>变化率 = (当前月 - 上个月) / 上个月 × 100%</code>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>周环比（WoW）</strong></td>
+                <td>
+                  与上周对比。例如：本周 vs 上周<br>
+                  <code>变化率 = (本周 - 上周) / 上周 × 100%</code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h6 class="text-primary mb-3"><i class="fas fa-fire me-2"></i>峰值分析说明</h6>
+          <table class="table table-bordered mb-4">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 30%;">峰值维度</th>
+                <th style="width: 70%;">说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>峰值时段</strong></td>
+                <td>统计期间内任务量最多的小时时段，用于了解业务高峰期</td>
+              </tr>
+              <tr>
+                <td><strong>峰值日期</strong></td>
+                <td>统计期间内任务量最多的日期，可能反映特殊业务日</td>
+              </tr>
+              <tr>
+                <td><strong>峰值周次</strong></td>
+                <td>统计期间内任务量最多的周，用于识别业务周期</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h6 class="text-primary mb-3"><i class="fas fa-clock me-2"></i>时间粒度说明</h6>
+          <div class="alert alert-info">
+            <ul class="mb-0">
+              <li><strong>按小时：</strong>适合分析当天或短期内的业务波动，了解每小时的工作分布</li>
+              <li><strong>按日：</strong>最常用粒度，适合观察每日业务变化和工作规律</li>
+              <li><strong>按周：</strong>平滑日间波动，适合观察中期趋势和周期性规律</li>
+              <li><strong>按月：</strong>长期趋势分析，适合年度规划和长期对比</li>
+            </ul>
+          </div>
+
+          <div class="alert alert-success mt-3">
+            <i class="fas fa-lightbulb me-2"></i>
+            <strong>使用建议：</strong>
+            <ul class="mb-0">
+              <li>关注完成率和接通率的同步变化，可以反映业务质量</li>
+              <li>峰值时段可用于优化人力资源配置</li>
+              <li>同比环比数据可帮助评估业务增长和变化趋势</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  
+  <script>
+    let trendChart = null;
+    let barChart = null;
+    let dailyDistributionChart = null;
+    let currentData = [];
+    let currentChartView = 'all';
+
+    $(document).ready(function() {
+      // 初始化日期选择器
+      $('#dateRange').daterangepicker({
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          firstDay: 1
+        },
+        startDate: moment().startOf('month'),
+        endDate: moment()
+      });
+
+      // 时间范围改变时的处理
+      $('#timeRange').change(function() {
+        const value = $(this).val();
+        if (value === 'custom') {
+          $('#dateRange').prop('disabled', false);
+        } else {
+          $('#dateRange').prop('disabled', true);
+          updateDateRangeDisplay(value);
+        }
+      });
+
+      // 客服人员选择变化时更新标签
+      $('#staffSelect').change(function() {
+        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      });
+
+      // 绑定查询按钮
+      $('#searchBtn').click(function() {
+        loadTrendData();
+      });
+
+      // 绑定重置按钮
+      $('#resetBtn').click(function() {
+        resetFilters();
+      });
+
+      // 绑定导出按钮
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      // 绑定指标说明按钮
+      $('#showMetricsInfo').click(function() {
+        $('#metricsModal').modal('show');
+      });
+
+      // 绑定图表视图切换
+      $('.btn-group button[data-chart-view]').click(function() {
+        $('.btn-group button[data-chart-view]').removeClass('active');
+        $(this).addClass('active');
+        currentChartView = $(this).data('chart-view');
+        renderTrendChart(currentData);
+      });
+
+      // 加载下拉框数据
+      loadStaffList();
+      
+      // 初始化日期区间显示
+      updateDateRangeDisplay('thisMonth');
+      
+      // 自动加载一次数据
+      setTimeout(() => {
+        loadTrendData();
+      }, 500);
+    });
+
+    // 更新日期区间显示
+    function updateDateRangeDisplay(timeRange) {
+      let startDate, endDate;
+      
+      switch(timeRange) {
+        case 'today':
+          startDate = endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisWeek':
+          startDate = moment().startOf('week').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisMonth':
+          startDate = moment().startOf('month').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'last30Days':
+          startDate = moment().subtract(29, 'days').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisQuarter':
+          startDate = moment().startOf('quarter').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisYear':
+          startDate = moment().startOf('year').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        default:
+          return;
+      }
+      
+      $('#dateRange').val(startDate + ' 至 ' + endDate);
+    }
+
+    // 更新下拉框标签
+    function updateSelectLabel(selectId, labelId, name) {
+      const select = $('#' + selectId);
+      const selected = select.val();
+      const total = select.find('option').length;
+      
+      let labelText = '';
+      if (!selected || selected.length === 0 || selected.length === total) {
+        labelText = '(全选)';
+      } else {
+        labelText = `(已选${selected.length}项)`;
+      }
+      
+      $('#' + labelId).text(labelText);
+    }
+
+    // 重置筛选条件
+    function resetFilters() {
+      $('#timeRange').val('thisMonth').trigger('change');
+      $('#granularity').val('day');
+      $('#comparisonType').val('mom');
+      $('#staffSelect option').prop('selected', true);
+      updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      loadTrendData();
+    }
+
+    // 加载客服列表
+    function loadStaffList() {
+      $.get('/statistics/time-trend/staff-list', function(data) {
+        const select = $('#staffSelect');
+        select.empty();
+        data.forEach(function(staff) {
+          select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
+        });
+        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      }).fail(function(error) {
+        console.error('加载客服列表失败:', error);
+      });
+    }
+
+    // 获取查询参数
+    function getQueryParams() {
+      const params = {
+        timeRange: $('#timeRange').val(),
+        granularity: $('#granularity').val(),
+        comparisonType: $('#comparisonType').val()
+      };
+
+      if (params.timeRange === 'custom') {
+        const dateRange = $('#dateRange').val().split(' 至 ');
+        params.startDate = dateRange[0];
+        params.endDate = dateRange[1];
+      }
+
+      const selectedStaff = $('#staffSelect').val();
+      const totalStaff = $('#staffSelect option').length;
+      if (selectedStaff && selectedStaff.length > 0 && selectedStaff.length < totalStaff) {
+        params.staffIds = selectedStaff.join(',');
+      }
+
+      return params;
+    }
+
+    // 加载趋势数据
+    function loadTrendData() {
+      showLoading();
+      const params = getQueryParams();
+
+      // 并行加载多个数据
+      Promise.all([
+        $.get('/statistics/time-trend/data', params),
+        $.get('/statistics/time-trend/comparison', params),
+        $.get('/statistics/time-trend/peak-analysis', params),
+        $.get('/statistics/time-trend/calendar-heatmap', params)
+      ]).then(([trendResp, compResp, peakResp, heatmapResp]) => {
+        if (trendResp.code === 200) {
+          currentData = trendResp.data;
+          renderTrendChart(trendResp.data);
+          renderBarChart(trendResp.data);
+        }
+        if (compResp.code === 200) {
+          renderComparison(compResp.data);
+        }
+        if (peakResp.code === 200) {
+          renderPeakAnalysis(peakResp.data);
+        }
+        if (heatmapResp.code === 200) {
+          renderCalendarHeatmap(heatmapResp.data);
+        }
+        hideLoading();
+      }).catch(error => {
+        console.error('加载数据失败:', error);
+        alert('加载数据失败，请查看控制台');
+        hideLoading();
+      });
+    }
+
+    // 渲染趋势折线图
+    function renderTrendChart(data) {
+      if (data.length === 0) return;
+
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (trendChart) trendChart.destroy();
+
+      const datasets = [];
+
+      if (currentChartView === 'all' || currentChartView === 'task') {
+        datasets.push({
+          label: '任务数',
+          data: data.map(item => item.taskCount),
+          borderColor: 'rgba(102, 126, 234, 1)',
+          backgroundColor: 'rgba(102, 126, 234, 0.1)',
+          yAxisID: 'y',
+          tension: 0.4
+        });
+      }
+
+      if (currentChartView === 'all' || currentChartView === 'rate') {
+        datasets.push({
+          label: '完成率(%)',
+          data: data.map(item => item.completionRate),
+          borderColor: 'rgba(72, 187, 120, 1)',
+          backgroundColor: 'rgba(72, 187, 120, 0.1)',
+          yAxisID: 'y1',
+          tension: 0.4
+        });
+        datasets.push({
+          label: '接通率(%)',
+          data: data.map(item => item.connectionRate),
+          borderColor: 'rgba(237, 137, 54, 1)',
+          backgroundColor: 'rgba(237, 137, 54, 0.1)',
+          yAxisID: 'y1',
+          tension: 0.4
+        });
+      }
+
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: data.map(item => item.date),
+          datasets: datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          scales: {
+            y: {
+              type: 'linear',
+              display: currentChartView !== 'rate',
+              position: 'left',
+              title: {
+                display: true,
+                text: '任务数'
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: currentChartView !== 'task',
+              position: 'right',
+              title: {
+                display: true,
+                text: '比率(%)'
+              },
+              grid: {
+                drawOnChartArea: false,
+              },
+              max: 100
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+            }
+          }
+        }
+      });
+    }
+
+    // 渲染柱状图
+    function renderBarChart(data) {
+      if (data.length === 0) return;
+
+      const ctx = document.getElementById('barChart').getContext('2d');
+      if (barChart) barChart.destroy();
+
+      barChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: data.map(item => item.date),
+          datasets: [{
+            label: '任务数',
+            data: data.map(item => item.taskCount),
+            backgroundColor: 'rgba(102, 126, 234, 0.8)',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+    }
+
+    // 渲染同比环比分析
+    function renderComparison(data) {
+      const container = $('#comparisonContainer');
+      container.empty();
+
+      if (data.length === 0) {
+        container.append('<div class="empty-state"><i class="fas fa-inbox"></i><p>暂无数据</p></div>');
+        return;
+      }
+
+      data.forEach(function(item) {
+        const changeIcon = item.changeType === 'increase' ? '↑' : (item.changeType === 'decrease' ? '↓' : '→');
+        
+        container.append(`
+          <div class="comparison-card">
+            <div class="period-name">${item.period}</div>
+            <div class="values">
+              <div>
+                <span class="text-muted" style="font-size: 0.75rem;">当前:</span>
+                <span class="value current">${item.current}</span>
+              </div>
+              <div>
+                <span class="text-muted" style="font-size: 0.75rem;">上期:</span>
+                <span class="value previous">${item.previous}</span>
+              </div>
+            </div>
+            <div class="change ${item.changeType}">
+              <span>${changeIcon}</span>
+              <span>${Math.abs(item.changeRate)}%</span>
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    // 渲染峰值分析
+    function renderPeakAnalysis(data) {
+      $('#peakHour').text(data.peakHour + ':00');
+      $('#peakHourTasks').text(data.peakHourTasks + ' 任务');
+      // 格式化日期显示
+      const peakDay = data.peakDay ? moment(data.peakDay).format('YYYY-MM-DD') : '--';
+      $('#peakDay').text(peakDay);
+      $('#peakDayTasks').text(data.peakDayTasks + ' 任务');
+      $('#peakWeek').text(data.peakWeek || '--');
+      $('#peakWeekTasks').text(data.peakWeekTasks + ' 任务');
+    }
+
+    // 渲染每日业务量分布折线图
+    function renderCalendarHeatmap(data) {
+      if (data.length === 0) return;
+
+      const ctx = document.getElementById('dailyDistributionChart').getContext('2d');
+      if (dailyDistributionChart) dailyDistributionChart.destroy();
+
+      dailyDistributionChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: data.map(item => moment(item.date).format('MM-DD')),
+          datasets: [{
+            label: '每日任务数',
+            data: data.map(item => item.value),
+            borderColor: 'rgba(102, 126, 234, 1)',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: 'rgba(102, 126, 234, 1)',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: '任务数量'
+              }
+            },
+            x: {
+              title: {
+                display: true,
+                text: '日期'
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                title: function(context) {
+                  const index = context[0].dataIndex;
+                  return data[index].date;
+                },
+                label: function(context) {
+                  return '任务数: ' + context.parsed.y;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 导出Excel
+    function exportToExcel() {
+      if (currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const exportData = currentData.map((item) => ({
+        '日期': item.date,
+        '任务数': item.taskCount,
+        '完成率': item.completionRate + '%',
+        '接通率': item.connectionRate + '%',
+        '工作时长(秒)': item.workDuration,
+        '平均通话时长(秒)': item.avgDuration
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '时间趋势分析');
+
+      const fileName = `时间趋势分析报表_${moment().format('YYYY-MM-DD')}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    }
+
+    // 显示加载动画
+    function showLoading() {
+      $('#loadingOverlay').css('display', 'flex');
+    }
+
+    // 隐藏加载动画
+    function hideLoading() {
+      $('#loadingOverlay').hide();
+    }
+  </script>
+</body>
+</html>
