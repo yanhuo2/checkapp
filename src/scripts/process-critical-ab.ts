@@ -5,6 +5,9 @@ import { WorkflowService } from '../workflow/workflow.service';
 import { Logger } from '@nestjs/common';
 import { WorkflowCallSource } from '../workflow/types/workflow.types';
 
+import * as fs from 'fs';
+import * as path from 'path';
+
 async function bootstrap() {
     const logger = new Logger('ProcessCriticalAB');
 
@@ -17,9 +20,26 @@ async function bootstrap() {
 
         logger.log('📦 获取重要异常数据...');
 
-        // 1. 获取重要异常数据
-        // 注意：这里直接调用Service方法，不需要通过HTTP接口
-        const records = await summaryService.findCriticalSummaries(100); // 默认处理1000条
+        let records = [];
+        const jsonPath = path.join(__dirname, 'ab.json');
+
+        if (fs.existsSync(jsonPath)) {
+            logger.log(`📄 检测到本地数据文件: ${jsonPath}`);
+            try {
+                const fileContent = fs.readFileSync(jsonPath, 'utf-8');
+                records = JSON.parse(fileContent);
+                logger.log(`✅ 从本地文件加载成功，共 ${records.length} 条记录`);
+            } catch (error) {
+                logger.error(`❌ 读取本地文件失败: ${error.message}`);
+                // 读取失败时回退到数据库查询
+                records = await summaryService.findCriticalSummaries(100);
+            }
+        } else {
+            logger.log('📡 未检测到本地数据文件，从数据库获取...');
+            // 1. 获取重要异常数据
+            // 注意：这里直接调用Service方法，不需要通过HTTP接口
+            records = await summaryService.findCriticalSummaries(100); // 默认处理100条
+        }
 
         logger.log(`✅ 获取成功，共 ${records.length} 条记录`);
 
