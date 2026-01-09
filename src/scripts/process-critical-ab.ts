@@ -23,7 +23,16 @@ async function bootstrap() {
         let records = [];
         const jsonPath = path.join(__dirname, 'ab.json');
 
-        if (fs.existsSync(jsonPath)) {
+        // 获取命令行参数 (例如: pnpm script:ab 3)
+        const args = process.argv.slice(2);
+        const monthsArg = args.find(arg => !isNaN(Number(arg)));
+
+        if (monthsArg) {
+            const months = Number(monthsArg);
+            logger.log(`🗓️ 检测到命令行参数: 最近 ${months} 个月`);
+            logger.log(`📡 从数据库获取最近 ${months} 个月的重要异常数据...`);
+            records = await summaryService.findCriticalSummaries(undefined, months);
+        } else if (fs.existsSync(jsonPath)) {
             logger.log(`📄 检测到本地数据文件: ${jsonPath}`);
             try {
                 const fileContent = fs.readFileSync(jsonPath, 'utf-8');
@@ -35,7 +44,7 @@ async function bootstrap() {
                 records = await summaryService.findCriticalSummaries(100);
             }
         } else {
-            logger.log('📡 未检测到本地数据文件，从数据库获取...');
+            logger.log('📡 未检测到本地数据文件或命令行参数，从数据库获取默认数据...');
             // 1. 获取重要异常数据
             // 注意：这里直接调用Service方法，不需要通过HTTP接口
             records = await summaryService.findCriticalSummaries(100); // 默认处理100条

@@ -40,8 +40,8 @@ export class SummaryService {
    * 查询包含重要异常(isCritical=1)的订单及客户信息
    * 针对同一订单存在多个重要异常小结的情况，进行去重，只返回一条记录
    */
-  async findCriticalSummaries(limit: number = 2): Promise<any[]> {
-    return this.summaryRepository.query(`
+  async findCriticalSummaries(limit?: number, months?: number): Promise<any[]> {
+    let sql = `
       SELECT
         c.ID AS customer_id,
         o.ID AS order_id,
@@ -57,9 +57,25 @@ export class SummaryService {
         customer c ON o.Customer_ID = c.ID
       WHERE
         s.isCritical = 1
+    `;
+
+    const params: any[] = [];
+
+    if (months) {
+      sql += ` AND o.Order_Time >= DATE_SUB(NOW(), INTERVAL ? MONTH)`;
+      params.push(months);
+    }
+
+    sql += `
       GROUP BY
         c.ID, o.ID
-      LIMIT ?
-    `, [limit]);
+    `;
+
+    if (limit) {
+      sql += ` LIMIT ?`;
+      params.push(limit);
+    }
+
+    return this.summaryRepository.query(sql, params);
   }
 }
