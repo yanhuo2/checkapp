@@ -27,7 +27,21 @@ export interface WorkloadQueryDto {
   endDate?: string;
   staffIds?: string;
   dictIds?: string;
-  timeRange?: 'day' | 'week' | 'month' | 'custom';
+  timeRange?:
+    | 'day'
+    | 'week'
+    | 'month'
+    | 'custom'
+    | 'today'
+    | 'yesterday'
+    | 'thisWeek'
+    | 'lastWeek'
+    | 'thisMonth'
+    | 'lastMonth'
+    | 'last7Days'
+    | 'last30Days'
+    | 'thisQuarter'
+    | 'thisYear';
 }
 
 /**

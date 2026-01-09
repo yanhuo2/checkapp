@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"="width=device-width, initial-scale=1.0">
+  <title>任务完成情况统计报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <style>
+
+
+    /* 筛选区域 */
+    .filter-section {
+      background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+      border: 1px solid #edf2f7;
+    }
+    
+    .filter-section .form-label {
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    .filter-section .form-control,
+    .filter-section .form-select {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+      height: auto;
+    }
+    
+    /* 统计卡片 */
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e2e8f0;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+    
+    .stat-card .stat-icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+    }
+    
+    .stat-card .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #2d3748;
+    }
+    
+    .stat-card .stat-label {
+      font-size: 0.875rem;
+      color: #718096;
+      font-weight: 500;
+    }
+    
+    .stat-card.primary { border-left: 4px solid #4299e1; }
+    .stat-card.primary .stat-icon { color: #4299e1; }
+    
+    .stat-card.success { border-left: 4px solid #48bb78; }
+    .stat-card.success .stat-icon { color: #48bb78; }
+    
+    .stat-card.warning { border-left: 4px solid #ed8936; }
+    .stat-card.warning .stat-icon { color: #ed8936; }
+    
+    .stat-card.info { border-left: 4px solid #667eea; }
+    .stat-card.info .stat-icon { color: #667eea; }
+    
+    .stat-card.danger { border-left: 4px solid #f56565; }
+    .stat-card.danger .stat-icon { color: #f56565; }
+
+    .stat-card.secondary { border-left: 4px solid #a0aec0; }
+    .stat-card.secondary .stat-icon { color: #a0aec0; }
+    
+    /* 表格样式 */
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+    
+    .table thead th {
+      background-color: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+    }
+    
+    .table tbody td {
+      padding: 0.75rem;
+      vertical-align: middle;
+    }
+    
+    .table tbody tr:hover {
+      background-color: #f7fafc;
+    }
+    
+    /* 卡片样式 */
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+    
+    .card-header {
+      background-color: white;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 1rem 1.25rem;
+      font-weight: 600;
+      color: #2d3748;
+      border-radius: 12px 12px 0 0 !important;
+    }
+    
+    .card-body {
+      padding: 1.25rem;
+    }
+    
+    /* 图表容器 */
+    .chart-container {
+      position: relative;
+      height: 300px;
+    }
+    
+    /* 按钮样式 */
+    .btn {
+      font-size: 0.875rem;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .btn-outline-secondary {
+      min-width: 42px;
+    }
+    
+    /* 排名徽章 */
+    .rank-badge {
+      display: inline-block;
+      width: 28px;
+      height: 28px;
+      line-height: 28px;
+      text-align: center;
+      border-radius: 50%;
+      font-weight: 700;
+      font-size: 0.75rem;
+    }
+    
+    .rank-1 {
+      background: linear-gradient(135deg, #ffd700, #ffed4e);
+      color: #744210;
+    }
+    
+    .rank-2 {
+      background: linear-gradient(135deg, #c0c0c0, #e8e8e8);
+      color: #4a5568;
+    }
+    
+    .rank-3 {
+      background: linear-gradient(135deg, #cd7f32, #e8a87c);
+      color: #fff;
+    }
+    
+    .rank-other {
+      background-color: #edf2f7;
+      color: #718096;
+    }
+    
+    /* 比率徽章 */
+    .rate-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+    
+    .rate-high {
+      background-color: #c6f6d5;
+      color: #22543d;
+    }
+    
+    .rate-medium {
+      background-color: #feebc8;
+      color: #7c2d12;
+    }
+    
+    .rate-low {
+      background-color: #fed7d7;
+      color: #742a2a;
+    }
+    
+    /* 加载动画 */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .loading-spinner {
+      text-align: center;
+    }
+    
+    .loading-spinner .spinner-border {
+      width: 3rem;
+      height: 3rem;
+      border-width: 0.3rem;
+    }
+    
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #a0aec0;
+    }
+    
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+    
+    .empty-state p {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    /* 页面标题 */
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 0;
+    }
+
+    /* 状态徽章 */
+    .status-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .status-completed {
+      background-color: #c6f6d5;
+      color: #22543d;
+    }
+
+    .status-processing {
+      background-color: #bee3f8;
+      color: #2c5282;
+    }
+
+    .status-pending {
+      background-color: #feebc8;
+      color: #7c2d12;
+    }
+
+    .status-cancelled {
+      background-color: #fed7d7;
+      color: #742a2a;
+    }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="page-title mb-0">
+        <i class="fas fa-tasks me-2"></i>任务完成情况统计报表
+      </h1>
+      <button id="exportBtn" class="btn btn-success">
+        <i class="fas fa-file-excel me-2"></i>导出Excel
+      </button>
+    </div>
+
+    <!-- 筛选条件 -->
+    <div class="filter-section">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label for="timeRange" class="form-label">时间范围</label>
+          <select class="form-select" id="timeRange">
+            <option value="today">今天</option>
+            <option value="yesterday">昨天</option>
+            <option value="thisWeek">本周</option>
+            <option value="lastWeek">上周</option>
+            <option value="thisMonth" selected>本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="last7Days">最近7天</option>
+            <option value="last30Days">最近30天</option>
+            <option value="thisQuarter">本季度</option>
+            <option value="thisYear">本年度</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="dateRange" class="form-label">日期区间</label>
+          <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
+        </div>
+        <div class="col-md-3">
+          <label for="taskTypeSelect" class="form-label">
+            任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="taskTypeSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="statusSelect" class="form-label">
+            完成状态 <span class="text-muted" id="statusSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="statusSelect" multiple size="1">
+            <option value="completed" selected>已完成</option>
+            <option value="processing" selected>进行中</option>
+            <option value="pending" selected>待处理</option>
+            <option value="cancelled" selected>已取消</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-fill" id="searchBtn">
+              <i class="fas fa-search me-2"></i>查询
+            </button>
+            <button class="btn btn-outline-secondary" id="resetBtn" title="重置筛选条件">
+              <i class="fas fa-redo-alt"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 汇总统计卡片 -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card primary">
+          <div class="stat-icon"><i class="fas fa-tasks"></i></div>
+          <div class="stat-value" id="totalTasks">0</div>
+          <div class="stat-label">任务总数</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card success">
+          <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+          <div class="stat-value" id="completedTasks">0</div>
+          <div class="stat-label">已完成</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card info">
+          <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+          <div class="stat-value" id="processingTasks">0</div>
+          <div class="stat-label">进行中</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card warning">
+          <div class="stat-icon"><i class="fas fa-clock"></i></div>
+          <div class="stat-value" id="pendingTasks">0</div>
+          <div class="stat-label">待处理</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card secondary">
+          <div class="stat-icon"><i class="fas fa-ban"></i></div>
+          <div class="stat-value" id="cancelledTasks">0</div>
+          <div class="stat-label">已取消</div>
+        </div>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <div class="stat-card danger">
+          <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+          <div class="stat-value" id="overdueTasks">0</div>
+          <div class="stat-label">超时任务</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-bar me-2"></i>任务状态分布 (Top 10)
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="statusChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-pie me-2"></i>任务完成率分布
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="completionChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 任务完成情况详情表格 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-table me-2"></i>任务完成情况明细
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>任务类型</th>
+                <th>任务总数</th>
+                <th>已完成</th>
+                <th>进行中</th>
+                <th>待处理</th>
+                <th>已取消</th>
+                <th>完成率</th>
+                <th>平均完成时长</th>
+                <th>超时任务</th>
+                <th>准时完成率</th>
+              </tr>
+            </thead>
+            <tbody id="taskCompletionTableBody">
+              <tr>
+                <td colspan="11" class="empty-state">
+                  <i class="fas fa-inbox"></i>
+                  <p>暂无数据，请点击查询按钮获取数据</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载动画 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-3 text-primary fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  
+  <script>
+    let statusChart = null;
+    let completionChart = null;
+    let currentData = [];
+
+    $(document).ready(function() {
+      // 初始化日期选择器
+      $('#dateRange').daterangepicker({
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          firstDay: 1
+        },
+        startDate: moment().startOf('month'),
+        endDate: moment()
+      });
+
+      // 时间范围改变时的处理
+      $('#timeRange').change(function() {
+        const value = $(this).val();
+        if (value === 'custom') {
+          $('#dateRange').prop('disabled', false);
+        } else {
+          $('#dateRange').prop('disabled', true);
+          updateDateRangeDisplay(value);
+        }
+      });
+
+      // 任务类型选择变化时更新标签
+      $('#taskTypeSelect').change(function() {
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      });
+
+      // 完成状态选择变化时更新标签
+      $('#statusSelect').change(function() {
+        updateSelectLabel('statusSelect', 'statusSelectLabel', '完成状态');
+      });
+
+      // 绑定查询按钮
+      $('#searchBtn').click(function() {
+        loadTaskCompletionData();
+      });
+
+      // 绑定重置按钮
+      $('#resetBtn').click(function() {
+        resetFilters();
+      });
+
+      // 绑定导出按钮
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      // 加载下拉框数据
+      loadTaskTypes();
+      
+      // 初始化日期区间显示
+      updateDateRangeDisplay('thisMonth');
+      
+      // 初始化状态选择标签
+      updateSelectLabel('statusSelect', 'statusSelectLabel', '完成状态');
+      
+      // 自动加载一次数据
+      setTimeout(() => {
+        loadTaskCompletionData();
+      }, 500);
+    });
+
+    // 更新日期区间显示
+    function updateDateRangeDisplay(timeRange) {
+      let startDate, endDate;
+      
+      switch(timeRange) {
+        case 'today':
+          startDate = endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'yesterday':
+          startDate = endDate = moment().subtract(1, 'days').format('YYYY-MM-DD');
+          break;
+        case 'thisWeek':
+          startDate = moment().startOf('week').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'lastWeek':
+          startDate = moment().subtract(1, 'weeks').startOf('week').format('YYYY-MM-DD');
+          endDate = moment().subtract(1, 'weeks').endOf('week').format('YYYY-MM-DD');
+          break;
+        case 'thisMonth':
+          startDate = moment().startOf('month').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'lastMonth':
+          startDate = moment().subtract(1, 'months').startOf('month').format('YYYY-MM-DD');
+          endDate = moment().subtract(1, 'months').endOf('month').format('YYYY-MM-DD');
+          break;
+        case 'last7Days':
+          startDate = moment().subtract(6, 'days').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'last30Days':
+          startDate = moment().subtract(29, 'days').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisQuarter':
+          startDate = moment().startOf('quarter').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisYear':
+          startDate = moment().startOf('year').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        default:
+          return;
+      }
+      
+      $('#dateRange').val(startDate + ' 至 ' + endDate);
+    }
+
+    // 更新下拉框标签
+    function updateSelectLabel(selectId, labelId, name) {
+      const select = $('#' + selectId);
+      const selected = select.val();
+      const total = select.find('option').length;
+      
+      let labelText = '';
+      if (!selected || selected.length === 0 || selected.length === total) {
+        labelText = '(全选)';
+      } else {
+        labelText = `(已选${selected.length}项)`;
+      }
+      
+      $('#' + labelId).text(labelText);
+    }
+
+    // 重置筛选条件
+    function resetFilters() {
+      $('#timeRange').val('thisMonth').trigger('change');
+      $('#taskTypeSelect option').prop('selected', true);
+      updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      $('#statusSelect option').prop('selected', true);
+      updateSelectLabel('statusSelect', 'statusSelectLabel', '完成状态');
+      loadTaskCompletionData();
+    }
+
+    // 加载任务类型
+    function loadTaskTypes() {
+      $.get('/statistics/task-completion/task-types', function(data) {
+        const select = $('#taskTypeSelect');
+        select.empty();
+        data.forEach(function(type) {
+          select.append(`<option value="${type.id}" selected>${type.name}</option>`);
+        });
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      }).fail(function(error) {
+        console.error('加载任务类型失败:', error);
+      });
+    }
+
+    // 加载任务完成情况数据
+    function loadTaskCompletionData() {
+      showLoading();
+
+      const params = {
+        timeRange: $('#timeRange').val()
+      };
+
+      if (params.timeRange === 'custom') {
+        const dateRange = $('#dateRange').val().split(' 至 ');
+        params.startDate = dateRange[0];
+        params.endDate = dateRange[1];
+      }
+
+      const selectedTypes = $('#taskTypeSelect').val();
+      const totalTypes = $('#taskTypeSelect option').length;
+      if (selectedTypes && selectedTypes.length > 0 && selectedTypes.length < totalTypes) {
+        params.dictIds = selectedTypes.join(',');
+      }
+
+      const selectedStatuses = $('#statusSelect').val();
+      const totalStatuses = $('#statusSelect option').length;
+      if (selectedStatuses && selectedStatuses.length > 0 && selectedStatuses.length < totalStatuses) {
+        params.statuses = selectedStatuses.join(',');
+      }
+
+      console.log('查询参数:', params);
+
+      // 加载明细数据
+      $.get('/statistics/task-completion/data', params, function(response) {
+        console.log('明细数据响应:', response);
+        if (response.code === 200) {
+          currentData = response.data;
+          renderTable(response.data);
+          renderCharts(response.data);
+        } else {
+          console.error('获取明细数据失败:', response.message);
+          alert('获取明细数据失败: ' + response.message);
+        }
+      }).fail(function(error) {
+        console.error('请求明细数据失败:', error);
+        alert('请求明细数据失败，请查看控制台');
+        hideLoading();
+      });
+
+      // 加载汇总数据
+      $.get('/statistics/task-completion/summary', params, function(response) {
+        console.log('汇总数据响应:', response);
+        if (response.code === 200) {
+          renderSummary(response.data);
+        } else {
+          console.error('获取汇总数据失败:', response.message);
+        }
+        hideLoading();
+      }).fail(function(error) {
+        console.error('请求汇总数据失败:', error);
+        hideLoading();
+      });
+    }
+
+    // 渲染汇总数据
+    function renderSummary(data) {
+      $('#totalTasks').text(data.totalTasks || 0);
+      $('#completedTasks').text(data.completedTasks || 0);
+      $('#processingTasks').text(data.processingTasks || 0);
+      $('#pendingTasks').text(data.pendingTasks || 0);
+      $('#cancelledTasks').text(data.cancelledTasks || 0);
+      $('#overdueTasks').text(data.overdueTasks || 0);
+    }
+
+    // 渲染表格
+    function renderTable(data) {
+      const tbody = $('#taskCompletionTableBody');
+      tbody.empty();
+
+      if (data.length === 0) {
+        tbody.append(`
+          <tr>
+            <td colspan="11" class="empty-state">
+              <i class="fas fa-inbox"></i>
+              <p>暂无数据</p>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      data.forEach(function(item, index) {
+        const rank = index + 1;
+        let rankBadgeClass = 'rank-other';
+        if (rank === 1) rankBadgeClass = 'rank-1';
+        else if (rank === 2) rankBadgeClass = 'rank-2';
+        else if (rank === 3) rankBadgeClass = 'rank-3';
+
+        const completionRate = parseFloat(item.completionRate);
+        let completionClass = 'rate-low';
+        if (completionRate >= 80) completionClass = 'rate-high';
+        else if (completionRate >= 60) completionClass = 'rate-medium';
+
+        const ontimeRate = parseFloat(item.ontimeRate);
+        let ontimeClass = 'rate-low';
+        if (ontimeRate >= 80) ontimeClass = 'rate-high';
+        else if (ontimeRate >= 60) ontimeClass = 'rate-medium';
+
+        tbody.append(`
+          <tr>
+            <td><span class="rank-badge ${rankBadgeClass}">${rank}</span></td>
+            <td><strong>${item.dictName}</strong></td>
+            <td>${item.totalTasks}</td>
+            <td>${item.completedTasks}</td>
+            <td>${item.processingTasks}</td>
+            <td>${item.pendingTasks}</td>
+            <td>${item.cancelledTasks}</td>
+            <td><span class="rate-badge ${completionClass}">${item.completionRate}</span></td>
+            <td>${item.avgCompletionTime}分钟</td>
+            <td>${item.overdueTasks}</td>
+            <td><span class="rate-badge ${ontimeClass}">${item.ontimeRate}</span></td>
+          </tr>
+        `);
+      });
+    }
+
+    // 渲染图表
+    function renderCharts(data) {
+      if (data.length === 0) return;
+
+      // 任务状态分布堆叠柱状图
+      const statusCtx = document.getElementById('statusChart').getContext('2d');
+      if (statusChart) statusChart.destroy();
+
+      const top10 = data.slice(0, 10);
+      statusChart = new Chart(statusCtx, {
+        type: 'bar',
+        data: {
+          labels: top10.map(item => item.dictName),
+          datasets: [{
+            label: '已完成',
+            data: top10.map(item => item.completedTasks),
+            backgroundColor: 'rgba(72, 187, 120, 0.8)',
+          }, {
+            label: '进行中',
+            data: top10.map(item => item.processingTasks),
+            backgroundColor: 'rgba(102, 126, 234, 0.8)',
+          }, {
+            label: '待处理',
+            data: top10.map(item => item.pendingTasks),
+            backgroundColor: 'rgba(237, 137, 54, 0.8)',
+          }, {
+            label: '已取消',
+            data: top10.map(item => item.cancelledTasks),
+            backgroundColor: 'rgba(160, 174, 192, 0.8)',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+            }
+          },
+          scales: {
+            x: {
+              stacked: true,
+            },
+            y: {
+              stacked: true
+            }
+          }
+        }
+      });
+
+      // 完成率分布饼图
+      const completionCtx = document.getElementById('completionChart').getContext('2d');
+      if (completionChart) completionChart.destroy();
+
+      const highRate = data.filter(item => parseFloat(item.completionRate) >= 80).length;
+      const mediumRate = data.filter(item => {
+        const rate = parseFloat(item.completionRate);
+        return rate >= 60 && rate < 80;
+      }).length;
+      const lowRate = data.filter(item => parseFloat(item.completionRate) < 60).length;
+
+      completionChart = new Chart(completionCtx, {
+        type: 'pie',
+        data: {
+          labels: ['高完成率(≥80%)', '中等完成率(60-80%)', '低完成率(<60%)'],
+          datasets: [{
+            data: [highRate, mediumRate, lowRate],
+            backgroundColor: [
+              'rgba(72, 187, 120, 0.8)',
+              'rgba(237, 137, 54, 0.8)',
+              'rgba(245, 101, 101, 0.8)'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+            }
+          }
+        }
+      });
+    }
+
+    // 导出Excel
+    function exportToExcel() {
+      if (currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const exportData = currentData.map((item, index) => ({
+        '排名': index + 1,
+        '任务类型': item.dictName,
+        '任务总数': item.totalTasks,
+        '已完成': item.completedTasks,
+        '进行中': item.processingTasks,
+        '待处理': item.pendingTasks,
+        '已取消': item.cancelledTasks,
+        '完成率': item.completionRate,
+        '平均完成时长(分钟)': item.avgCompletionTime,
+        '超时任务': item.overdueTasks,
+        '准时完成率': item.ontimeRate
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '任务完成情况统计');
+
+      const fileName = `任务完成情况统计报表_${moment().format('YYYY-MM-DD')}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    }
+
+    // 显示加载动画
+    function showLoading() {
+      $('#loadingOverlay').css('display', 'flex');
+    }
+
+    // 隐藏加载动画
+    function hideLoading() {
+      $('#loadingOverlay').hide();
+    }
+  </script>
+</body>
+</html>
