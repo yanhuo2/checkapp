@@ -19,7 +19,7 @@ async function bootstrap() {
 
         // 1. 获取重要异常数据
         // 注意：这里直接调用Service方法，不需要通过HTTP接口
-        const records = await summaryService.findCriticalSummaries(2); // 默认处理1000条
+        const records = await summaryService.findCriticalSummaries(100); // 默认处理1000条
 
         logger.log(`✅ 获取成功，共 ${records.length} 条记录`);
 
@@ -29,41 +29,57 @@ async function bootstrap() {
             return;
         }
 
-        // 2. 遍历处理
+        // 2. 并发处理
+        const CONCURRENCY = 5;
         let successCount = 0;
         let failCount = 0;
+        let processedCount = 0;
+        let currentIndex = 0;
 
         logger.log('----------------------------------------');
+        logger.log(`🚀 开始并发处理，并发数: ${CONCURRENCY}`);
 
-        for (let i = 0; i < records.length; i++) {
-            const record = records[i];
-            const { order_id, customer_id } = record;
+        const processRecord = async () => {
+            while (currentIndex < records.length) {
+                // 获取当前要处理的记录索引，并立即递增全局索引
+                const index = currentIndex++;
+                const record = records[index];
+                const { order_id, customer_id } = record;
 
-            logger.log(`[${i + 1}/${records.length}] 正在处理订单: ${order_id}, 客户: ${customer_id}`);
+                logger.log(`[${index + 1}/${records.length}] 正在处理订单: ${order_id}, 客户: ${customer_id}`);
 
-            try {
-                // 直接调用WorkflowService的方法
-                const result = await workflowService.processAbnormalDetection({
-                    orderId: order_id,
-                    customerId: customer_id,
-                    source: WorkflowCallSource.BATCH_SCRIPT_CRITICAL_AB
-                });
+                try {
+                    // 直接调用WorkflowService的方法
+                    const result = await workflowService.processAbnormalDetection({
+                        orderId: order_id,
+                        customerId: customer_id,
+                        source: WorkflowCallSource.BATCH_SCRIPT_CRITICAL_AB,
+                    });
 
-                if (result.success) {
-                    logger.log(`  ✅ 处理成功`);
-                    successCount++;
-                } else {
-                    logger.error(`  ❌ 处理失败: ${result.message}`);
+                    if (result.success) {
+                        logger.log(`  ✅ [${index + 1}] 处理成功`);
+                        successCount++;
+                    } else {
+                        logger.error(`  ❌ [${index + 1}] 处理失败: ${result.message}`);
+                        failCount++;
+                    }
+                } catch (error: any) {
+                    logger.error(`  ❌ [${index + 1}] 处理异常: ${error.message}`, error.stack);
                     failCount++;
+                } finally {
+                    processedCount++;
                 }
-            } catch (error: any) {
-                logger.error(`  ❌ 处理异常: ${error.message}`, error.stack);
-                failCount++;
             }
+        };
 
-            // 简单的延时，避免过载
-            await new Promise(resolve => setTimeout(resolve, 500));
+        // 启动初始并发任务
+        const workers = [];
+        for (let i = 0; i < Math.min(CONCURRENCY, records.length); i++) {
+            workers.push(processRecord());
         }
+
+        // 等待所有任务完成
+        await Promise.all(workers);
 
         logger.log('----------------------------------------');
         logger.log(`处理完成`);

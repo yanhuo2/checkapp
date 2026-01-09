@@ -196,7 +196,7 @@
             right: 1.5rem;
             top: 50%;
             transform: translateY(-50%);
-            font-size: 4rem;
+            font-size: 3rem;
             opacity: 0.1;
             transition: all 0.3s;
         }
@@ -376,6 +376,17 @@
         .breadcrumb-item.active {
             color: #4a5568;
         }
+
+        /* 固定高度弹窗内容区域 */
+        .fixed-height-modal-body {
+            height: 60vh;
+            overflow-y: auto;
+        }
+
+        /* 确保弹窗标题为白色 */
+        .modal-title {
+            color: #fff !important;
+        }
     </style>
 </head>
 <body>
@@ -488,10 +499,10 @@
             <div class="row g-4 mb-4">
                 <!-- 总检人数卡片 -->
                 <div class="col-xl-4 col-md-6">
-                    <div class="stat-card stat-card-primary">
+                    <div class="stat-card stat-card-primary d-flex flex-column justify-content-center align-items-center">
                         <i class="fas fa-users stat-card-icon"></i>
                         <div class="stat-card-label">总检人数</div>
-                        <div class="stat-card-value" id="statTotalOrders">-</div>
+                        <div class="stat-card-value" id="statTotalOrders" style="font-size: 4rem; margin-bottom: 0;">-</div>
                     </div>
                 </div>
 
@@ -499,14 +510,14 @@
                 <div class="col-xl-4 col-md-6">
                     <div class="stat-card stat-card-danger" onclick="showUserList('A')" title="点击查看A类异常用户列表">
                         <i class="fas fa-exclamation-circle stat-card-icon"></i>
-                        <div class="stat-card-label">A类异常 (重大阳性)</div>
+                        <div class="stat-card-label">A类异常</div>
                         <div class="stat-card-value">
                             <span id="statACount">-</span>
                         </div>
                         <div class="stat-card-meta">
                             <div class="stat-card-percentage">
                                 <i class="fas fa-chart-pie"></i>
-                                <span>占比 <strong id="statAPercent">-</strong>%</span>
+                                <span>占比总检人数的 <strong id="statAPercent">-</strong>%</span>
                             </div>
                         </div>
                         <div class="stat-card-progress">
@@ -523,14 +534,14 @@
                 <div class="col-xl-4 col-md-6">
                     <div class="stat-card stat-card-warning" onclick="showUserList('B')" title="点击查看B类异常用户列表">
                         <i class="fas fa-exclamation-triangle stat-card-icon"></i>
-                        <div class="stat-card-label">B类异常 (重要阳性)</div>
+                        <div class="stat-card-label">B类异常</div>
                         <div class="stat-card-value">
                             <span id="statBCount">-</span>
                         </div>
                         <div class="stat-card-meta">
                             <div class="stat-card-percentage">
                                 <i class="fas fa-chart-pie"></i>
-                                <span>占比 <strong id="statBPercent">-</strong>%</span>
+                                <span>占比总检人数的 <strong id="statBPercent">-</strong>%</span>
                             </div>
                         </div>
                         <div class="stat-card-progress">
@@ -601,7 +612,7 @@
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-0">
+                <div class="modal-body p-0 fixed-height-modal-body">
                     <div class="table-responsive">
                         <table class="table table-hover mb-0 align-middle">
                             <thead class="table-light">
@@ -650,7 +661,7 @@
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body fixed-height-modal-body">
                     <!-- 加载状态 -->
                     <div id="abDataLoading" class="text-center py-5">
                         <div class="spinner-border text-warning" role="status">
@@ -1102,12 +1113,15 @@
                 const tr = document.createElement('tr');
                 
                 // 查看任务详情按钮（如果有taskId）
-                const taskDetailButton = item.taskId 
-                    ? `\u003ca href=\"/followup-tasks?taskId=${item.taskId}\" class=\"btn btn-sm btn-outline-primary me-1\" target=\"_blank\" title=\"查看任务详情\"\u003e\u003ci class=\"fas fa-tasks\"\u003e\u003c/i\u003e 任务\u003c/a\u003e`
-                    : '';
+                // const taskDetailButton = item.taskId 
+                //     ? `\u003ca href=\"/followup-tasks?taskId=${item.taskId}\" class=\"btn btn-sm btn-outline-primary me-1\" target=\"_blank\" title=\"查看任务详情\"\u003e\u003ci class=\"fas fa-tasks\"\u003e\u003c/i\u003e 任务\u003c/a\u003e`
+                //     : '';
                 
                 // 查看AB类数据按钮（始终显示），传递当前列表类型
                 const abDataButton = `\u003cbutton class=\"btn btn-sm btn-warning\" onclick=\"showABDataModal(${item.orderId}, '${item.customerName}', '${currentUserListType}')\" title=\"查看${currentUserListType}类数据\"\u003e\u003ci class=\"fas fa-exclamation-triangle\"\u003e\u003c/i\u003e ${currentUserListType}类\u003c/button\u003e`;
+                
+                // 客户健康档案按钮
+                const customerHealthButton = `\u003ca href=\"/customer-health?customerId=${item.customerId}\" class=\"btn btn-sm btn-info me-1 text-white\" target=\"_blank\" title=\"查看健康档案\"\u003e\u003ci class=\"fas fa-file-medical\"\u003e\u003c/i\u003e 档案\u003c/a\u003e`;
                 
                 tr.innerHTML = `
                     \u003ctd class=\"ps-4 fw-bold\"\u003e${item.customerName || '-'}\u003c/td\u003e
@@ -1117,7 +1131,7 @@
                     \u003ctd\u003e${statusBadge}\u003c/td\u003e
                     \u003ctd\u003e${item.staffName || '-'}\u003c/td\u003e
                     \u003ctd class=\"text-end pe-4\"\u003e
-                        ${taskDetailButton}
+                        ${customerHealthButton}
                         ${abDataButton}
                     \u003c/td\u003e
                 `;
