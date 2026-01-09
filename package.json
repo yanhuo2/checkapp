@@ -21,6 +21,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "script:batch-ai": "ts-node -r tsconfig-paths/register src/scripts/batch-generate-ai-scripts.ts",
     "script:convert-content": "ts-node -r tsconfig-paths/register scripts/convert-ai-script-content.ts",
+    "script:ab": "ts-node -r tsconfig-paths/register src/scripts/process-critical-ab.ts",
     "sync:order": "node task/sync-data/2025.10.28.order.js",
     "sync:order:yg": "node task/sync-data/2025.11.20.order.yg.js --concurrency=50",
     "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli",
