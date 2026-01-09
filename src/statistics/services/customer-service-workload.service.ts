@@ -200,6 +200,7 @@ export class CustomerServiceWorkloadService {
   ): Promise<CustomerServiceWorkloadData> {
     try {
       // 1. 查询分配任务数和完成任务数
+      // 使用startDateTime字段统计，与随访任务列表页面保持一致
       const taskParams: any[] = [staffId, startDate, endDate];
       let taskQuery = `
         SELECT 
@@ -207,7 +208,7 @@ export class CustomerServiceWorkloadService {
           SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) as completed_tasks
         FROM Followup_Task t
         WHERE t.staff_id = ?
-        AND DATE(t.create_time) BETWEEN ? AND ?
+        AND DATE(t.startDateTime) BETWEEN ? AND ?
       `;
 
       if (dictIds) {
@@ -373,7 +374,7 @@ export class CustomerServiceWorkloadService {
           COUNT(DISTINCT t.id) as total_assigned,
           SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) as total_completed
         FROM Followup_Task t
-        WHERE DATE(t.create_time) BETWEEN ? AND ?
+        WHERE DATE(t.startDateTime) BETWEEN ? AND ?
       `;
 
       if (query.staffIds) {
