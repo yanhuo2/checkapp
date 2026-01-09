@@ -9,7 +9,7 @@ export class SummaryService {
   constructor(
     @InjectRepository(Summary)
     private readonly summaryRepository: Repository<Summary>,
-  ) {}
+  ) { }
 
   async create(createSummaryDto: CreateSummaryDto): Promise<Summary> {
     const newSummary = this.summaryRepository.create(createSummaryDto);
@@ -34,5 +34,32 @@ export class SummaryService {
 
   async remove(id: number): Promise<void> {
     await this.summaryRepository.delete({ ID: id });
+  }
+
+  /**
+   * 查询包含重要异常(isCritical=1)的订单及客户信息
+   * 针对同一订单存在多个重要异常小结的情况，进行去重，只返回一条记录
+   */
+  async findCriticalSummaries(limit: number = 2): Promise<any[]> {
+    return this.summaryRepository.query(`
+      SELECT
+        c.ID AS customer_id,
+        o.ID AS order_id,
+        MAX(s.ID) AS summary_id,
+        1 AS isCritical
+      FROM
+        summary s
+      JOIN
+        order_summary os ON s.ID = os.SummaryID
+      JOIN
+        orders o ON os.OrderID = o.ID
+      JOIN
+        customer c ON o.Customer_ID = c.ID
+      WHERE
+        s.isCritical = 1
+      GROUP BY
+        c.ID, o.ID
+      LIMIT ?
+    `, [limit]);
   }
 }

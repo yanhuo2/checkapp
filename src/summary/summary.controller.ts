@@ -23,7 +23,7 @@ import { CreateSummaryDto } from './dto/create-summary.dto';
 @ApiTags('summary')
 @Controller('api/summary')
 export class SummaryController {
-  constructor(private readonly summaryService: SummaryService) {}
+  constructor(private readonly summaryService: SummaryService) { }
 
   @Post()
   @ApiOperation({ summary: '创建新的摘要' })
@@ -144,6 +144,17 @@ export class SummaryController {
   async remove(@Param('summaryId') summaryId: string): Promise<void> {
     try {
       await this.summaryService.remove(parseInt(summaryId, 10));
+    } catch (error) {
+      throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Get('critical/list')
+  @ApiOperation({ summary: '获取重要异常列表(去重后)' })
+  @ApiResponse({ status: 200, description: '返回重要异常列表' })
+  async getCriticalSummaries(): Promise<any[]> {
+    try {
+      return this.summaryService.findCriticalSummaries();
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

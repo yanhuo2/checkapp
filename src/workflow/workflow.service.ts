@@ -94,9 +94,6 @@ export class WorkflowService {
 
       console.log('工作流失败', error)
 
-      debugger
-
-
       this.logger.error(`统一工作流处理失败: ${error.message}`, error.stack);
       // 抛出异常，让调用方处理（队列会进入失败队列，HTTP会返回错误）
       throw error;
@@ -316,25 +313,7 @@ export class WorkflowService {
       }
     }
 
-    // 处理AB类异常分类结果(新格式:从ABJSON字段中获取)
-    if (results.ABJSON) {
-      try {
-        const targetCustomerId = customerId || await this.getCustomerIdFromOrder(orderId);
-        await this.processAbnormalClassifications(results, orderId, targetCustomerId);
-        processResults.abnormalClassifications = {
-          success: true,
-          message: "AB类异常分类处理成功"
-        };
-      } catch (error) {
-        this.logger.error(`AB类异常分类处理失败: ${error.message}`, error.stack);
-        errors.push(`AB类异常分类失败: ${error.message}`);
-        processResults.abnormalClassifications = {
-          success: false,
-          error: error.message,
-          message: `AB类异常分类处理失败: ${error.message}`
-        };
-      }
-    }
+
 
     // 处理转诊结果
     if (results.referral_reasons) {
@@ -513,7 +492,7 @@ export class WorkflowService {
 
           // 格式化项目数据
           const formattedItems = items.map(item => ({
-            itemName: item.Item || item.检查名称 || item.item_name || '',
+            itemName: item.Item || item.检查名称 || item.item_name || item.item || '',
             result: item.result || item.检查结果 || '',
             reason: item.reason || item.原因 || '',
           }));
@@ -544,5 +523,88 @@ export class WorkflowService {
       this.logger.error(`处理AB类异常分类失败: ${error.message}`, error.stack);
       throw error;
     }
+  }
+
+  /**
+   * 处理AB类异常检测工作流
+   * 专门用于生成AB类异常数据，使用独立的API Key
+   */
+  async processAbnormalDetection(
+    params: UnifiedWorkflowParams
+  ): Promise<UnifiedWorkflowResult> {
+    try {
+      this.logger.log(`开始处理订单 ${params.orderId} 的AB类异常检测，调用来源: ${params.source}`);
+
+      // 1. 获取健康档案数据
+      const healthRecordData = await this.getHealthRecordData(params);
+
+      // 2. 获取体检对比数据并整合到健康档案中
+      const examComparisonData = await this.getExamComparisonData(params);
+      if (examComparisonData) {
+        healthRecordData.examComparisonData = examComparisonData;
+      }
+
+      // 3. 构造工作流输入参数
+      // 注意：这里使用AB检测专用的API Key上传文件和运行工作流
+      const abApiKey = this.getAbApiKey();
+
+      // 上传文件
+      const healthRecordFileId = await this.difyApiService.uploadFile(
+        healthRecordData,
+        `health-record-${params.orderId}-ab.json`,
+        abApiKey
+      );
+
+      this.logger.log(`AB检测数据已上传，文件ID: ${healthRecordFileId}`);
+
+      // 构建输入参数
+      const inputs: Record<string, any> = {
+        customerFileJson: {
+          transfer_method: "local_file",
+          upload_file_id: healthRecordFileId,
+          type: "custom",
+        },
+        order_id: params.orderId.toString(),
+        task_type: "ab_detection", // 任务类型标记
+        fieldsInfo: params.fieldsInfo || "",
+        source: params.source,
+      };
+
+      // 4. 调用工作流
+      this.logger.log(`调用AB检测工作流，API Key: ${abApiKey}`);
+      const workflowResult = await this.difyApiService.runWorkflow(inputs, abApiKey);
+
+      // 5. 只处理AB类异常分类结果
+      if (workflowResult?.ABJSON) {
+        await this.processAbnormalClassifications(
+          { ...workflowResult, text: '', scriptText: '', referral_reasons: [] }, // 构造一个只包含ABJSON的响应对象
+          params.orderId,
+          params.customerId
+        );
+      } else {
+        this.logger.warn(`AB检测工作流未返回ABJSON数据`);
+      }
+
+      return {
+        success: true,
+        orderId: params.orderId.toString(),
+        message: "AB类异常检测处理完成"
+      };
+
+    } catch (error) {
+      this.logger.error(`AB类异常检测处理失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取AB类异常检测专用的API Key
+   */
+  private getAbApiKey(): string {
+    const apiKey = this.configService.get<string>('DIFY_AB_API_KEY');
+    if (!apiKey) {
+      throw new Error('未配置 DIFY_AB_API_KEY 环境变量');
+    }
+    return apiKey;
   }
 }
