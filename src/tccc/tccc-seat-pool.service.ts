@@ -46,6 +46,15 @@ export class TcccSeatPoolService {
   }
 
   /**
+   * 根据座席ID(seatId)获取座席
+   */
+  async findBySeatId(seatId: string): Promise<TcccSeatPool | null> {
+    return await this.seatPoolRepository.findOne({
+      where: { seatId },
+    });
+  }
+
+  /**
    * 创建新座席
    */
   async create(seatId: string, seatName?: string, notes?: string): Promise<TcccSeatPool> {
@@ -134,6 +143,7 @@ export class TcccSeatPoolService {
 
   /**
    * 用户手动选择座席（健管师选择座席功能）
+   * 注意：座席选择状态基于session，不再更新用户表的tcccUserId字段
    */
   async selectSeat(userId: number, seatId: string): Promise<boolean> {
     this.logger.log(`用户 ${userId} 选择座席: ${seatId}`);
@@ -158,16 +168,13 @@ export class TcccSeatPoolService {
       throw new HttpException('座席不存在或未启用', HttpStatus.NOT_FOUND);
     }
 
+    // 只更新座席的最后使用信息，不更新用户表的tcccUserId
+    // 座席选择状态由session管理，每次登录都是新状态
     targetSeat.lastUsedUserId = userId;
     targetSeat.lastUsedUserName = user.name;
     targetSeat.lastUsedAt = new Date();
 
     await this.seatPoolRepository.save(targetSeat);
-
-    await this.userRepository.update(
-      { ID: userId },
-      { tcccUserId: seatId }
-    );
 
     this.logger.log(`用户 ${userId} 成功选择座席: ${seatId}`);
     return true;
@@ -176,13 +183,15 @@ export class TcccSeatPoolService {
   /**
    * 更新座席最后使用时间
    * 在拨打电话时调用，更新座席的最后使用时间
+   * @param userId 用户ID
+   * @param seatId 座席ID（从session获取）
    */
-  async updateSeatLastUsedTime(userId: number): Promise<boolean> {
-    this.logger.log(`更新用户 ${userId} 座席最后使用时间`);
+  async updateSeatLastUsedTime(userId: number, seatId: string): Promise<boolean> {
+    this.logger.log(`更新用户 ${userId} 座席 ${seatId} 最后使用时间`);
 
     const user = await this.userRepository.findOne({
       where: { ID: userId },
-      select: ['ID', 'name', 'tcccUserId'],
+      select: ['ID', 'name'],
     });
 
     if (!user) {
@@ -190,20 +199,15 @@ export class TcccSeatPoolService {
       return false;
     }
 
-    if (!user.tcccUserId) {
-      this.logger.warn(`用户 ${userId} 未绑定座席`);
-      return false;
-    }
-
     const targetSeat = await this.seatPoolRepository.findOne({
       where: {
-        seatId: user.tcccUserId,
+        seatId,
         isActive: true,
       },
     });
 
     if (!targetSeat) {
-      this.logger.warn(`用户 ${userId} 绑定的座席 ${user.tcccUserId} 不存在或未启用`);
+      this.logger.warn(`座席 ${seatId} 不存在或未启用`);
       return false;
     }
 
@@ -214,60 +218,8 @@ export class TcccSeatPoolService {
 
     await this.seatPoolRepository.save(targetSeat);
 
-    this.logger.log(`成功更新座席 ${user.tcccUserId} 最后使用时间`);
+    this.logger.log(`成功更新座席 ${seatId} 最后使用时间`);
     return true;
   }
-
-  /**
-   * 获取用户座席选择状态
-   * 用于检查用户是否已选择座席
-   */
-  async getSeatSelectionStatus(userId: number): Promise<{
-    hasSelectedSeat: boolean;
-    currentSeat?: {
-      seatId: string;
-      seatName: string;
-    };
-  }> {
-    this.logger.log(`检查用户 ${userId} 座席选择状态`);
-
-    const user = await this.userRepository.findOne({
-      where: { ID: userId },
-      select: ['ID', 'tcccUserId'],
-    });
-
-    if (!user) {
-      this.logger.warn(`用户 ${userId} 不存在`);
-      return { hasSelectedSeat: false };
-    }
-
-    if (!user.tcccUserId) {
-      this.logger.log(`用户 ${userId} 未选择座席`);
-      return { hasSelectedSeat: false };
-    }
-
-    // 检查绑定的座席是否存在且启用
-    const targetSeat = await this.seatPoolRepository.findOne({
-      where: {
-        seatId: user.tcccUserId,
-        isActive: true,
-      },
-    });
-
-    if (!targetSeat) {
-      this.logger.warn(`用户 ${userId} 绑定的座席 ${user.tcccUserId} 不存在或未启用`);
-      return { hasSelectedSeat: false };
-    }
-
-    this.logger.log(`用户 ${userId} 已选择座席: ${user.tcccUserId}`);
-    return {
-      hasSelectedSeat: true,
-      currentSeat: {
-        seatId: targetSeat.seatId,
-        seatName: targetSeat.seatName || targetSeat.seatId,
-      },
-    };
-  }
-
 }
 
