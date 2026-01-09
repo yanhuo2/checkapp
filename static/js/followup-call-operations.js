@@ -164,6 +164,14 @@ async function executePhoneFollowup(task) {
       return;
     }
 
+    // 更新座席最后使用时间
+    try {
+      await updateSeatLastUsedTime();
+    } catch (error) {
+      console.warn('更新座席最后使用时间失败:', error);
+      // 不阻断呼叫流程，只记录警告
+    }
+
     // 发起外呼
     const callResponse = await startOutboundCall(phoneNumber);
     console.log('外呼响应:', callResponse);
@@ -260,5 +268,39 @@ async function getCurrentUser() {
   return await response.json();
 }
 
+/**
+ * 更新座席最后使用时间
+ * 在拨打电话时调用此方法，更新座席的最后使用时间
+ */
+async function updateSeatLastUsedTime() {
+  try {
+    console.log('正在更新座席最后使用时间...');
+    
+    const response = await fetch('/api/tccc/seat-pool/update-last-used', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error(`更新座席最后使用时间请求失败: ${response.status}`);
+    }
+    
+    const result = await response.json();
+    
+    if (result.success && result.updated) {
+      console.log('座席最后使用时间更新成功');
+    } else {
+      console.warn('座席最后使用时间更新失败:', result.message);
+    }
+    
+    return result.success;
+  } catch (error) {
+    console.error('更新座席最后使用时间时发生错误:', error);
+    throw error;
+  }
+}
+
 // 导出需要的函数
-window.executePhoneFollowup = executePhoneFollowup; 
+window.executePhoneFollowup = executePhoneFollowup;

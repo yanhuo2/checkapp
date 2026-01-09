@@ -1,6 +1,8 @@
 <div id="session-data" 
   data-position-id="<%= session && session.positionId ? session.positionId : '' %>"
   data-user-id="<%= session && session.userId ? session.userId : '' %>"
+  data-has-seat-selected="<%= session && session.hasSeatSelected ? 'true' : 'false' %>"
+  data-selected-seat-id="<%= session && session.selectedSeatId ? session.selectedSeatId : '' %>"
   style="display:none"
   data-current-path="<%= typeof path === 'string' ? path : '' %>"></div>
 
@@ -23,3 +25,4 @@
 <script src="/public/js/update-navigation.js"></script>
 <script src="/public/js/update-system-config.js"></script>
 <script src="/public/js/nav-icon-fixer.js"></script>
+<script src="/public/js/common-seat-selection.js"></script>

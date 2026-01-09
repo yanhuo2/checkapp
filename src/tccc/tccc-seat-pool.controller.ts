@@ -2,15 +2,15 @@ import {
   Controller,
   Get,
   Post,
-  Put,
-  Delete,
   Body,
+  Put,
   Param,
+  Delete,
   HttpException,
   HttpStatus,
-  UseGuards,
   Logger,
   Req,
+  Res,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { TcccSeatPoolService } from './tccc-seat-pool.service';
@@ -253,6 +253,7 @@ export class TcccSeatPoolController {
   async selectSeat(
     @Body() body: { seatId: string },
     @Req() req,
+    @Res() res,
   ) {
     try {
       if (!req.session?.userId) {
@@ -264,10 +265,34 @@ export class TcccSeatPoolController {
         body.seatId,
       );
 
-      return {
+      // 设置座席选择状态标识到session和cookie
+      if (success) {
+        // 设置session标识
+        req.session.hasSeatSelected = true;
+        req.session.selectedSeatId = body.seatId;
+        
+        // 设置cookie标识（7天有效期）
+        res.cookie('seat_selected', 'true', {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          maxAge: 7 * 24 * 60 * 60 * 1000, // 7天
+          sameSite: 'lax'
+        });
+        
+        res.cookie('selected_seat_id', body.seatId, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          maxAge: 7 * 24 * 60 * 60 * 1000, // 7天
+          sameSite: 'lax'
+        });
+        
+        this.logger.log(`用户 ${req.session.userId} 选择座席成功，设置session和cookie标识`);
+      }
+
+      return res.json({
         success: true,
         message: '座席选择成功',
-      };
+      });
     } catch (error) {
       this.logger.error(`选择座席失败: ${error.message}`, error.stack);
       if (error instanceof HttpException) {
@@ -297,7 +322,7 @@ export class TcccSeatPoolController {
         throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
       }
 
-      const success = await this.seatPoolService.updateLastUsedTime(req.session.userId);
+      const success = await this.seatPoolService.updateSeatLastUsedTime(req.session.userId);
       
       return {
         success: true,
@@ -315,6 +340,38 @@ export class TcccSeatPoolController {
           message: '更新失败',
           error: error.message,
         },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 检查座席选择状态
+   */
+  @Get('selection-status')
+  @ApiOperation({ summary: '检查用户座席选择状态' })
+  @ApiResponse({ status: 200, description: '检查成功' })
+  @ApiResponse({ status: 401, description: '用户未登录' })
+  async getSeatSelectionStatus(@Req() req) {
+    try {
+      if (!req.session?.userId) {
+        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
+      }
+
+      const result = await this.seatPoolService.getSeatSelectionStatus(req.session.userId);
+      
+      return {
+        success: true,
+        hasSelectedSeat: result.hasSelectedSeat,
+        currentSeat: result.currentSeat,
+      };
+    } catch (error) {
+      this.logger.error(`检查座席选择状态失败: ${error.message}`, error.stack);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException(
+        '检查座席选择状态失败',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }

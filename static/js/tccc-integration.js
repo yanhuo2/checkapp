@@ -257,6 +257,14 @@ class TCCCIntegration {
 
             console.log(`正在拨打电话: ${phoneNumber}`);
 
+            // 更新座席最后使用时间
+            try {
+                await this.updateSeatLastUsedTime();
+            } catch (error) {
+                console.warn('更新座席最后使用时间失败:', error);
+                // 不阻断呼叫流程，只记录警告
+            }
+
             // 调用 TCCC SDK 的呼出方法
             await this.tcccInstance.Call.startOutboundCall({
                 phoneNumber: phoneNumber.toString(),
@@ -267,6 +275,40 @@ class TCCCIntegration {
         } catch (error) {
             console.error('外呼失败:', error);
             this.emit('callFailed', { phoneNumber, error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * 更新座席最后使用时间
+     * 在拨打电话时调用此方法，更新座席的最后使用时间
+     */
+    async updateSeatLastUsedTime() {
+        try {
+            console.log('正在更新座席最后使用时间...');
+            
+            const response = await fetch('/api/tccc/seat-pool/update-last-used', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error(`更新座席最后使用时间请求失败: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            
+            if (result.success && result.updated) {
+                console.log('座席最后使用时间更新成功');
+            } else {
+                console.warn('座席最后使用时间更新失败:', result.message);
+            }
+            
+            return result.success;
+        } catch (error) {
+            console.error('更新座席最后使用时间时发生错误:', error);
             throw error;
         }
     }
