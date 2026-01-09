@@ -131,6 +131,7 @@ export class AuthController {
         userName: loggedInUser.Username,
         password: loggedInUser.Password,
         redirect: redirectUrl,
+        PositionID: loggedInUser.PositionID, // 添加职位ID，用于前端判断
       };
     } catch (error) {
       if (error.status === 401) {

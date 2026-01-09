@@ -133,49 +133,6 @@ export class TcccController {
     };
   }
 
-  /**
-   * 用户挂断时释放座席
-   */
-  @Post('release-seat')
-  async releaseSeat(@Req() req: any) {
-    try {
-      const sessionUserId = req.session?.userId;
-      
-      if (!sessionUserId) {
-        throw new HttpException('无法获取用户信息，请先登录', HttpStatus.UNAUTHORIZED);
-      }
-
-      const released = await this.seatPoolService.releaseSeat(sessionUserId);
-      
-      if (released) {
-        this.logger.log(`用户 ${sessionUserId} 释放座席成功`);
-        return {
-          success: true,
-          message: '座席释放成功',
-        };
-      } else {
-        return {
-          success: false,
-          message: '用户未占用座席',
-        };
-      }
-    } catch (error) {
-      this.logger.error(`释放座席失败: ${error.message}`, error.stack);
-      
-      if (error instanceof HttpException) {
-        throw error;
-      }
-
-      throw new HttpException(
-        {
-          success: false,
-          message: '释放座席失败',
-          error: error.message,
-        },
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
 
   /**
    * 创建自动外呼任务

@@ -10,6 +10,7 @@ import {
   HttpStatus,
   UseGuards,
   Logger,
+  Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { TcccSeatPoolService } from './tccc-seat-pool.service';
@@ -73,6 +74,32 @@ export class TcccSeatPoolController {
         {
           success: false,
           message: '获取座席统计失败',
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  /**
+   * 获取可选择的座席列表（供健管师选择座席使用）
+   */
+  @Get('selectable')
+  @ApiOperation({ summary: '获取可选择的座席列表' })
+  @ApiResponse({ status: 200, description: '成功返回可选择的座席列表' })
+  async getSelectableSeats() {
+    try {
+      const seats = await this.seatPoolService.getSelectableSeats();
+      return {
+        success: true,
+        data: seats,
+      };
+    } catch (error) {
+      this.logger.error(`获取可选择座席列表失败: ${error.message}`, error.stack);
+      throw new HttpException(
+        {
+          success: false,
+          message: '获取可选择座席列表失败',
           error: error.message,
         },
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -213,38 +240,43 @@ export class TcccSeatPoolController {
     }
   }
 
+
+
   /**
-   * 手动释放座席（管理员功能）
+   * 用户选择座席（健管师选择座席功能）
    */
-  @Post('release/:id')
-  @ApiOperation({ summary: '手动释放座席' })
-  @ApiParam({ name: 'id', description: '座席ID' })
-  @ApiResponse({ status: 200, description: '座席释放成功' })
-  async releaseSeat(@Param('id') id: string) {
+  @Post('select')
+  @ApiOperation({ summary: '用户选择座席' })
+  @ApiResponse({ status: 200, description: '座席选择成功' })
+  @ApiResponse({ status: 404, description: '座席不存在或未启用' })
+  @ApiResponse({ status: 401, description: '用户未登录' })
+  async selectSeat(
+    @Body() body: { seatId: string },
+    @Req() req,
+  ) {
     try {
-      const seat = await this.seatPoolService.findOne(+id);
-      const released = await this.seatPoolService.releaseSeatBySeatId(seat.seatId);
-      
-      if (released) {
-        return {
-          success: true,
-          message: '座席释放成功',
-        };
-      } else {
-        return {
-          success: false,
-          message: '座席未被占用',
-        };
+      if (!req.session?.userId) {
+        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
       }
+
+      const success = await this.seatPoolService.selectSeat(
+        req.session.userId,
+        body.seatId,
+      );
+
+      return {
+        success: true,
+        message: '座席选择成功',
+      };
     } catch (error) {
-      this.logger.error(`释放座席失败: ${error.message}`, error.stack);
+      this.logger.error(`选择座席失败: ${error.message}`, error.stack);
       if (error instanceof HttpException) {
         throw error;
       }
       throw new HttpException(
         {
           success: false,
-          message: '释放座席失败',
+          message: '选择座席失败',
           error: error.message,
         },
         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -253,24 +285,34 @@ export class TcccSeatPoolController {
   }
 
   /**
-   * 手动清理所有长时间占用的座席
+   * 更新座席最后使用时间（拨打电话时调用）
    */
-  @Post('cleanup')
-  @ApiOperation({ summary: '手动清理长时间占用的座席' })
-  @ApiResponse({ status: 200, description: '清理任务执行成功' })
-  async cleanupSeats() {
+  @Post('update-last-used')
+  @ApiOperation({ summary: '更新座席最后使用时间' })
+  @ApiResponse({ status: 200, description: '更新成功' })
+  @ApiResponse({ status: 401, description: '用户未登录' })
+  async updateLastUsedTime(@Req() req) {
     try {
-      await this.seatPoolService.cleanupStaleSeats();
+      if (!req.session?.userId) {
+        throw new HttpException('用户未登录', HttpStatus.UNAUTHORIZED);
+      }
+
+      const success = await this.seatPoolService.updateLastUsedTime(req.session.userId);
+      
       return {
         success: true,
-        message: '清理任务执行成功',
+        message: success ? '更新成功' : '用户未占用任何座席',
+        updated: success,
       };
     } catch (error) {
-      this.logger.error(`清理座席失败: ${error.message}`, error.stack);
+      this.logger.error(`更新座席最后使用时间失败: ${error.message}`, error.stack);
+      if (error instanceof HttpException) {
+        throw error;
+      }
       throw new HttpException(
         {
           success: false,
-          message: '清理座席失败',
+          message: '更新失败',
           error: error.message,
         },
         HttpStatus.INTERNAL_SERVER_ERROR,

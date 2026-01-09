@@ -406,6 +406,9 @@ class TCCCWorkspace {
         this.showMessage('正在呼叫中...', 'info');
         this.startCallTimer();
         
+        // 更新座席最后使用时间
+        this.updateSeatLastUsedTime();
+        
         console.log('呼叫已开始，当前通话信息:', this.currentCall);
     }
 
@@ -558,6 +561,29 @@ class TCCCWorkspace {
             minute: '2-digit',
             second: '2-digit'
         });
+    }
+
+    /**
+     * 更新座席最后使用时间（拨打电话时调用）
+     */
+    async updateSeatLastUsedTime() {
+        try {
+            const response = await fetch('/api/tccc/seat-pool/update-last-used', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const result = await response.json();
+            if (result.success && result.updated) {
+                console.log('座席最后使用时间已更新');
+            } else {
+                console.log('座席最后使用时间更新失败或用户未占用座席:', result.message);
+            }
+        } catch (error) {
+            console.error('更新座席最后使用时间失败:', error);
+        }
     }
 
     /**
