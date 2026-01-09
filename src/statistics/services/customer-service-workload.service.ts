@@ -112,31 +112,114 @@ export class CustomerServiceWorkloadService {
       return `${year}-${month}-${day}`;
     };
 
-    if (query.timeRange === 'day') {
-      // 今天
-      startDate = formatLocalDate(now);
-      endDate = startDate;
-    } else if (query.timeRange === 'week') {
-      // 本周（周一到今天）
-      const dayOfWeek = now.getDay();
-      const monday = new Date(now);
-      monday.setDate(now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-      startDate = formatLocalDate(monday);
-      endDate = formatLocalDate(now);
-    } else if (query.timeRange === 'month') {
-      // 本月
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-      startDate = formatLocalDate(firstDay);
-      endDate = formatLocalDate(now);
-    } else if (query.startDate && query.endDate) {
-      // 自定义区间
-      startDate = query.startDate;
-      endDate = query.endDate;
-    } else {
-      // 默认本月
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-      startDate = formatLocalDate(firstDay);
-      endDate = formatLocalDate(now);
+    // 如果提供了自定义日期，直接使用
+    if (query.startDate && query.endDate) {
+      return {
+        startDate: query.startDate,
+        endDate: query.endDate,
+      };
+    }
+
+    // 根据时间范围类型计算日期
+    switch (query.timeRange) {
+      case 'today':
+      case 'day': // 兼容旧版本
+        startDate = formatLocalDate(now);
+        endDate = startDate;
+        break;
+
+      case 'yesterday': {
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        startDate = formatLocalDate(yesterday);
+        endDate = startDate;
+        break;
+      }
+
+      case 'thisWeek':
+      case 'week': { // 兼容旧版本
+        const dayOfWeek = now.getDay();
+        const monday = new Date(now);
+        monday.setDate(now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+        startDate = formatLocalDate(monday);
+        endDate = formatLocalDate(now);
+        break;
+      }
+
+      case 'lastWeek': {
+        const dayOfWeek = now.getDay();
+        const lastMonday = new Date(now);
+        lastMonday.setDate(
+          now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1) - 7,
+        );
+        const lastSunday = new Date(lastMonday);
+        lastSunday.setDate(lastMonday.getDate() + 6);
+        startDate = formatLocalDate(lastMonday);
+        endDate = formatLocalDate(lastSunday);
+        break;
+      }
+
+      case 'thisMonth':
+      case 'month': { // 兼容旧版本
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+        startDate = formatLocalDate(firstDay);
+        endDate = formatLocalDate(now);
+        break;
+      }
+
+      case 'lastMonth': {
+        const firstDayLastMonth = new Date(
+          now.getFullYear(),
+          now.getMonth() - 1,
+          1,
+        );
+        const lastDayLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+        startDate = formatLocalDate(firstDayLastMonth);
+        endDate = formatLocalDate(lastDayLastMonth);
+        break;
+      }
+
+      case 'last7Days': {
+        const sevenDaysAgo = new Date(now);
+        sevenDaysAgo.setDate(now.getDate() - 6);
+        startDate = formatLocalDate(sevenDaysAgo);
+        endDate = formatLocalDate(now);
+        break;
+      }
+
+      case 'last30Days': {
+        const thirtyDaysAgo = new Date(now);
+        thirtyDaysAgo.setDate(now.getDate() - 29);
+        startDate = formatLocalDate(thirtyDaysAgo);
+        endDate = formatLocalDate(now);
+        break;
+      }
+
+      case 'thisQuarter': {
+        const currentMonth = now.getMonth();
+        const quarterStartMonth = Math.floor(currentMonth / 3) * 3;
+        const firstDayOfQuarter = new Date(
+          now.getFullYear(),
+          quarterStartMonth,
+          1,
+        );
+        startDate = formatLocalDate(firstDayOfQuarter);
+        endDate = formatLocalDate(now);
+        break;
+      }
+
+      case 'thisYear': {
+        const firstDayOfYear = new Date(now.getFullYear(), 0, 1);
+        startDate = formatLocalDate(firstDayOfYear);
+        endDate = formatLocalDate(now);
+        break;
+      }
+
+      default:
+        // 默认本月
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+        startDate = formatLocalDate(firstDay);
+        endDate = formatLocalDate(now);
     }
 
     return { startDate, endDate };

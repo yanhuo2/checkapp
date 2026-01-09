@@ -249,32 +249,48 @@
         <div class="col-md-2">
           <label for="timeRange" class="form-label">时间范围</label>
           <select class="form-select" id="timeRange">
-            <option value="day">今天</option>
-            <option value="week">本周</option>
-            <option value="month" selected>本月</option>
+            <option value="today">今天</option>
+            <option value="yesterday">昨天</option>
+            <option value="thisWeek">本周</option>
+            <option value="lastWeek">上周</option>
+            <option value="thisMonth" selected>本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="last7Days">最近7天</option>
+            <option value="last30Days">最近30天</option>
+            <option value="thisQuarter">本季度</option>
+            <option value="thisYear">本年度</option>
             <option value="custom">自定义</option>
           </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
           <label for="dateRange" class="form-label">日期区间</label>
           <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
         </div>
         <div class="col-md-3">
-          <label for="staffSelect" class="form-label">客服人员</label>
+          <label for="staffSelect" class="form-label">
+            客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
+          </label>
           <select class="form-select" id="staffSelect" multiple size="1">
             <!-- 动态加载 -->
           </select>
         </div>
         <div class="col-md-2">
-          <label for="taskTypeSelect" class="form-label">任务类型</label>
+          <label for="taskTypeSelect" class="form-label">
+            任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+          </label>
           <select class="form-select" id="taskTypeSelect" multiple size="1">
             <!-- 动态加载 -->
           </select>
         </div>
-        <div class="col-md-2">
-          <button class="btn btn-primary w-100" id="searchBtn">
-            <i class="fas fa-search me-2"></i>查询
-          </button>
+        <div class="col-md-3">
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-fill" id="searchBtn">
+              <i class="fas fa-search me-2"></i>查询
+            </button>
+            <button class="btn btn-outline-secondary" id="resetBtn" title="重置筛选条件">
+              <i class="fas fa-redo-alt"></i>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -426,16 +442,34 @@
 
       // 时间范围改变时的处理
       $('#timeRange').change(function() {
-        if ($(this).val() === 'custom') {
+        const value = $(this).val();
+        if (value === 'custom') {
           $('#dateRange').prop('disabled', false);
         } else {
           $('#dateRange').prop('disabled', true);
+          // 更新日期区间显示
+          updateDateRangeDisplay(value);
         }
+      });
+
+      // 客服人员选择变化时更新标签
+      $('#staffSelect').change(function() {
+        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      });
+
+      // 任务类型选择变化时更新标签
+      $('#taskTypeSelect').change(function() {
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
       });
 
       // 绑定查询按钮
       $('#searchBtn').click(function() {
         loadWorkloadData();
+      });
+
+      // 绑定重置按钮
+      $('#resetBtn').click(function() {
+        resetFilters();
       });
 
       // 绑定导出按钮
@@ -447,9 +481,97 @@
       loadStaffList();
       loadTaskTypes();
       
+      // 初始化日期区间显示
+      updateDateRangeDisplay('thisMonth');
+      
       // 自动加载一次数据
-      loadWorkloadData();
+      setTimeout(() => {
+        loadWorkloadData();
+      }, 500);
     });
+
+    // 更新日期区间显示
+    function updateDateRangeDisplay(timeRange) {
+      let startDate, endDate;
+      
+      switch(timeRange) {
+        case 'today':
+          startDate = endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'yesterday':
+          startDate = endDate = moment().subtract(1, 'days').format('YYYY-MM-DD');
+          break;
+        case 'thisWeek':
+          startDate = moment().startOf('week').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'lastWeek':
+          startDate = moment().subtract(1, 'weeks').startOf('week').format('YYYY-MM-DD');
+          endDate = moment().subtract(1, 'weeks').endOf('week').format('YYYY-MM-DD');
+          break;
+        case 'thisMonth':
+          startDate = moment().startOf('month').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'lastMonth':
+          startDate = moment().subtract(1, 'months').startOf('month').format('YYYY-MM-DD');
+          endDate = moment().subtract(1, 'months').endOf('month').format('YYYY-MM-DD');
+          break;
+        case 'last7Days':
+          startDate = moment().subtract(6, 'days').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'last30Days':
+          startDate = moment().subtract(29, 'days').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisQuarter':
+          startDate = moment().startOf('quarter').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        case 'thisYear':
+          startDate = moment().startOf('year').format('YYYY-MM-DD');
+          endDate = moment().format('YYYY-MM-DD');
+          break;
+        default:
+          return;
+      }
+      
+      $('#dateRange').val(startDate + ' 至 ' + endDate);
+    }
+
+    // 更新下拉框标签
+    function updateSelectLabel(selectId, labelId, name) {
+      const select = $('#' + selectId);
+      const selected = select.val();
+      const total = select.find('option').length;
+      
+      let labelText = '';
+      if (!selected || selected.length === 0 || selected.length === total) {
+        labelText = '(全选)';
+      } else {
+        labelText = `(已选${selected.length}项)`;
+      }
+      
+      $('#' + labelId).text(labelText);
+    }
+
+    // 重置筛选条件
+    function resetFilters() {
+      // 重置时间范围为本月
+      $('#timeRange').val('thisMonth').trigger('change');
+      
+      // 全选客服人员
+      $('#staffSelect option').prop('selected', true);
+      updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+      
+      // 全选任务类型
+      $('#taskTypeSelect option').prop('selected', true);
+      updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+      
+      // 自动查询
+      loadWorkloadData();
+    }
 
     // 加载客服列表
     function loadStaffList() {
@@ -457,8 +579,11 @@
         const select = $('#staffSelect');
         select.empty();
         data.forEach(function(staff) {
-          select.append(`<option value="${staff.id}">${staff.name}</option>`);
+          // 默认全选
+          select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
         });
+        // 更新标签
+        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
       }).fail(function(error) {
         console.error('加载客服列表失败:', error);
       });
@@ -470,8 +595,11 @@
         const select = $('#taskTypeSelect');
         select.empty();
         data.forEach(function(type) {
-          select.append(`<option value="${type.id}">${type.name}</option>`);
+          // 默认全选
+          select.append(`<option value="${type.id}" selected>${type.name}</option>`);
         });
+        // 更新标签
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
       }).fail(function(error) {
         console.error('加载任务类型失败:', error);
       });
@@ -491,13 +619,17 @@
         params.endDate = dateRange[1];
       }
 
+      // 客服人员：只有非全选时才传递参数
       const selectedStaff = $('#staffSelect').val();
-      if (selectedStaff && selectedStaff.length > 0) {
+      const totalStaff = $('#staffSelect option').length;
+      if (selectedStaff && selectedStaff.length > 0 && selectedStaff.length < totalStaff) {
         params.staffIds = selectedStaff.join(',');
       }
 
+      // 任务类型：只有非全选时才传递参数
       const selectedTypes = $('#taskTypeSelect').val();
-      if (selectedTypes && selectedTypes.length > 0) {
+      const totalTypes = $('#taskTypeSelect option').length;
+      if (selectedTypes && selectedTypes.length > 0 && selectedTypes.length < totalTypes) {
         params.dictIds = selectedTypes.join(',');
       }
 
