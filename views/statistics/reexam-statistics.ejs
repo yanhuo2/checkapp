@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>复查情况统计表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f5f7fa;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .container-fluid {
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    /* 页面标题 */
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+    }
+
+    /* 筛选区域 */
+    .filter-section {
+      background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+      border: 1px solid #edf2f7;
+    }
+
+    .filter-section .form-label {
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    .filter-section .form-control,
+    .filter-section .form-select {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+      height: auto;
+    }
+
+    /* 统计卡片 */
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e2e8f0;
+      height: 100%;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    .stat-card .stat-icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-card .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #2d3748;
+    }
+
+    .stat-card .stat-label {
+      font-size: 0.875rem;
+      color: #718096;
+      font-weight: 500;
+    }
+
+    .stat-card.primary { border-left: 4px solid #4299e1; }
+    .stat-card.primary .stat-icon { color: #4299e1; }
+
+    .stat-card.success { border-left: 4px solid #48bb78; }
+    .stat-card.success .stat-icon { color: #48bb78; }
+
+    .stat-card.warning { border-left: 4px solid #ed8936; }
+    .stat-card.warning .stat-icon { color: #ed8936; }
+
+    .stat-card.info { border-left: 4px solid #667eea; }
+    .stat-card.info .stat-icon { color: #667eea; }
+
+    /* 卡片样式 */
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px 12px 0 0 !important;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+    }
+
+    /* 表格样式 */
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
+    .table thead th {
+      background-color: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .table tbody tr {
+      transition: background-color 0.2s;
+    }
+
+    .table tbody tr:hover {
+      background-color: #f7fafc;
+    }
+
+    /* 图表容器 */
+    .chart-container {
+      position: relative;
+      height: 350px;
+      padding: 1rem;
+    }
+
+    /* 加载动画 */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .loading-spinner {
+      text-align: center;
+    }
+
+    .loading-spinner .spinner-border {
+      width: 3rem;
+      height: 3rem;
+      border-width: 0.3rem;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #a0aec0;
+    }
+
+    .empty-state i {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+
+    /* 徽章样式 */
+    .rate-badge {
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .rate-high {
+      background-color: #c6f6d5;
+      color: #22543d;
+    }
+
+    .rate-medium {
+      background-color: #feebc8;
+      color: #7c2d12;
+    }
+
+    .rate-low {
+      background-color: #fed7d7;
+      color: #742a2a;
+    }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">
+          <i class="fas fa-heartbeat me-2"></i>复查情况统计表
+        </h1>
+        <p class="text-muted mb-0" style="font-size: 0.875rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          统计客户在随访后的复查情况，判定规则：随访后产生新订单视为有效复查
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="exportBtn" class="btn btn-success">
+          <i class="fas fa-file-excel me-2"></i>导出Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- 筛选条件 -->
+    <div class="filter-section">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label for="timeRange" class="form-label">时间范围</label>
+          <select class="form-select" id="timeRange">
+            <option value="today">今天</option>
+            <option value="yesterday">昨天</option>
+            <option value="thisWeek">本周</option>
+            <option value="lastWeek">上周</option>
+            <option value="thisMonth" selected>本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="last7Days">最近7天</option>
+            <option value="last30Days">最近30天</option>
+            <option value="thisQuarter">本季度</option>
+            <option value="thisYear">本年度</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="dateRange" class="form-label">日期区间</label>
+          <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
+        </div>
+        <div class="col-md-3">
+          <label for="staffSelect" class="form-label">
+            客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="staffSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button id="queryBtn" class="btn btn-primary w-100">
+            <i class="fas fa-search me-2"></i>查询
+          </button>
+        </div>
+        <div class="col-md-1">
+          <button id="resetBtn" class="btn btn-outline-secondary w-100">
+            <i class="fas fa-undo me-2"></i>重置
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 汇总数据卡片 -->
+    <div class="row mb-4">
+      <div class="col-md-3">
+        <div class="stat-card primary">
+          <div class="stat-icon">
+            <i class="fas fa-tasks"></i>
+          </div>
+          <div class="stat-value" id="totalFollowups">--</div>
+          <div class="stat-label">总随访次数</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card success">
+          <div class="stat-icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-value" id="totalReexams">--</div>
+          <div class="stat-label">复查次数</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card warning">
+          <div class="stat-icon">
+            <i class="fas fa-percentage"></i>
+          </div>
+          <div class="stat-value" id="reexamRate">--</div>
+          <div class="stat-label">复查率</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card info">
+          <div class="stat-icon">
+            <i class="fas fa-calendar-alt"></i>
+          </div>
+          <div class="stat-value" id="avgDaysToReexam">--</div>
+          <div class="stat-label">平均复查天数</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 复查率趋势图 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-chart-line me-2"></i>复查率趋势分析
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 客服复查数据表格 -->
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+          <i class="fas fa-table me-2"></i>客服复查情况明细
+          <small class="ms-2 text-white-50">按复查率降序排列</small>
+        </div>
+        <button id="showMetricsInfo" class="btn btn-sm btn-light">
+          <i class="fas fa-question-circle me-1"></i>指标说明
+        </button>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th style="width: 8%;">排名</th>
+                <th style="width: 15%;">客服姓名</th>
+                <th style="width: 15%;">随访次数</th>
+                <th style="width: 15%;">复查次数</th>
+                <th style="width: 15%;">复查率</th>
+                <th style="width: 17%;">平均复查天数</th>
+                <th style="width: 15%;">评级</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <tr>
+                <td colspan="7" class="text-center">
+                  <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p class="mb-0">暂无数据</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载动画 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-3 text-primary fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <!-- 指标说明模态框 -->
+  <div class="modal fade" id="metricsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>复查情况指标说明</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <table class="table table-bordered">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 25%;">指标名称</th>
+                <th style="width: 35%;">计算公式</th>
+                <th style="width: 40%;">数据来源及说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>随访次数</strong></td>
+                <td>COUNT(DISTINCT Followup_Record.id)</td>
+                <td>统计期间内完成的随访记录总数</td>
+              </tr>
+              <tr>
+                <td><strong>复查次数</strong></td>
+                <td>存在后续订单的随访记录数</td>
+                <td>通过Followup_Task关联Order表，查找在随访后产生新订单的记录</td>
+              </tr>
+              <tr>
+                <td><strong>复查率</strong></td>
+                <td>复查次数 / 随访次数 × 100%</td>
+                <td>有效复查占总随访的百分比</td>
+              </tr>
+              <tr>
+                <td><strong>平均复查天数</strong></td>
+                <td>AVG(新订单时间 - 随访时间)</td>
+                <td>从随访到客户产生新订单的平均间隔天数</td>
+              </tr>
+              <tr>
+                <td><strong>评级标准</strong></td>
+                <td>按复查率划分</td>
+                <td>
+                  • 优秀：复查率 ≥ 30%<br>
+                  • 良好：复查率 20%-30%<br>
+                  • 一般：复查率 < 20%
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="alert alert-info mt-3">
+            <i class="fas fa-lightbulb me-2"></i>
+            <strong>复查判定规则：</strong>
+            <ol class="mb-0 ps-3">
+              <li>客户首次体检产生订单A</li>
+              <li>客服对订单A进行随访并提交随访记录</li>
+              <li>客户在随访后产生新的体检订单B</li>
+              <li>订单B的时间 > 随访记录的时间 → 认定为有效复查</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    let trendChart = null;
+    let currentData = [];
+    let currentTrendData = [];
+
+    $(document).ready(function() {
+      // 初始化日期选择器
+      $('#dateRange').daterangepicker({
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+        },
+        startDate: moment().startOf('month'),
+        endDate: moment(),
+      });
+
+      // 时间范围改变事件
+      $('#timeRange').change(function() {
+        const val = $(this).val();
+        if (val === 'custom') {
+          $('#dateRange').prop('disabled', false);
+        } else {
+          $('#dateRange').prop('disabled', true);
+        }
+      });
+
+      // 查询按钮
+      $('#queryBtn').click(function() {
+        loadData();
+      });
+
+      // 重置按钮
+      $('#resetBtn').click(function() {
+        $('#timeRange').val('thisMonth');
+        $('#staffSelect').val([]);
+        updateStaffSelectLabel();
+        $('#dateRange').prop('disabled', true);
+        loadData();
+      });
+
+      // 导出按钮
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      // 指标说明按钮
+      $('#showMetricsInfo').click(function() {
+        $('#metricsModal').modal('show');
+      });
+
+      // 客服选择器
+      $('#staffSelect').change(function() {
+        updateStaffSelectLabel();
+      });
+
+      // 加载客服列表
+      loadStaffList();
+
+      // 初始加载数据
+      loadData();
+    });
+
+    // 加载客服列表
+    function loadStaffList() {
+      $.get('/statistics/reexam-statistics/staff-list', function(data) {
+        const $select = $('#staffSelect');
+        $select.empty();
+        data.forEach(function(staff) {
+          $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+        });
+      });
+    }
+
+    // 更新客服选择标签
+    function updateStaffSelectLabel() {
+      const selected = $('#staffSelect').val();
+      if (selected && selected.length > 0) {
+        $('#staffSelectLabel').text(`(已选${selected.length}个)`);
+      } else {
+        $('#staffSelectLabel').text('(全选)');
+      }
+    }
+
+    // 加载数据
+    function loadData() {
+      showLoading();
+
+      const params = getQueryParams();
+
+      // 并发请求三个接口
+      Promise.all([
+        $.get('/statistics/reexam-statistics/summary', params),
+        $.get('/statistics/reexam-statistics/data', params),
+        $.get('/statistics/reexam-statistics/trend', params)
+      ]).then(function(results) {
+        const summaryData = results[0].data;
+        const tableData = results[1].data;
+        const trendData = results[2].data;
+
+        currentData = tableData;
+        currentTrendData = trendData;
+
+        renderSummary(summaryData);
+        renderTable(tableData);
+        renderChart(trendData);
+
+        hideLoading();
+      }).catch(function(error) {
+        console.error('加载数据失败:', error);
+        hideLoading();
+        alert('加载数据失败，请重试');
+      });
+    }
+
+    // 获取查询参数
+    function getQueryParams() {
+      const params = {};
+      const timeRange = $('#timeRange').val();
+
+      if (timeRange === 'custom') {
+        const dateRange = $('#dateRange').data('daterangepicker');
+        params.startDate = dateRange.startDate.format('YYYY-MM-DD');
+        params.endDate = dateRange.endDate.format('YYYY-MM-DD');
+      } else {
+        params.timeRange = timeRange;
+      }
+
+      const staffIds = $('#staffSelect').val();
+      if (staffIds && staffIds.length > 0) {
+        params.staffIds = staffIds.join(',');
+      }
+
+      return params;
+    }
+
+    // 渲染汇总数据
+    function renderSummary(data) {
+      $('#totalFollowups').text(data.totalFollowups || 0);
+      $('#totalReexams').text(data.totalReexams || 0);
+      $('#reexamRate').text((data.reexamRate || 0) + '%');
+      $('#avgDaysToReexam').text((data.avgDaysToReexam || 0).toFixed(1) + '天');
+    }
+
+    // 渲染表格
+    function renderTable(data) {
+      const $tbody = $('#dataTableBody');
+      $tbody.empty();
+
+      if (!data || data.length === 0) {
+        $tbody.html(`
+          <tr>
+            <td colspan="7" class="text-center">
+              <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <p class="mb-0">暂无数据</p>
+              </div>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      data.forEach(function(item, index) {
+        const rateClass = item.reexamRate >= 30 ? 'rate-high' : (item.reexamRate >= 20 ? 'rate-medium' : 'rate-low');
+        const rateText = item.reexamRate >= 30 ? '优秀' : (item.reexamRate >= 20 ? '良好' : '一般');
+
+        $tbody.append(`
+          <tr>
+            <td class="text-center"><strong>${index + 1}</strong></td>
+            <td>${item.staffName}</td>
+            <td>${item.totalFollowups}</td>
+            <td>${item.reexamCount}</td>
+            <td><strong>${item.reexamRate}%</strong></td>
+            <td>${item.avgDaysToReexam ? item.avgDaysToReexam.toFixed(1) + '天' : '--'}</td>
+            <td>
+              <span class="rate-badge ${rateClass}">${rateText}</span>
+            </td>
+          </tr>
+        `);
+      });
+    }
+
+    // 渲染图表
+    function renderChart(data) {
+      if (trendChart) {
+        trendChart.destroy();
+      }
+
+      if (!data || data.length === 0) {
+        return;
+      }
+
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      
+      const labels = data.map(item => moment(item.date).format('MM-DD'));
+      const followupCounts = data.map(item => item.followupCount);
+      const reexamCounts = data.map(item => item.reexamCount);
+      const reexamRates = data.map(item => item.reexamRate);
+
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: '随访次数',
+              data: followupCounts,
+              borderColor: '#4299e1',
+              backgroundColor: 'rgba(66, 153, 225, 0.1)',
+              yAxisID: 'y',
+            },
+            {
+              label: '复查次数',
+              data: reexamCounts,
+              borderColor: '#48bb78',
+              backgroundColor: 'rgba(72, 187, 120, 0.1)',
+              yAxisID: 'y',
+            },
+            {
+              label: '复查率(%)',
+              data: reexamRates,
+              borderColor: '#ed8936',
+              backgroundColor: 'rgba(237, 137, 54, 0.1)',
+              yAxisID: 'y1',
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.dataset.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  if (context.parsed.y !== null) {
+                    label += context.parsed.y;
+                    if (context.datasetIndex === 2) {
+                      label += '%';
+                    }
+                  }
+                  return label;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: '次数'
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              title: {
+                display: true,
+                text: '复查率(%)'
+              },
+              grid: {
+                drawOnChartArea: false,
+              },
+            }
+          }
+        }
+      });
+    }
+
+    // 导出Excel
+    function exportToExcel() {
+      if (!currentData || currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const params = getQueryParams();
+      let dateRange = '';
+      if (params.startDate && params.endDate) {
+        dateRange = `${params.startDate} 至 ${params.endDate}`;
+      } else {
+        const timeRangeText = $('#timeRange option:selected').text();
+        dateRange = timeRangeText;
+      }
+
+      // 准备数据
+      const exportData = currentData.map((item, index) => ({
+        '排名': index + 1,
+        '客服姓名': item.staffName,
+        '随访次数': item.totalFollowups,
+        '复查次数': item.reexamCount,
+        '复查率(%)': item.reexamRate,
+        '平均复查天数': item.avgDaysToReexam ? item.avgDaysToReexam.toFixed(1) : '--',
+        '评级': item.reexamRate >= 30 ? '优秀' : (item.reexamRate >= 20 ? '良好' : '一般')
+      }));
+
+      // 创建工作簿
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(exportData);
+
+      // 设置列宽
+      ws['!cols'] = [
+        { wch: 8 },
+        { wch: 15 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 15 },
+        { wch: 10 }
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, '复查情况统计');
+
+      // 导出文件
+      const filename = `复查情况统计表_${dateRange}_${moment().format('YYYYMMDDHHmmss')}.xlsx`;
+      XLSX.writeFile(wb, filename);
+    }
+
+    // 显示加载动画
+    function showLoading() {
+      $('#loadingOverlay').css('display', 'flex');
+    }
+
+    // 隐藏加载动画
+    function hideLoading() {
+      $('#loadingOverlay').hide();
+    }
+  </script>
+</body>
+</html>

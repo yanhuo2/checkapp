@@ -9,6 +9,7 @@ import { CallConnectionController } from './controllers/call-connection.controll
 import { FollowupQualityController } from './controllers/followup-quality.controller';
 import { PerformanceComparisonController } from './controllers/performance-comparison.controller';
 import { TimeTrendController } from './controllers/time-trend.controller';
+import { ReexamStatisticsController } from './controllers/reexam-statistics.controller';
 import { CheckinStatisticsService } from './services/checkin-statistics.service';
 import { CustomerServiceWorkloadService } from './services/customer-service-workload.service';
 import { TaskCompletionService } from './services/task-completion.service';
@@ -16,6 +17,7 @@ import { CallConnectionService } from './services/call-connection.service';
 import { FollowupQualityService } from './services/followup-quality.service';
 import { PerformanceComparisonService } from './services/performance-comparison.service';
 import { TimeTrendService } from './services/time-trend.service';
+import { ReexamStatisticsService } from './services/reexam-statistics.service';
 
 @Module({
   controllers: [
@@ -28,6 +30,7 @@ import { TimeTrendService } from './services/time-trend.service';
     FollowupQualityController,
     PerformanceComparisonController,
     TimeTrendController,
+    ReexamStatisticsController,
   ],
   providers: [
     StatisticsService,
@@ -38,6 +41,7 @@ import { TimeTrendService } from './services/time-trend.service';
     FollowupQualityService,
     PerformanceComparisonService,
     TimeTrendService,
+    ReexamStatisticsService,
   ],
   exports: [
     StatisticsService,
@@ -48,6 +52,7 @@ import { TimeTrendService } from './services/time-trend.service';
     FollowupQualityService,
     PerformanceComparisonService,
     TimeTrendService,
+    ReexamStatisticsService,
   ],
 })
 export class StatisticsModule {}

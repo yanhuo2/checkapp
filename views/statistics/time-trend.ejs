@@ -235,9 +235,6 @@
         </p>
       </div>
       <div class="d-flex gap-2">
-        <button id="showMetricsInfo" class="btn btn-outline-secondary">
-          <i class="fas fa-question-circle me-2"></i>指标说明
-        </button>
         <button id="exportBtn" class="btn btn-success">
           <i class="fas fa-file-excel me-2"></i>导出Excel
         </button>
@@ -335,10 +332,15 @@
         <div class="card">
           <div class="card-header d-flex justify-content-between align-items-center">
             <span><i class="fas fa-chart-line me-2"></i>多指标时间趋势</span>
-            <div class="btn-group btn-group-sm" role="group">
-              <button type="button" class="btn btn-outline-primary active" data-chart-view="all">全部指标</button>
-              <button type="button" class="btn btn-outline-primary" data-chart-view="task">任务量</button>
-              <button type="button" class="btn btn-outline-primary" data-chart-view="rate">完成率/接通率</button>
+            <div class="d-flex gap-2 align-items-center">
+              <button id="showMetricsInfo" class="btn btn-sm btn-light">
+                <i class="fas fa-question-circle me-1"></i>指标说明
+              </button>
+              <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-primary active" data-chart-view="all">全部指标</button>
+                <button type="button" class="btn btn-outline-primary" data-chart-view="task">任务量</button>
+                <button type="button" class="btn btn-outline-primary" data-chart-view="rate">完成率/接通率</button>
+              </div>
             </div>
           </div>
           <div class="card-body">
