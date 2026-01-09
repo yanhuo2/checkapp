@@ -97,46 +97,6 @@
             overflow-wrap: break-word;
             hyphens: manual;
         }
-        
-        /* 添加旋转动画 */
-        @keyframes spinner-border {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        /* 座席卡片样式 */
-        .seat-card {
-            border: 1px solid #dee2e6;
-            transition: all 0.2s ease-in-out;
-        }
-        
-        .seat-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1) !important;
-            border-color: #007bff;
-        }
-        
-        .seat-card.border-primary {
-            border-color: #007bff !important;
-        }
-        
-        .seat-card .card-body {
-            padding: 1.25rem;
-        }
-        
-        .seat-card .badge {
-            font-size: 0.75em;
-        }
-        
-        .seat-card .card-title {
-            color: #2c3e50;
-            font-weight: 600;
-        }
-        
-        .seat-info small {
-            font-size: 0.8rem;
-            line-height: 1.4;
-        }
     </style>
 </head>
 <body>
@@ -170,7 +130,6 @@
         </form>
     </div>
 
-    <script src="/static/js/bootstrap.bundle.min.js"></script>
     <script src="/public/js/update-system-config.js"></script>
     <script>
         // 页面加载时检查是否有保存的登录信息
@@ -240,12 +199,8 @@
                         if (data.message) {
                             alert(data.message);
                         }
-                        window.location.href = data.redirect;
-                        return;
                     }
                     
-                    // 登录成功，直接跳转
-                    // 座席选择将由公共模块自动处理
                     window.location.href = data.redirect;
                 } else {
                     alert('登录失败，请检查用户名和密码');
@@ -256,8 +211,6 @@
                 alert('登录请求失败，请稍后再试');
             });
         });
-
-
     </script>
 </body>
 </html>

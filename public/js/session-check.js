@@ -403,25 +403,46 @@ function createLoginModal() {
             // 登录成功，恢复会话状态
             isSessionValid = true;
 
-            // 检查是否需要强制修改密码
-            if (data.forceChangePassword) {
-              // 显示提示信息
-              if (data.message) {
-                alert(data.message);
-              }
-              window.location.href = data.redirect;
-              return;
-            }
-            
-            // 健管师和非健管师都直接完成登录流程
-            // 座席选择将由公共模块自动处理
-
-            // 非健管师用户，直接完成登录流程
             // 隐藏登录模态框
             loginModalInstance.hide();
             
-            // 完成登录流程
-            completeLoginProcess();
+            // 清理backdrop自定义类并恢复其他模态框
+            setTimeout(() => {
+              const backdrops = document.querySelectorAll('.modal-backdrop.session-login-backdrop');
+              backdrops.forEach(backdrop => backdrop.classList.remove('session-login-backdrop'));
+              
+              // 恢复被隐藏的模态框
+              const loginModal = document.getElementById('session-login-modal');
+              if (loginModal && loginModal.dataset.hiddenModals) {
+                try {
+                  const hiddenModalIds = JSON.parse(loginModal.dataset.hiddenModals);
+                  hiddenModalIds.forEach(modalId => {
+                    const modal = document.getElementById(modalId);
+                    if (modal) {
+                      modal.style.removeProperty('visibility');
+                      debugLog(`恢复模态框: ${modalId}`);
+                    }
+                  });
+                  delete loginModal.dataset.hiddenModals;
+                } catch (e) {
+                  debugLog('恢复模态框失败', e);
+                }
+              }
+              
+              // 恢复其他backdrop
+              const otherBackdrops = document.querySelectorAll('.modal-backdrop:not(.session-login-backdrop)');
+              otherBackdrops.forEach(backdrop => {
+                backdrop.style.removeProperty('visibility');
+              });
+
+              // 恢复浮动话术窗口的z-index
+              const floatingScript = document.getElementById('floating-script');
+              if (floatingScript && floatingScript.dataset.originalZIndex !== undefined) {
+                floatingScript.style.setProperty('z-index', floatingScript.dataset.originalZIndex, 'important');
+                delete floatingScript.dataset.originalZIndex;
+                debugLog('已恢复浮动话术窗口z-index');
+              }
+            }, 300);
 
             // 恢复按钮状态
             submitButton.disabled = false;
@@ -462,49 +483,6 @@ function createLoginModal() {
     debugLog('创建模态框时出错', error);
     return null;
   }
-}
-
-// 完成登录流程（清理UI状态）
-function completeLoginProcess() {
-  debugLog('完成登录流程，清理UI状态');
-  
-  // 清理backdrop自定义类并恢复其他模态框
-  setTimeout(() => {
-    const backdrops = document.querySelectorAll('.modal-backdrop.session-login-backdrop');
-    backdrops.forEach(backdrop => backdrop.classList.remove('session-login-backdrop'));
-    
-    // 恢复被隐藏的模态框
-    const loginModal = document.getElementById('session-login-modal');
-    if (loginModal && loginModal.dataset.hiddenModals) {
-      try {
-        const hiddenModalIds = JSON.parse(loginModal.dataset.hiddenModals);
-        hiddenModalIds.forEach(modalId => {
-          const modal = document.getElementById(modalId);
-          if (modal) {
-            modal.style.removeProperty('visibility');
-            debugLog(`恢复模态框: ${modalId}`);
-          }
-        });
-        delete loginModal.dataset.hiddenModals;
-      } catch (e) {
-        debugLog('恢复模态框失败', e);
-      }
-    }
-    
-    // 恢复其他backdrop
-    const otherBackdrops = document.querySelectorAll('.modal-backdrop:not(.session-login-backdrop)');
-    otherBackdrops.forEach(backdrop => {
-      backdrop.style.removeProperty('visibility');
-    });
-
-    // 恢复浮动话术窗口的z-index
-    const floatingScript = document.getElementById('floating-script');
-    if (floatingScript && floatingScript.dataset.originalZIndex !== undefined) {
-      floatingScript.style.setProperty('z-index', floatingScript.dataset.originalZIndex, 'important');
-      delete floatingScript.dataset.originalZIndex;
-      debugLog('已恢复浮动话术窗口z-index');
-    }
-  }, 300);
 }
 
 // 执行被挂起的请求
