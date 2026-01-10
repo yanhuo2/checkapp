@@ -23,13 +23,23 @@ async function bootstrap() {
         let records = [];
         const jsonPath = path.join(__dirname, 'ab.json');
 
-        // 获取命令行参数 (例如: pnpm script:ab 3)
+        // 获取命令行参数 (例如: pnpm script:ab 3 或 pnpm script:ab 2023-01-01 2023-02-01)
         const args = process.argv.slice(2);
-        const monthsArg = args.find(arg => !isNaN(Number(arg)));
 
-        if (monthsArg) {
+        // 尝试解析日期参数 (YYYY-MM-DD 或 YYYY-MM)
+        const dateArgs = args.filter(arg => /^\d{4}-\d{2}(-\d{2})?$/.test(arg));
+        const monthsArg = args.find(arg => !isNaN(Number(arg)) && !dateArgs.includes(arg));
+
+        if (dateArgs.length > 0) {
+            const startDate = dateArgs[0];
+            const endDate = dateArgs.length > 1 ? dateArgs[1] : undefined;
+
+            logger.log(`🗓️ 检测到日期范围参数: ${startDate} ${endDate ? '至 ' + endDate : '至今'}`);
+            logger.log(`📡 从数据库获取指定时间范围的重要异常数据...`);
+            records = await summaryService.findCriticalSummaries(undefined, undefined, startDate, endDate);
+        } else if (monthsArg) {
             const months = Number(monthsArg);
-            logger.log(`🗓️ 检测到命令行参数: 最近 ${months} 个月`);
+            logger.log(`🗓️ 检测到月份参数: 最近 ${months} 个月`);
             logger.log(`📡 从数据库获取最近 ${months} 个月的重要异常数据...`);
             records = await summaryService.findCriticalSummaries(undefined, months);
         } else if (fs.existsSync(jsonPath)) {
