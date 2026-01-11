@@ -233,6 +233,11 @@
             <option value="lastMonth">上月</option>
             <option value="last7Days">最近7天</option>
             <option value="last30Days">最近30天</option>
+            <option value="last90Days">最近90天</option>
+            <option value="thisQuarter">本季度</option>
+            <option value="lastQuarter">上季度</option>
+            <option value="thisYear">本年度</option>
+            <option value="lastYear">去年</option>
             <option value="custom">自定义</option>
           </select>
         </div>
@@ -410,9 +415,14 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>总拨打次数</strong></td>
+                <td><strong>时间段</strong></td>
+                <td>-</td>
+                <td>按统计粒度（日/周/月）分组的时间段</td>
+              </tr>
+              <tr>
+                <td><strong>拨打总次数</strong></td>
                 <td>COUNT(DISTINCT Tel_Record.id)</td>
-                <td>统计期间内所有随访相关的电话拨打记录</td>
+                <td>统计期间内所有随访相关的电话拨打记录总数</td>
               </tr>
               <tr>
                 <td><strong>接通次数</strong></td>
@@ -420,30 +430,41 @@
                 <td>Tel_Record.end_status = 1 表示接通成功</td>
               </tr>
               <tr>
-                <td><strong>未接通次数</strong></td>
-                <td>SUM(CASE WHEN end_status!=1 THEN 1 ELSE 0 END)</td>
-                <td>Tel_Record.end_status != 1 表示未接通</td>
+                <td><strong>未接听</strong></td>
+                <td>SUM(CASE WHEN end_status_str='未接听' THEN 1 ELSE 0 END)</td>
+                <td>Tel_Record.end_status_str = '未接听' 的记录数</td>
+              </tr>
+              <tr>
+                <td><strong>占线</strong></td>
+                <td>SUM(CASE WHEN end_status_str='占线' THEN 1 ELSE 0 END)</td>
+                <td>Tel_Record.end_status_str = '占线' 的记录数</td>
+              </tr>
+              <tr>
+                <td><strong>呼叫失败</strong></td>
+                <td>SUM(CASE WHEN end_status_str='呼叫失败' THEN 1 ELSE 0 END)</td>
+                <td>Tel_Record.end_status_str = '呼叫失败' 的记录数</td>
               </tr>
               <tr>
                 <td><strong>接通率</strong></td>
-                <td>接通次数 / 总拨打次数 × 100%</td>
+                <td>接通次数 / 拨打总次数 × 100%</td>
                 <td>接通电话占总拨打电话的百分比</td>
               </tr>
               <tr>
-                <td><strong>平均接通时长</strong></td>
-                <td>AVG(Tel_Record.duration) WHERE end_status=1</td>
-                <td>所有接通电话的平均通话时长（秒）</td>
-              </tr>
-              <tr>
-                <td><strong>未接原因分布</strong></td>
-                <td>按 Tel_Status_Dict 分组统计</td>
-                <td>通过 Tel_Record.end_status_str 关联状态字典表统计各种未接原因的数量和占比</td>
+                <td><strong>平均拨打次数/任务</strong></td>
+                <td>拨打总次数 / 任务数</td>
+                <td>每个任务平均拨打的电话次数</td>
               </tr>
             </tbody>
           </table>
           <div class="alert alert-info mt-3">
             <i class="fas fa-lightbulb me-2"></i>
-            <strong>说明：</strong>电话数据来源于Tel_Record表，通过Followup_Record.recording_id关联。接通判定以end_status字段为准，1表示接通，其他值表示未接通。
+            <strong>说明：</strong>
+            <ul class="mb-0">
+              <li>电话数据来源于Tel_Record表，通过Followup_Record.session_id关联</li>
+              <li>接通判定：end_status = 1 表示接通成功</li>
+              <li>未接原因分类：通过end_status_str字段区分未接听、占线、呼叫失败等具体原因</li>
+              <li>统计粒度：可按日、周、月三种粒度查看数据趋势</li>
+            </ul>
           </div>
         </div>
       </div>

@@ -335,7 +335,10 @@ export class TaskCompletionService {
           SUM(CASE WHEN t.status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_tasks,
           AVG(
             CASE 
-              WHEN t.status = 'completed' AND t.update_time IS NOT NULL 
+              WHEN t.status = 'completed' 
+              AND t.update_time IS NOT NULL 
+              AND t.update_time >= t.startDateTime
+              AND TIMESTAMPDIFF(HOUR, t.startDateTime, t.update_time) <= 720
               THEN TIMESTAMPDIFF(MINUTE, t.startDateTime, t.update_time)
               ELSE NULL
             END

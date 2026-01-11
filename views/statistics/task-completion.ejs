@@ -322,8 +322,11 @@
             <option value="lastMonth">上月</option>
             <option value="last7Days">最近7天</option>
             <option value="last30Days">最近30天</option>
+            <option value="last90Days">最近90天</option>
             <option value="thisQuarter">本季度</option>
+            <option value="lastQuarter">上季度</option>
             <option value="thisYear">本年度</option>
+            <option value="lastYear">去年</option>
             <option value="custom">自定义</option>
           </select>
         </div>
@@ -506,6 +509,11 @@
             </thead>
             <tbody>
               <tr>
+                <td><strong>任务类型</strong></td>
+                <td>-</td>
+                <td>Followup_Task_Dict表中的任务类型名称</td>
+              </tr>
+              <tr>
                 <td><strong>任务总数</strong></td>
                 <td>COUNT(DISTINCT Followup_Task.id)</td>
                 <td>按任务类型统计的任务总数（按startDateTime筛选）</td>
@@ -517,13 +525,18 @@
               </tr>
               <tr>
                 <td><strong>进行中</strong></td>
-                <td>SUM(CASE WHEN status='pending' OR status='in_progress' THEN 1 ELSE 0 END)</td>
-                <td>Followup_Task.status = 'pending' 或 'in_progress' 的任务数</td>
+                <td>SUM(CASE WHEN status='processing' THEN 1 ELSE 0 END)</td>
+                <td>Followup_Task.status = 'processing' 的任务数</td>
               </tr>
               <tr>
-                <td><strong>已超期</strong></td>
-                <td>SUM(CASE WHEN status!='completed' AND endDateTime < NOW() THEN 1 ELSE 0 END)</td>
-                <td>未完成且endDateTime已过期的任务数</td>
+                <td><strong>待处理</strong></td>
+                <td>SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END)</td>
+                <td>Followup_Task.status = 'pending' 的任务数</td>
+              </tr>
+              <tr>
+                <td><strong>已取消</strong></td>
+                <td>SUM(CASE WHEN status='cancelled' THEN 1 ELSE 0 END)</td>
+                <td>Followup_Task.status = 'cancelled' 的任务数</td>
               </tr>
               <tr>
                 <td><strong>完成率</strong></td>
@@ -531,15 +544,31 @@
                 <td>完成任务占总任务的百分比</td>
               </tr>
               <tr>
-                <td><strong>超期率</strong></td>
-                <td>已超期 / 任务总数 × 100%</td>
-                <td>超期任务占总任务的百分比</td>
+                <td><strong>平均完成时长</strong></td>
+                <td>AVG(TIMESTAMPDIFF(MINUTE, startDateTime, update_time))</td>
+                <td>已完成任务从开始到完成的平均时长（分钟）。过滤异常值：仅统计完成时间晚于开始时间且时长不超过720小时的任务</td>
+              </tr>
+              <tr>
+                <td><strong>已超期</strong></td>
+                <td>SUM(CASE WHEN status='completed' AND update_time > endDateTime THEN 1 END)</td>
+                <td>已完成但完成时间超过截止时间的任务数</td>
+              </tr>
+              <tr>
+                <td><strong>准时完成率</strong></td>
+                <td>(已完成 - 已超期) / 已完成 × 100%</td>
+                <td>在截止时间前完成的任务占已完成任务的百分比</td>
               </tr>
             </tbody>
           </table>
           <div class="alert alert-info mt-3">
             <i class="fas fa-lightbulb me-2"></i>
-            <strong>说明：</strong>按任务类型（Followup_Task_Dict）分组统计。超期判定以endDateTime字段为准，当前时间超过endDateTime且未完成的任务视为超期。
+            <strong>说明：</strong>
+            <ul class="mb-0">
+              <li>按任务类型（Followup_Task_Dict）分组统计</li>
+              <li>超期判定：已完成任务的完成时间（update_time）晚于截止时间（endDateTime）</li>
+              <li>平均完成时长：为避免数据异常影响，自动过滤完成时间早于开始时间或时长超过30天的异常数据</li>
+              <li>如果某类任务显示"数据异常"，表示该类任务存在时间数据不合理的情况</li>
+            </ul>
           </div>
         </div>
       </div>

@@ -105,7 +105,7 @@ export class ReexamStatisticsService {
           COUNT(DISTINCT fr.id) as followup_count,
           COUNT(DISTINCT CASE 
             WHEN EXISTS (
-              SELECT 1 FROM \`Order\` o2
+              SELECT 1 FROM orders o2
               WHERE o2.PatientID = o1.PatientID
               AND o2.CreateTime > fr.create_time
               AND o2.id != o1.id
@@ -114,7 +114,7 @@ export class ReexamStatisticsService {
           CASE WHEN COUNT(DISTINCT fr.id) > 0 THEN
             COUNT(DISTINCT CASE 
               WHEN EXISTS (
-                SELECT 1 FROM \`Order\` o2
+                SELECT 1 FROM orders o2
                 WHERE o2.PatientID = o1.PatientID
                 AND o2.CreateTime > fr.create_time
                 AND o2.id != o1.id
@@ -123,7 +123,7 @@ export class ReexamStatisticsService {
           ELSE 0 END as reexam_rate
         FROM Followup_Record fr
         INNER JOIN Followup_Task ft ON fr.task_id = ft.id
-        LEFT JOIN \`Order\` o1 ON ft.order_id = o1.id
+        LEFT JOIN orders o1 ON ft.order_id = o1.id
         WHERE DATE(fr.create_time) BETWEEN ? AND ?
       `;
 
@@ -170,7 +170,7 @@ export class ReexamStatisticsService {
           COUNT(DISTINCT fr.id) as total_followups,
           COUNT(DISTINCT CASE 
             WHEN EXISTS (
-              SELECT 1 FROM \`Order\` o2
+              SELECT 1 FROM orders o2
               WHERE o2.PatientID = o1.PatientID
               AND o2.CreateTime > fr.create_time
               AND o2.id != o1.id
@@ -179,7 +179,7 @@ export class ReexamStatisticsService {
           CASE WHEN COUNT(DISTINCT fr.id) > 0 THEN
             COUNT(DISTINCT CASE 
               WHEN EXISTS (
-                SELECT 1 FROM \`Order\` o2
+                SELECT 1 FROM orders o2
                 WHERE o2.PatientID = o1.PatientID
                 AND o2.CreateTime > fr.create_time
                 AND o2.id != o1.id
@@ -188,7 +188,7 @@ export class ReexamStatisticsService {
           ELSE 0 END as reexam_rate,
           AVG(CASE 
             WHEN EXISTS (
-              SELECT 1 FROM \`Order\` o2
+              SELECT 1 FROM orders o2
               WHERE o2.PatientID = o1.PatientID
               AND o2.CreateTime > fr.create_time
               AND o2.id != o1.id
@@ -201,7 +201,7 @@ export class ReexamStatisticsService {
           END) as avg_days
         FROM Followup_Record fr
         INNER JOIN Followup_Task ft ON fr.task_id = ft.id
-        LEFT JOIN \`Order\` o1 ON ft.order_id = o1.id
+        LEFT JOIN orders o1 ON ft.order_id = o1.id
         WHERE DATE(fr.create_time) BETWEEN ? AND ?
       `;
 
@@ -251,7 +251,7 @@ export class ReexamStatisticsService {
           COUNT(DISTINCT fr.id) as total_followups,
           COUNT(DISTINCT CASE 
             WHEN EXISTS (
-              SELECT 1 FROM \`Order\` o2
+              SELECT 1 FROM orders o2
               WHERE o2.PatientID = o1.PatientID
               AND o2.CreateTime > fr.create_time
               AND o2.id != o1.id
@@ -260,7 +260,7 @@ export class ReexamStatisticsService {
           CASE WHEN COUNT(DISTINCT fr.id) > 0 THEN
             COUNT(DISTINCT CASE 
               WHEN EXISTS (
-                SELECT 1 FROM \`Order\` o2
+                SELECT 1 FROM orders o2
                 WHERE o2.PatientID = o1.PatientID
                 AND o2.CreateTime > fr.create_time
                 AND o2.id != o1.id
@@ -269,7 +269,7 @@ export class ReexamStatisticsService {
           ELSE 0 END as reexam_rate,
           AVG(CASE 
             WHEN EXISTS (
-              SELECT 1 FROM \`Order\` o2
+              SELECT 1 FROM orders o2
               WHERE o2.PatientID = o1.PatientID
               AND o2.CreateTime > fr.create_time
               AND o2.id != o1.id
@@ -282,7 +282,7 @@ export class ReexamStatisticsService {
           END) as avg_days
         FROM Followup_Record fr
         INNER JOIN Followup_Task ft ON fr.task_id = ft.id
-        LEFT JOIN \`Order\` o1 ON ft.order_id = o1.id
+        LEFT JOIN orders o1 ON ft.order_id = o1.id
         WHERE ft.staff_id = ?
         AND DATE(fr.create_time) BETWEEN ? AND ?
       `;
@@ -394,6 +394,12 @@ export class ReexamStatisticsService {
         startDate = formatLocalDate(thirtyDaysAgo);
         endDate = formatLocalDate(now);
         break;
+      case 'last90Days':
+        const ninetyDaysAgo = new Date(now);
+        ninetyDaysAgo.setDate(now.getDate() - 89);
+        startDate = formatLocalDate(ninetyDaysAgo);
+        endDate = formatLocalDate(now);
+        break;
       case 'thisQuarter':
         const currentMonth = now.getMonth();
         const quarterStartMonth = Math.floor(currentMonth / 3) * 3;
@@ -405,10 +411,26 @@ export class ReexamStatisticsService {
         startDate = formatLocalDate(firstDayOfQuarter);
         endDate = formatLocalDate(now);
         break;
+      case 'lastQuarter':
+        const lastQuarterMonth = now.getMonth() - 3;
+        const lastQuarterYear = lastQuarterMonth < 0 ? now.getFullYear() - 1 : now.getFullYear();
+        const lastQuarterStartMonth = lastQuarterMonth < 0 ? lastQuarterMonth + 12 : lastQuarterMonth;
+        const quarterStart = Math.floor(lastQuarterStartMonth / 3) * 3;
+        const firstDayOfLastQuarter = new Date(lastQuarterYear, quarterStart, 1);
+        const lastDayOfLastQuarter = new Date(lastQuarterYear, quarterStart + 3, 0);
+        startDate = formatLocalDate(firstDayOfLastQuarter);
+        endDate = formatLocalDate(lastDayOfLastQuarter);
+        break;
       case 'thisYear':
         const firstDayOfYear = new Date(now.getFullYear(), 0, 1);
         startDate = formatLocalDate(firstDayOfYear);
         endDate = formatLocalDate(now);
+        break;
+      case 'lastYear':
+        const firstDayOfLastYear = new Date(now.getFullYear() - 1, 0, 1);
+        const lastDayOfLastYear = new Date(now.getFullYear() - 1, 11, 31);
+        startDate = formatLocalDate(firstDayOfLastYear);
+        endDate = formatLocalDate(lastDayOfLastYear);
         break;
       default:
         const defaultFirstDay = new Date(now.getFullYear(), now.getMonth(), 1);
