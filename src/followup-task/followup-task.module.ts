@@ -28,6 +28,8 @@ import { FollowupRecordModule } from "../followup-record/followup-record.module"
 import { FollowupRepairService } from "./services/followup-repair.service";
 import { FollowupRepairController } from "./controllers/followup-repair.controller";
 import { FollowupRepairTask } from "./tasks/followup-repair.task";
+import { WorkflowModule } from "../workflow/workflow.module";
+import { ReviewScriptRegenerationTask } from "./tasks/review-script-regeneration.task";
 
 @Module({
   imports: [
@@ -56,6 +58,7 @@ import { FollowupRepairTask } from "./tasks/followup-repair.task";
     }),
     QueueConfigModule,
     SystemConfigModule,
+    WorkflowModule,
   ],
   controllers: [FollowupTaskController, FollowupRepairController],
   providers: [
@@ -67,10 +70,11 @@ import { FollowupRepairTask } from "./tasks/followup-repair.task";
     FollowupTaskGenerationProcessor,
     // Tasks
     FollowupRepairTask,
+    ReviewScriptRegenerationTask,
   ],
   exports: [
     FollowupTaskService,
     FollowupTaskGeneratorService,
   ],
 })
-export class FollowupTaskModule {}
+export class FollowupTaskModule { }
