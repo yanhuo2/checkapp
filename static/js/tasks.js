@@ -1822,6 +1822,7 @@ async function renderTaskList(tasks, taskCategory = null) {
             'lastCallTime',
             'callDuration',
             'staff',
+            'lastAuditor',
             'contactResult',
             'cooperation',
             'actions'
@@ -1889,6 +1890,15 @@ async function renderTaskList(tasks, taskCategory = null) {
                 if (visibleColumns.includes('staff')) {
                     cells.push(`<td>${task.staff_name || '未分配'}</td>`);
                 }
+                if (visibleColumns.includes('lastAuditor')) {
+                    let auditorDisplay = '-';
+                    if (task.last_auditor_name) {
+                        const colorClass = task.last_audit_approved === 1 ? 'text-success' :
+                            task.last_audit_approved === 0 ? 'text-danger' : '';
+                        auditorDisplay = `<span class="${colorClass} fw-bold">${task.last_auditor_name}</span>`;
+                    }
+                    cells.push(`<td>${auditorDisplay}</td>`);
+                }
                 if (visibleColumns.includes('contactResult')) {
                     const contactHtml = task.latest_contact_result ? `<span class="call-status ${getCallStatusClass(task.latest_contact_result)}">${task.latest_contact_result}</span>` : '未记录';
                     cells.push(`<td>${contactHtml}</td>`);
@@ -1925,6 +1935,7 @@ async function renderTaskList(tasks, taskCategory = null) {
             lastCallTime: '上次拨打时间',
             callDuration: '通话时长',
             staff: '健管师',
+            lastAuditor: '最后审批人',
             contactResult: '上次接入状态',
             cooperation: '客户配合度',
             actions: '操作'
@@ -2406,7 +2417,7 @@ async function loadSubBizTypeOptions(bizType) {
             throw new Error(`加载体检类别失败: ${response.status}`);
         }
         const subBizTypes = await response.json();
-    console.log('loadSubBizTypeOptions for', bizType, 'returned:', subBizTypes);
+        console.log('loadSubBizTypeOptions for', bizType, 'returned:', subBizTypes);
         const datalist = document.getElementById('datalist-sub-biz-type');
         const input = document.getElementById('filter-sub-biz-type');
         if (datalist) {
@@ -2668,8 +2679,8 @@ async function applyFilters() {
         staffId: staffSelect ? staffSelect.value : '',
         bizType: bizTypeInput ? bizTypeInput.value.trim() : '',
         subBizType: subBizTypeInput ? subBizTypeInput.value.trim() : '',
-            groupId: currentFilters.groupId || '',
-            groupName: checkGroupInput ? checkGroupInput.value.trim() : ''
+        groupId: currentFilters.groupId || '',
+        groupName: checkGroupInput ? checkGroupInput.value.trim() : ''
     };
 
     console.log('✅ 全局筛选条件:', currentFilters);
