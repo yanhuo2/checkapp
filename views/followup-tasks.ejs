@@ -706,24 +706,23 @@
             });
 
             /**
-             * 设置结束时间输入框的最大日期为今天
+             * 更新开始时间的最大日期（不能晚于结束时间或今天）
              */
-            function setEndTimeMaxDate() {
+            function updateStartTimeMaxDate() {
                 const startTimeInput = document.getElementById('filter-start-time');
                 const endTimeInput = document.getElementById('filter-end-time');
-                if (startTimeInput && endTimeInput) {
-                    if (endTimeInput.value) {
-                        // 如果结束时间已设置，开始时间不能超过结束时间
-                        startTimeInput.setAttribute('max', endTimeInput.value);
-                        console.log('✅ 已设置开始时间最大日期为结束时间:', endTimeInput.value);
-                    } else {
-                        // 如果结束时间未设置，开始时间不能超过今天
-                        const today = new Date();
-                        const maxDate = today.toISOString().slice(0, 16);
-                        startTimeInput.setAttribute('max', maxDate);
-                        console.log('✅ 已设置开始时间最大日期为今天:', maxDate);
-                    }
+                if (!startTimeInput) return;
+
+                if (endTimeInput && endTimeInput.value) {
+                    startTimeInput.setAttribute('max', endTimeInput.value);
+                    console.log('✅ 已设置开始时间最大日期为结束时间:', endTimeInput.value);
+                    return;
                 }
+
+                const today = new Date();
+                const maxDate = today.toISOString().slice(0, 16);
+                startTimeInput.setAttribute('max', maxDate);
+                console.log('✅ 已设置开始时间最大日期为今天:', maxDate);
             }
 
             /**

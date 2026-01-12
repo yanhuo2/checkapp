@@ -19,7 +19,12 @@ async function bootstrap() {
     snapshot: true,
     abortOnError: false,
     bufferLogs: true,
+    bodyParser: true,
   });
+
+  // 配置请求体大小限制（100MB）
+  app.use(express.json({ limit: '100mb' }));
+  app.use(express.urlencoded({ limit: '100mb', extended: true }));
 
   let logger: Logger;
 

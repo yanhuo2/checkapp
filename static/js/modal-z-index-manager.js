@@ -33,7 +33,8 @@
                 'referralModal',
                 'referralSuccessModal',
                 'customer-transfer-modal',
-                'ai-generate-modal'
+                'ai-generate-modal',
+                'common-seat-selection-modal'  // 座席选择模态框
             ]
         },
         // 第二层：确认对话框
@@ -47,7 +48,8 @@
                 'ratingPromptModal',
                 'datePromptModal',
                 'delayTaskConfirmModal',
-                'cancelTaskConfirmModal'
+                'cancelTaskConfirmModal',
+                'common-seat-confirm-modal'  // 座席选择二次确认模态框
             ]
         },
         // 第三层：辅助模态框

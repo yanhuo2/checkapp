@@ -27,8 +27,6 @@ import { FollowupTaskStatisticsDto } from "./dto/followup-task-statistics.dto";
 import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
-import { SeriousReminderService } from "./services/serious-reminder.service";
-import { YearlyReminderService } from "./services/yearly-reminder.service";
 import { FollowupTaskGeneratorService } from "./services/followup-task-generator.service";
 
 @ApiTags("随访任务管理")
@@ -37,8 +35,6 @@ import { FollowupTaskGeneratorService } from "./services/followup-task-generator
 export class FollowupTaskController {
   constructor(
     private readonly FollowupTaskService: FollowupTaskService,
-    private readonly seriousReminderService: SeriousReminderService,
-    private readonly yearlyReminderService: YearlyReminderService,
     private readonly followupTaskGeneratorService: FollowupTaskGeneratorService
   ) {}
 
@@ -401,41 +397,5 @@ export class FollowupTaskController {
   @ApiResponse({ status: 200, description: "生成成功" })
   async generateFollowupTask(@Body() body: { orderId: number }) {
     return this.followupTaskGeneratorService.generateFollowupTask(body.orderId);
-  }
-
-  @Post("generate-serious-reminder")
-  @ApiOperation({ summary: "生成重要异常复查提醒任务（定时任务）" })
-  @ApiResponse({ status: 200, description: "生成成功" })
-  async generateSeriousReminder(@Body() body?: { username?: string }): Promise<{
-    success: boolean;
-    count: number;
-    message: string;
-  }> {
-    const username = body?.username || "admin";
-    const count =
-      await this.seriousReminderService.generateSeriousReminderTasks(username);
-    return {
-      success: true,
-      count,
-      message: `成功生成${count}个重要异常复查提醒任务`,
-    };
-  }
-
-  @Post("generate-yearly-reminder")
-  @ApiOperation({ summary: "生成年度复查提醒任务（定时任务）" })
-  @ApiResponse({ status: 200, description: "生成成功" })
-  async generateYearlyReminder(@Body() body?: { username?: string }): Promise<{
-    success: boolean;
-    count: number;
-    message: string;
-  }> {
-    const username = body?.username || "admin";
-    const count =
-      await this.yearlyReminderService.generateYearlyReminderTasks(username);
-    return {
-      success: true,
-      count,
-      message: `成功生成${count}个年度复查提醒任务`,
-    };
   }
 }

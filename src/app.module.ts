@@ -98,6 +98,7 @@ import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prom
 import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.module";
 import { PasswordModule } from "./common/password/password.module";
 import { AbnormalClassificationModule } from "./abnormal-classification/abnormal-classification.module";
+import { HealthCheckModule } from "./gzh";
 
 @Module({
   imports: [
@@ -226,6 +227,7 @@ import { AbnormalClassificationModule } from "./abnormal-classification/abnormal
     PromptEditorAuthModule,
     PasswordModule,
     AbnormalClassificationModule,
+    HealthCheckModule,
   ],
   controllers: [
     AppController,
@@ -241,9 +243,7 @@ import { AbnormalClassificationModule } from "./abnormal-classification/abnormal
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(HttpLoggingMiddleware)
-      .forRoutes("/api*");
+    consumer.apply(HttpLoggingMiddleware).forRoutes("/api*");
 
     consumer
       .apply(
