@@ -1,8 +1,9 @@
-import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { TcccSeatPool } from './entities/tccc-seat-pool.entity';
-import { User } from '../user/entities/user.entity';
+import { Injectable, Logger, HttpException, HttpStatus } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { TcccSeatPool } from "./entities/tccc-seat-pool.entity";
+import { User } from "../user/entities/user.entity";
+import { UserService } from "src/user/user.service";
 
 /**
  * TCCC座席池管理服务
@@ -15,8 +16,7 @@ export class TcccSeatPoolService {
   constructor(
     @InjectRepository(TcccSeatPool)
     private readonly seatPoolRepository: Repository<TcccSeatPool>,
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    private readonly userService: UserService
   ) {}
 
   /**
@@ -25,7 +25,7 @@ export class TcccSeatPoolService {
   async findAll(): Promise<TcccSeatPool[]> {
     return await this.seatPoolRepository.find({
       order: {
-        seatId: 'ASC',
+        seatId: "ASC",
       },
     });
   }
@@ -37,11 +37,11 @@ export class TcccSeatPoolService {
     const seat = await this.seatPoolRepository.findOne({
       where: { id },
     });
-    
+
     if (!seat) {
-      throw new HttpException('座席不存在', HttpStatus.NOT_FOUND);
+      throw new HttpException("座席不存在", HttpStatus.NOT_FOUND);
     }
-    
+
     return seat;
   }
 
@@ -57,14 +57,18 @@ export class TcccSeatPoolService {
   /**
    * 创建新座席
    */
-  async create(seatId: string, seatName?: string, notes?: string): Promise<TcccSeatPool> {
+  async create(
+    seatId: string,
+    seatName?: string,
+    notes?: string
+  ): Promise<TcccSeatPool> {
     // 检查座席ID是否已存在
     const existing = await this.seatPoolRepository.findOne({
       where: { seatId },
     });
 
     if (existing) {
-      throw new HttpException('该座席ID已存在', HttpStatus.BAD_REQUEST);
+      throw new HttpException("该座席ID已存在", HttpStatus.BAD_REQUEST);
     }
 
     const seat = this.seatPoolRepository.create({
@@ -76,7 +80,7 @@ export class TcccSeatPoolService {
 
     await this.seatPoolRepository.save(seat);
     this.logger.log(`创建新座席: ${seatId}`);
-    
+
     return seat;
   }
 
@@ -85,13 +89,13 @@ export class TcccSeatPoolService {
    */
   async update(
     id: number,
-    updateData: Partial<Pick<TcccSeatPool, 'seatName' | 'isActive' | 'notes'>>,
+    updateData: Partial<Pick<TcccSeatPool, "seatName" | "isActive" | "notes">>
   ): Promise<TcccSeatPool> {
     const seat = await this.findOne(id);
 
     Object.assign(seat, updateData);
     await this.seatPoolRepository.save(seat);
-    
+
     this.logger.log(`更新座席 ID: ${id}, 座席ID: ${seat.seatId}`);
     return seat;
   }
@@ -129,7 +133,7 @@ export class TcccSeatPoolService {
   async getSelectableSeats(): Promise<any[]> {
     const seats = await this.seatPoolRepository.find({
       where: { isActive: true },
-      order: { seatId: 'ASC' },
+      order: { seatId: "ASC" },
     });
 
     return seats.map((seat) => ({
@@ -148,13 +152,10 @@ export class TcccSeatPoolService {
   async selectSeat(userId: number, seatId: string): Promise<boolean> {
     this.logger.log(`用户 ${userId} 选择座席: ${seatId}`);
 
-    const user = await this.userRepository.findOne({
-      where: { ID: userId },
-      select: ['ID', 'name'],
-    });
+    const user = await this.userService.findOne(userId);
 
     if (!user) {
-      throw new HttpException('用户不存在', HttpStatus.NOT_FOUND);
+      throw new HttpException("用户不存在", HttpStatus.NOT_FOUND);
     }
 
     const targetSeat = await this.seatPoolRepository.findOne({
@@ -165,16 +166,17 @@ export class TcccSeatPoolService {
     });
 
     if (!targetSeat) {
-      throw new HttpException('座席不存在或未启用', HttpStatus.NOT_FOUND);
+      throw new HttpException("座席不存在或未启用", HttpStatus.NOT_FOUND);
     }
 
-    // 只更新座席的最后使用信息，不更新用户表的tcccUserId
     // 座席选择状态由session管理，每次登录都是新状态
     targetSeat.lastUsedUserId = userId;
     targetSeat.lastUsedUserName = user.name;
     targetSeat.lastUsedAt = new Date();
 
     await this.seatPoolRepository.save(targetSeat);
+
+    await this.userService.updateTcccUserIdByUserId(userId, seatId);
 
     this.logger.log(`用户 ${userId} 成功选择座席: ${seatId}`);
     return true;
@@ -186,13 +188,13 @@ export class TcccSeatPoolService {
    * @param userId 用户ID
    * @param seatId 座席ID（从session获取）
    */
-  async updateSeatLastUsedTime(userId: number, seatId: string): Promise<boolean> {
+  async updateSeatLastUsedTime(
+    userId: number,
+    seatId: string
+  ): Promise<boolean> {
     this.logger.log(`更新用户 ${userId} 座席 ${seatId} 最后使用时间`);
 
-    const user = await this.userRepository.findOne({
-      where: { ID: userId },
-      select: ['ID', 'name'],
-    });
+    const user = await this.userService.findOne(userId);
 
     if (!user) {
       this.logger.warn(`用户 ${userId} 不存在`);
@@ -222,4 +224,3 @@ export class TcccSeatPoolService {
     return true;
   }
 }
-
