@@ -657,6 +657,17 @@
       return params;
     }
 
+    function getQueryString() {
+      const params = getQueryParams();
+      const queryParts = [];
+      for (const key in params) {
+        if (params.hasOwnProperty(key)) {
+          queryParts.push(`${key}=${encodeURIComponent(params[key])}`);
+        }
+      }
+      return queryParts.join('&');
+    }
+
     // 渲染汇总数据
     function renderSummary(data) {
       $('#totalFollowups').text(data.totalFollowups || 0);
@@ -688,10 +699,14 @@
         const rateClass = item.reexamRate >= 30 ? 'rate-high' : (item.reexamRate >= 20 ? 'rate-medium' : 'rate-low');
         const rateText = item.reexamRate >= 30 ? '优秀' : (item.reexamRate >= 20 ? '良好' : '一般');
 
+        const detailUrl = `/statistics/reexam-detail?staffId=${item.staffId}&staffName=${encodeURIComponent(item.staffName)}&${getQueryString()}`;
+        
         $tbody.append(`
-          <tr>
+          <tr style="cursor: pointer;" onclick="window.open('${detailUrl}', '_blank')" title="点击查看详情">
             <td class="text-center"><strong>${index + 1}</strong></td>
-            <td>${item.staffName}</td>
+            <td>
+              ${item.staffName} <i class="fas fa-external-link-alt ms-1" style="font-size: 0.75rem;"></i>
+            </td>
             <td>${item.totalFollowups}</td>
             <td>${item.reexamCount}</td>
             <td><strong>${item.reexamRate}%</strong></td>

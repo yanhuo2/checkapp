@@ -10,6 +10,8 @@ import { FollowupQualityController } from './controllers/followup-quality.contro
 import { PerformanceComparisonController } from './controllers/performance-comparison.controller';
 import { TimeTrendController } from './controllers/time-trend.controller';
 import { ReexamStatisticsController } from './controllers/reexam-statistics.controller';
+import { ReexamDetailController } from './controllers/reexam-detail.controller';
+import { FollowupDetailController } from './controllers/followup-detail.controller';
 import { CheckinStatisticsService } from './services/checkin-statistics.service';
 import { CustomerServiceWorkloadService } from './services/customer-service-workload.service';
 import { TaskCompletionService } from './services/task-completion.service';
@@ -18,6 +20,8 @@ import { FollowupQualityService } from './services/followup-quality.service';
 import { PerformanceComparisonService } from './services/performance-comparison.service';
 import { TimeTrendService } from './services/time-trend.service';
 import { ReexamStatisticsService } from './services/reexam-statistics.service';
+import { ReexamDetailService } from './services/reexam-detail.service';
+import { FollowupDetailService } from './services/followup-detail.service';
 
 @Module({
   controllers: [
@@ -31,6 +35,8 @@ import { ReexamStatisticsService } from './services/reexam-statistics.service';
     PerformanceComparisonController,
     TimeTrendController,
     ReexamStatisticsController,
+    ReexamDetailController,
+    FollowupDetailController,
   ],
   providers: [
     StatisticsService,
@@ -42,6 +48,8 @@ import { ReexamStatisticsService } from './services/reexam-statistics.service';
     PerformanceComparisonService,
     TimeTrendService,
     ReexamStatisticsService,
+    ReexamDetailService,
+    FollowupDetailService,
   ],
   exports: [
     StatisticsService,
@@ -53,6 +61,8 @@ import { ReexamStatisticsService } from './services/reexam-statistics.service';
     PerformanceComparisonService,
     TimeTrendService,
     ReexamStatisticsService,
+    ReexamDetailService,
+    FollowupDetailService,
   ],
 })
 export class StatisticsModule {}

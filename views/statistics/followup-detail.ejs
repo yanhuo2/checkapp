@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>随访明细表 - 健康管理系统</title>
+  <link rel="stylesheet" href="/static/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    body {
+      background-color: #f5f7fa;
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 0.5rem;
+    }
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+    .card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px 12px 0 0 !important;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+    }
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+    .table thead th {
+      background-color: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+    }
+    .table tbody tr:hover {
+      background-color: #f7fafc;
+    }
+    .customer-link {
+      color: #4299e1;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .customer-link:hover {
+      text-decoration: underline;
+    }
+    .pagination {
+      margin-top: 1rem;
+    }
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+    .badge-status {
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+    .status-completed { background-color: #48bb78; color: white; }
+    .status-pending { background-color: #f6ad55; color: white; }
+    .status-cancelled { background-color: #cbd5e0; color: #4a5568; }
+    .cooperation-badge {
+      display: inline-block;
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      text-align: center;
+      border-radius: 50%;
+      font-weight: bold;
+      color: white;
+    }
+    .cooperation-5 { background-color: #48bb78; }
+    .cooperation-4 { background-color: #68d391; }
+    .cooperation-3 { background-color: #f6ad55; }
+    .cooperation-2 { background-color: #fc8181; }
+    .cooperation-1 { background-color: #f56565; }
+    .cooperation-0 { background-color: #cbd5e0; color: #4a5568; }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">
+          <i class="fas fa-list-alt me-2"></i>随访明细表
+        </h1>
+        <p class="text-muted mb-0" style="font-size: 0.875rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          查看每条随访记录的详细信息
+        </p>
+      </div>
+      <button id="exportBtn" class="btn btn-success">
+        <i class="fas fa-file-excel me-2"></i>导出Excel
+      </button>
+    </div>
+
+    <!-- 筛选条件 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-filter me-2"></i>筛选条件
+      </div>
+      <div class="card-body">
+        <form id="searchForm">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label">时间范围</label>
+              <select id="timeRange" class="form-select">
+                <option value="today">今日</option>
+                <option value="yesterday">昨日</option>
+                <option value="last7Days">最近7天</option>
+                <option value="last30Days">最近30天</option>
+                <option value="last90Days">最近90天</option>
+                <option value="thisWeek">本周</option>
+                <option value="lastWeek">上周</option>
+                <option value="thisMonth" selected>本月</option>
+                <option value="lastMonth">上月</option>
+                <option value="thisQuarter">本季度</option>
+                <option value="lastQuarter">上季度</option>
+                <option value="thisYear">今年</option>
+                <option value="lastYear">去年</option>
+                <option value="custom">自定义</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">日期区间</label>
+              <input type="text" id="dateRange" class="form-control" placeholder="选择日期区间">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">客服人员</label>
+              <select id="staffSelect" class="form-select" multiple>
+                <!-- 动态加载 -->
+              </select>
+            </div>
+          </div>
+          <div class="row mt-3">
+            <div class="col-12">
+              <button type="button" id="searchBtn" class="btn btn-primary">
+                <i class="fas fa-search me-2"></i>查询
+              </button>
+              <button type="button" id="resetBtn" class="btn btn-secondary ms-2">
+                <i class="fas fa-redo me-2"></i>重置
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-table me-2"></i>随访明细数据
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>客服姓名</th>
+                <th>客户姓名</th>
+                <th>联系方式</th>
+                <th>联系结果</th>
+                <th>配合度</th>
+                <th>订单金额</th>
+                <th>随访内容</th>
+                <th>录音</th>
+                <th>通话时长</th>
+                <th>转录文本</th>
+                <th>上传图片</th>
+                <th>完成时间</th>
+                <th>任务类型</th>
+                <th>任务状态</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <tr>
+                <td colspan="15" class="text-center py-4">
+                  <i class="fas fa-inbox fa-3x text-muted mb-2"></i>
+                  <p>暂无数据</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 分页 -->
+        <nav aria-label="分页导航" class="mt-3">
+          <ul class="pagination justify-content-center" id="pagination"></ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="text-center">
+      <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+      <p class="mt-3 text-white fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/moment.min.js"></script>
+  <script src="/static/js/daterangepicker.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    let currentPage = 1;
+    let pageSize = 20;
+    let totalPages = 0;
+    let currentData = [];
+    let allStaff = [];
+
+    $(document).ready(function() {
+      initDateRangePicker();
+      loadStaffList();
+      
+      $('#timeRange').change(function() {
+        updateDateRangeDisplay();
+      });
+
+      $('#searchBtn').click(function() {
+        currentPage = 1;
+        loadData();
+      });
+
+      $('#resetBtn').click(function() {
+        $('#timeRange').val('thisMonth');
+        $('#dateRange').val('');
+        $('#staffSelect').val([]).trigger('change');
+        currentPage = 1;
+        loadData();
+      });
+
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      // 初始加载
+      loadData();
+    });
+
+    function initDateRangePicker() {
+      $('#dateRange').daterangepicker({
+        autoUpdateInput: false,
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          firstDay: 1
+        }
+      });
+
+      $('#dateRange').on('apply.daterangepicker', function(ev, picker) {
+        $(this).val(picker.startDate.format('YYYY-MM-DD') + ' 至 ' + picker.endDate.format('YYYY-MM-DD'));
+        $('#timeRange').val('custom');
+      });
+
+      $('#dateRange').on('cancel.daterangepicker', function(ev, picker) {
+        $(this).val('');
+      });
+    }
+
+    function updateDateRangeDisplay() {
+      const timeRange = $('#timeRange').val();
+      if (timeRange !== 'custom') {
+        $('#dateRange').val('');
+      }
+    }
+
+    function loadStaffList() {
+      $.get('/api/followup-statistics/staff-list').done(function(response) {
+        if (response.code === 200 && response.data) {
+          allStaff = response.data;
+          const $select = $('#staffSelect');
+          $select.empty();
+          response.data.forEach(function(staff) {
+            $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+          });
+          // 默认全选
+          $select.find('option').prop('selected', true);
+        }
+      });
+    }
+
+    function loadData(page = 1) {
+      currentPage = page;
+      $('#loadingOverlay').css('display', 'flex');
+
+      const timeRange = $('#timeRange').val();
+      const dateRange = $('#dateRange').val();
+      const staffIds = $('#staffSelect').val() || [];
+
+      let params = {
+        timeRange: timeRange,
+        page: currentPage,
+        pageSize: pageSize
+      };
+
+      if (timeRange === 'custom' && dateRange) {
+        const dates = dateRange.split(' 至 ');
+        if (dates.length === 2) {
+          params.startDate = dates[0];
+          params.endDate = dates[1];
+        }
+      }
+
+      if (staffIds.length > 0) {
+        params.staffIds = staffIds.join(',');
+      }
+
+      $.get('/statistics/followup-detail/data', params).done(function(response) {
+        if (response.code === 200) {
+          currentData = response.data.data || [];
+          totalPages = response.data.totalPages || 0;
+          renderTable(currentData, (currentPage - 1) * pageSize);
+          renderPagination();
+        } else {
+          alert('加载数据失败：' + response.message);
+        }
+      }).fail(function() {
+        alert('加载数据失败，请重试');
+      }).always(function() {
+        $('#loadingOverlay').hide();
+      });
+    }
+
+    function formatDate(dateString) {
+      if (!dateString || dateString === '--') return '--';
+      const date = new Date(dateString);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hour = String(date.getHours()).padStart(2, '0');
+      const minute = String(date.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day} ${hour}:${minute}`;
+    }
+
+    function formatDuration(seconds) {
+      if (!seconds || seconds === 0) return '--';
+      const minutes = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${minutes}分${secs}秒`;
+    }
+
+    function renderTable(data, startIndex) {
+      const $tbody = $('#dataTableBody');
+      $tbody.empty();
+
+      if (!data || data.length === 0) {
+        $tbody.html(`
+          <tr>
+            <td colspan="15" class="text-center py-4">
+              <i class="fas fa-inbox fa-3x text-muted mb-2"></i>
+              <p>暂无数据</p>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      data.forEach(function(item, index) {
+        const contentPreview = item.followupContent 
+          ? (item.followupContent.length > 20 ? item.followupContent.substring(0, 20) + '...' : item.followupContent)
+          : '--';
+
+        const transcriptPreview = item.transcription 
+          ? (item.transcription.length > 20 ? item.transcription.substring(0, 20) + '...' : item.transcription)
+          : '--';
+
+        const statusBadge = item.taskStatus === 'completed' ? 
+          '<span class="badge-status status-completed">已完成</span>' :
+          item.taskStatus === 'pending' ? 
+          '<span class="badge-status status-pending">进行中</span>' :
+          '<span class="badge-status status-cancelled">已取消</span>';
+
+        const cooperationBadge = item.customerCooperation > 0 ?
+          `<span class="cooperation-badge cooperation-${item.customerCooperation}">${item.customerCooperation}</span>` :
+          '<span class="cooperation-badge cooperation-0">-</span>';
+
+        const recordingLink = item.recordingUrl ?
+          `<a href="${item.recordingUrl}" target="_blank" class="btn btn-sm btn-outline-primary">
+            <i class="fas fa-play-circle"></i>
+          </a>` : '--';
+
+        const imageCount = item.uploadedImages ? item.uploadedImages.split(',').length : 0;
+        const imageLink = imageCount > 0 ?
+          `<span class="badge bg-info">${imageCount}张</span>` : '--';
+
+        $tbody.append(`
+          <tr>
+            <td>${startIndex + index + 1}</td>
+            <td>${item.staffName}</td>
+            <td>
+              <a href="/customer-health?customerId=${item.customerId}" target="_blank" class="customer-link">
+                ${item.customerName}
+              </a>
+            </td>
+            <td>${item.customerPhone}</td>
+            <td>${item.contactResult}</td>
+            <td>${cooperationBadge}</td>
+            <td>¥${item.orderAmount.toFixed(2)}</td>
+            <td title="${item.followupContent}">${contentPreview}</td>
+            <td>${recordingLink}</td>
+            <td>${formatDuration(item.callDuration)}</td>
+            <td title="${item.transcription}">${transcriptPreview}</td>
+            <td>${imageLink}</td>
+            <td>${formatDate(item.completeTime)}</td>
+            <td>${item.taskType}</td>
+            <td>${statusBadge}</td>
+          </tr>
+        `);
+      });
+    }
+
+    function renderPagination() {
+      const $pagination = $('#pagination');
+      $pagination.empty();
+
+      if (totalPages <= 1) return;
+
+      // 上一页
+      $pagination.append(`
+        <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+          <a class="page-link" href="#" onclick="goToPage(${currentPage - 1}); return false;">上一页</a>
+        </li>
+      `);
+
+      // 页码
+      const maxPages = 10;
+      let startPage = Math.max(1, currentPage - Math.floor(maxPages / 2));
+      let endPage = Math.min(totalPages, startPage + maxPages - 1);
+
+      if (endPage - startPage + 1 < maxPages) {
+        startPage = Math.max(1, endPage - maxPages + 1);
+      }
+
+      if (startPage > 1) {
+        $pagination.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(1); return false;">1</a></li>`);
+        if (startPage > 2) {
+          $pagination.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+        }
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        $pagination.append(`
+          <li class="page-item ${i === currentPage ? 'active' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${i}); return false;">${i}</a>
+          </li>
+        `);
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+          $pagination.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+        }
+        $pagination.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${totalPages}); return false;">${totalPages}</a></li>`);
+      }
+
+      // 下一页
+      $pagination.append(`
+        <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+          <a class="page-link" href="#" onclick="goToPage(${currentPage + 1}); return false;">下一页</a>
+        </li>
+      `);
+    }
+
+    function goToPage(page) {
+      if (page < 1 || page > totalPages || page === currentPage) return;
+      loadData(page);
+    }
+
+    function exportToExcel() {
+      if (!currentData || currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const exportData = currentData.map((item, index) => ({
+        '序号': (currentPage - 1) * pageSize + index + 1,
+        '客服姓名': item.staffName,
+        '客户姓名': item.customerName,
+        '联系方式': item.customerPhone,
+        '联系结果': item.contactResult,
+        '客户配合度': item.customerCooperation || '--',
+        '订单金额': '¥' + item.orderAmount.toFixed(2),
+        '随访内容': item.followupContent,
+        '录音地址': item.recordingUrl || '--',
+        '录音时长': formatDuration(item.callDuration),
+        '转录文本': item.transcription || '--',
+        '上传图片': item.uploadedImages || '--',
+        '随访完成时间': formatDate(item.completeTime),
+        '任务类型': item.taskType,
+        '任务状态': item.taskStatus,
+        '任务开始时间': formatDate(item.taskStartTime),
+        '任务结束时间': formatDate(item.taskEndTime),
+        '任务描述': item.taskDescription
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '随访明细');
+
+      const fileName = `随访统计明细表_${moment().format('YYYYMMDDHHmmss')}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    }
+  </script>
+</body>
+</html>
