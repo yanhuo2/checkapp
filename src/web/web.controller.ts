@@ -688,6 +688,29 @@ export class WebController {
   }
 
   /**
+   * AB类异常检出率报表页面
+   */
+  @Get("/statistics/abnormal-detection-report")
+  @Render("statistics/abnormal-detection-report")
+  abnormalDetectionReport(@Req() req: Request, @Res() res: Response) {
+    // 检查用户是否已登录
+    if (!req.session || !req.session["userId"]) {
+      return res.redirect("/login");
+    }
+
+    return {
+      title: "AB类异常检出率报表 - 健康管理系统",
+      session: req.session,
+      currentPage: "statistics",
+      user: {
+        id: req.session["userId"],
+        name: req.session["userName"] || "用户",
+        role: req.session["userRole"] || "健管师",
+      },
+    };
+  }
+
+  /**
    * PDF上传页面登录接口
    */
   @Post("/api/pdf-login")

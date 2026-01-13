@@ -302,6 +302,12 @@ export class AbnormalClassificationService {
                 params.push(hospitalId);
             }
 
+            // 关键词搜索 (姓名或体检号)
+            if (query.keyword) {
+                whereConditions += ` AND (c.Name LIKE ? OR o.Order_Code LIKE ?)`;
+                params.push(`%${query.keyword}%`, `%${query.keyword}%`);
+            }
+
             // 使用原生SQL查询 - 按订单分组，只取每个订单的第一个随访任务
             const sql = `
                 SELECT 
@@ -354,6 +360,7 @@ export class AbnormalClassificationService {
                 SELECT COUNT(DISTINCT batch.order_id) AS total
                 FROM abnormal_classification_batch batch
                 INNER JOIN orders o ON o.ID = batch.order_id
+                INNER JOIN customer c ON c.ID = batch.customer_id
                 ${whereConditions}
             `;
 

@@ -56,6 +56,10 @@ export class UserListQueryDto {
     @IsInt()
     @Type(() => Number)
     pageSize?: number = 20;
+
+    @IsOptional()
+    @IsString()
+    keyword?: string;
 }
 
 export class StatisticsResultDto {

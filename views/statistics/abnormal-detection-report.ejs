@@ -607,9 +607,17 @@
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="userListModalLabel">
-                        <i class="fas fa-list-ul me-2"></i>异常用户列表
-                    </h5>
+                    <div class="d-flex align-items-center flex-grow-1">
+                        <h5 class="modal-title fw-bold" id="userListModalLabel">
+                            <i class="fas fa-list-ul me-2"></i>异常用户列表
+                        </h5>
+                        <div class="input-group ms-4" style="width: 350px;">
+                            <input type="text" class="form-control" id="userListSearchInput" placeholder="搜索姓名或体检号...">
+                            <button class="btn btn-light" type="button" onclick="searchUserList()">
+                                <i class="fas fa-search text-primary"></i>
+                            </button>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-0 fixed-height-modal-body">
@@ -1004,9 +1012,27 @@
             const modalTitle = document.getElementById('userListModalLabel');
             modalTitle.innerHTML = `<i class="fas fa-list-ul me-2"></i>${type}类异常用户列表`;
             
+            // 重置搜索框
+            const searchInput = document.getElementById('userListSearchInput');
+            if (searchInput) {
+                searchInput.value = '';
+                // 绑定回车搜索事件
+                searchInput.onkeyup = function(e) {
+                    if (e.key === 'Enter') {
+                        searchUserList();
+                    }
+                };
+            }
+            
             const modal = new bootstrap.Modal(document.getElementById('userListModal'));
             modal.show();
             
+            loadUserList();
+        }
+
+        // 搜索用户列表
+        function searchUserList() {
+            currentUserListPage = 1;
             loadUserList();
         }
 
@@ -1074,6 +1100,12 @@
                 // 如果有hospitalId，添加到参数中
                 if (currentQueryParams.hospitalId) {
                     params.hospitalId = currentQueryParams.hospitalId;
+                }
+
+                // 添加搜索关键词
+                const searchInput = document.getElementById('userListSearchInput');
+                if (searchInput && searchInput.value.trim()) {
+                    params.keyword = searchInput.value.trim();
                 }
 
                 const queryString = new URLSearchParams(params).toString();
