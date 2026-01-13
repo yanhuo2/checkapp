@@ -109,9 +109,10 @@ export class FollowupTaskStatisticsDto {
   customerPhone?: string;
 
   @ApiProperty({
-    description: "标签筛选（模糊匹配，只要任务标签中包含关键词即可）",
+    description:
+      "标签筛选（支持多关键词OR匹配，用逗号、顿号、分号、空格分隔。例如：'血糖,血压'匹配包含血糖或血压的任务）",
     required: false,
-    example: "血糖",
+    example: "血糖,血压",
   })
   @IsOptional()
   @IsString()

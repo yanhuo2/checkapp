@@ -315,12 +315,24 @@ export class FollowupTaskService {
       queryParams.push(filterDto.contactMethod);
     }
 
-    // 标签筛选（模糊匹配，只要JSON数组中任意标签包含关键词即可）
+    // 标签筛选（支持多关键词OR匹配：用逗号、顿号、分号分隔）
     if (filterDto.tag) {
-      // 使用 JSON_SEARCH 查找JSON数组中是否有标签包含关键词
-      // 或者使用 LIKE 查询整个 tags 字段
-      whereConditions.push("t.tags LIKE ?");
-      queryParams.push(`%${filterDto.tag}%`);
+      // 拆分多个关键词（支持逗号、顿号、分号、空格分隔）
+      const tagKeywords = filterDto.tag
+        .split(/[,，、;；\s]+/)
+        .map((k) => k.trim())
+        .filter((k) => k.length > 0);
+
+      if (tagKeywords.length > 0) {
+        // 构建OR条件：任务只要包含其中一个关键词即可
+        const tagConditions = tagKeywords
+          .map(() => "t.tags LIKE ?")
+          .join(" OR ");
+        whereConditions.push(`(${tagConditions})`);
+        tagKeywords.forEach((keyword) => {
+          queryParams.push(`%${keyword}%`);
+        });
+      }
     }
 
     const whereClause =
@@ -2177,10 +2189,24 @@ export class FollowupTaskService {
         queryParams.push(likePattern, likePattern, likePattern);
       }
 
-      // 标签筛选（模糊匹配，只要JSON数组中任意标签包含关键词即可）
+      // 标签筛选（支持多关键词OR匹配：用逗号、顿号、分号分隔）
       if (filterDto.tag) {
-        whereConditions.push("t.tags LIKE ?");
-        queryParams.push(`%${filterDto.tag}%`);
+        // 拆分多个关键词（支持逗号、顿号、分号、空格分隔）
+        const tagKeywords = filterDto.tag
+          .split(/[,，、;；\s]+/)
+          .map((k) => k.trim())
+          .filter((k) => k.length > 0);
+
+        if (tagKeywords.length > 0) {
+          // 构建OR条件：任务只要包含其中一个关键词即可
+          const tagConditions = tagKeywords
+            .map(() => "t.tags LIKE ?")
+            .join(" OR ");
+          whereConditions.push(`(${tagConditions})`);
+          tagKeywords.forEach((keyword) => {
+            queryParams.push(`%${keyword}%`);
+          });
+        }
       }
 
       const whereClause =
