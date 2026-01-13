@@ -331,12 +331,17 @@
         return;
       }
 
+      let totalRevenue = 0;
+      
       data.forEach(function(item, index) {
         const contentPreview = truncateText(item.followupContent, 30);
-        const originalItems = truncateText(item.originalOrderItems, 40);
+        const lastOrderItems = truncateText(item.lastOrderItems, 40);
         const reexamItems = truncateText(item.reexamOrderItems, 40);
+        
+        // 累计收入
+        totalRevenue += item.revenueAfterFollowup || 0;
 
-        // 第1行：首次体检
+        // 第1行：随访前订单
         $tbody.append(`
           <tr>
             <td rowspan="3" class="text-center align-middle"><strong>${startIndex + index + 1}</strong></td>
@@ -347,12 +352,12 @@
               </a>
             </td>
             <td rowspan="3" class="align-middle">${item.customerPhone}</td>
-            <td class="order-cell">首次体检</td>
-            <td class="order-cell" title="${formatDateTime(item.originalOrderDatetime)}">
-              ${formatDate(item.originalOrderDate)}
+            <td class="order-cell">随访前订单</td>
+            <td class="order-cell" title="${formatDateTime(item.lastOrderDatetime)}">
+              ${formatDate(item.lastOrderDate)}
             </td>
-            <td class="order-cell" style="text-align: right;">${formatMoney(item.originalOrderAmount)}</td>
-            <td class="order-cell" title="${item.originalOrderItems}">${originalItems}</td>
+            <td class="order-cell" style="text-align: right;">${formatMoney(item.lastOrderAmount)}</td>
+            <td class="order-cell" title="${item.lastOrderItems}">${lastOrderItems}</td>
           </tr>
         `);
 
@@ -362,8 +367,8 @@
             <td class="followup-cell">客服随访</td>
             <td class="followup-cell" title="${formatDateTime(item.followupDatetime)}">
               ${formatDate(item.followupDate)}
-              <span class="badge bg-info ms-1" style="font-size: 0.7rem;">
-                +${item.daysSinceFollowup}天
+              <span class="badge bg-secondary ms-1" style="font-size: 0.65rem; opacity: 0.7;">
+                +${item.daysSinceLastOrder}天
               </span>
             </td>
             <td class="followup-cell" style="text-align: right;">--</td>
@@ -371,18 +376,32 @@
           </tr>
         `);
 
-        // 第3行：复查订单
+        // 第3行：随访后订单
         $tbody.append(`
           <tr>
-            <td class="reexam-cell">复查订单</td>
+            <td class="reexam-cell">随访后订单</td>
             <td class="reexam-cell" title="${formatDateTime(item.reexamOrderDatetime)}">
               ${formatDate(item.reexamOrderDate)}
+              <span class="badge bg-success ms-1" style="font-size: 0.65rem;">
+                +${item.daysSinceFollowup}天
+              </span>
             </td>
             <td class="reexam-cell" style="text-align: right;">${formatMoney(item.reexamOrderAmount)}</td>
             <td class="reexam-cell" title="${item.reexamOrderItems}">${reexamItems}</td>
           </tr>
         `);
       });
+      
+      // 添加合计行
+      if (data.length > 0) {
+        $tbody.append(`
+          <tr class="table-secondary fw-bold">
+            <td colspan="6" class="text-end">随访后带来的体检收入合计：</td>
+            <td style="text-align: right; color: #28a745; font-size: 1.1em;">${formatMoney(totalRevenue)}</td>
+            <td></td>
+          </tr>
+        `);
+      }
     }
 
     function renderPagination() {
@@ -453,19 +472,22 @@
 
       // 将每条记录展开为3行
       const exportData = [];
+      let totalRevenue = 0;
+      
       currentData.forEach((item, index) => {
         const seqNum = (currentPage - 1) * pageSize + index + 1;
+        totalRevenue += item.revenueAfterFollowup || 0;
         
-        // 第1行：首次体检
+        // 第1行：随访前订单
         exportData.push({
           '序号': seqNum,
           '客服': item.staffName,
           '客户': item.customerName,
           '联系方式': item.customerPhone,
-          '阶段': '首次体检',
-          '日期': formatDateTime(item.originalOrderDatetime),
-          '金额': formatMoney(item.originalOrderAmount),
-          '内容/项目': item.originalOrderItems
+          '阶段': '随访前订单',
+          '日期': formatDateTime(item.lastOrderDatetime),
+          '金额': formatMoney(item.lastOrderAmount),
+          '内容/项目': item.lastOrderItems
         });
         
         // 第2行：客服随访
@@ -474,24 +496,38 @@
           '客服': '',
           '客户': '',
           '联系方式': '',
-          '阶段': '客服随访(+' + item.daysSinceFollowup + '天)',
+          '阶段': '客服随访(距上次+' + item.daysSinceLastOrder + '天)',
           '日期': formatDateTime(item.followupDatetime),
           '金额': '--',
           '内容/项目': item.followupContent
         });
         
-        // 第3行：复查订单
+        // 第3行：随访后订单
         exportData.push({
           '序号': '',
           '客服': '',
           '客户': '',
           '联系方式': '',
-          '阶段': '复查订单',
+          '阶段': '随访后订单(+' + item.daysSinceFollowup + '天)',
           '日期': formatDateTime(item.reexamOrderDatetime),
           '金额': formatMoney(item.reexamOrderAmount),
           '内容/项目': item.reexamOrderItems
         });
       });
+      
+      // 添加合计行
+      if (currentData.length > 0) {
+        exportData.push({
+          '序号': '',
+          '客服': '',
+          '客户': '',
+          '联系方式': '',
+          '阶段': '',
+          '日期': '随访后带来的体检收入合计',
+          '金额': formatMoney(totalRevenue),
+          '内容/项目': ''
+        });
+      }
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(exportData);

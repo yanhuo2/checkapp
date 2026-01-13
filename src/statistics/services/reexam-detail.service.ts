@@ -85,16 +85,27 @@ export class ReexamDetailService {
           DATE(fr.create_time) as followup_date,
           fr.content as followup_content,
           o1.ID as order_id,
-          o1.ID as original_order_id,
-          o1.Order_Time as original_order_datetime,
-          DATE(o1.Order_Time) as original_order_date,
-          o1.Charge as original_order_amount,
-          CONCAT_WS(' - ', o1.Check_Group_Name, o1.Order_Type, o1.pkg_name) as original_order_items,
+          olast.ID as last_order_id,
+          olast.Order_Time as last_order_datetime,
+          DATE(olast.Order_Time) as last_order_date,
+          olast.Charge as last_order_amount,
+          CONCAT_WS(' - ', 
+            olast.Check_Group_Name, 
+            olast.Order_Type,
+            COALESCE(NULLIF(olast.bizType, ''), NULLIF(olast.subBizType, '')),
+            NULLIF(olast.pkg_name, '')
+          ) as last_order_items,
+          DATEDIFF(fr.create_time, olast.Order_Time) as days_since_last_order,
           o2.ID as reexam_order_id,
           o2.Order_Time as reexam_order_datetime,
           DATE(o2.Order_Time) as reexam_order_date,
           o2.Charge as reexam_order_amount,
-          CONCAT_WS(' - ', o2.Check_Group_Name, o2.Order_Type, o2.pkg_name) as reexam_order_items,
+          CONCAT_WS(' - ', 
+            o2.Check_Group_Name, 
+            o2.Order_Type,
+            COALESCE(NULLIF(o2.bizType, ''), NULLIF(o2.subBizType, '')),
+            NULLIF(o2.pkg_name, '')
+          ) as reexam_order_items,
           fr.create_time as followup_datetime,
           DATEDIFF(o2.Order_Time, fr.create_time) as days_since_followup
         FROM Followup_Record fr
@@ -102,6 +113,16 @@ export class ReexamDetailService {
         INNER JOIN User U ON ft.staff_id = U.ID
         INNER JOIN Customer c ON ft.customer_id = c.id
         LEFT JOIN orders o1 ON ft.order_id = o1.ID
+        -- 获取随访前最近的一次订单
+        LEFT JOIN orders olast ON olast.Customer_ID = c.id 
+          AND olast.Order_Time < fr.create_time
+          AND olast.Order_Time = (
+            SELECT MAX(ox.Order_Time) 
+            FROM orders ox 
+            WHERE ox.Customer_ID = c.id 
+            AND ox.Order_Time < fr.create_time
+          )
+        -- 获取随访后第一次订单
         INNER JOIN orders o2 ON o2.Customer_ID = c.id 
           AND o2.Order_Time > fr.create_time 
           AND o2.ID != IFNULL(o1.ID, 0)
@@ -135,12 +156,13 @@ export class ReexamDetailService {
         daysSinceFollowup: row.days_since_followup ? parseInt(row.days_since_followup, 10) : 0,
         orderId: row.order_id ? parseInt(row.order_id, 10) : 0,
         customerId: parseInt(row.customer_id, 10),
-        // 原订单信息
-        originalOrderId: row.original_order_id ? parseInt(row.original_order_id, 10) : 0,
-        originalOrderDate: row.original_order_date,
-        originalOrderDatetime: row.original_order_datetime,
-        originalOrderAmount: row.original_order_amount ? parseFloat(row.original_order_amount) : 0,
-        originalOrderItems: row.original_order_items || '--',
+        // 随访前最近订单信息
+        lastOrderId: row.last_order_id ? parseInt(row.last_order_id, 10) : 0,
+        lastOrderDate: row.last_order_date,
+        lastOrderDatetime: row.last_order_datetime,
+        lastOrderAmount: row.last_order_amount ? parseFloat(row.last_order_amount) : 0,
+        lastOrderItems: row.last_order_items || '--',
+        daysSinceLastOrder: row.days_since_last_order ? parseInt(row.days_since_last_order, 10) : 0,
         // 新订单信息（肯定存在）
         reexamOrderId: parseInt(row.reexam_order_id, 10),
         reexamOrderDate: row.reexam_order_date,
@@ -149,6 +171,8 @@ export class ReexamDetailService {
         reexamOrderItems: row.reexam_order_items || '--',
         // 随访完整时间
         followupDatetime: row.followup_datetime,
+        // 收入统计
+        revenueAfterFollowup: parseFloat(row.reexam_order_amount || '0'),
       }));
 
       return {

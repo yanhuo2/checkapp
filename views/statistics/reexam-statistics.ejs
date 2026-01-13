@@ -250,7 +250,7 @@
           <label for="dateRange" class="form-label">日期区间</label>
           <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
           <label for="staffSelect" class="form-label">
             客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
           </label>
@@ -259,6 +259,21 @@
           </select>
         </div>
         <div class="col-md-2">
+          <label for="taskTypeSelect" class="form-label">
+            任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="taskTypeSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label for="trendDimension" class="form-label">趋势维度</label>
+          <select class="form-select" id="trendDimension">
+            <option value="day" selected>按天</option>
+            <option value="month">按月</option>
+          </select>
+        </div>
+        <div class="col-md-1">
           <button id="queryBtn" class="btn btn-primary w-100">
             <i class="fas fa-search me-2"></i>查询
           </button>
@@ -555,8 +570,11 @@
       // 重置按钮
       $('#resetBtn').click(function() {
         $('#timeRange').val('thisMonth');
-        $('#staffSelect').val([]);
+        $('#staffSelect option').prop('selected', true);
+        $('#taskTypeSelect option').prop('selected', true);
+        $('#trendDimension').val('day');
         updateStaffSelectLabel();
+        updateTaskTypeSelectLabel();
         $('#dateRange').prop('disabled', true);
         loadData();
       });
@@ -576,8 +594,16 @@
         updateStaffSelectLabel();
       });
 
+      // 任务类型选择器
+      $('#taskTypeSelect').change(function() {
+        updateTaskTypeSelectLabel();
+      });
+
       // 加载客服列表
       loadStaffList();
+      
+      // 加载任务类型列表
+      loadTaskTypeList();
 
       // 初始加载数据
       loadData();
@@ -602,6 +628,30 @@
         $('#staffSelectLabel').text(`(已选${selected.length}个)`);
       } else {
         $('#staffSelectLabel').text('(全选)');
+      }
+    }
+
+    // 加载任务类型列表
+    function loadTaskTypeList() {
+      $.get('/followup-task-dict/list', function(data) {
+        const $select = $('#taskTypeSelect');
+        $select.empty();
+        if (data.data && data.data.length > 0) {
+          data.data.forEach(function(type) {
+            $select.append(`<option value="${type.id}" selected>${type.name}</option>`);
+          });
+        }
+        updateTaskTypeSelectLabel();
+      });
+    }
+
+    // 更新任务类型选择标签
+    function updateTaskTypeSelectLabel() {
+      const selected = $('#taskTypeSelect').val();
+      if (selected && selected.length > 0) {
+        $('#taskTypeSelectLabel').text(`(已选${selected.length}个)`);
+      } else {
+        $('#taskTypeSelectLabel').text('(全选)');
       }
     }
 
@@ -653,6 +703,13 @@
       if (staffIds && staffIds.length > 0) {
         params.staffIds = staffIds.join(',');
       }
+      
+      const taskTypeIds = $('#taskTypeSelect').val();
+      if (taskTypeIds && taskTypeIds.length > 0) {
+        params.taskTypeIds = taskTypeIds.join(',');
+      }
+      
+      params.trendDimension = $('#trendDimension').val();
 
       return params;
     }

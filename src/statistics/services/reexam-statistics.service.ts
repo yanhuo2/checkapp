@@ -31,6 +31,8 @@ export interface ReexamQueryDto {
   endDate?: string;
   staffIds?: string;
   timeRange?: string;
+  taskTypeIds?: string;
+  trendDimension?: string; // 'day' or 'month'
 }
 
 /**
@@ -72,6 +74,7 @@ export class ReexamStatisticsService {
           staff.name,
           startDate,
           endDate,
+          query.taskTypeIds,
         );
         results.push(reexamData);
       }
@@ -107,10 +110,30 @@ export class ReexamStatisticsService {
         staffFilter = ` AND ft.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
       }
       
+      let taskTypeFilter = '';
+      const taskTypeIdArray = query.taskTypeIds ? query.taskTypeIds.split(',').filter((id) => id.trim()) : [];
+      if (taskTypeIdArray.length > 0) {
+        taskTypeFilter = ` AND ft.dict_id IN (${taskTypeIdArray.map(() => '?').join(',')})`;
+      }
+      
+      // 根据trendDimension决定日期格式
+      const dimension = query.trendDimension || 'day';
+      let dateFormat = 'DATE(fr.create_time)';
+      let groupBy = 'DATE(fr.create_time)';
+      let dateFormatTask = 'DATE(ft.startDateTime)';
+      let groupByTask = 'DATE(ft.startDateTime)';
+      
+      if (dimension === 'month') {
+        dateFormat = "DATE_FORMAT(fr.create_time, '%Y-%m')";
+        groupBy = "DATE_FORMAT(fr.create_time, '%Y-%m')";
+        dateFormatTask = "DATE_FORMAT(ft.startDateTime, '%Y-%m')";
+        groupByTask = "DATE_FORMAT(ft.startDateTime, '%Y-%m')";
+      }
+      
       // 参数顺序：第一个UNION的参数，然后第二个UNION的参数
       const params: any[] = [
-        startDate, endDate, ...staffIdArray,  // 第一个查询的参数
-        startDate, endDate, ...staffIdArray   // 第二个查询的参数
+        startDate, endDate, ...staffIdArray, ...taskTypeIdArray,  // 第一个查询的参数
+        startDate, endDate, ...staffIdArray, ...taskTypeIdArray   // 第二个查询的参数
       ];
 
       const queryStr = `
@@ -124,7 +147,7 @@ export class ReexamStatisticsService {
         FROM (
           -- 有随访记录的任务
           SELECT 
-            DATE(fr.create_time) as followup_date,
+            ${dateFormat} as followup_date,
             fr.id as followup_id,
             CASE WHEN EXISTS (
               SELECT 1 FROM orders o2
@@ -137,12 +160,13 @@ export class ReexamStatisticsService {
           LEFT JOIN orders o1 ON ft.order_id = o1.ID
           WHERE DATE(fr.create_time) BETWEEN ? AND ?
           ${staffFilter}
+          ${taskTypeFilter}
           
           UNION ALL
           
           -- 已完成但无随访记录的任务
           SELECT 
-            DATE(ft.startDateTime) as followup_date,
+            ${dateFormatTask} as followup_date,
             ft.id as followup_id,
             CASE WHEN EXISTS (
               SELECT 1 FROM orders o2
@@ -156,6 +180,7 @@ export class ReexamStatisticsService {
           AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
           AND DATE(ft.startDateTime) BETWEEN ? AND ?
           ${staffFilter}
+          ${taskTypeFilter}
         ) combined_followups
         GROUP BY followup_date
         ORDER BY followup_date
@@ -194,10 +219,16 @@ export class ReexamStatisticsService {
         staffFilter = ` AND ft.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
       }
       
+      let taskTypeFilter = '';
+      const taskTypeIdArray = query.taskTypeIds ? query.taskTypeIds.split(',').filter((id) => id.trim()) : [];
+      if (taskTypeIdArray.length > 0) {
+        taskTypeFilter = ` AND ft.dict_id IN (${taskTypeIdArray.map(() => '?').join(',')})`;
+      }
+      
       // 参数顺序：第一个UNION的参数，然后第二个UNION的参数
       const params: any[] = [
-        startDate, endDate, ...staffIdArray,  // 第一个查询的参数
-        startDate, endDate, ...staffIdArray   // 第二个查询的参数
+        startDate, endDate, ...staffIdArray, ...taskTypeIdArray,  // 第一个查询的参数
+        startDate, endDate, ...staffIdArray, ...taskTypeIdArray   // 第二个查询的参数
       ];
 
       const queryStr = `
@@ -235,6 +266,7 @@ export class ReexamStatisticsService {
           LEFT JOIN orders o1 ON ft.order_id = o1.ID
           WHERE DATE(fr.create_time) BETWEEN ? AND ?
           ${staffFilter}
+          ${taskTypeFilter}
           
           UNION ALL
           
@@ -265,6 +297,7 @@ export class ReexamStatisticsService {
           AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
           AND DATE(ft.startDateTime) BETWEEN ? AND ?
           ${staffFilter}
+          ${taskTypeFilter}
         ) combined_followups
       `;
 
@@ -301,11 +334,22 @@ export class ReexamStatisticsService {
     staffName: string,
     startDate: string,
     endDate: string,
+    taskTypeIds?: string,
   ): Promise<ReexamData> {
     try {
       this.logger.log(`查询客服 ${staffName}(${staffId}) 复查数据: ${startDate} ~ ${endDate}`);
       
-      const params: any[] = [staffId, startDate, endDate, staffId, startDate, endDate];
+      let taskTypeFilter = '';
+      const taskTypeIdArray = taskTypeIds ? taskTypeIds.split(',').filter((id) => id.trim()) : [];
+      if (taskTypeIdArray.length > 0) {
+        taskTypeFilter = ` AND ft.dict_id IN (${taskTypeIdArray.map(() => '?').join(',')})`;
+      }
+      
+      const params: any[] = [
+        staffId, startDate, endDate, ...taskTypeIdArray,  // 第一个查询的参数
+        staffId, startDate, endDate, ...taskTypeIdArray   // 第二个查询的参数
+      ];
+      
       const queryStr = `
         SELECT 
           COUNT(DISTINCT followup_id) as total_followups,
@@ -347,6 +391,7 @@ export class ReexamStatisticsService {
           LEFT JOIN orders o1 ON ft.order_id = o1.ID
           WHERE ft.staff_id = ?
           AND DATE(fr.create_time) BETWEEN ? AND ?
+          ${taskTypeFilter}
           
           UNION ALL
           
@@ -379,6 +424,7 @@ export class ReexamStatisticsService {
           AND ft.status = 'completed'
           AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
           AND DATE(ft.startDateTime) BETWEEN ? AND ?
+          ${taskTypeFilter}
         ) combined_followups
       `;
 

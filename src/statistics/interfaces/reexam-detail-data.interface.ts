@@ -11,15 +11,16 @@ export interface ReexamDetailData {
   hasReexam: boolean;
   reexamDate?: string;
   daysSinceFollowup?: number;
+  daysSinceLastOrder?: number; // 距离上次订单的天数
   orderId: number;
   customerId: number;
-  // 原订单信息
-  originalOrderId: number;
-  originalOrderDate: string;
-  originalOrderDatetime?: string;
-  originalOrderAmount: number;
-  originalOrderItems?: string;
-  // 新订单信息
+  // 随访前最近订单信息
+  lastOrderId: number;
+  lastOrderDate: string;
+  lastOrderDatetime?: string;
+  lastOrderAmount: number;
+  lastOrderItems?: string;
+  // 随访后订单信息
   reexamOrderId?: number;
   reexamOrderDate?: string;
   reexamOrderDatetime?: string;
@@ -27,6 +28,8 @@ export interface ReexamDetailData {
   reexamOrderItems?: string;
   // 随访完整时间
   followupDatetime?: string;
+  // 收入统计
+  revenueAfterFollowup?: number; // 随访后带来的收入
 }
 
 /**

@@ -69,14 +69,20 @@ export class ReexamStatisticsController {
     required: false,
     description: '时间范围',
   })
+  @ApiQuery({
+    name: 'taskTypeIds',
+    required: false,
+    description: '任务类型ID，多个用逗号分隔',
+  })
   async getReexamData(
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('staffIds') staffIds?: string,
     @Query('timeRange') timeRange?: string,
+    @Query('taskTypeIds') taskTypeIds?: string,
   ) {
     this.logger.log(
-      `获取复查统计数据: startDate=${startDate}, endDate=${endDate}, staffIds=${staffIds}, timeRange=${timeRange}`,
+      `获取复查统计数据: startDate=${startDate}, endDate=${endDate}, staffIds=${staffIds}, timeRange=${timeRange}, taskTypeIds=${taskTypeIds}`,
     );
 
     try {
@@ -85,6 +91,7 @@ export class ReexamStatisticsController {
         endDate,
         staffIds,
         timeRange,
+        taskTypeIds,
       });
 
       return {
@@ -111,13 +118,25 @@ export class ReexamStatisticsController {
   @Get('reexam-statistics/trend')
   @UseGuards(AuthGuard)
   @ApiOperation({ summary: '获取复查趋势数据' })
+  @ApiQuery({
+    name: 'trendDimension',
+    required: false,
+    description: '趋势维度: day/month',
+  })
+  @ApiQuery({
+    name: 'taskTypeIds',
+    required: false,
+    description: '任务类型ID，多个用逗号分隔',
+  })
   async getTrendData(
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('staffIds') staffIds?: string,
     @Query('timeRange') timeRange?: string,
+    @Query('trendDimension') trendDimension?: string,
+    @Query('taskTypeIds') taskTypeIds?: string,
   ) {
-    this.logger.log('获取复查趋势数据');
+    this.logger.log(`获取复查趋势数据: trendDimension=${trendDimension}, taskTypeIds=${taskTypeIds}`);
 
     try {
       const data = await this.reexamService.getReexamTrend({
@@ -125,6 +144,8 @@ export class ReexamStatisticsController {
         endDate,
         staffIds,
         timeRange,
+        trendDimension,
+        taskTypeIds,
       });
 
       return {
@@ -148,11 +169,17 @@ export class ReexamStatisticsController {
   @Get('reexam-statistics/summary')
   @UseGuards(AuthGuard)
   @ApiOperation({ summary: '获取汇总统计数据' })
+  @ApiQuery({
+    name: 'taskTypeIds',
+    required: false,
+    description: '任务类型ID，多个用逗号分隔',
+  })
   async getSummaryData(
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('staffIds') staffIds?: string,
     @Query('timeRange') timeRange?: string,
+    @Query('taskTypeIds') taskTypeIds?: string,
   ) {
     this.logger.log('获取汇总统计数据');
 
@@ -162,6 +189,7 @@ export class ReexamStatisticsController {
         endDate,
         staffIds,
         timeRange,
+        taskTypeIds,
       });
 
       return {
