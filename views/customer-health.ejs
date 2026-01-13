@@ -1413,6 +1413,9 @@
             }
         }
     </style>
+
+    <!-- 任务标签功能样式 -->
+    <link rel="stylesheet" href="/static/css/task-tags.css">
 </head>
 
 <body style="overflow-x: hidden; margin: 0; padding: 0;">
@@ -1586,6 +1589,9 @@
                     <script src="/static/js/followup-panel-operations.js?v=20251209"></script>
                     <!-- 随访记录增强功能 - 图片上传和快捷选择 -->
                     <script src="/static/js/followup-record-enhancements.js"></script>
+
+                    <!-- 任务标签功能脚本 -->
+                    <script src="/static/js/task-tags.js"></script>
 
                     <!-- 确保客户管理导航项被选中 -->
                     <script>
@@ -3628,6 +3634,70 @@
                                     </button>
                                     <button type="button" class="btn btn-primary" id="confirmModalConfirm">
                                         <i class="fas fa-check me-1"></i>确认
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 任务标签编辑模态框 -->
+                    <div class="modal fade" id="taskTagsModal" tabindex="-1" aria-labelledby="taskTagsModalLabel"
+                        aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="taskTagsModalLabel">
+                                        <i class="fas fa-tags me-2"></i>编辑任务标签
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <!-- 当前标签显示区域 -->
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">当前标签：</label>
+                                        <div id="currentTagsContainer" class="task-tags-edit-container">
+                                            <!-- 标签将动态插入这里 -->
+                                        </div>
+                                    </div>
+
+                                    <!-- 标签选择/输入区域 -->
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">添加标签：</label>
+                                        <div class="position-relative">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="tagInput"
+                                                    placeholder="输入标签名称或从下拉列表选择" maxlength="20" autocomplete="off"
+                                                    onfocus="showTagDropdown()" oninput="filterTagDropdown(this.value)">
+                                                <button class="btn btn-primary" type="button"
+                                                    onclick="addTagFromInput()">
+                                                    <i class="fas fa-plus me-1"></i>添加
+                                                </button>
+                                            </div>
+                                            <!-- 历史标签下拉列表 -->
+                                            <div id="tagDropdownList" class="tag-dropdown-list" style="display: none;">
+                                                <!-- 历史标签选项将动态插入这里 -->
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">
+                                            <i class="fas fa-info-circle me-1"></i>点击输入框查看历史标签，或直接输入新标签（最多20字符）
+                                        </small>
+                                    </div>
+
+                                    <!-- 快捷标签按钮（显示前10个最常用的） -->
+                                    <div class="mb-3" id="quickTagsSection" style="display: none;">
+                                        <label class="form-label fw-bold">快捷选择：</label>
+                                        <div id="quickTagsContainer" class="quick-tags-container">
+                                            <!-- 快捷标签按钮将动态插入这里 -->
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                        <i class="fas fa-times me-1"></i>取消
+                                    </button>
+                                    <button type="button" class="btn btn-primary" onclick="saveTaskTags()">
+                                        <i class="fas fa-save me-1"></i>保存
                                     </button>
                                 </div>
                             </div>

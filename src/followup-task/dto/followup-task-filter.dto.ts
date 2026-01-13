@@ -1,5 +1,12 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsOptional, IsString, IsDateString, IsNumber, IsInt, Min } from "class-validator";
+import {
+  IsOptional,
+  IsString,
+  IsDateString,
+  IsNumber,
+  IsInt,
+  Min,
+} from "class-validator";
 import { Transform, Type } from "class-transformer";
 
 /**
@@ -151,4 +158,13 @@ export class FollowupTaskFilterDto {
   @IsInt()
   @Min(1)
   pageSize?: number = 10;
+
+  @ApiProperty({
+    description: "标签筛选（模糊匹配，只要任务标签中包含关键词即可）",
+    required: false,
+    example: "血糖",
+  })
+  @IsOptional()
+  @IsString()
+  tag?: string;
 }

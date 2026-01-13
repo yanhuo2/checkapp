@@ -1819,6 +1819,7 @@ async function renderTaskList(tasks, taskCategory = null) {
             'phone',
             // bizType / subBizType 默认不显示（用户可选）
             'status',
+            'tags',
             'lastCallTime',
             'callDuration',
             'staff',
@@ -1881,6 +1882,12 @@ async function renderTaskList(tasks, taskCategory = null) {
                 if (visibleColumns.includes('status')) {
                     cells.push(`<td><span class="status-badge ${status.class}"><i class="fas fa-circle"></i> ${status.text}</span></td>`);
                 }
+                if (visibleColumns.includes('tags')) {
+                    const tagsHtml = task.tags && Array.isArray(task.tags) && task.tags.length > 0
+                        ? task.tags.map(tag => `<span class="task-tag-badge">${tag}</span>`).join('')
+                        : '<span class="text-muted small">无标签</span>';
+                    cells.push(`<td class="task-tags-cell"><div class="task-tags-container">${tagsHtml}</div></td>`);
+                }
                 if (visibleColumns.includes('lastCallTime')) {
                     cells.push(`<td>${formatDateTime(task.last_call_time)}</td>`);
                 }
@@ -1932,6 +1939,7 @@ async function renderTaskList(tasks, taskCategory = null) {
             bizType: '体检类型',
             subBizType: '体检类别',
             status: '任务状态',
+            tags: '标签',
             lastCallTime: '上次拨打时间',
             callDuration: '通话时长',
             staff: '健管师',
@@ -2651,6 +2659,7 @@ async function applyFilters() {
     const bizTypeInput = document.getElementById('filter-biz-type');
     const subBizTypeInput = document.getElementById('filter-sub-biz-type');
     const checkGroupInput = document.getElementById('filter-check-group-name');
+    const tagInput = document.getElementById('filter-tag');
 
     // 解析日期时间
     let startDateTime = startTimeInput.value ? new Date(startTimeInput.value) : null;
@@ -2680,7 +2689,8 @@ async function applyFilters() {
         bizType: bizTypeInput ? bizTypeInput.value.trim() : '',
         subBizType: subBizTypeInput ? subBizTypeInput.value.trim() : '',
         groupId: currentFilters.groupId || '',
-        groupName: checkGroupInput ? checkGroupInput.value.trim() : ''
+        groupName: checkGroupInput ? checkGroupInput.value.trim() : '',
+        tag: tagInput ? tagInput.value.trim() : ''
     };
 
     console.log('✅ 全局筛选条件:', currentFilters);
@@ -2689,7 +2699,7 @@ async function applyFilters() {
     const hasFilters = currentFilters.startDateTime || currentFilters.endDateTime ||
         currentFilters.status || currentFilters.taskType || currentFilters.customerName ||
         currentFilters.customerPhone || currentFilters.staffId ||
-        currentFilters.bizType || currentFilters.subBizType;
+        currentFilters.bizType || currentFilters.subBizType || currentFilters.tag;
 
     if (!hasFilters) {
         showMessage('请设置至少一个筛选条件', 'warning');
@@ -2762,6 +2772,8 @@ function clearFilters() {
     if (subBizTypeInput) subBizTypeInput.value = '';
     const checkGroupInput = document.getElementById('filter-check-group-name');
     if (checkGroupInput) checkGroupInput.value = '';
+    const tagInput = document.getElementById('filter-tag');
+    if (tagInput) tagInput.value = '';
 
     // 重置日期范围快捷按钮的状态
     document.querySelectorAll('.btn-outline-primary').forEach(btn => {
@@ -3107,13 +3119,16 @@ async function updateTaskCategoriesWithStatistics(statisticsResult, taskDicts, p
                     return null;
                 }
                 try {
-                    const sample = await fetchTaskList({
-                        startDateTime: category.startDateTime,
+                    // 🔧 修复：传递完整的筛选条件（包括tag等），不能只传时间和任务类型
+                    const verifyFilters = {
+                        ...currentFilters,  // 包含所有当前筛选条件（tag、status、customerName等）
+                        startDateTime: category.startDateTime,  // 覆盖为该分类的时间范围
                         endDateTime: category.endDateTime,
                         taskType: category.dictId,
                         page: 1,
                         pageSize: 1
-                    });
+                    };
+                    const sample = await fetchTaskList(verifyFilters);
                     const actualTotal = sample && sample.total ? sample.total : 0;
                     if (actualTotal > 0) {
                         return { category, uniqueId };
@@ -3325,11 +3340,10 @@ async function loadFilteredTasksByCategory(dictId) {
         console.log('🌐 [loadFilteredTasksByCategory] 当前全局筛选条件:', currentFilters);
 
         // 使用统一的接口函数获取任务列表
-        // fetchTaskList 会自动应用 currentFilters 中的全局筛选条件
-        // 这里传递卡片的局部筛选条件（日期范围和任务类型）
-        // 注意：只覆盖那些卡片提供的字段，保留全局筛选条件中的其他字段（如 status, customerName 等）
+        // 🔧 修复：合并全局筛选条件（tag、status、customerName等）和卡片的局部筛选条件（日期范围和任务类型）
         const fetchOptions = {
-            startDateTime: taskCategory.startDateTime,
+            ...currentFilters,  // 包含所有全局筛选条件（tag、status、customerName等）
+            startDateTime: taskCategory.startDateTime,  // 覆盖为该分类的时间范围
             endDateTime: taskCategory.endDateTime,
             taskType: taskCategory.dictId,
             page: taskCurrentPage,
@@ -3728,12 +3742,49 @@ function initializeTaskUpdateListener() {
     console.log('✅ 任务更新事件监听器初始化完成');
 }
 
+/**
+ * 加载历史标签到datalist
+ */
+async function loadHistoricalTagsToDatalist() {
+    try {
+        const response = await fetch('/followup-task/tags/historical');
+        if (!response.ok) {
+            console.error('获取历史标签失败');
+            return;
+        }
+
+        const tags = await response.json();
+        const datalist = document.getElementById('datalist-tags');
+
+        if (!datalist) return;
+
+        // 清空现有选项
+        datalist.innerHTML = '';
+
+        // 添加历史标签选项
+        tags.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.tag;
+            option.textContent = `${item.tag} (已使用 ${item.count} 次)`;
+            datalist.appendChild(option);
+        });
+
+        console.log(`✅ 已加载 ${tags.length} 个历史标签到筛选列表`);
+    } catch (error) {
+        console.error('加载历史标签失败:', error);
+    }
+}
+
 // 页面加载完成后自动初始化事件监听器
 if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeTaskUpdateListener);
+        document.addEventListener('DOMContentLoaded', function () {
+            initializeTaskUpdateListener();
+            loadHistoricalTagsToDatalist();
+        });
     } else {
         // DOM 已经加载完成，直接初始化
         initializeTaskUpdateListener();
+        loadHistoricalTagsToDatalist();
     }
 }

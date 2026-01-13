@@ -239,11 +239,12 @@ export class FollowupTaskController {
       const positionId = req.session?.positionId;
       const userRole = req.session?.userRole;
       const userId = req.session?.userId;
-      
-      const isAdmin = positionId === 1 || userId === 1 || userRole?.includes('管理员');
-      
+
+      const isAdmin =
+        positionId === 1 || userId === 1 || userRole?.includes("管理员");
+
       if (!isAdmin) {
-        throw new ForbiddenException('只有管理员可以编辑随访任务');
+        throw new ForbiddenException("只有管理员可以编辑随访任务");
       }
 
       const updatedTask = await this.FollowupTaskService.update(
@@ -281,7 +282,11 @@ export class FollowupTaskController {
   @ApiOperation({ summary: "更新指定ID的随访任务状态" })
   @ApiParam({ name: "id", description: "任务ID" })
   @ApiQuery({ name: "status", description: "状态", required: true })
-  @ApiQuery({ name: "sessionId", description: "通话会话ID（可选）", required: false })
+  @ApiQuery({
+    name: "sessionId",
+    description: "通话会话ID（可选）",
+    required: false,
+  })
   @ApiResponse({ status: 200, description: "更新成功", type: FollowupTask })
   @ApiResponse({ status: 404, description: "任务不存在" })
   async updateStatus(
@@ -292,7 +297,44 @@ export class FollowupTaskController {
   ): Promise<FollowupTask> {
     // 从会话中获取当前用户ID
     const currentUserId = req.session?.userId;
-    return this.FollowupTaskService.updateStatus(+id, status, currentUserId, sessionId);
+    return this.FollowupTaskService.updateStatus(
+      +id,
+      status,
+      currentUserId,
+      sessionId
+    );
+  }
+
+  @Patch(":id/tags")
+  @ApiOperation({ summary: "更新指定ID的随访任务标签" })
+  @ApiParam({ name: "id", description: "任务ID" })
+  @ApiResponse({ status: 200, description: "更新成功", type: FollowupTask })
+  @ApiResponse({ status: 404, description: "任务不存在" })
+  async updateTags(
+    @Param("id") id: string,
+    @Body() body: { tags: string[] }
+  ): Promise<FollowupTask> {
+    return this.FollowupTaskService.updateTags(+id, body.tags || []);
+  }
+
+  @Get("tags/historical")
+  @ApiOperation({ summary: "获取所有历史标签" })
+  @ApiResponse({
+    status: 200,
+    description: "获取成功",
+    schema: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          tag: { type: "string", description: "标签名称" },
+          count: { type: "number", description: "使用次数" },
+        },
+      },
+    },
+  })
+  async getHistoricalTags(): Promise<{ tag: string; count: number }[]> {
+    return this.FollowupTaskService.getAllHistoricalTags();
   }
 
   @Delete(":id")
@@ -306,11 +348,12 @@ export class FollowupTaskController {
     const positionId = req.session?.positionId;
     const userRole = req.session?.userRole;
     const userId = req.session?.userId;
-    
-    const isAdmin = positionId === 1 || userId === 1 || userRole?.includes('管理员');
-    
+
+    const isAdmin =
+      positionId === 1 || userId === 1 || userRole?.includes("管理员");
+
     if (!isAdmin) {
-      throw new ForbiddenException('只有管理员可以删除随访任务');
+      throw new ForbiddenException("只有管理员可以删除随访任务");
     }
 
     return this.FollowupTaskService.remove(+id);

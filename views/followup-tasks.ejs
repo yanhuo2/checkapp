@@ -10,6 +10,7 @@
     <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
     <link href="/static/css/fonts.css" rel="stylesheet">
     <link href="/static/css/dashboard.css" rel="stylesheet">
+    <link href="/static/css/task-tags.css" rel="stylesheet">
     <!-- 预加载关键脚本 -->
     <script src="/static/js/jquery.min.js"></script>
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
@@ -68,7 +69,8 @@
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">团检单位</label>
-                                                <input type="text" list="datalist-check-group-name" class="form-control" id="filter-check-group-name" placeholder="选择或输入团检单位">
+                                                <input type="text" list="datalist-check-group-name" class="form-control"
+                                                    id="filter-check-group-name" placeholder="选择或输入团检单位">
                                                 <datalist id="datalist-check-group-name"></datalist>
                                             </div>
                                             <div class="col-md-2">
@@ -92,12 +94,14 @@
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">体检类型</label>
-                                                <input class="form-control" id="filter-biz-type" list="datalist-biz-type" placeholder="选择或输入体检类型">
+                                                <input class="form-control" id="filter-biz-type"
+                                                    list="datalist-biz-type" placeholder="选择或输入体检类型">
                                                 <datalist id="datalist-biz-type"></datalist>
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">体检类别</label>
-                                                <input class="form-control" id="filter-sub-biz-type" list="datalist-sub-biz-type" placeholder="选择或输入体检类别">
+                                                <input class="form-control" id="filter-sub-biz-type"
+                                                    list="datalist-sub-biz-type" placeholder="选择或输入体检类别">
                                                 <datalist id="datalist-sub-biz-type"></datalist>
                                             </div>
                                             <div class="col-md-2">
@@ -109,7 +113,15 @@
                                             </div>
                                         </div>
                                         <div class="row align-items-center mt-3">
-                                            <div class="col-md-12">
+                                            <div class="col-md-3">
+                                                <label class="form-label fw-500">任务标签（模糊搜索）</label>
+                                                <input type="text" class="form-control" id="filter-tag"
+                                                    list="datalist-tags" placeholder="输入标签关键词搜索">
+                                                <datalist id="datalist-tags">
+                                                    <!-- 历史标签选项将动态加载 -->
+                                                </datalist>
+                                            </div>
+                                            <div class="col-md-9">
                                                 <label class="form-label fw-500">&nbsp;</label>
                                                 <div class="d-flex gap-1">
                                                     <button class="btn btn-primary btn-sm" onclick="applyFilters()">
@@ -168,57 +180,90 @@
                                             <small class="text-muted" id="task-count-info">加载中...</small>
                                         </div>
                                         <div class="task-actions d-flex gap-2">
-                                            <button class="btn btn-outline-primary btn-sm" id="columnVisibilityBtn" title="显示设置">
+                                            <button class="btn btn-outline-primary btn-sm" id="columnVisibilityBtn"
+                                                title="显示设置">
                                                 <i class="fas fa-columns me-1"></i>显示设置
                                             </button>
-                                            <div id="column-visibility-dropdown" class="card p-2" style="position:absolute;right:140px;top:72px;display:none;z-index:1200;min-width:220px;">
+                                            <div id="column-visibility-dropdown" class="card p-2"
+                                                style="position:absolute;right:140px;top:72px;display:none;z-index:1200;min-width:220px;">
                                                 <div style="max-height:320px;overflow:auto;">
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="serialNumber"> <span class="form-check-label">序号</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="serialNumber"> <span
+                                                            class="form-check-label">序号</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="customerName"> <span class="form-check-label">客户姓名</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="customerName"> <span
+                                                            class="form-check-label">客户姓名</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="phone"> <span class="form-check-label">手机号码</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="phone"> <span class="form-check-label">手机号码</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="groupName"> <span class="form-check-label">团检单位名称</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="groupName"> <span
+                                                            class="form-check-label">团检单位名称</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="bizType"> <span class="form-check-label">体检类型</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="bizType"> <span
+                                                            class="form-check-label">体检类型</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="subBizType"> <span class="form-check-label">体检类别</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="subBizType"> <span
+                                                            class="form-check-label">体检类别</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="status"> <span class="form-check-label">任务状态</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="status"> <span
+                                                            class="form-check-label">任务状态</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="lastCallTime"> <span class="form-check-label">上次拨打时间</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="tags"> <span class="form-check-label">标签</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="callDuration"> <span class="form-check-label">通话时长</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="lastCallTime"> <span
+                                                            class="form-check-label">上次拨打时间</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="staff"> <span class="form-check-label">健管师</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="callDuration"> <span
+                                                            class="form-check-label">通话时长</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="lastAuditor"> <span class="form-check-label">最后审批人</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="staff"> <span class="form-check-label">健管师</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="contactResult"> <span class="form-check-label">上次接入状态</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="lastAuditor"> <span
+                                                            class="form-check-label">最后审批人</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="cooperation"> <span class="form-check-label">客户配合度</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="contactResult"> <span
+                                                            class="form-check-label">上次接入状态</span>
                                                     </label>
                                                     <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox" data-key="actions"> <span class="form-check-label">操作</span>
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="cooperation"> <span
+                                                            class="form-check-label">客户配合度</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="actions"> <span class="form-check-label">操作</span>
                                                     </label>
                                                 </div>
                                                 <div class="d-flex justify-content-between mt-2">
-                                                    <button class="btn btn-sm btn-outline-secondary" id="reset-column-settings">重置默认</button>
-                                                    <button class="btn btn-sm btn-primary" id="apply-column-settings">应用</button>
+                                                    <button class="btn btn-sm btn-outline-secondary"
+                                                        id="reset-column-settings">重置默认</button>
+                                                    <button class="btn btn-sm btn-primary"
+                                                        id="apply-column-settings">应用</button>
                                                 </div>
                                             </div>
                                             <button class="btn btn-outline-primary btn-sm"
@@ -404,6 +449,7 @@
         <script src="/static/js/utils.js"></script>
         <script src="/static/js/followup-script-data.js"></script>
         <script src="/static/js/tasks.js"></script>
+        <script src="/static/js/task-tags.js"></script>
         <script src="/static/js/dashboard.js"></script>
         <script src="/static/js/main.js"></script>
 
