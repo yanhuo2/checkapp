@@ -2892,12 +2892,12 @@
             // 获取表单数据
             const formData = {
                 id: recordId,
-                taskId: modal.querySelector('#record-related-task')?.value || null,
-                staffId: modal.querySelector('#record-staff')?.value || null,
-                contactMethod: modal.querySelector('#record-contact-method')?.value || '',
-                contactResult: modal.querySelector('#record-contact-result')?.value || '',
-                callDuration: parseInt(modal.querySelector('#record-call-duration')?.value) || 0,
-                customerCooperation: modal.querySelector('#record-customer-cooperation')?.value || '',
+                task_id: modal.querySelector('#record-related-task')?.value || null,
+                staff_id: modal.querySelector('#record-staff')?.value || null,
+                contact_method: modal.querySelector('#record-contact-method')?.value || '',
+                contact_result: modal.querySelector('#record-contact-result')?.value || '',
+                call_duration: parseInt(modal.querySelector('#record-call-duration')?.value) || 0,
+                customer_cooperation: modal.querySelector('#record-customer-cooperation')?.value || '',
                 content: getEditRecordContent()
             };
 
@@ -6039,23 +6039,23 @@
 
             // 构建更新数据
             const updateData = {
-                contactMethod: contactMethod,
-                contactResult: contactResult,
+                contact_method: contactMethod,
+                contact_result: contactResult,
                 content: content || '无特殊记录'
             };
 
             // 可选字段
             if (customerCooperation) {
-                updateData.customerCooperation = parseInt(customerCooperation);
+                updateData.customer_cooperation = parseInt(customerCooperation);
             }
             if (amount && amount.trim() !== '') {
                 updateData.amount = parseFloat(amount);
             }
             if (paymentMethod && paymentMethod.trim() !== '') {
-                updateData.paymentMethod = paymentMethod;
+                updateData.payment_method = paymentMethod;
             }
             if (staffId) {
-                updateData.staffId = parseInt(staffId);
+                updateData.staff_id = parseInt(staffId);
             }
 
             // 显示加载状态

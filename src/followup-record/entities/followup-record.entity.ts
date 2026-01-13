@@ -49,6 +49,9 @@ export class FollowupRecord {
   @Column({ name: 'session_id', type: 'varchar', length: 128, nullable: true, comment: '通话会话ID，用于关联录音记录表' })
   sessionId: string;
 
+  @Column({ name: 'session_sync_retry_count', type: 'int', default: 0, comment: 'SessionId同步重试次数，超过阈值后不再尝试' })
+  sessionSyncRetryCount: number;
+
   @Column({ name: 'payment_method', nullable: true, comment: '支付方式（三级联动选项）' })
   paymentMethod: string;
 
