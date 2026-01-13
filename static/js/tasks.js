@@ -319,7 +319,9 @@ async function switchDataSource(useLocalAPI = true) {
                 staffId: savedState.filters.staffId || '',
                 bizType: savedState.filters.bizType || '',
                 subBizType: savedState.filters.subBizType || '',
-                groupId: savedState.filters.groupId || ''
+                groupId: savedState.filters.groupId || '',
+                groupName: savedState.filters.groupName || '',
+                tag: savedState.filters.tag || ''
             };
 
             // 恢复卡片筛选条件
@@ -361,7 +363,9 @@ async function switchDataSource(useLocalAPI = true) {
                 staffId: '',
                 bizType: '',
                 subBizType: '',
-                groupId: ''
+                groupId: '',
+                groupName: '',
+                tag: ''
             };
         }
 
@@ -854,6 +858,11 @@ function buildQueryParams(options = {}) {
         params.append('groupName', options.groupName);
     }
 
+    // 🔧 添加标签筛选参数（模糊搜索）
+    if (options.tag) {
+        params.append('tag', options.tag);
+    }
+
     // 添加分页参数
     if (options.page !== undefined && options.page !== null) {
         params.append('page', options.page.toString());
@@ -908,6 +917,7 @@ async function fetchTaskList(options = {}) {
             subBizType: currentFilters.subBizType,
             groupId: currentFilters.groupId,
             groupName: currentFilters.groupName,
+            tag: currentFilters.tag,  // 🔧 添加标签筛选参数
             ...options  // 传入的 options 会覆盖上面的默认值
         };
 
@@ -953,6 +963,7 @@ function buildStatisticsQueryParams(filters = {}) {
         customerPhone: filters.customerPhone,
         bizType: filters.bizType,
         subBizType: filters.subBizType,
+        tag: filters.tag,  // 🔧 添加标签筛选参数
         useDefaultDateRange: true  // 统计接口需要默认日期范围
     });
     console.log('🔧 buildStatisticsQueryParams 输出:', queryString);
@@ -2792,7 +2803,8 @@ function clearFilters() {
         bizType: '',
         subBizType: '',
         groupId: '',
-        groupName: ''
+        groupName: '',
+        tag: ''
     };
 
     // 清除卡片筛选条件
@@ -3099,91 +3111,30 @@ async function updateTaskCategoriesWithStatistics(statisticsResult, taskDicts, p
             taskDictMap[dict.id] = dict;
         });
 
-        // 处理统计结果
-        const isFilterMode = window.originalTaskCategories !== undefined && window.originalTaskCategories !== null;
-        if (isFilterMode) {
-            // 在筛选模式下，二次确认每个分类在当前筛选条件下是否有实际任务（避免后端统计未包含所有筛选时显示空分类）
-            const checks = statisticsResult.categories.map(async (category) => {
-                const dict = taskDictMap[category.dictId];
-                if (!dict) return null;
-                const dateKey = category.date;
-                const uniqueId = `${dateKey}_${category.dictId}`;
-                if (!category.startDateTime || !category.endDateTime) {
-                    console.warn('⚠️ [updateTaskCategoriesWithStatistics] 卡片缺少日期范围:', {
-                        uniqueId,
-                        name: category.dictName,
-                        startDateTime: category.startDateTime,
-                        endDateTime: category.endDateTime,
-                        原始分类数据: category
-                    });
-                    return null;
-                }
-                try {
-                    // 🔧 修复：传递完整的筛选条件（包括tag等），不能只传时间和任务类型
-                    const verifyFilters = {
-                        ...currentFilters,  // 包含所有当前筛选条件（tag、status、customerName等）
-                        startDateTime: category.startDateTime,  // 覆盖为该分类的时间范围
-                        endDateTime: category.endDateTime,
-                        taskType: category.dictId,
-                        page: 1,
-                        pageSize: 1
-                    };
-                    const sample = await fetchTaskList(verifyFilters);
-                    const actualTotal = sample && sample.total ? sample.total : 0;
-                    if (actualTotal > 0) {
-                        return { category, uniqueId };
-                    }
-                } catch (err) {
-                    console.warn('⚠️ [updateTaskCategoriesWithStatistics] 二次确认分类失败，跳过该分类:', uniqueId, err);
-                }
-                return null;
-            });
-            const checkResults = await Promise.all(checks);
-            checkResults.forEach(item => {
-                if (!item) return;
-                const { category, uniqueId } = item;
-                const dateKey = category.date;
-                taskCategories[uniqueId] = {
-                    id: uniqueId,
-                    name: category.dictName,
-                    code: category.dictCode,
-                    category: category.dictCategory,
-                    icon: category.dictIcon,
-                    color: category.dictColor,
-                    sortOrder: category.dictSortOrder,
-                    totalCount: category.totalCount,
-                    completedCount: category.completedCount,
-                    completionPercentage: category.completionPercentage,
-                    dateKey: dateKey,
-                    dictId: category.dictId,
-                    startDateTime: category.startDateTime,
-                    endDateTime: category.endDateTime
-                };
-            });
-        } else {
-            statisticsResult.categories.forEach(category => {
-                const dict = taskDictMap[category.dictId];
-                if (!dict) return;
-                const dateKey = category.date; // YYYY-MM-DD格式
-                const uniqueId = `${dateKey}_${category.dictId}`;
-                taskCategories[uniqueId] = {
-                    id: uniqueId,
-                    name: category.dictName,
-                    code: category.dictCode,
-                    category: category.dictCategory,
-                    icon: category.dictIcon,
-                    color: category.dictColor,
-                    sortOrder: category.dictSortOrder,
-                    totalCount: category.totalCount,
-                    completedCount: category.completedCount,
-                    completionPercentage: category.completionPercentage,
-                    dateKey: dateKey,
-                    dictId: category.dictId,
-                    startDateTime: category.startDateTime,  // 用于查询
-                    endDateTime: category.endDateTime      // 用于查询
-                };
-            });
-        }
+        // 🎯 直接使用后端统计结果构建任务分类
+        // 后端统计API已经应用了所有筛选条件（包括tag、status、customerName等），无需二次验证
+        statisticsResult.categories.forEach(category => {
+            const dict = taskDictMap[category.dictId];
+            if (!dict) return;
+            const dateKey = category.date; // YYYY-MM-DD格式
+            const uniqueId = `${dateKey}_${category.dictId}`;
+            taskCategories[uniqueId] = {
+                id: uniqueId,
+                name: category.dictName,
+                code: category.dictCode,
+                category: category.dictCategory,
+                icon: category.dictIcon,
+                color: category.dictColor,
+                sortOrder: category.dictSortOrder,
+                totalCount: category.totalCount,
+                completedCount: category.completedCount,
+                completionPercentage: category.completionPercentage,
+                dateKey: dateKey,
+                dictId: category.dictId,
+                startDateTime: category.startDateTime,  // 用于查询
+                endDateTime: category.endDateTime      // 用于查询
+            };
+        });
 
         console.log('✅ [updateTaskCategoriesWithStatistics] 筛选后的任务分类处理完成:', Object.keys(taskCategories).length, '个分类');
 

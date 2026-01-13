@@ -2177,6 +2177,12 @@ export class FollowupTaskService {
         queryParams.push(likePattern, likePattern, likePattern);
       }
 
+      // 标签筛选（模糊匹配，只要JSON数组中任意标签包含关键词即可）
+      if (filterDto.tag) {
+        whereConditions.push("t.tags LIKE ?");
+        queryParams.push(`%${filterDto.tag}%`);
+      }
+
       const whereClause =
         whereConditions.length > 0
           ? "WHERE " + whereConditions.join(" AND ")

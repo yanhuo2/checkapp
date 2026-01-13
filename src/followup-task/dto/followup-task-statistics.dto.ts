@@ -107,6 +107,15 @@ export class FollowupTaskStatisticsDto {
   @IsOptional()
   @IsString()
   customerPhone?: string;
+
+  @ApiProperty({
+    description: "标签筛选（模糊匹配，只要任务标签中包含关键词即可）",
+    required: false,
+    example: "血糖",
+  })
+  @IsOptional()
+  @IsString()
+  tag?: string;
 }
 
 /**
