@@ -91,6 +91,9 @@ export class ReexamStatisticsService {
 
   /**
    * 获取复查趋势数据
+   * 有效随访定义：
+   * 1. 提交了随访记录的任务
+   * 2. 任务状态为completed但未提交随访记录的任务
    */
   async getReexamTrend(query: ReexamQueryDto): Promise<ReexamTrendData[]> {
     this.logger.log(`获取复查趋势数据: ${JSON.stringify(query)}`);
@@ -98,46 +101,64 @@ export class ReexamStatisticsService {
     try {
       const { startDate, endDate } = this.processTimeRange(query);
 
-      const params: any[] = [startDate, endDate];
-      let queryStr = `
-        SELECT 
-          DATE(fr.create_time) as date,
-          COUNT(DISTINCT fr.id) as followup_count,
-          COUNT(DISTINCT CASE 
-            WHEN EXISTS (
-              SELECT 1 FROM orders o2
-              WHERE o2.PatientID = o1.PatientID
-              AND o2.CreateTime > fr.create_time
-              AND o2.id != o1.id
-            ) THEN fr.id 
-          END) as reexam_count,
-          CASE WHEN COUNT(DISTINCT fr.id) > 0 THEN
-            COUNT(DISTINCT CASE 
-              WHEN EXISTS (
-                SELECT 1 FROM orders o2
-                WHERE o2.PatientID = o1.PatientID
-                AND o2.CreateTime > fr.create_time
-                AND o2.id != o1.id
-              ) THEN fr.id 
-            END) * 100.0 / COUNT(DISTINCT fr.id)
-          ELSE 0 END as reexam_rate
-        FROM Followup_Record fr
-        INNER JOIN Followup_Task ft ON fr.task_id = ft.id
-        LEFT JOIN orders o1 ON ft.order_id = o1.id
-        WHERE DATE(fr.create_time) BETWEEN ? AND ?
-      `;
-
-      if (query.staffIds) {
-        const staffIdArray = query.staffIds.split(',').filter((id) => id.trim());
-        if (staffIdArray.length > 0) {
-          queryStr += ` AND ft.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
-          params.push(...staffIdArray);
-        }
+      let staffFilter = '';
+      const staffIdArray = query.staffIds ? query.staffIds.split(',').filter((id) => id.trim()) : [];
+      if (staffIdArray.length > 0) {
+        staffFilter = ` AND ft.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
       }
+      
+      // 参数顺序：第一个UNION的参数，然后第二个UNION的参数
+      const params: any[] = [
+        startDate, endDate, ...staffIdArray,  // 第一个查询的参数
+        startDate, endDate, ...staffIdArray   // 第二个查询的参数
+      ];
 
-      queryStr += `
-        GROUP BY DATE(fr.create_time)
-        ORDER BY date
+      const queryStr = `
+        SELECT 
+          followup_date as date,
+          COUNT(DISTINCT followup_id) as followup_count,
+          COUNT(DISTINCT CASE WHEN has_reexam = 1 THEN followup_id END) as reexam_count,
+          CASE WHEN COUNT(DISTINCT followup_id) > 0 THEN
+            COUNT(DISTINCT CASE WHEN has_reexam = 1 THEN followup_id END) * 100.0 / COUNT(DISTINCT followup_id)
+          ELSE 0 END as reexam_rate
+        FROM (
+          -- 有随访记录的任务
+          SELECT 
+            DATE(fr.create_time) as followup_date,
+            fr.id as followup_id,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > fr.create_time
+              AND o2.ID != o1.ID
+            ) THEN 1 ELSE 0 END as has_reexam
+          FROM Followup_Record fr
+          INNER JOIN Followup_Task ft ON fr.task_id = ft.id
+          LEFT JOIN orders o1 ON ft.order_id = o1.ID
+          WHERE DATE(fr.create_time) BETWEEN ? AND ?
+          ${staffFilter}
+          
+          UNION ALL
+          
+          -- 已完成但无随访记录的任务
+          SELECT 
+            DATE(ft.startDateTime) as followup_date,
+            ft.id as followup_id,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > ft.startDateTime
+              AND o2.ID != o1.ID
+            ) THEN 1 ELSE 0 END as has_reexam
+          FROM Followup_Task ft
+          LEFT JOIN orders o1 ON ft.order_id = o1.ID
+          WHERE ft.status = 'completed'
+          AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
+          AND DATE(ft.startDateTime) BETWEEN ? AND ?
+          ${staffFilter}
+        ) combined_followups
+        GROUP BY followup_date
+        ORDER BY followup_date
       `;
 
       const result = await this.dataSource.query(queryStr, params);
@@ -146,7 +167,7 @@ export class ReexamStatisticsService {
         date: row.date,
         followupCount: parseInt(row.followup_count || '0', 10),
         reexamCount: parseInt(row.reexam_count || '0', 10),
-        reexamRate: parseFloat((row.reexam_rate || 0).toFixed(2)),
+        reexamRate: parseFloat((parseFloat(row.reexam_rate || '0') || 0).toFixed(2)),
       }));
     } catch (error) {
       this.logger.error(
@@ -159,67 +180,101 @@ export class ReexamStatisticsService {
 
   /**
    * 获取汇总数据
+   * 有效随访定义：
+   * 1. 提交了随访记录的任务
+   * 2. 任务状态为completed但未提交随访记录的任务
    */
   async getSummaryStatistics(query: ReexamQueryDto): Promise<any> {
     try {
       const { startDate, endDate } = this.processTimeRange(query);
-      const params: any[] = [startDate, endDate];
-
-      let queryStr = `
-        SELECT 
-          COUNT(DISTINCT fr.id) as total_followups,
-          COUNT(DISTINCT CASE 
-            WHEN EXISTS (
-              SELECT 1 FROM orders o2
-              WHERE o2.PatientID = o1.PatientID
-              AND o2.CreateTime > fr.create_time
-              AND o2.id != o1.id
-            ) THEN fr.id 
-          END) as total_reexams,
-          CASE WHEN COUNT(DISTINCT fr.id) > 0 THEN
-            COUNT(DISTINCT CASE 
-              WHEN EXISTS (
-                SELECT 1 FROM orders o2
-                WHERE o2.PatientID = o1.PatientID
-                AND o2.CreateTime > fr.create_time
-                AND o2.id != o1.id
-              ) THEN fr.id 
-            END) * 100.0 / COUNT(DISTINCT fr.id)
-          ELSE 0 END as reexam_rate,
-          AVG(CASE 
-            WHEN EXISTS (
-              SELECT 1 FROM orders o2
-              WHERE o2.PatientID = o1.PatientID
-              AND o2.CreateTime > fr.create_time
-              AND o2.id != o1.id
-            ) THEN DATEDIFF((
-              SELECT MIN(o2.CreateTime) FROM \`Order\` o2
-              WHERE o2.PatientID = o1.PatientID
-              AND o2.CreateTime > fr.create_time
-              AND o2.id != o1.id
-            ), fr.create_time)
-          END) as avg_days
-        FROM Followup_Record fr
-        INNER JOIN Followup_Task ft ON fr.task_id = ft.id
-        LEFT JOIN orders o1 ON ft.order_id = o1.id
-        WHERE DATE(fr.create_time) BETWEEN ? AND ?
-      `;
-
-      if (query.staffIds) {
-        const staffIdArray = query.staffIds.split(',').filter((id) => id.trim());
-        if (staffIdArray.length > 0) {
-          queryStr += ` AND ft.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
-          params.push(...staffIdArray);
-        }
+      
+      let staffFilter = '';
+      const staffIdArray = query.staffIds ? query.staffIds.split(',').filter((id) => id.trim()) : [];
+      if (staffIdArray.length > 0) {
+        staffFilter = ` AND ft.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
       }
+      
+      // 参数顺序：第一个UNION的参数，然后第二个UNION的参数
+      const params: any[] = [
+        startDate, endDate, ...staffIdArray,  // 第一个查询的参数
+        startDate, endDate, ...staffIdArray   // 第二个查询的参数
+      ];
+
+      const queryStr = `
+        SELECT 
+          COUNT(DISTINCT followup_id) as total_followups,
+          COUNT(DISTINCT CASE WHEN has_reexam = 1 THEN followup_id END) as total_reexams,
+          CASE WHEN COUNT(DISTINCT followup_id) > 0 THEN
+            COUNT(DISTINCT CASE WHEN has_reexam = 1 THEN followup_id END) * 100.0 / COUNT(DISTINCT followup_id)
+          ELSE 0 END as reexam_rate,
+          AVG(CASE WHEN has_reexam = 1 THEN days_to_reexam END) as avg_days
+        FROM (
+          -- 有随访记录的任务
+          SELECT 
+            fr.id as followup_id,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > fr.create_time
+              AND o2.ID != o1.ID
+            ) THEN 1 ELSE 0 END as has_reexam,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > fr.create_time
+              AND o2.ID != o1.ID
+            ) THEN DATEDIFF((
+              SELECT MIN(o2.Order_Time) FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > fr.create_time
+              AND o2.ID != o1.ID
+            ), fr.create_time)
+            ELSE NULL END as days_to_reexam
+          FROM Followup_Record fr
+          INNER JOIN Followup_Task ft ON fr.task_id = ft.id
+          LEFT JOIN orders o1 ON ft.order_id = o1.ID
+          WHERE DATE(fr.create_time) BETWEEN ? AND ?
+          ${staffFilter}
+          
+          UNION ALL
+          
+          -- 已完成但无随访记录的任务
+          SELECT 
+            ft.id as followup_id,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > ft.startDateTime
+              AND o2.ID != o1.ID
+            ) THEN 1 ELSE 0 END as has_reexam,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > ft.startDateTime
+              AND o2.ID != o1.ID
+            ) THEN DATEDIFF((
+              SELECT MIN(o2.Order_Time) FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > ft.startDateTime
+              AND o2.ID != o1.ID
+            ), ft.startDateTime)
+            ELSE NULL END as days_to_reexam
+          FROM Followup_Task ft
+          LEFT JOIN orders o1 ON ft.order_id = o1.ID
+          WHERE ft.status = 'completed'
+          AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
+          AND DATE(ft.startDateTime) BETWEEN ? AND ?
+          ${staffFilter}
+        ) combined_followups
+      `;
 
       const result = await this.dataSource.query(queryStr, params);
 
       return {
         totalFollowups: parseInt(result[0]?.total_followups || '0', 10),
         totalReexams: parseInt(result[0]?.total_reexams || '0', 10),
-        reexamRate: parseFloat((result[0]?.reexam_rate || 0).toFixed(2)),
-        avgDaysToReexam: parseFloat((result[0]?.avg_days || 0).toFixed(1)),
+        reexamRate: parseFloat((parseFloat(result[0]?.reexam_rate || '0') || 0).toFixed(2)),
+        avgDaysToReexam: parseFloat((parseFloat(result[0]?.avg_days || '0') || 0).toFixed(1)),
       };
     } catch (error) {
       this.logger.error(
@@ -237,6 +292,9 @@ export class ReexamStatisticsService {
 
   /**
    * 获取单个客服的复查数据
+   * 有效随访定义：
+   * 1. 提交了随访记录的任务
+   * 2. 任务状态为completed但未提交随访记录的任务
    */
   private async getStaffReexamData(
     staffId: number,
@@ -245,57 +303,96 @@ export class ReexamStatisticsService {
     endDate: string,
   ): Promise<ReexamData> {
     try {
-      const params: any[] = [staffId, startDate, endDate];
+      this.logger.log(`查询客服 ${staffName}(${staffId}) 复查数据: ${startDate} ~ ${endDate}`);
+      
+      const params: any[] = [staffId, startDate, endDate, staffId, startDate, endDate];
       const queryStr = `
         SELECT 
-          COUNT(DISTINCT fr.id) as total_followups,
+          COUNT(DISTINCT followup_id) as total_followups,
           COUNT(DISTINCT CASE 
-            WHEN EXISTS (
-              SELECT 1 FROM orders o2
-              WHERE o2.PatientID = o1.PatientID
-              AND o2.CreateTime > fr.create_time
-              AND o2.id != o1.id
-            ) THEN fr.id 
+            WHEN has_reexam = 1 THEN followup_id 
           END) as reexam_count,
-          CASE WHEN COUNT(DISTINCT fr.id) > 0 THEN
+          CASE WHEN COUNT(DISTINCT followup_id) > 0 THEN
             COUNT(DISTINCT CASE 
-              WHEN EXISTS (
-                SELECT 1 FROM orders o2
-                WHERE o2.PatientID = o1.PatientID
-                AND o2.CreateTime > fr.create_time
-                AND o2.id != o1.id
-              ) THEN fr.id 
-            END) * 100.0 / COUNT(DISTINCT fr.id)
+              WHEN has_reexam = 1 THEN followup_id 
+            END) * 100.0 / COUNT(DISTINCT followup_id)
           ELSE 0 END as reexam_rate,
-          AVG(CASE 
-            WHEN EXISTS (
+          AVG(CASE WHEN has_reexam = 1 THEN days_to_reexam END) as avg_days
+        FROM (
+          -- 有随访记录的任务
+          SELECT 
+            fr.id as followup_id,
+            fr.create_time as followup_time,
+            o1.Customer_ID as patient_id,
+            CASE WHEN EXISTS (
               SELECT 1 FROM orders o2
-              WHERE o2.PatientID = o1.PatientID
-              AND o2.CreateTime > fr.create_time
-              AND o2.id != o1.id
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > fr.create_time
+              AND o2.ID != o1.ID
+            ) THEN 1 ELSE 0 END as has_reexam,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > fr.create_time
+              AND o2.ID != o1.ID
             ) THEN DATEDIFF((
-              SELECT MIN(o2.CreateTime) FROM \`Order\` o2
-              WHERE o2.PatientID = o1.PatientID
-              AND o2.CreateTime > fr.create_time
-              AND o2.id != o1.id
+              SELECT MIN(o2.Order_Time) FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > fr.create_time
+              AND o2.ID != o1.ID
             ), fr.create_time)
-          END) as avg_days
-        FROM Followup_Record fr
-        INNER JOIN Followup_Task ft ON fr.task_id = ft.id
-        LEFT JOIN orders o1 ON ft.order_id = o1.id
-        WHERE ft.staff_id = ?
-        AND DATE(fr.create_time) BETWEEN ? AND ?
+            ELSE NULL END as days_to_reexam
+          FROM Followup_Record fr
+          INNER JOIN Followup_Task ft ON fr.task_id = ft.id
+          LEFT JOIN orders o1 ON ft.order_id = o1.ID
+          WHERE ft.staff_id = ?
+          AND DATE(fr.create_time) BETWEEN ? AND ?
+          
+          UNION ALL
+          
+          -- 已完成但无随访记录的任务
+          SELECT 
+            ft.id as followup_id,
+            ft.startDateTime as followup_time,
+            o1.Customer_ID as patient_id,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > ft.startDateTime
+              AND o2.ID != o1.ID
+            ) THEN 1 ELSE 0 END as has_reexam,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > ft.startDateTime
+              AND o2.ID != o1.ID
+            ) THEN DATEDIFF((
+              SELECT MIN(o2.Order_Time) FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > ft.startDateTime
+              AND o2.ID != o1.ID
+            ), ft.startDateTime)
+            ELSE NULL END as days_to_reexam
+          FROM Followup_Task ft
+          LEFT JOIN orders o1 ON ft.order_id = o1.ID
+          WHERE ft.staff_id = ?
+          AND ft.status = 'completed'
+          AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
+          AND DATE(ft.startDateTime) BETWEEN ? AND ?
+        ) combined_followups
       `;
 
       const result = await this.dataSource.query(queryStr, params);
+      
+      this.logger.log(`客服 ${staffName} 查询结果: ${JSON.stringify(result[0])}`);
 
       return {
         staffId,
         staffName,
         totalFollowups: parseInt(result[0]?.total_followups || '0', 10),
         reexamCount: parseInt(result[0]?.reexam_count || '0', 10),
-        reexamRate: parseFloat((result[0]?.reexam_rate || 0).toFixed(2)),
-        avgDaysToReexam: parseFloat((result[0]?.avg_days || 0).toFixed(1)),
+        reexamRate: parseFloat((parseFloat(result[0]?.reexam_rate || '0') || 0).toFixed(2)),
+        avgDaysToReexam: parseFloat((parseFloat(result[0]?.avg_days || '0') || 0).toFixed(1)),
       };
     } catch (error) {
       this.logger.error(

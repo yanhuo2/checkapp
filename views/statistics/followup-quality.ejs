@@ -526,44 +526,73 @@
     });
 
     function updateDateRangeDisplay(timeRange) {
+      const now = moment();
       let startDate, endDate;
       
       switch(timeRange) {
         case 'today':
-          startDate = endDate = moment().format('YYYY-MM-DD');
+          startDate = endDate = moment(now);
           break;
         case 'yesterday':
-          startDate = endDate = moment().subtract(1, 'days').format('YYYY-MM-DD');
+          startDate = endDate = moment(now).subtract(1, 'days');
           break;
         case 'thisWeek':
-          startDate = moment().startOf('week').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          startDate = moment(now).startOf('week').add(1, 'days'); // 周一
+          endDate = now;
           break;
         case 'lastWeek':
-          startDate = moment().subtract(1, 'weeks').startOf('week').format('YYYY-MM-DD');
-          endDate = moment().subtract(1, 'weeks').endOf('week').format('YYYY-MM-DD');
+          startDate = moment(now).subtract(1, 'weeks').startOf('week').add(1, 'days');
+          endDate = moment(startDate).add(6, 'days');
           break;
         case 'thisMonth':
-          startDate = moment().startOf('month').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          startDate = moment(now).startOf('month');
+          endDate = now;
           break;
         case 'lastMonth':
-          startDate = moment().subtract(1, 'months').startOf('month').format('YYYY-MM-DD');
-          endDate = moment().subtract(1, 'months').endOf('month').format('YYYY-MM-DD');
+          startDate = moment(now).subtract(1, 'months').startOf('month');
+          endDate = moment(now).subtract(1, 'months').endOf('month');
           break;
         case 'last7Days':
-          startDate = moment().subtract(6, 'days').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          startDate = moment(now).subtract(6, 'days');
+          endDate = now;
           break;
         case 'last30Days':
-          startDate = moment().subtract(29, 'days').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          startDate = moment(now).subtract(29, 'days');
+          endDate = now;
           break;
+        case 'last90Days':
+          startDate = moment(now).subtract(89, 'days');
+          endDate = now;
+          break;
+        case 'thisQuarter':
+          startDate = moment(now).startOf('quarter');
+          endDate = now;
+          break;
+        case 'lastQuarter':
+          startDate = moment(now).subtract(1, 'quarters').startOf('quarter');
+          endDate = moment(now).subtract(1, 'quarters').endOf('quarter');
+          break;
+        case 'thisYear':
+          startDate = moment(now).startOf('year');
+          endDate = now;
+          break;
+        case 'lastYear':
+          startDate = moment(now).subtract(1, 'years').startOf('year');
+          endDate = moment(now).subtract(1, 'years').endOf('year');
+          break;
+        case 'custom':
+          return; // 自定义模式不更新
         default:
-          return;
+          startDate = moment(now).startOf('month');
+          endDate = now;
       }
       
-      $('#dateRange').val(startDate + ' 至 ' + endDate);
+      // 更新daterangepicker的值
+      const dateRangePicker = $('#dateRange').data('daterangepicker');
+      if (dateRangePicker) {
+        dateRangePicker.setStartDate(startDate);
+        dateRangePicker.setEndDate(endDate);
+      }
     }
 
     function updateSelectLabel(selectId, labelId, name) {

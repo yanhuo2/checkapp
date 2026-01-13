@@ -327,7 +327,7 @@
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
         <div>
-          <i class="fas fa-table me-2"></i>客服复查情况明细
+          <i class="fas fa-table me-2"></i>复查情况明细
           <small class="ms-2 text-white-50">按复查率降序排列</small>
         </div>
         <button id="showMetricsInfo" class="btn btn-sm btn-light">
@@ -391,24 +391,24 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>随访次数</strong></td>
-                <td>COUNT(DISTINCT Followup_Record.id)</td>
-                <td>统计期间内完成的随访记录总数</td>
+                <td><strong>有效随访次数</strong></td>
+                <td>COUNT(已提交记录 + 已完成未提交记录)</td>
+                <td>统计期间内：1) 已提交随访记录的任务；2) 任务状态为completed但未提交记录的任务</td>
               </tr>
               <tr>
                 <td><strong>复查次数</strong></td>
-                <td>存在后续订单的随访记录数</td>
-                <td>通过Followup_Task关联Order表，查找在随访后产生新订单的记录</td>
+                <td>存在后续订单的有效随访数</td>
+                <td>在有效随访后，客户产生新订单的次数</td>
               </tr>
               <tr>
                 <td><strong>复查率</strong></td>
-                <td>复查次数 / 随访次数 × 100%</td>
-                <td>有效复查占总随访的百分比</td>
+                <td>复查次数 / 有效随访次数 × 100%</td>
+                <td>有效复查占总有效随访的百分比</td>
               </tr>
               <tr>
                 <td><strong>平均复查天数</strong></td>
                 <td>AVG(新订单时间 - 随访时间)</td>
-                <td>从随访到客户产生新订单的平均间隔天数</td>
+                <td>从有效随访到客户产生新订单的平均间隔天数</td>
               </tr>
               <tr>
                 <td><strong>评级标准</strong></td>
@@ -423,12 +423,16 @@
           </table>
           <div class="alert alert-info mt-3">
             <i class="fas fa-lightbulb me-2"></i>
-            <strong>复查判定规则：</strong>
+            <strong>有效随访与复查判定规则：</strong>
             <ol class="mb-0 ps-3">
-              <li>客户首次体检产生订单A</li>
-              <li>客服对订单A进行随访并提交随访记录</li>
-              <li>客户在随访后产生新的体检订单B</li>
-              <li>订单B的时间 > 随访记录的时间 → 认定为有效复查</li>
+              <li><strong>有效随访：</strong>客服完成随访工作，包括：
+                <ul>
+                  <li>已提交随访记录的任务</li>
+                  <li>任务状态为completed但未提交记录的任务（客服已完成工作）</li>
+                </ul>
+              </li>
+              <li><strong>有效复查：</strong>在有效随访后，客户产生新的体检订单</li>
+              <li><strong>判定逻辑：</strong>新订单时间 > 随访时间 → 认定为有效复查</li>
             </ol>
           </div>
         </div>
@@ -469,10 +473,77 @@
       // 时间范围改变事件
       $('#timeRange').change(function() {
         const val = $(this).val();
+        const now = moment();
+        let startDate, endDate;
+
         if (val === 'custom') {
           $('#dateRange').prop('disabled', false);
         } else {
           $('#dateRange').prop('disabled', true);
+          
+          // 根据选择的时间范围更新日期区间显示
+          switch(val) {
+            case 'today':
+              startDate = endDate = now;
+              break;
+            case 'yesterday':
+              startDate = endDate = moment(now).subtract(1, 'days');
+              break;
+            case 'thisWeek':
+              startDate = moment(now).startOf('week').add(1, 'days'); // 周一
+              endDate = now;
+              break;
+            case 'lastWeek':
+              startDate = moment(now).subtract(1, 'weeks').startOf('week').add(1, 'days');
+              endDate = moment(startDate).add(6, 'days');
+              break;
+            case 'thisMonth':
+              startDate = moment(now).startOf('month');
+              endDate = now;
+              break;
+            case 'lastMonth':
+              startDate = moment(now).subtract(1, 'months').startOf('month');
+              endDate = moment(now).subtract(1, 'months').endOf('month');
+              break;
+            case 'last7Days':
+              startDate = moment(now).subtract(6, 'days');
+              endDate = now;
+              break;
+            case 'last30Days':
+              startDate = moment(now).subtract(29, 'days');
+              endDate = now;
+              break;
+            case 'last90Days':
+              startDate = moment(now).subtract(89, 'days');
+              endDate = now;
+              break;
+            case 'thisQuarter':
+              startDate = moment(now).startOf('quarter');
+              endDate = now;
+              break;
+            case 'lastQuarter':
+              startDate = moment(now).subtract(1, 'quarters').startOf('quarter');
+              endDate = moment(now).subtract(1, 'quarters').endOf('quarter');
+              break;
+            case 'thisYear':
+              startDate = moment(now).startOf('year');
+              endDate = now;
+              break;
+            case 'lastYear':
+              startDate = moment(now).subtract(1, 'years').startOf('year');
+              endDate = moment(now).subtract(1, 'years').endOf('year');
+              break;
+            default:
+              startDate = moment(now).startOf('month');
+              endDate = now;
+          }
+          
+          // 更新daterangepicker的值
+          const dateRangePicker = $('#dateRange').data('daterangepicker');
+          if (dateRangePicker) {
+            dateRangePicker.setStartDate(startDate);
+            dateRangePicker.setEndDate(endDate);
+          }
         }
       });
 
@@ -518,8 +589,9 @@
         const $select = $('#staffSelect');
         $select.empty();
         data.forEach(function(staff) {
-          $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+          $select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
         });
+        updateStaffSelectLabel();
       });
     }
 
