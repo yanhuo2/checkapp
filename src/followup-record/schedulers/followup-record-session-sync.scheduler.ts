@@ -5,6 +5,7 @@ import { Repository, IsNull } from 'typeorm';
 import { FollowupRecord } from '../entities/followup-record.entity';
 import { TelRecord } from '../entities/tel-record.entity';
 import { CustomerPhone } from '../../customer/entities/customer.entity';
+import { FollowupTask } from 'src/followup-task/entities/followup-task.entity';
 
 /**
  * 随访记录SessionId同步定时任务
@@ -39,6 +40,7 @@ export class FollowupRecordSessionSyncScheduler {
       // 排序优先级：重试次数最小 -> 更新时间最近
       const recordsWithoutSession = await this.followupRecordRepository
         .createQueryBuilder('record')
+        .innerJoin(FollowupTask, 'task', 'record.task_id = task.id')//取有task任务的随访记录数据
         .where('record.session_id IS NULL')
         .andWhere('record.session_sync_retry_count < :maxRetry', { maxRetry: this.MAX_RETRY_COUNT })
         .orderBy('record.session_sync_retry_count', 'ASC') // 重试次数最小的优先
