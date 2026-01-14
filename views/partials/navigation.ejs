@@ -23,7 +23,7 @@
           <i class="fas fa-users me-2"></i>客户管理
         </a>
 
-        <% 
+       <% 
         // 获取用户角色ID (positionId)
         const positionId = session && session.positionId ? session.positionId : 0;
         // 定义角色常量
@@ -39,72 +39,75 @@
         
         if (showToolsAndStats) { 
         %>
-        <div class="dropdown">
-          <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="tools">
-            <i class="fas fa-tools me-2"></i>工具
-          </a>
-          <div class="dropdown-menu">
-            <a class="dropdown-item" href="/excel-import-v2">客户数据导入</a>
-            <a class="dropdown-item" href="/bmi-calculator">BMI计算器</a>
-            <a class="dropdown-item" href="/tccc-workspace">
-              <i class="fas fa-phone-alt me-2"></i>自由呼叫
+          <div class="dropdown">
+            <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="tools">
+              <i class="fas fa-tools me-2"></i>工具
             </a>
-            <a class="dropdown-item" href="/auto-callout-tasks">
-              <i class="fas fa-phone me-2"></i>自动外呼
-            </a>
+            <div class="dropdown-menu">
+              <a class="dropdown-item" href="/excel-import-v2">客户数据导入</a>
+              <a class="dropdown-item" href="/bmi-calculator">BMI计算器</a>
+              <a class="dropdown-item" href="/tccc-workspace">
+                <i class="fas fa-phone-alt me-2"></i>自由呼叫
+              </a>
+              <a class="dropdown-item" href="/auto-callout-tasks">
+                <i class="fas fa-phone me-2"></i>自动外呼
+              </a>
+            </div>
           </div>
-        </div>
 
-        <div class="dropdown">
-          <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="statistics">
-            <i class="fas fa-chart-bar me-2"></i>统计数据
-          </a>
-          <div class="dropdown-menu">
-            <h6 class="dropdown-header">打卡统计</h6>
-            <a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a>
-            <a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a>
-            <a class="dropdown-item" href="/Statistics">活跃度统计</a>
-            <div class="dropdown-divider"></div>
-            <h6 class="dropdown-header">随访统计</h6>
-            <a class="dropdown-item" href="/statistics/followup-overview">随访情况统计表</a>
-            <a class="dropdown-item" href="/statistics/followup-statistics">随访统计报表</a>
-            <a class="dropdown-item" href="/statistics/tel-records">电话记录查询</a>
+          <div class="dropdown">
+            <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="statistics">
+              <i class="fas fa-chart-bar me-2"></i>统计数据
+            </a>
+            <div class="dropdown-menu">
+              <h6 class="dropdown-header">打卡统计</h6>
+              <a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a>
+              <a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a>
+              <a class="dropdown-item" href="/Statistics">活跃度统计</a>
+              <div class="dropdown-divider"></div>
+              <h6 class="dropdown-header">随访统计</h6>
+              <a class="dropdown-item" href="/statistics/followup-overview">随访情况统计表</a>
+              <a class="dropdown-item" href="/statistics/followup-statistics">随访统计报表</a>
+              <a class="dropdown-item" href="/statistics/tel-records">电话记录查询</a>
+              <a class="dropdown-item" href="/statistics/audit-report">
+                <i class="fas fa-clipboard-check me-2"></i>审核报表统计
+              </a>
+            </div>
           </div>
-        </div>
-        <% } %>
-        
+          <% } %>
+
         <% 
         // 只有超级管理员可以访问管理后台
         if (positionId === POSITION.SUPER_ADMIN) { 
         %>
-        <div class="dropdown">
-          <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="admin">
-            <i class="fas fa-cogs me-2"></i>管理后台
-          </a>
-          <div class="dropdown-menu">
-            <h6 class="dropdown-header">系统管理</h6>
-            <a class="dropdown-item" href="/Setup">后台配置</a>
-            <a class="dropdown-item" href="/Users">用户管理</a>
-            <a class="dropdown-item" href="/system-config/management"><i class="fas fa-cog me-2"></i>系统配置管理</a>
-            <a class="dropdown-item" href="/tccc-seat-pool-management">TCCC座席池管理</a>
-            <a class="dropdown-item" href="/api/batch-sync/page">批量数据同步</a>
-            <div class="dropdown-divider"></div>
-            <h6 class="dropdown-header">业务配置</h6>
-            <a class="dropdown-item" href="/ai-agent-config">
-              <i class="fas fa-robot me-2"></i>AI智能体配置
-            </a>
-            <a class="dropdown-item" href="/followup-task-dict-settings">
-              <i class="fas fa-cog me-2"></i>随访任务类别设置
-            </a>
-            <a class="dropdown-item" href="/followup-quick-options">
-              <i class="fas fa-list-ul me-2"></i>随访快捷选项管理
-            </a>
-            <a class="dropdown-item" href="/customer-script-generator">
-              <i class="fas fa-comments me-2"></i>话术提示词管理
-            </a>
-          </div>
-        </div>
-        <% } %>
+              <div class="dropdown">
+                <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="admin">
+                  <i class="fas fa-cogs me-2"></i>管理后台
+                </a>
+                <div class="dropdown-menu">
+                  <h6 class="dropdown-header">系统管理</h6>
+                  <a class="dropdown-item" href="/Setup">后台配置</a>
+                  <a class="dropdown-item" href="/Users">用户管理</a>
+                  <a class="dropdown-item" href="/system-config/management"><i class="fas fa-cog me-2"></i>系统配置管理</a>
+                  <a class="dropdown-item" href="/tccc-seat-pool-management">TCCC座席池管理</a>
+                  <a class="dropdown-item" href="/api/batch-sync/page">批量数据同步</a>
+                  <div class="dropdown-divider"></div>
+                  <h6 class="dropdown-header">业务配置</h6>
+                  <a class="dropdown-item" href="/ai-agent-config">
+                    <i class="fas fa-robot me-2"></i>AI智能体配置
+                  </a>
+                  <a class="dropdown-item" href="/followup-task-dict-settings">
+                    <i class="fas fa-cog me-2"></i>随访任务类别设置
+                  </a>
+                  <a class="dropdown-item" href="/followup-quick-options">
+                    <i class="fas fa-list-ul me-2"></i>随访快捷选项管理
+                  </a>
+                  <a class="dropdown-item" href="/customer-script-generator">
+                    <i class="fas fa-comments me-2"></i>话术提示词管理
+                  </a>
+                </div>
+              </div>
+              <% } %>
       </div>
 
       <!-- 用户信息 -->
@@ -131,296 +134,296 @@
 </nav>
 
 <style>
-/* 导航栏样式 */
-.navbar {
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  padding: 1rem 0;
-}
-
-.brand-icon {
-  width: 50px;
-  height: 50px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 1.5rem;
-}
-
-.brand-title {
-  color: #2d3748;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-/* 导航按钮 */
-.nav-pills {
-  display: flex;
-  gap: 0.5rem;
-  background: #f7fafc;
-  padding: 0.25rem;
-  border-radius: 12px;
-}
-
-.nav-pill {
-  background: transparent;
-  border: none;
-  padding: 0.75rem 1.5rem;
-  border-radius: 8px;
-  font-weight: 500;
-  color: #64748b;
-  transition: all 0.3s ease;
-  cursor: pointer;
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-}
-
-/* 确保图标颜色正确 */
-.nav-pill i {
-  color: #64748b !important; /* 修改为与字体相同的颜色 */
-  transition: color 0.3s ease;
-}
-
-.nav-pill:hover {
-  background: #e2e8f0;
-  color: #475569;
-  text-decoration: none;
-}
-
-.nav-pill.active {
-  background: #667eea;
-  color: white !important;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-/* 确保活动状态下图标为白色 */
-.nav-pill.active i {
-  color: white !important;
-}
-
-.nav-pill.dropdown-toggle::after {
-  margin-left: 0.5rem;
-}
-
-/* 用户信息 */
-.user-info {
-  display: flex;
-  align-items: center;
-  border-left: 1px solid #e0e0e0;
-  padding-left: 1.5rem;
-  white-space: nowrap;
-}
-
-.user-avatar {
-  width: 40px;
-  height: 40px;
-  background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 1.1rem;
-}
-
-.user-name {
-  font-weight: 600;
-  color: #2d3748;
-  font-size: 0.95rem;
-}
-
-.user-role {
-  color: #64748b;
-  font-size: 0.8rem;
-}
-
-/* 响应式适配 */
-@media (max-width: 991.98px) {
-  .navbar-nav {
-    flex-direction: column !important;
+  /* 导航栏样式 */
+  .navbar {
+    background: rgba(255, 255, 255, 0.95) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 1rem 0;
   }
-  
+
+  .brand-icon {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+  }
+
+  .brand-title {
+    color: #2d3748;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  /* 导航按钮 */
   .nav-pills {
-    flex-direction: column;
+    display: flex;
+    gap: 0.5rem;
+    background: #f7fafc;
+    padding: 0.25rem;
+    border-radius: 12px;
+  }
+
+  .nav-pill {
     background: transparent;
-    padding: 0;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    color: #64748b;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
   }
-  
+
+  /* 确保图标颜色正确 */
+  .nav-pill i {
+  color: #64748b !important; /* 修改为与字体相同的颜色 */
+    transition: color 0.3s ease;
+  }
+
+  .nav-pill:hover {
+    background: #e2e8f0;
+    color: #475569;
+    text-decoration: none;
+  }
+
+  .nav-pill.active {
+    background: #667eea;
+    color: white !important;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  }
+
+  /* 确保活动状态下图标为白色 */
+  .nav-pill.active i {
+    color: white !important;
+  }
+
+  .nav-pill.dropdown-toggle::after {
+    margin-left: 0.5rem;
+  }
+
+  /* 用户信息 */
   .user-info {
-    border-left: none;
-    padding-left: 0;
-    margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    border-left: 1px solid #e0e0e0;
+    padding-left: 1.5rem;
+    white-space: nowrap;
   }
-}
 
-/* 确保用户名和角色正确显示 */
-.user-details {
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-}
+  .user-avatar {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.1rem;
+  }
 
-/* 移除下拉箭头 */
-.user-details.dropdown-toggle::after {
-  display: none !important;
-}
+  .user-name {
+    font-weight: 600;
+    color: #2d3748;
+    font-size: 0.95rem;
+  }
 
-/* 登出按钮样式 */
-#logout-link {
-  font-weight: 500;
-  transition: color 0.2s ease;
-}
+  .user-role {
+    color: #64748b;
+    font-size: 0.8rem;
+  }
 
-#logout-link:hover {
-  color: #dc3545 !important;
-  text-decoration: none;
-}
+  /* 响应式适配 */
+  @media (max-width: 991.98px) {
+    .navbar-nav {
+      flex-direction: column !important;
+    }
 
-/* 下拉菜单样式 */
-.dropdown {
-  position: relative;
-  z-index: 1030;
-}
+    .nav-pills {
+      flex-direction: column;
+      background: transparent;
+      padding: 0;
+    }
 
-.dropdown-toggle {
-  position: relative;
-}
+    .user-info {
+      border-left: none;
+      padding-left: 0;
+      margin-top: 1rem;
+    }
+  }
 
-.dropdown-toggle::after {
-  display: inline-block;
-  margin-left: 5px;
-  vertical-align: middle;
-  content: "";
-  border-top: 4px solid;
-  border-right: 4px solid transparent;
-  border-bottom: 0;
-  border-left: 4px solid transparent;
-}
+  /* 确保用户名和角色正确显示 */
+  .user-details {
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+  }
 
-.dropdown-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 1031;
-  min-width: 180px;
-  padding: 8px 0;
-  margin-top: 8px;
-  background-color: white;
-  border: none;
-  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.15);
-  border-radius: 8px;
-  display: block;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-10px);
-  transition: all 0.3s ease;
-}
+  /* 移除下拉箭头 */
+  .user-details.dropdown-toggle::after {
+    display: none !important;
+  }
 
-.dropdown-menu-end {
-  left: auto;
-  right: 0;
-}
+  /* 登出按钮样式 */
+  #logout-link {
+    font-weight: 500;
+    transition: color 0.2s ease;
+  }
 
-.dropdown:hover .dropdown-menu {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
+  #logout-link:hover {
+    color: #dc3545 !important;
+    text-decoration: none;
+  }
 
-.dropdown-menu::before {
-  content: '';
-  position: absolute;
-  top: -5px;
-  left: 30px;
-  width: 10px;
-  height: 10px;
-  background: white;
-  transform: rotate(45deg);
+  /* 下拉菜单样式 */
+  .dropdown {
+    position: relative;
+    z-index: 1030;
+  }
+
+  .dropdown-toggle {
+    position: relative;
+  }
+
+  .dropdown-toggle::after {
+    display: inline-block;
+    margin-left: 5px;
+    vertical-align: middle;
+    content: "";
+    border-top: 4px solid;
+    border-right: 4px solid transparent;
+    border-bottom: 0;
+    border-left: 4px solid transparent;
+  }
+
+  .dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1031;
+    min-width: 180px;
+    padding: 8px 0;
+    margin-top: 8px;
+    background-color: white;
+    border: none;
+    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.15);
+    border-radius: 8px;
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+  }
+
+  .dropdown-menu-end {
+    left: auto;
+    right: 0;
+  }
+
+  .dropdown:hover .dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .dropdown-menu::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: 30px;
+    width: 10px;
+    height: 10px;
+    background: white;
+    transform: rotate(45deg);
   box-shadow: -2px -2px 5px rgba(0,0,0,0.04);
-}
+  }
 
-.dropdown-menu-end::before {
-  left: auto;
-  right: 15px;
-}
+  .dropdown-menu-end::before {
+    left: auto;
+    right: 15px;
+  }
 
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  padding: 10px 16px;
-  color: #333;
-  text-decoration: none;
-  font-size: 14px;
-  transition: all 0.15s ease;
-  position: relative;
-  border-left: 3px solid transparent;
-}
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    color: #333;
+    text-decoration: none;
+    font-size: 14px;
+    transition: all 0.15s ease;
+    position: relative;
+    border-left: 3px solid transparent;
+  }
 
-.dropdown-item:hover {
-  background: #f8f9fa;
-  color: #667eea;
-  border-left-color: #667eea;
-}
+  .dropdown-item:hover {
+    background: #f8f9fa;
+    color: #667eea;
+    border-left-color: #667eea;
+  }
 
-.dropdown-divider {
-  height: 0;
-  margin: 0.5rem 0;
-  overflow: hidden;
-  border-top: 1px solid #e9ecef;
-}
+  .dropdown-divider {
+    height: 0;
+    margin: 0.5rem 0;
+    overflow: hidden;
+    border-top: 1px solid #e9ecef;
+  }
 
-.dropdown-header {
-  display: block;
-  padding: 8px 16px;
-  margin-bottom: 0;
-  font-size: 0.75rem;
-  color: #999;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-}
+  .dropdown-header {
+    display: block;
+    padding: 8px 16px;
+    margin-bottom: 0;
+    font-size: 0.75rem;
+    color: #999;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
 </style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  // 修改密码链接处理
-  const changePasswordLink = document.getElementById('change-password-link');
-  if (changePasswordLink) {
+    // 修改密码链接处理
+    const changePasswordLink = document.getElementById('change-password-link');
+    if (changePasswordLink) {
     changePasswordLink.addEventListener('click', function(e) {
-      e.preventDefault();
-      window.location.href = '/profile';
-      // 页面加载完成后激活密码标签
+        e.preventDefault();
+        window.location.href = '/profile';
+        // 页面加载完成后激活密码标签
       setTimeout(function() {
-        if (typeof $ !== 'undefined' && typeof bootstrap !== 'undefined') {
-          const passwordTab = new bootstrap.Tab(document.getElementById('password-tab'));
-          passwordTab.show();
-        }
-      }, 500);
-    });
-  }
-  
-  // 退出登录功能
-  const logoutBtn = document.getElementById('logout-link');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', function(e) {
-      e.preventDefault();
-      
-      fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'same-origin'
-      }).then(function() {
-        window.location.href = '/login';
-      }).catch(function(err) {
-        console.error('退出失败:', err);
-        alert('退出失败，请重试');
+          if (typeof $ !== 'undefined' && typeof bootstrap !== 'undefined') {
+            const passwordTab = new bootstrap.Tab(document.getElementById('password-tab'));
+            passwordTab.show();
+          }
+        }, 500);
       });
-    });
-  }
-});
+    }
+
+    // 退出登录功能
+    const logoutBtn = document.getElementById('logout-link');
+    if (logoutBtn) {
+    logoutBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'same-origin'
+      }).then(function() {
+          window.location.href = '/login';
+      }).catch(function(err) {
+          console.error('退出失败:', err);
+          alert('退出失败，请重试');
+        });
+      });
+    }
+  });
 </script>

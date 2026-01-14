@@ -1,11 +1,28 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import {
+  Repository,
+  Between,
+  MoreThanOrEqual,
+  LessThanOrEqual,
+  Like,
+} from "typeorm";
 import { ScriptAuditRecord } from "../entities/script-audit-record.entity";
 import { AiScriptRecord } from "../entities/ai-script-record.entity";
 import { CreateScriptAuditDto } from "../dto/create-script-audit.dto";
 import { QueryScriptAuditDto } from "../dto/query-script-audit.dto";
 import { FollowupTask } from "../../followup-task/entities/followup-task.entity";
+import {
+  Customer,
+  CustomerPhone,
+} from "../../customer/entities/customer.entity";
+import {
+  AuditStatisticsQueryDto,
+  AuditStatisticsDto,
+  AuditorStatistics,
+  AuditRecordListQueryDto,
+  AuditRecordDetailDto,
+} from "../dto/audit-statistics.dto";
 
 /**
  * 话术审核服务类
@@ -20,7 +37,11 @@ export class ScriptAuditService {
     @InjectRepository(AiScriptRecord)
     private readonly aiScriptRecordRepository: Repository<AiScriptRecord>,
     @InjectRepository(FollowupTask)
-    private readonly followupTaskRepository: Repository<FollowupTask>
+    private readonly followupTaskRepository: Repository<FollowupTask>,
+    @InjectRepository(Customer)
+    private readonly customerRepository: Repository<Customer>,
+    @InjectRepository(CustomerPhone)
+    private readonly customerPhoneRepository: Repository<CustomerPhone>
   ) {}
 
   /**
@@ -228,6 +249,284 @@ export class ScriptAuditService {
       };
     } catch (error) {
       this.logger.error(`获取审核统计信息失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取详细的审核统计信息
+   */
+  async getDetailedStatistics(
+    queryDto: AuditStatisticsQueryDto
+  ): Promise<AuditStatisticsDto> {
+    try {
+      const { startDate, endDate, auditorId, auditorName } = queryDto;
+
+      // 构建时间范围条件
+      const timeWhere: any = {};
+      if (startDate && endDate) {
+        // 开始时间设置为00:00:00
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        // 结束时间设置为23:59:59
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        timeWhere.auditTime = Between(start, end);
+      } else if (startDate) {
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        timeWhere.auditTime = MoreThanOrEqual(start);
+      } else if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        timeWhere.auditTime = LessThanOrEqual(end);
+      }
+
+      // 添加审核人筛选
+      if (auditorId) {
+        timeWhere.auditorId = auditorId;
+      }
+
+      // 添加审核人姓名模糊搜索
+      if (auditorName) {
+        timeWhere.auditorName = Like(`%${auditorName}%`);
+      }
+
+      // 获取审核记录
+      const auditRecords = await this.scriptAuditRepository.find({
+        where: timeWhere,
+      });
+
+      const totalAudits = auditRecords.length;
+      const approvedCount = auditRecords.filter(
+        (audit) => audit.isApproved
+      ).length;
+      const rejectedCount = totalAudits - approvedCount;
+
+      // 获取时间范围内的总话术记录数
+      const scriptTimeWhere: any = {};
+      if (startDate && endDate) {
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        scriptTimeWhere.createdAt = Between(start, end);
+      } else if (startDate) {
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        scriptTimeWhere.createdAt = MoreThanOrEqual(start);
+      } else if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        scriptTimeWhere.createdAt = LessThanOrEqual(end);
+      }
+
+      const totalScripts = await this.aiScriptRecordRepository.count({
+        where: scriptTimeWhere,
+      });
+
+      // 计算已审核的话术数量（去重，因为一个话术可能有多个审核记录）
+      const uniqueAuditedScriptIds = new Set(
+        auditRecords.map((audit) => audit.scriptId)
+      );
+      const auditedScriptCount = uniqueAuditedScriptIds.size;
+
+      // 计算待审核数量（生成了但未审核的）
+      const pendingAudits = Math.max(0, totalScripts - auditedScriptCount);
+
+      // 计算审核率（已审核的话术数 / 总话术数）
+      const auditRate =
+        totalScripts > 0 ? (auditedScriptCount / totalScripts) * 100 : 0;
+
+      // 按审核人统计
+      const auditorStatsMap = new Map<number, AuditorStatistics>();
+
+      auditRecords.forEach((audit) => {
+        if (!auditorStatsMap.has(audit.auditorId)) {
+          auditorStatsMap.set(audit.auditorId, {
+            auditorId: audit.auditorId,
+            auditorName: audit.auditorName,
+            auditCount: 0,
+            approvedCount: 0,
+            rejectedCount: 0,
+            auditRate: 0,
+            approvalRate: 0,
+          });
+        }
+
+        const stats = auditorStatsMap.get(audit.auditorId);
+        stats.auditCount++;
+        if (audit.isApproved) {
+          stats.approvedCount++;
+        } else {
+          stats.rejectedCount++;
+        }
+      });
+
+      // 计算每个审核人的审核率和通过率
+      const auditorStats = Array.from(auditorStatsMap.values()).map((stats) => {
+        stats.auditRate =
+          totalScripts > 0 ? (stats.auditCount / totalScripts) * 100 : 0;
+        stats.approvalRate =
+          stats.auditCount > 0
+            ? (stats.approvedCount / stats.auditCount) * 100
+            : 0;
+        return stats;
+      });
+
+      // 按审核次数降序排序
+      auditorStats.sort((a, b) => b.auditCount - a.auditCount);
+
+      return {
+        auditRate: Math.round(auditRate * 100) / 100,
+        totalAudits,
+        approvedCount,
+        rejectedCount,
+        pendingAudits,
+        totalScripts,
+        auditorStats,
+      };
+    } catch (error) {
+      this.logger.error(
+        `获取详细审核统计信息失败: ${error.message}`,
+        error.stack
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * 获取审核记录列表（带分页和筛选）
+   */
+  async getAuditRecordList(queryDto: AuditRecordListQueryDto): Promise<{
+    records: AuditRecordDetailDto[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }> {
+    try {
+      const {
+        startDate,
+        endDate,
+        auditorId,
+        auditorName,
+        isApproved,
+        page = 1,
+        pageSize = 20,
+      } = queryDto;
+
+      // 构建查询条件
+      const where: any = {};
+
+      if (startDate && endDate) {
+        // 开始时间设置为00:00:00
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        // 结束时间设置为23:59:59
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.auditTime = Between(start, end);
+      } else if (startDate) {
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        where.auditTime = MoreThanOrEqual(start);
+      } else if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        where.auditTime = LessThanOrEqual(end);
+      }
+
+      if (auditorId) {
+        where.auditorId = auditorId;
+      }
+
+      // 添加审核人姓名模糊搜索
+      if (auditorName) {
+        where.auditorName = Like(`%${auditorName}%`);
+      }
+
+      if (isApproved !== undefined && isApproved !== "all") {
+        const approvedValue = isApproved === "true" || isApproved;
+        where.isApproved = approvedValue;
+      }
+
+      // 查询审核记录
+      const [auditRecords, total] =
+        await this.scriptAuditRepository.findAndCount({
+          where,
+          order: { auditTime: "DESC" },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        });
+
+      // 获取关联的话术和任务信息
+      const records: AuditRecordDetailDto[] = await Promise.all(
+        auditRecords.map(async (audit) => {
+          // 获取话术记录
+          const script = await this.aiScriptRecordRepository.findOne({
+            where: { id: audit.scriptId },
+          });
+
+          // 获取任务信息
+          let customerId = null;
+          let customerName = "";
+          let customerPhone = "";
+
+          if (audit.followupTaskId) {
+            const task = await this.followupTaskRepository.findOne({
+              where: { id: audit.followupTaskId },
+            });
+
+            if (task && task.customer_id) {
+              customerId = task.customer_id;
+
+              // 通过customer_id查询客户信息
+              const customer = await this.customerRepository.findOne({
+                where: { ID: task.customer_id },
+              });
+
+              if (customer) {
+                customerName = customer.name || "";
+              }
+
+              // 查询客户电话
+              const phone = await this.customerPhoneRepository.findOne({
+                where: { customerId: task.customer_id },
+              });
+
+              if (phone) {
+                customerPhone = phone.phone || "";
+              }
+            }
+          }
+
+          return {
+            id: audit.id,
+            scriptId: audit.scriptId,
+            followupTaskId: audit.followupTaskId,
+            customerId,
+            customerName,
+            customerPhone,
+            auditorId: audit.auditorId,
+            auditorName: audit.auditorName,
+            isApproved: audit.isApproved,
+            auditComments: audit.auditComments,
+            auditTime: audit.auditTime,
+            scriptContent: script
+              ? script.generatedContent?.substring(0, 100)
+              : "",
+          };
+        })
+      );
+
+      return {
+        records,
+        total,
+        page,
+        pageSize,
+      };
+    } catch (error) {
+      this.logger.error(`获取审核记录列表失败: ${error.message}`, error.stack);
       throw error;
     }
   }

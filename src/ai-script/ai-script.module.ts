@@ -12,6 +12,7 @@ import { AiScriptRecord } from "./entities/ai-script-record.entity";
 import { FollowupTaskDict } from "./entities/followup-task-dict.entity";
 import { ScriptAuditRecord } from "./entities/script-audit-record.entity";
 import { FollowupTask } from "../followup-task/entities/followup-task.entity";
+import { Customer, CustomerPhone } from "../customer/entities/customer.entity";
 import { DifyModule } from "../dify/dify.module";
 import { HealthRecordModule } from "../health-record/health-record.module";
 import { OrderModule } from "../order/order.module";
@@ -26,6 +27,8 @@ import { OrderModule } from "../order/order.module";
       FollowupTaskDict,
       ScriptAuditRecord,
       FollowupTask,
+      Customer,
+      CustomerPhone,
     ]),
     HttpModule,
     ConfigModule,

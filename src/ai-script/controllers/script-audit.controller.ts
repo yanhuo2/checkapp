@@ -11,6 +11,10 @@ import {
 import { ScriptAuditService } from "../services/script-audit.service";
 import { CreateScriptAuditDto } from "../dto/create-script-audit.dto";
 import { QueryScriptAuditDto } from "../dto/query-script-audit.dto";
+import {
+  AuditStatisticsQueryDto,
+  AuditRecordListQueryDto,
+} from "../dto/audit-statistics.dto";
 
 /**
  * 话术审核控制器
@@ -202,6 +206,51 @@ export class ScriptAuditController {
       return {
         success: false,
         message: error.message || "获取审核统计信息失败",
+      };
+    }
+  }
+
+  /**
+   * 获取详细的审核统计信息
+   * GET /api/script-audit/statistics/detailed
+   */
+  @Get("statistics/detailed")
+  async getDetailedStatistics(@Query() queryDto: AuditStatisticsQueryDto) {
+    try {
+      const stats =
+        await this.scriptAuditService.getDetailedStatistics(queryDto);
+      return {
+        success: true,
+        data: stats,
+        message: "获取详细审核统计成功",
+      };
+    } catch (error) {
+      this.logger.error(`获取详细审核统计失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        message: error.message || "获取详细审核统计失败",
+      };
+    }
+  }
+
+  /**
+   * 获取审核记录列表（带分页）
+   * GET /api/script-audit/records/list
+   */
+  @Get("records/list")
+  async getAuditRecordList(@Query() queryDto: AuditRecordListQueryDto) {
+    try {
+      const result = await this.scriptAuditService.getAuditRecordList(queryDto);
+      return {
+        success: true,
+        data: result,
+        message: "获取审核记录列表成功",
+      };
+    } catch (error) {
+      this.logger.error(`获取审核记录列表失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        message: error.message || "获取审核记录列表失败",
       };
     }
   }
