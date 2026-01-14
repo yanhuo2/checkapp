@@ -79,6 +79,7 @@ async function bootstrap() {
         logger.log(`🚀 开始并发处理，并发数: ${CONCURRENCY}`);
 
         let totalRetryCount = 0;
+        let retrySuccessCount = 0;
 
         const processRecord = async () => {
             while (currentIndex < records.length) {
@@ -112,6 +113,9 @@ async function bootstrap() {
                         if (result.success) {
                             logger.log(`  ✅ [${index + 1}] 处理成功`);
                             successCount++;
+                            if (retryCount > 0) {
+                                retrySuccessCount++;
+                            }
                             success = true;
                         } else {
                             if (retryCount < maxRetries) {
@@ -150,8 +154,11 @@ async function bootstrap() {
 
         logger.log('----------------------------------------');
         logger.log(`处理完成`);
+        logger.log(`总记录数: ${records.length}`);
         logger.log(`成功: ${successCount}`);
-        logger.log(`失败: ${failCount}`);
+        logger.log(`  - 直接成功: ${successCount - retrySuccessCount}`);
+        logger.log(`  - 重试成功: ${retrySuccessCount}`);
+        logger.log(`失败 (重试3次仍失败): ${failCount}`);
         logger.log(`总重试次数: ${totalRetryCount}`);
 
         await app.close();
