@@ -78,6 +78,8 @@ async function bootstrap() {
         logger.log('----------------------------------------');
         logger.log(`🚀 开始并发处理，并发数: ${CONCURRENCY}`);
 
+        let totalRetryCount = 0;
+
         const processRecord = async () => {
             while (currentIndex < records.length) {
                 // 获取当前要处理的记录索引，并立即递增全局索引
@@ -87,27 +89,53 @@ async function bootstrap() {
 
                 logger.log(`[${index + 1}/${records.length}] 正在处理订单: ${order_id}, 客户: ${customer_id}`);
 
-                try {
-                    // 直接调用WorkflowService的方法
-                    const result = await workflowService.processAbnormalDetection({
-                        orderId: order_id,
-                        customerId: customer_id,
-                        source: WorkflowCallSource.BATCH_SCRIPT_CRITICAL_AB,
-                    });
+                let retryCount = 0;
+                const maxRetries = 3;
+                let success = false;
 
-                    if (result.success) {
-                        logger.log(`  ✅ [${index + 1}] 处理成功`);
-                        successCount++;
-                    } else {
-                        logger.error(`  ❌ [${index + 1}] 处理失败: ${result.message}`);
-                        failCount++;
+                while (retryCount <= maxRetries && !success) {
+                    try {
+                        if (retryCount > 0) {
+                            logger.warn(`  ⚠️ [${index + 1}] 处理失败，正在进行第 ${retryCount} 次重试...`);
+                            totalRetryCount++;
+                            // 等待一秒再重试
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                        }
+
+                        // 直接调用WorkflowService的方法
+                        const result = await workflowService.processAbnormalDetection({
+                            orderId: order_id,
+                            customerId: customer_id,
+                            source: WorkflowCallSource.BATCH_SCRIPT_CRITICAL_AB,
+                        });
+
+                        if (result.success) {
+                            logger.log(`  ✅ [${index + 1}] 处理成功`);
+                            successCount++;
+                            success = true;
+                        } else {
+                            if (retryCount < maxRetries) {
+                                logger.warn(`  ❌ [${index + 1}] 处理失败: ${result.message}`);
+                            } else {
+                                logger.error(`  ❌ [${index + 1}] 处理失败 (已重试 ${maxRetries} 次): ${result.message}`);
+                                failCount++;
+                            }
+                        }
+                    } catch (error: any) {
+                        if (retryCount < maxRetries) {
+                            logger.error(`  ❌ [${index + 1}] 处理异常: ${error.message}`);
+                        } else {
+                            logger.error(`  ❌ [${index + 1}] 处理异常 (已重试 ${maxRetries} 次): ${error.message}`, error.stack);
+                            failCount++;
+                        }
                     }
-                } catch (error: any) {
-                    logger.error(`  ❌ [${index + 1}] 处理异常: ${error.message}`, error.stack);
-                    failCount++;
-                } finally {
-                    processedCount++;
+
+                    if (!success) {
+                        retryCount++;
+                    }
                 }
+
+                processedCount++;
             }
         };
 
@@ -124,6 +152,7 @@ async function bootstrap() {
         logger.log(`处理完成`);
         logger.log(`成功: ${successCount}`);
         logger.log(`失败: ${failCount}`);
+        logger.log(`总重试次数: ${totalRetryCount}`);
 
         await app.close();
         process.exit(0);
