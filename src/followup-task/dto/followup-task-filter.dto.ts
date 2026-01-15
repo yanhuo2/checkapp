@@ -158,14 +158,4 @@ export class FollowupTaskFilterDto {
   @IsInt()
   @Min(1)
   pageSize?: number = 10;
-
-  @ApiProperty({
-    description:
-      "标签筛选（支持多关键词OR匹配，用逗号、顿号、分号、空格分隔。例如：'血糖,血压'匹配包含血糖或血压的任务）",
-    required: false,
-    example: "血糖,血压",
-  })
-  @IsOptional()
-  @IsString()
-  tag?: string;
 }

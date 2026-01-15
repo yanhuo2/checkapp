@@ -108,13 +108,4 @@ export class CreateFollowupTaskDto {
   @IsNumber()
   @IsOptional()
   group_id: number;
-
-  @ApiProperty({
-    description: "任务标签数组",
-    example: ["重要", "紧急", "VIP"],
-    required: false,
-  })
-  @IsArray()
-  @IsOptional()
-  tags?: string[];
 }

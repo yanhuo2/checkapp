@@ -315,26 +315,6 @@ export class FollowupTaskService {
       queryParams.push(filterDto.contactMethod);
     }
 
-    // 标签筛选（支持多关键词OR匹配：用逗号、顿号、分号分隔）
-    if (filterDto.tag) {
-      // 拆分多个关键词（支持逗号、顿号、分号、空格分隔）
-      const tagKeywords = filterDto.tag
-        .split(/[,，、;；\s]+/)
-        .map((k) => k.trim())
-        .filter((k) => k.length > 0);
-
-      if (tagKeywords.length > 0) {
-        // 构建OR条件：任务只要包含其中一个关键词即可
-        const tagConditions = tagKeywords
-          .map(() => "t.tags LIKE ?")
-          .join(" OR ");
-        whereConditions.push(`(${tagConditions})`);
-        tagKeywords.forEach((keyword) => {
-          queryParams.push(`%${keyword}%`);
-        });
-      }
-    }
-
     const whereClause =
       whereConditions.length > 0
         ? "WHERE " + whereConditions.join(" AND ")
@@ -640,12 +620,6 @@ export class FollowupTaskService {
         endDateTime: row.endDateTime,
         group_id: row.group_id,
         followup_type_name: row.followup_type_name,
-        // 任务标签（JSON字段需要解析）
-        tags: row.tags
-          ? typeof row.tags === "string"
-            ? JSON.parse(row.tags)
-            : row.tags
-          : [],
         // 该客户在整个结果集中的任务总数
         customer_task_count: customerTaskCountMap[row.customer_id] || 1,
         // 随访记录相关字段
@@ -778,11 +752,6 @@ export class FollowupTaskService {
       endDateTime: row.endDateTime,
       group_id: row.group_id,
       followup_type_name: row.followup_type_name,
-      tags: row.tags
-        ? typeof row.tags === "string"
-          ? JSON.parse(row.tags)
-          : row.tags
-        : [],
     }));
   }
 
@@ -871,11 +840,6 @@ export class FollowupTaskService {
       endDateTime: row.endDateTime,
       group_id: row.group_id,
       followup_type_name: row.followup_type_name,
-      tags: row.tags
-        ? typeof row.tags === "string"
-          ? JSON.parse(row.tags)
-          : row.tags
-        : [],
     };
   }
 
@@ -2189,26 +2153,6 @@ export class FollowupTaskService {
         queryParams.push(likePattern, likePattern, likePattern);
       }
 
-      // 标签筛选（支持多关键词OR匹配：用逗号、顿号、分号分隔）
-      if (filterDto.tag) {
-        // 拆分多个关键词（支持逗号、顿号、分号、空格分隔）
-        const tagKeywords = filterDto.tag
-          .split(/[,，、;；\s]+/)
-          .map((k) => k.trim())
-          .filter((k) => k.length > 0);
-
-        if (tagKeywords.length > 0) {
-          // 构建OR条件：任务只要包含其中一个关键词即可
-          const tagConditions = tagKeywords
-            .map(() => "t.tags LIKE ?")
-            .join(" OR ");
-          whereConditions.push(`(${tagConditions})`);
-          tagKeywords.forEach((keyword) => {
-            queryParams.push(`%${keyword}%`);
-          });
-        }
-      }
-
       const whereClause =
         whereConditions.length > 0
           ? "WHERE " + whereConditions.join(" AND ")
@@ -2313,93 +2257,6 @@ export class FollowupTaskService {
     } catch (error) {
       this.logger.error(`获取分类统计数据失败: ${error.message}`, error.stack);
       throw error;
-    }
-  }
-
-  /**
-   * 更新任务标签
-   * @param id 任务ID
-   * @param tags 标签数组
-   * @returns 更新后的任务
-   */
-  async updateTags(id: number, tags: string[]): Promise<FollowupTask> {
-    this.logger.log(`开始更新任务 ${id} 的标签: ${JSON.stringify(tags)}`);
-
-    const task = await this.FollowupTaskRepository.findOne({ where: { id } });
-
-    if (!task) {
-      throw new NotFoundException(`随访任务ID ${id} 不存在`);
-    }
-
-    this.logger.log(`找到任务 ${id}，当前标签: ${JSON.stringify(task.tags)}`);
-
-    task.tags = tags;
-    task.update_time = new Date();
-
-    const savedTask = await this.FollowupTaskRepository.save(task);
-    this.logger.log(
-      `任务 ${id} 标签更新成功，新标签: ${JSON.stringify(savedTask.tags)}`
-    );
-
-    return savedTask;
-  }
-
-  /**
-   * 获取所有历史标签（从现有任务中提取）
-   * @returns 标签数组，按使用频率降序排列
-   */
-  async getAllHistoricalTags(): Promise<{ tag: string; count: number }[]> {
-    try {
-      // 先检查有多少任务有标签
-      const checkQuery = `
-        SELECT COUNT(*) as total 
-        FROM Followup_Task 
-        WHERE tags IS NOT NULL 
-          AND JSON_LENGTH(tags) > 0
-      `;
-      const checkResult = await this.FollowupTaskRepository.query(checkQuery);
-      this.logger.log(
-        `数据库中有 ${checkResult[0]?.total || 0} 个任务包含标签`
-      );
-
-      // 如果没有任何标签数据，直接返回空数组
-      if (!checkResult[0]?.total || checkResult[0].total === 0) {
-        this.logger.warn("数据库中没有任何标签数据");
-        return [];
-      }
-
-      // 使用原生SQL查询所有标签
-      const query = `
-        SELECT 
-          TRIM(JSON_UNQUOTE(tag_value)) as tag,
-          COUNT(*) as count
-        FROM Followup_Task,
-        JSON_TABLE(
-          COALESCE(tags, '[]'),
-          '$[*]' COLUMNS (tag_value VARCHAR(255) PATH '$')
-        ) as tags_table
-        WHERE tags IS NOT NULL 
-          AND JSON_LENGTH(tags) > 0
-        GROUP BY tag
-        ORDER BY count DESC, tag ASC
-      `;
-
-      const result = await this.FollowupTaskRepository.query(query);
-      this.logger.log(`成功查询到 ${result.length} 个不同的历史标签`);
-
-      if (result.length > 0) {
-        this.logger.debug(
-          `历史标签列表: ${JSON.stringify(result.slice(0, 5))}`
-        );
-      }
-
-      return result.map((row) => ({
-        tag: row.tag,
-        count: parseInt(row.count) || 0,
-      }));
-    } catch (error) {
-      this.logger.error(`获取历史标签失败: ${error.message}`, error.stack);
-      return [];
     }
   }
 

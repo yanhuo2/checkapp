@@ -10,7 +10,6 @@
     <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
     <link href="/static/css/fonts.css" rel="stylesheet">
     <link href="/static/css/dashboard.css" rel="stylesheet">
-    <link href="/static/css/task-tags.css" rel="stylesheet">
     <!-- 预加载关键脚本 -->
     <script src="/static/js/jquery.min.js"></script>
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
@@ -113,17 +112,7 @@
                                             </div>
                                         </div>
                                         <div class="row align-items-center mt-3">
-                                            <div class="col-md-3">
-                                                <label class="form-label fw-500">任务标签</label>
-                                                <input type="text" class="form-control" id="filter-tag"
-                                                    list="datalist-tags" placeholder="支持多关键词搜索"
-                                                    title="支持搜索方式：&#10;1. 单个关键词：血糖&#10;2. 逗号分隔（或关系）：血糖,血压&#10;3. 顿号分隔：血糖、血压&#10;任务只要包含其中一个标签即可匹配">
-                                                <datalist id="datalist-tags">
-                                                    <!-- 历史标签选项将动态加载 -->
-                                                </datalist>
-                                                <small class="text-muted">支持逗号、顿号分隔（或关系）</small>
-                                            </div>
-                                            <div class="col-md-9">
+                                            <div class="col-md-12">
                                                 <label class="form-label fw-500">&nbsp;</label>
                                                 <div class="d-flex gap-1">
                                                     <button class="btn btn-primary btn-sm" onclick="applyFilters()">
@@ -222,10 +211,6 @@
                                                         <input class="form-check-input column-toggle" type="checkbox"
                                                             data-key="status"> <span
                                                             class="form-check-label">任务状态</span>
-                                                    </label>
-                                                    <label class="form-check">
-                                                        <input class="form-check-input column-toggle" type="checkbox"
-                                                            data-key="tags"> <span class="form-check-label">标签</span>
                                                     </label>
                                                     <label class="form-check">
                                                         <input class="form-check-input column-toggle" type="checkbox"
@@ -456,7 +441,6 @@
         <script src="/static/js/utils.js"></script>
         <script src="/static/js/followup-script-data.js"></script>
         <script src="/static/js/tasks.js"></script>
-        <script src="/static/js/task-tags.js"></script>
         <script src="/static/js/dashboard.js"></script>
         <script src="/static/js/main.js"></script>
 

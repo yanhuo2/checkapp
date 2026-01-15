@@ -4902,27 +4902,31 @@ function displayFloatingScriptApprovalStatus(statusData) {
     // 构建显示内容
     let content = `
         <div style="
-            background: rgba(255, 255, 255, 0.2);
-            padding: 4px 8px;
-            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 4px 10px;
+            border-radius: 6px;
             display: flex;
             align-items: center;
             gap: 4px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
         ">
-            <i class="fas ${icon}" style="color: ${badgeColor};"></i>
-            <span style="color: white; font-weight: 500;">${statusText}</span>
+            <i class="fas ${icon}" style="color: ${badgeColor}; font-size: 11px;"></i>
+            <span style="color: #333; font-weight: 500;">${statusText}</span>
         </div>
     `;
 
     if (latestAudit) {
         content += `
             <div style="
-                background: rgba(255, 255, 255, 0.2);
-                padding: 4px 8px;
-                border-radius: 4px;
+                background: rgba(255, 255, 255, 0.95);
+                padding: 4px 10px;
+                border-radius: 6px;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.3);
             ">
-                <span style="color: white; opacity: 0.9;">
-                    <i class="fas fa-user" style="font-size: 9px;"></i>
+                <span style="">
+                    <i class="fas fa-user" style="margin-right: 3px;"></i>
                     ${latestAudit.auditorName}
                 </span>
             </div>

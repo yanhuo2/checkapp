@@ -760,19 +760,6 @@
                                     </span>
                                 </td>
                             </tr>
-                            <tr>
-                                <td>任务标签</td>
-                                <td class="task-tags-cell">
-                                    <div class="task-tags-container">
-                                        ${task.tags && Array.isArray(task.tags) && task.tags.length > 0
-                ? task.tags.map(tag => `<span class="task-tag-badge">${tag}</span>`).join('')
-                : '<span class="text-muted small">无标签</span>'}
-                                        <button class="btn btn-sm btn-link task-edit-tags-btn" onclick="editTaskTags(${task.id}, event)" title="编辑标签">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
                             ${task.notes ? `
                                 <tr>
                                     <td>任务描述</td>

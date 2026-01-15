@@ -63,14 +63,6 @@ export class FollowupTask {
   @Column({ name: "filter_json", comment: "筛选条件", nullable: true })
   filter_json?: string;
 
-  @Column({
-    name: "tags",
-    type: "json",
-    comment: "任务标签数组",
-    nullable: true,
-  })
-  tags?: string[];
-
   @Column({ name: "last_auditor_id", comment: "最后审批人ID", nullable: true })
   last_auditor_id?: number;
 

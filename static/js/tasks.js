@@ -2681,7 +2681,6 @@ async function applyFilters() {
     const bizTypeInput = document.getElementById('filter-biz-type');
     const subBizTypeInput = document.getElementById('filter-sub-biz-type');
     const checkGroupInput = document.getElementById('filter-check-group-name');
-    const tagInput = document.getElementById('filter-tag');
 
     // 解析日期时间
     let startDateTime = startTimeInput.value ? new Date(startTimeInput.value) : null;
@@ -2711,8 +2710,7 @@ async function applyFilters() {
         bizType: bizTypeInput ? bizTypeInput.value.trim() : '',
         subBizType: subBizTypeInput ? subBizTypeInput.value.trim() : '',
         groupId: currentFilters.groupId || '',
-        groupName: checkGroupInput ? checkGroupInput.value.trim() : '',
-        tag: tagInput ? tagInput.value.trim() : ''
+        groupName: checkGroupInput ? checkGroupInput.value.trim() : ''
     };
 
     console.log('✅ 全局筛选条件:', currentFilters);
@@ -2721,7 +2719,7 @@ async function applyFilters() {
     const hasFilters = currentFilters.startDateTime || currentFilters.endDateTime ||
         currentFilters.status || currentFilters.taskType || currentFilters.customerName ||
         currentFilters.customerPhone || currentFilters.staffId ||
-        currentFilters.bizType || currentFilters.subBizType || currentFilters.tag;
+        currentFilters.bizType || currentFilters.subBizType;
 
     if (!hasFilters) {
         showMessage('请设置至少一个筛选条件', 'warning');
@@ -2794,8 +2792,6 @@ function clearFilters() {
     if (subBizTypeInput) subBizTypeInput.value = '';
     const checkGroupInput = document.getElementById('filter-check-group-name');
     if (checkGroupInput) checkGroupInput.value = '';
-    const tagInput = document.getElementById('filter-tag');
-    if (tagInput) tagInput.value = '';
 
     // 重置日期范围快捷按钮的状态
     document.querySelectorAll('.btn-outline-primary').forEach(btn => {

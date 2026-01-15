@@ -305,38 +305,6 @@ export class FollowupTaskController {
     );
   }
 
-  @Patch(":id/tags")
-  @ApiOperation({ summary: "更新指定ID的随访任务标签" })
-  @ApiParam({ name: "id", description: "任务ID" })
-  @ApiResponse({ status: 200, description: "更新成功", type: FollowupTask })
-  @ApiResponse({ status: 404, description: "任务不存在" })
-  async updateTags(
-    @Param("id") id: string,
-    @Body() body: { tags: string[] }
-  ): Promise<FollowupTask> {
-    return this.FollowupTaskService.updateTags(+id, body.tags || []);
-  }
-
-  @Get("tags/historical")
-  @ApiOperation({ summary: "获取所有历史标签" })
-  @ApiResponse({
-    status: 200,
-    description: "获取成功",
-    schema: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          tag: { type: "string", description: "标签名称" },
-          count: { type: "number", description: "使用次数" },
-        },
-      },
-    },
-  })
-  async getHistoricalTags(): Promise<{ tag: string; count: number }[]> {
-    return this.FollowupTaskService.getAllHistoricalTags();
-  }
-
   @Delete(":id")
   @ApiOperation({ summary: "删除指定ID的随访任务" })
   @ApiParam({ name: "id", description: "任务ID" })
