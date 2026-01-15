@@ -8,6 +8,9 @@
 
     // 登录模态框可见标记，避免在登录期间反复改动backdrop导致闪烁
     let isLoginModalActive = false;
+    
+    // 维护一个按打开顺序排列的模态框ID栈
+    let openModalStack = [];
 
     // 模态框层级配置
     const MODAL_LAYERS = {
@@ -108,18 +111,25 @@
                     }
                     return;
                 }
-                if (index === 0) {
-                    // 第一个backdrop
-                    backdrop.style.zIndex = 1050;
-                    backdrop.style.setProperty('z-index', '1050', 'important');
-                } else if (index === 1) {
-                    // 第二个backdrop（确认框）
-                    backdrop.style.zIndex = 1060;
-                    backdrop.style.setProperty('z-index', '1060', 'important');
-                } else if (index === 2) {
-                    // 第三个backdrop（辅助框）
-                    backdrop.style.zIndex = 1085;
-                    backdrop.style.setProperty('z-index', '1085', 'important');
+
+                // 根据栈中的模态框ID动态获取对应的backdrop z-index
+                // Bootstrap的backdrop通常是按打开顺序追加的，所以index对应openModalStack的index
+                const modalId = openModalStack[index];
+                if (modalId) {
+                    const layerConfig = getModalLayer(modalId);
+                    backdrop.style.zIndex = layerConfig.backdropZIndex;
+                    backdrop.style.setProperty('z-index', layerConfig.backdropZIndex, 'important');
+                } else {
+                    // 兜底逻辑：如果栈中找不到对应ID（异常情况），默认给基础层级
+                    // 但如果index比较大，可能是残留的backdrop，给个默认值
+                    if (index === 0) {
+                        backdrop.style.zIndex = 1050;
+                        backdrop.style.setProperty('z-index', '1050', 'important');
+                    } else {
+                        // 如果是第二个及以上，且不在栈中，可能是异常，尝试给个略高的值但不要太高
+                        backdrop.style.zIndex = 1050 + (index * 10); 
+                        backdrop.style.setProperty('z-index', (1050 + (index * 10)).toString(), 'important');
+                    }
                 }
             });
         };
@@ -149,10 +159,15 @@
             const modalId = modal.id;
 
             if (modalId) {
+                // 入栈
+                if (!openModalStack.includes(modalId)) {
+                    openModalStack.push(modalId);
+                }
+
                 const layer = getModalLayer(modalId);
                 setModalZIndex(modal, layer);
 
-                console.log(`模态框 ${modalId} 已设置z-index为 ${layer.zIndex}`);
+                console.log(`模态框 ${modalId} 已设置z-index为 ${layer.zIndex}, 当前栈: ${openModalStack.join(', ')}`);
             }
 
             if (modalId === 'session-login-modal') {
@@ -162,9 +177,18 @@
 
         // 监听模态框隐藏事件，清理backdrop
         document.addEventListener('hidden.bs.modal', function (event) {
-            if (event.target && event.target.id === 'session-login-modal') {
+            const modal = event.target;
+            
+            if (modal.id === 'session-login-modal') {
                 isLoginModalActive = false;
             }
+            
+            // 出栈
+            if (modal.id) {
+                openModalStack = openModalStack.filter(id => id !== modal.id);
+                console.log(`模态框 ${modal.id} 已隐藏, 当前栈: ${openModalStack.join(', ')}`);
+            }
+
             // 检查是否还有其他模态框打开
             setTimeout(() => {
                 const openModals = document.querySelectorAll('.modal.show');
@@ -175,6 +199,16 @@
                     for (let i = openModals.length; i < backdrops.length; i++) {
                         backdrops[i].remove();
                     }
+                }
+                
+                // 重新计算一次z-index，确保关闭上层模态框后，下层的backdrop恢复正常
+                // 比如关闭了Confirm (1080/1075)，剩下的Base (1055/1050) 应该保持正确
+                // 这里的关键是：关闭后，backdrops数量减少了，openModalStack也减少了
+                // 剩下的backdrop[0] 对应 openModalStack[0]
+                const dummyModal = openModals.length > 0 ? openModals[openModals.length - 1] : null;
+                if (dummyModal) {
+                    const layer = getModalLayer(dummyModal.id);
+                    setModalZIndex(dummyModal, layer);
                 }
             }, 100);
         });
@@ -187,6 +221,12 @@
      */
     function fixExistingModals() {
         const openModals = document.querySelectorAll('.modal.show');
+        // 重建栈（注意：querySelectorAll是DOM顺序，可能不等于打开顺序，但在初始化/修复场景下通常只能这样）
+        openModalStack = [];
+        openModals.forEach(modal => {
+            if (modal.id) openModalStack.push(modal.id);
+        });
+
         openModals.forEach(modal => {
             const modalId = modal.id;
             if (modalId) {
@@ -217,29 +257,29 @@
                 }
                 return;
             }
+            
             const backdrops = document.querySelectorAll('.modal-backdrop');
-            const loginModal = document.getElementById('session-login-modal');
-            const isLoginModalVisible = loginModal && loginModal.classList.contains('show');
 
             backdrops.forEach((backdrop, index) => {
                 let targetZIndex;
-
-                // 如果登录模态框可见，最后一个backdrop应该是登录模态框的
-                if (isLoginModalVisible && index === backdrops.length - 1) {
-                    targetZIndex = 9999;
-                } else if (index === 0) {
-                    targetZIndex = 1050;
-                } else if (index === 1) {
-                    targetZIndex = 1060;
-                } else if (index === 2) {
-                    targetZIndex = 1085;
+                
+                // 根据栈动态获取
+                const modalId = openModalStack[index];
+                if (modalId) {
+                    const layer = getModalLayer(modalId);
+                    targetZIndex = layer.backdropZIndex;
+                } else {
+                    // 兜底
+                    if (index === 0) targetZIndex = 1050;
+                    else if (index === 1) targetZIndex = 1060; // 这里的兜底保留旧逻辑，或者给个安全值
+                    else targetZIndex = 1050 + (index * 10);
                 }
 
                 if (targetZIndex) {
                     const currentZIndex = parseInt(window.getComputedStyle(backdrop).zIndex);
                     if (currentZIndex !== targetZIndex) {
                         backdrop.style.setProperty('z-index', targetZIndex, 'important');
-                        console.log(`修正backdrop ${index} 的z-index: ${currentZIndex} -> ${targetZIndex}`);
+                        // console.log(`修正backdrop ${index} 的z-index: ${currentZIndex} -> ${targetZIndex}`);
                     }
                 }
             });
@@ -276,6 +316,7 @@
     // 暴露调试函数
     window.debugModalZIndex = function () {
         console.log('=== 当前模态框状态 ===');
+        console.log('Stack:', openModalStack);
         const modals = document.querySelectorAll('.modal');
         modals.forEach(modal => {
             const isVisible = modal.classList.contains('show');
