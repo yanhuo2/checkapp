@@ -549,6 +549,7 @@
     let dailyDistributionChart = null;
     let currentData = [];
     let currentChartView = 'all';
+    const toggleAllValue = '__toggle_all__';
 
     $(document).ready(function() {
       // 初始化日期选择器
@@ -664,12 +665,15 @@
     // 更新下拉框标签
     function updateSelectLabel(selectId, labelId, name) {
       const select = $('#' + selectId);
-      const selected = select.val();
-      const total = select.find('option').length;
+      const selectedRaw = select.val() || [];
+      const selected = selectedRaw.filter((v) => v !== toggleAllValue);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
       
       let labelText = '';
-      if (!selected || selected.length === 0 || selected.length === total) {
+      if (total > 0 && selected.length === total) {
         labelText = '(全选)';
+      } else if (selected.length === 0) {
+        labelText = '(未选择)';
       } else {
         labelText = `(已选${selected.length}项)`;
       }
@@ -677,12 +681,54 @@
       $('#' + labelId).text(labelText);
     }
 
+    function refreshToggleAllText(selectId) {
+      const select = $('#' + selectId);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
+      const selectedCount = select
+        .find('option:selected')
+        .not(`[value="${toggleAllValue}"]`).length;
+      const isAllSelected = total > 0 && selectedCount === total;
+      select.find(`option[value="${toggleAllValue}"]`).text(isAllSelected ? '取消全选' : '全选');
+    }
+
+    function initToggleAllOption(selectId, labelId, name) {
+      const select = $('#' + selectId);
+      if (select.find(`option[value="${toggleAllValue}"]`).length === 0) {
+        select.prepend(`<option value="${toggleAllValue}">全选</option>`);
+      }
+      let isHandling = false;
+      select.off('change.toggleAll').on('change.toggleAll', function() {
+        if (isHandling) {
+          return;
+        }
+        const hasToggleSelected = select.find(`option[value="${toggleAllValue}"]`).prop('selected');
+        if (!hasToggleSelected) {
+          refreshToggleAllText(selectId);
+          updateSelectLabel(selectId, labelId, name);
+          return;
+        }
+        isHandling = true;
+        select.find(`option[value="${toggleAllValue}"]`).prop('selected', false);
+        const normalOptions = select.find('option').not(`[value="${toggleAllValue}"]`);
+        const total = normalOptions.length;
+        const selectedCount = normalOptions.filter(':selected').length;
+        const isAllSelected = total > 0 && selectedCount === total;
+        normalOptions.prop('selected', !isAllSelected);
+        isHandling = false;
+        refreshToggleAllText(selectId);
+        updateSelectLabel(selectId, labelId, name);
+      });
+      refreshToggleAllText(selectId);
+      updateSelectLabel(selectId, labelId, name);
+    }
+
     // 重置筛选条件
     function resetFilters() {
       $('#timeRange').val('thisMonth').trigger('change');
       $('#granularity').val('day');
       $('#comparisonType').val('mom');
-      $('#staffSelect option').prop('selected', true);
+      $('#staffSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+      refreshToggleAllText('staffSelect');
       updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
       loadTrendData();
     }
@@ -692,10 +738,11 @@
       $.get('/statistics/time-trend/staff-list', function(data) {
         const select = $('#staffSelect');
         select.empty();
+        select.append(`<option value="${toggleAllValue}">全选</option>`);
         data.forEach(function(staff) {
           select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
         });
-        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+        initToggleAllOption('staffSelect', 'staffSelectLabel', '客服人员');
       }).fail(function(error) {
         console.error('加载客服列表失败:', error);
       });
@@ -715,8 +762,9 @@
         params.endDate = dateRange[1];
       }
 
-      const selectedStaff = $('#staffSelect').val();
-      const totalStaff = $('#staffSelect option').length;
+      const selectedStaffRaw = $('#staffSelect').val() || [];
+      const selectedStaff = selectedStaffRaw.filter((v) => v !== toggleAllValue);
+      const totalStaff = $('#staffSelect option').not(`[value="${toggleAllValue}"]`).length;
       if (selectedStaff && selectedStaff.length > 0 && selectedStaff.length < totalStaff) {
         params.staffIds = selectedStaff.join(',');
       }

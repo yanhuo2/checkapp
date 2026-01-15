@@ -337,8 +337,6 @@
         <div class="col-md-3">
           <label for="taskTypeSelect" class="form-label">
             任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
-            <a href="#" class="ms-2" id="taskTypeSelectAll">全选</a>
-            <a href="#" class="ms-1" id="taskTypeSelectNone">取消</a>
           </label>
           <select class="form-select" id="taskTypeSelect" multiple size="1">
             <!-- 动态加载 -->
@@ -347,10 +345,9 @@
         <div class="col-md-2">
           <label for="statusSelect" class="form-label">
             完成状态 <span class="text-muted" id="statusSelectLabel">(全选)</span>
-            <a href="#" class="ms-2" id="statusSelectAll">全选</a>
-            <a href="#" class="ms-1" id="statusSelectNone">取消</a>
           </label>
           <select class="form-select" id="statusSelect" multiple size="1">
+            <option value="__toggle_all__">全选</option>
             <option value="completed" selected>已完成</option>
             <option value="processing" selected>进行中</option>
             <option value="pending" selected>待处理</option>
@@ -590,6 +587,7 @@
     let statusChart = null;
     let completionChart = null;
     let currentData = [];
+    const toggleAllValue = '__toggle_all__';
 
     $(document).ready(function() {
       // 初始化日期选择器
@@ -632,23 +630,6 @@
         updateSelectLabel('statusSelect', 'statusSelectLabel', '完成状态');
       });
 
-      $('#taskTypeSelectAll').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('taskTypeSelect', true);
-      });
-      $('#taskTypeSelectNone').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('taskTypeSelect', false);
-      });
-      $('#statusSelectAll').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('statusSelect', true);
-      });
-      $('#statusSelectNone').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('statusSelect', false);
-      });
-
       // 绑定查询按钮
       $('#searchBtn').click(function() {
         loadTaskCompletionData();
@@ -676,7 +657,7 @@
       updateDateRangeDisplay('thisMonth');
       
       // 初始化状态选择标签
-      updateSelectLabel('statusSelect', 'statusSelectLabel', '完成状态');
+      initToggleAllOption('statusSelect', 'statusSelectLabel', '完成状态');
       
       // 自动加载一次数据
       setTimeout(() => {
@@ -754,21 +735,18 @@
       $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
     }
 
-    function setMultiSelectAll(selectId, isSelected) {
-      const $select = $('#' + selectId);
-      $select.find('option').prop('selected', !!isSelected);
-      $select.trigger('change');
-    }
-
     // 更新下拉框标签
     function updateSelectLabel(selectId, labelId, name) {
       const select = $('#' + selectId);
-      const selected = select.val();
-      const total = select.find('option').length;
+      const selectedRaw = select.val() || [];
+      const selected = selectedRaw.filter((v) => v !== toggleAllValue);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
       
       let labelText = '';
-      if (!selected || selected.length === 0 || selected.length === total) {
+      if (total > 0 && selected.length === total) {
         labelText = '(全选)';
+      } else if (selected.length === 0) {
+        labelText = '(未选择)';
       } else {
         labelText = `(已选${selected.length}项)`;
       }
@@ -776,12 +754,55 @@
       $('#' + labelId).text(labelText);
     }
 
+    function refreshToggleAllText(selectId) {
+      const select = $('#' + selectId);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
+      const selectedCount = select
+        .find('option:selected')
+        .not(`[value="${toggleAllValue}"]`).length;
+      const isAllSelected = total > 0 && selectedCount === total;
+      select.find(`option[value="${toggleAllValue}"]`).text(isAllSelected ? '取消全选' : '全选');
+    }
+
+    function initToggleAllOption(selectId, labelId, name) {
+      const select = $('#' + selectId);
+      if (select.find(`option[value="${toggleAllValue}"]`).length === 0) {
+        select.prepend(`<option value="${toggleAllValue}">全选</option>`);
+      }
+      let isHandling = false;
+      select.off('change.toggleAll').on('change.toggleAll', function() {
+        if (isHandling) {
+          return;
+        }
+        const hasToggleSelected = select.find(`option[value="${toggleAllValue}"]`).prop('selected');
+        if (!hasToggleSelected) {
+          refreshToggleAllText(selectId);
+          updateSelectLabel(selectId, labelId, name);
+          return;
+        }
+        isHandling = true;
+        select.find(`option[value="${toggleAllValue}"]`).prop('selected', false);
+        const normalOptions = select.find('option').not(`[value="${toggleAllValue}"]`);
+        const total = normalOptions.length;
+        const selectedCount = normalOptions.filter(':selected').length;
+        const isAllSelected = total > 0 && selectedCount === total;
+        normalOptions.prop('selected', !isAllSelected);
+        isHandling = false;
+        refreshToggleAllText(selectId);
+        updateSelectLabel(selectId, labelId, name);
+      });
+      refreshToggleAllText(selectId);
+      updateSelectLabel(selectId, labelId, name);
+    }
+
     // 重置筛选条件
     function resetFilters() {
       $('#timeRange').val('thisMonth').trigger('change');
-      $('#taskTypeSelect option').prop('selected', true);
+      $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+      refreshToggleAllText('taskTypeSelect');
       updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
-      $('#statusSelect option').prop('selected', true);
+      $('#statusSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+      refreshToggleAllText('statusSelect');
       updateSelectLabel('statusSelect', 'statusSelectLabel', '完成状态');
       loadTaskCompletionData();
     }
@@ -791,10 +812,11 @@
       $.get('/statistics/task-completion/task-types', function(data) {
         const select = $('#taskTypeSelect');
         select.empty();
+        select.append(`<option value="${toggleAllValue}">全选</option>`);
         data.forEach(function(type) {
           select.append(`<option value="${type.id}" selected>${type.name}</option>`);
         });
-        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+        initToggleAllOption('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
       }).fail(function(error) {
         console.error('加载任务类型失败:', error);
       });
@@ -814,14 +836,16 @@
         params.endDate = dateRange[1];
       }
 
-      const selectedTypes = $('#taskTypeSelect').val();
-      const totalTypes = $('#taskTypeSelect option').length;
+      const selectedTypesRaw = $('#taskTypeSelect').val() || [];
+      const selectedTypes = selectedTypesRaw.filter((v) => v !== toggleAllValue);
+      const totalTypes = $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).length;
       if (selectedTypes && selectedTypes.length > 0 && selectedTypes.length < totalTypes) {
         params.dictIds = selectedTypes.join(',');
       }
 
-      const selectedStatuses = $('#statusSelect').val();
-      const totalStatuses = $('#statusSelect option').length;
+      const selectedStatusesRaw = $('#statusSelect').val() || [];
+      const selectedStatuses = selectedStatusesRaw.filter((v) => v !== toggleAllValue);
+      const totalStatuses = $('#statusSelect option').not(`[value="${toggleAllValue}"]`).length;
       if (selectedStatuses && selectedStatuses.length > 0 && selectedStatuses.length < totalStatuses) {
         params.statuses = selectedStatuses.join(',');
       }

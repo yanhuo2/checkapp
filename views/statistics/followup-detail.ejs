@@ -148,18 +148,9 @@
             </div>
             <div class="col-md-3">
               <label class="form-label">客服人员</label>
-              <div class="input-group">
-                <select id="staffSelect" class="form-select" multiple>
-                  <!-- 动态加载 -->
-                </select>
-                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="max-width: 45px; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
-                  <i class="fas fa-caret-down"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li><a class="dropdown-item" href="#" id="staffSelectAll"><i class="fas fa-check-double me-2"></i>全选</a></li>
-                  <li><a class="dropdown-item" href="#" id="staffSelectNone"><i class="fas fa-times me-2"></i>取消</a></li>
-                </ul>
-              </div>
+              <select id="staffSelect" class="form-select" multiple>
+                <!-- 动态加载 -->
+              </select>
             </div>
           </div>
           <div class="row mt-3">
@@ -240,6 +231,7 @@
     let totalPages = 0;
     let currentData = [];
     let allStaff = [];
+    const toggleAllValue = '__toggle_all__';
 
     $(document).ready(function() {
       initDateRangePicker();
@@ -247,20 +239,6 @@
       
       $('#timeRange').change(function() {
         updateDateRangeDisplay();
-      });
-
-      function setMultiSelectAll(selectId, isSelected) {
-        const $select = $('#' + selectId);
-        $select.find('option').prop('selected', !!isSelected);
-        $select.trigger('change');
-      }
-      $('#staffSelectAll').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('staffSelect', true);
-      });
-      $('#staffSelectNone').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('staffSelect', false);
       });
 
       $('#searchBtn').click(function() {
@@ -271,7 +249,8 @@
       $('#resetBtn').click(function() {
         $('#timeRange').val('thisMonth');
         $('#dateRange').val('');
-        $('#staffSelect').val([]).trigger('change');
+        $('#staffSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+        refreshToggleAllText('staffSelect');
         currentPage = 1;
         loadData();
       });
@@ -390,17 +369,57 @@
       $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
     }
 
+    function refreshToggleAllText(selectId) {
+      const select = $('#' + selectId);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
+      const selectedCount = select
+        .find('option:selected')
+        .not(`[value="${toggleAllValue}"]`).length;
+      const isAllSelected = total > 0 && selectedCount === total;
+      select.find(`option[value="${toggleAllValue}"]`).text(isAllSelected ? '取消全选' : '全选');
+    }
+
+    function initToggleAllOption(selectId) {
+      const select = $('#' + selectId);
+      if (select.find(`option[value="${toggleAllValue}"]`).length === 0) {
+        select.prepend(`<option value="${toggleAllValue}">全选</option>`);
+      }
+      let isHandling = false;
+      select.off('change.toggleAll').on('change.toggleAll', function() {
+        if (isHandling) {
+          return;
+        }
+        const hasToggleSelected = select.find(`option[value="${toggleAllValue}"]`).prop('selected');
+        if (!hasToggleSelected) {
+          refreshToggleAllText(selectId);
+          return;
+        }
+        isHandling = true;
+        select.find(`option[value="${toggleAllValue}"]`).prop('selected', false);
+        const normalOptions = select.find('option').not(`[value="${toggleAllValue}"]`);
+        const total = normalOptions.length;
+        const selectedCount = normalOptions.filter(':selected').length;
+        const isAllSelected = total > 0 && selectedCount === total;
+        normalOptions.prop('selected', !isAllSelected);
+        isHandling = false;
+        refreshToggleAllText(selectId);
+      });
+      refreshToggleAllText(selectId);
+    }
+
     function loadStaffList() {
       $.get('/statistics/followup-detail/staff-list').done(function(response) {
         if (response.code === 200 && response.data) {
           allStaff = response.data;
           const $select = $('#staffSelect');
           $select.empty();
+          $select.append(`<option value="${toggleAllValue}">全选</option>`);
           response.data.forEach(function(staff) {
             $select.append(`<option value="${staff.id}">${staff.name}</option>`);
           });
           // 默认全选
-          $select.find('option').prop('selected', true);
+          $select.find('option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+          initToggleAllOption('staffSelect');
         }
       });
     }
@@ -411,7 +430,8 @@
 
       const timeRange = $('#timeRange').val();
       const dateRange = $('#dateRange').val();
-      const staffIds = $('#staffSelect').val() || [];
+      const staffIdsRaw = $('#staffSelect').val() || [];
+      const staffIds = staffIdsRaw.filter((v) => v !== toggleAllValue);
 
       let params = {
         timeRange: timeRange,
@@ -427,7 +447,8 @@
         }
       }
 
-      if (staffIds.length > 0) {
+      const totalStaff = $('#staffSelect option').not(`[value="${toggleAllValue}"]`).length;
+      if (staffIds.length > 0 && staffIds.length < totalStaff) {
         params.staffIds = staffIds.join(',');
       }
 

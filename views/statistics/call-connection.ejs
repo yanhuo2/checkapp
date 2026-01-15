@@ -258,31 +258,13 @@
           <label for="staffSelect" class="form-label">
             客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
           </label>
-          <div class="input-group">
-            <select class="form-select" id="staffSelect" multiple size="1"></select>
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="max-width: 45px; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
-              <i class="fas fa-caret-down"></i>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-              <li><a class="dropdown-item" href="#" id="staffSelectAll"><i class="fas fa-check-double me-2"></i>全选</a></li>
-              <li><a class="dropdown-item" href="#" id="staffSelectNone"><i class="fas fa-times me-2"></i>取消</a></li>
-            </ul>
-          </div>
+          <select class="form-select" id="staffSelect" multiple size="1"></select>
         </div>
         <div class="col-md-2">
           <label for="taskTypeSelect" class="form-label">
             任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
           </label>
-          <div class="input-group">
-            <select class="form-select" id="taskTypeSelect" multiple size="1"></select>
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="max-width: 45px; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
-              <i class="fas fa-caret-down"></i>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-              <li><a class="dropdown-item" href="#" id="taskTypeSelectAll"><i class="fas fa-check-double me-2"></i>全选</a></li>
-              <li><a class="dropdown-item" href="#" id="taskTypeSelectNone"><i class="fas fa-times me-2"></i>取消</a></li>
-            </ul>
-          </div>
+          <select class="form-select" id="taskTypeSelect" multiple size="1"></select>
         </div>
         <div class="col-md-2">
           <div class="d-flex gap-2">
@@ -500,6 +482,7 @@
     let trendChart = null;
     let distributionChart = null;
     let currentData = [];
+    const toggleAllValue = '__toggle_all__';
 
     $(document).ready(function() {
       $('#dateRange').daterangepicker({
@@ -536,23 +519,6 @@
 
       $('#taskTypeSelect').change(function() {
         updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
-      });
-
-      $('#staffSelectAll').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('staffSelect', true);
-      });
-      $('#staffSelectNone').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('staffSelect', false);
-      });
-      $('#taskTypeSelectAll').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('taskTypeSelect', true);
-      });
-      $('#taskTypeSelectNone').click(function(e) {
-        e.preventDefault();
-        setMultiSelectAll('taskTypeSelect', false);
       });
 
       $('#searchBtn').click(function() {
@@ -661,22 +627,71 @@
       const selected = select.val();
       const total = select.find('option').length;
       
+      const selectedRaw = selected || [];
+      const filteredSelected = selectedRaw.filter((v) => v !== toggleAllValue);
+      const filteredTotal = $('#' + selectId)
+        .find('option')
+        .not(`[value="${toggleAllValue}"]`).length;
       let labelText = '';
-      if (!selected || selected.length === 0 || selected.length === total) {
+      if (filteredTotal > 0 && filteredSelected.length === filteredTotal) {
         labelText = '(全选)';
+      } else if (filteredSelected.length === 0) {
+        labelText = '(未选择)';
       } else {
-        labelText = `(已选${selected.length}项)`;
+        labelText = `(已选${filteredSelected.length}项)`;
       }
-      
       $('#' + labelId).text(labelText);
+    }
+
+    function refreshToggleAllText(selectId) {
+      const select = $('#' + selectId);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
+      const selectedCount = select
+        .find('option:selected')
+        .not(`[value="${toggleAllValue}"]`).length;
+      const isAllSelected = total > 0 && selectedCount === total;
+      select.find(`option[value="${toggleAllValue}"]`).text(isAllSelected ? '取消全选' : '全选');
+    }
+
+    function initToggleAllOption(selectId, labelId, name) {
+      const select = $('#' + selectId);
+      if (select.find(`option[value="${toggleAllValue}"]`).length === 0) {
+        select.prepend(`<option value="${toggleAllValue}">全选</option>`);
+      }
+      let isHandling = false;
+      select.off('change.toggleAll').on('change.toggleAll', function() {
+        if (isHandling) {
+          return;
+        }
+        const hasToggleSelected = select.find(`option[value="${toggleAllValue}"]`).prop('selected');
+        if (!hasToggleSelected) {
+          refreshToggleAllText(selectId);
+          updateSelectLabel(selectId, labelId, name);
+          return;
+        }
+        isHandling = true;
+        select.find(`option[value="${toggleAllValue}"]`).prop('selected', false);
+        const normalOptions = select.find('option').not(`[value="${toggleAllValue}"]`);
+        const total = normalOptions.length;
+        const selectedCount = normalOptions.filter(':selected').length;
+        const isAllSelected = total > 0 && selectedCount === total;
+        normalOptions.prop('selected', !isAllSelected);
+        isHandling = false;
+        refreshToggleAllText(selectId);
+        updateSelectLabel(selectId, labelId, name);
+      });
+      refreshToggleAllText(selectId);
+      updateSelectLabel(selectId, labelId, name);
     }
 
     function resetFilters() {
       $('#timeRange').val('thisMonth').trigger('change');
       $('#granularity').val('day');
-      $('#staffSelect option').prop('selected', true);
+      $('#staffSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+      refreshToggleAllText('staffSelect');
       updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
-      $('#taskTypeSelect option').prop('selected', true);
+      $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+      refreshToggleAllText('taskTypeSelect');
       updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
       loadCallConnectionData();
     }
@@ -685,10 +700,11 @@
       $.get('/statistics/call-connection/staff-list', function(data) {
         const select = $('#staffSelect');
         select.empty();
+        select.append(`<option value="${toggleAllValue}">全选</option>`);
         data.forEach(function(staff) {
           select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
         });
-        updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
+        initToggleAllOption('staffSelect', 'staffSelectLabel', '客服人员');
       });
     }
 
@@ -696,10 +712,11 @@
       $.get('/statistics/call-connection/task-types', function(data) {
         const select = $('#taskTypeSelect');
         select.empty();
+        select.append(`<option value="${toggleAllValue}">全选</option>`);
         data.forEach(function(type) {
           select.append(`<option value="${type.id}" selected>${type.name}</option>`);
         });
-        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
+        initToggleAllOption('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
       });
     }
 
@@ -717,14 +734,16 @@
         params.endDate = dateRange[1];
       }
 
-      const selectedStaff = $('#staffSelect').val();
-      const totalStaff = $('#staffSelect option').length;
+      const selectedStaffRaw = $('#staffSelect').val() || [];
+      const selectedStaff = selectedStaffRaw.filter((v) => v !== toggleAllValue);
+      const totalStaff = $('#staffSelect option').not(`[value="${toggleAllValue}"]`).length;
       if (selectedStaff && selectedStaff.length > 0 && selectedStaff.length < totalStaff) {
         params.staffIds = selectedStaff.join(',');
       }
 
-      const selectedTypes = $('#taskTypeSelect').val();
-      const totalTypes = $('#taskTypeSelect option').length;
+      const selectedTypesRaw = $('#taskTypeSelect').val() || [];
+      const selectedTypes = selectedTypesRaw.filter((v) => v !== toggleAllValue);
+      const totalTypes = $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).length;
       if (selectedTypes && selectedTypes.length > 0 && selectedTypes.length < totalTypes) {
         params.dictIds = selectedTypes.join(',');
       }

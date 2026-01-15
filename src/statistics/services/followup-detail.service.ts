@@ -126,7 +126,7 @@ export class FollowupDetailService {
             tr.transcription as transcription,
             (SELECT COUNT(*) FROM followup_record_file frf WHERE frf.record_id = fr.id) as uploaded_images,
             fr.create_time as complete_time,
-            ftd.dict_name as task_type,
+            ftd.name as task_type,
             ft.status as task_status,
             ft.startDateTime as task_start_time,
             ft.endDateTime as task_end_time,
@@ -137,7 +137,7 @@ export class FollowupDetailService {
           INNER JOIN User U ON ft.staff_id = U.ID
           INNER JOIN Customer c ON ft.customer_id = c.id
           LEFT JOIN orders o ON ft.order_id = o.ID
-          LEFT JOIN Followup_Task_Dict ftd ON ft.task_type = ftd.id
+          LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
           LEFT JOIN Tel_Record tr ON fr.session_id = tr.session_id AND tr.end_status = 1
           WHERE ${whereClause}
           
@@ -160,7 +160,7 @@ export class FollowupDetailService {
             '' as transcription,
             '' as uploaded_images,
             ft.endDateTime as complete_time,
-            ftd.dict_name as task_type,
+            ftd.name as task_type,
             ft.status as task_status,
             ft.startDateTime as task_start_time,
             ft.endDateTime as task_end_time,
@@ -170,7 +170,7 @@ export class FollowupDetailService {
           INNER JOIN User U ON ft.staff_id = U.ID
           INNER JOIN Customer c ON ft.customer_id = c.id
           LEFT JOIN orders o ON ft.order_id = o.ID
-          LEFT JOIN Followup_Task_Dict ftd ON ft.task_type = ftd.id
+          LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
           WHERE ft.status = 'completed'
           AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
           AND ${whereClause.replace(/fr\.create_time/g, 'ft.startDateTime')}
