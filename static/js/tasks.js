@@ -120,6 +120,67 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
+    // 全局工具：关闭所有自定义多选下拉（用于在点击筛选输入等时自动关闭）
+    function closeAllFilterDropdowns() {
+        const dropdowns = document.querySelectorAll('.custom-multiselect-dropdown[data-parent-id]');
+        dropdowns.forEach(dd => {
+            const parentId = dd.dataset.parentId;
+            const container = parentId ? document.getElementById(parentId) : dd.parentElement;
+            if (!container) return;
+            // move back if appended to body
+            if (dd.parentElement !== container) {
+                try {
+                    container.appendChild(dd);
+                } catch (e) {
+                    // ignore
+                }
+            }
+            dd.style.position = '';
+            dd.style.left = '';
+            dd.style.top = '';
+            dd.style.width = '';
+            dd.style.display = '';
+            container.classList.remove('open');
+        });
+    }
+
+    // 绑定点击/聚焦到筛选表单输入时关闭下拉
+    document.addEventListener('DOMContentLoaded', function () {
+        try {
+            const selectors = [
+                '#filter-start-time',
+                '#filter-end-time',
+                '#filter-customer-name',
+                '#filter-customer-phone',
+                '#filter-biz-type',
+                '#filter-sub-biz-type',
+                '#filter-check-group-name',
+                '#filter-staff',
+                '#filter-task-type',
+                '#filter-status'
+            ];
+            selectors.forEach(sel => {
+                const el = document.querySelector(sel);
+                if (el) {
+                    el.addEventListener('focus', closeAllFilterDropdowns);
+                    el.addEventListener('click', closeAllFilterDropdowns);
+                }
+            });
+            // 另外对整个卡片内的输入做捕获
+            const filterCard = document.querySelector('.filter-card');
+            if (filterCard) {
+                filterCard.addEventListener('click', function (e) {
+                    const target = e.target;
+                    if (target && (target.matches('input') || target.matches('select') || target.matches('textarea'))) {
+                        closeAllFilterDropdowns();
+                    }
+                }, true);
+            }
+        } catch (e) {
+            console.warn('绑定关闭下拉事件失败', e);
+        }
+    });
+
 // ================================
 // 本地API功能
 // ================================
@@ -323,6 +384,8 @@ function initFilterMultiselect() {
 
             const input = container.querySelector('.custom-multiselect-input');
             const dropdown = container.querySelector('.custom-multiselect-dropdown');
+            // 记录父容器 id，便于将 dropdown 从 body 移回容器
+            try { dropdown.dataset.parentId = cfg.containerId; } catch (e) {}
             const placeholderEl = container.querySelector('.custom-multiselect-placeholder');
 
             // 渲染下拉选项
@@ -338,7 +401,7 @@ function initFilterMultiselect() {
                     optionDiv.dataset.name = placeholderOpt.textContent || '';
                     optionDiv.innerHTML = `
                         <label style="display:flex;align-items:center;gap:8px;margin:6px 10px;">
-                            <input type="checkbox" style="margin:0;" ${placeholderOpt.selected ? 'checked' : ''}>
+                            <input type="checkbox" style="margin:0; pointer-events:none;" ${placeholderOpt.selected ? 'checked' : ''}>
                             <span style="flex:1">${placeholderOpt.textContent}</span>
                         </label>
                     `;
@@ -355,12 +418,14 @@ function initFilterMultiselect() {
                     optionDiv.dataset.name = name;
                     optionDiv.innerHTML = `
                         <label style="display:flex;align-items:center;gap:8px;margin:6px 10px;">
-                            <input type="checkbox" style="margin:0;" ${opt.selected ? 'checked' : ''}>
+                            <input type="checkbox" style="margin:0; pointer-events:none;" ${opt.selected ? 'checked' : ''}>
                             <span style="flex:1">${name}</span>
                         </label>
                     `;
                     if (opt.selected) optionDiv.classList.add('selected');
+                    // add click handler on the whole optionDiv/label so clicking anywhere toggles
                     dropdown.appendChild(optionDiv);
+                    // 点击由下方的委托处理，不在此单独绑定 label 事件（避免重复触发）
                 });
             }
 
@@ -426,6 +491,9 @@ function initFilterMultiselect() {
                 if (!isDropdownAppendedToBody) {
                     document.body.appendChild(dropdown);
                     dropdown.style.position = 'absolute';
+                    // ensure dropdown is above other UI elements and accepts pointer events
+                    dropdown.style.zIndex = '9999';
+                    dropdown.style.pointerEvents = 'auto';
                     dropdown.style.display = 'block';
                     isDropdownAppendedToBody = true;
                     repositionDropdown();
@@ -444,6 +512,9 @@ function initFilterMultiselect() {
                     dropdown.style.top = '';
                     dropdown.style.width = '';
                     dropdown.style.display = '';
+                    // reset zIndex and pointer events we set when appended to body
+                    dropdown.style.zIndex = '';
+                    dropdown.style.pointerEvents = '';
                     isDropdownAppendedToBody = false;
                     window.removeEventListener('resize', repositionDropdown);
                     window.removeEventListener('scroll', repositionDropdown, true);
@@ -461,12 +532,9 @@ function initFilterMultiselect() {
             });
 
             // 事件委托：选项点击（忽略直接点击 input，由 change 事件处理）
+            // 使用捕获阶段监听，确保在页面中其他可能阻止冒泡的处理之前响应点击
             dropdown.addEventListener('click', function (e) {
                 e.stopPropagation();
-                if (e.target.tagName === 'INPUT' && e.target.type === 'checkbox') {
-                    // 点击 checkbox 本身，交由 change 处理
-                    return;
-                }
                 const optDiv = e.target.closest('.custom-multiselect-option');
                 if (!optDiv) return;
                 const checkbox = optDiv.querySelector('input[type="checkbox"]');
@@ -475,7 +543,7 @@ function initFilterMultiselect() {
                 // 手动触发 change 事件以便统一处理
                 const evt = new Event('change', { bubbles: true });
                 checkbox.dispatchEvent(evt);
-            });
+            }, true);
 
             // 监听复选框 change 事件，统一处理选中状态
             dropdown.addEventListener('change', function (e) {
@@ -533,9 +601,14 @@ function initFilterMultiselect() {
                 }
             }, true);
 
-            // 点击外部关闭下拉
+            // 点击外部关闭下拉（考虑 dropdown 可能被移动到 body）
             document.addEventListener('click', function (e) {
-                if (!container.contains(e.target)) {
+                try {
+                    // 当 dropdown 被移动到 body 时，点击 dropdown 本身也应视为内部点击
+                    if (!(container.contains(e.target) || dropdown.contains(e.target))) {
+                        closeDropdown();
+                    }
+                } catch (ignore) {
                     closeDropdown();
                 }
             });
