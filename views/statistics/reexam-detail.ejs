@@ -43,7 +43,50 @@
       white-space: nowrap;
     }
     .table tbody tr:hover {
-      background-color: #f7fafc;
+      cursor: default;
+    }
+    /* 隔行变色 - 每个客户的3行为一组，整行变色 */
+    .customer-group-even td {
+      background-color: #f8f9fa !important;
+    }
+    .customer-group-even .order-cell {
+      background-color: #e8eef3 !important;
+    }
+    .customer-group-even .followup-cell {
+      background-color: #ebe5f2 !important;
+    }
+    .customer-group-even .reexam-cell {
+      background-color: #dff5e6 !important;
+    }
+    .task-info-badge {
+      display: inline-block;
+      margin-right: 4px;
+      padding: 1px 6px;
+      font-size: 0.7rem;
+      border-radius: 2px;
+      background-color: #e2e8f0;
+      color: #4a5568;
+      font-weight: normal;
+    }
+    .cooperation-badge {
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-size: 0.7rem;
+      font-weight: normal;
+      background-color: #e2e8f0;
+      color: #4a5568;
+    }
+    .task-desc-btn {
+      cursor: pointer;
+      color: #4299e1;
+      font-size: 0.75rem;
+      text-decoration: underline;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+    .task-desc-btn:hover {
+      color: #2c5282;
     }
     .badge-reexam {
       background-color: #48bb78;
@@ -195,6 +238,7 @@
 
   <script src="/static/js/jquery.min.js"></script>
   <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script>
     let currentPage = 1;
@@ -231,11 +275,78 @@
       $('#displayStaffName').val(staffName || '全部客服');
       $('#displayTimeRange').val(timeRangeMap[timeRange] || timeRange);
       
+      // 计算并显示日期区间
+      let displayStartDate, displayEndDate;
       if (startDate && endDate) {
-        $('#displayDateRange').val(`${startDate} 至 ${endDate}`);
+        displayStartDate = startDate;
+        displayEndDate = endDate;
       } else {
-        $('#displayDateRange').val('--');
+        // 根据timeRange计算日期
+        let start, end;
+        
+        switch(timeRange) {
+          case 'today':
+            start = moment();
+            end = moment();
+            break;
+          case 'yesterday':
+            start = moment().subtract(1, 'days');
+            end = moment().subtract(1, 'days');
+            break;
+          case 'thisWeek':
+            start = moment().startOf('week').add(1, 'days');
+            end = moment();
+            break;
+          case 'lastWeek':
+            start = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+            end = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
+            break;
+          case 'thisMonth':
+            start = moment().startOf('month');
+            end = moment();
+            break;
+          case 'lastMonth':
+            start = moment().subtract(1, 'months').startOf('month');
+            end = moment().subtract(1, 'months').endOf('month');
+            break;
+          case 'last7Days':
+            start = moment().subtract(6, 'days');
+            end = moment();
+            break;
+          case 'last30Days':
+            start = moment().subtract(29, 'days');
+            end = moment();
+            break;
+          case 'last90Days':
+            start = moment().subtract(89, 'days');
+            end = moment();
+            break;
+          case 'thisQuarter':
+            start = moment().startOf('quarter');
+            end = moment();
+            break;
+          case 'lastQuarter':
+            start = moment().subtract(1, 'quarters').startOf('quarter');
+            end = moment().subtract(1, 'quarters').endOf('quarter');
+            break;
+          case 'thisYear':
+            start = moment().startOf('year');
+            end = moment();
+            break;
+          case 'lastYear':
+            start = moment().subtract(1, 'years').startOf('year');
+            end = moment().subtract(1, 'years').endOf('year');
+            break;
+          default:
+            start = moment().startOf('month');
+            end = moment();
+        }
+        
+        displayStartDate = start.format('YYYY-MM-DD');
+        displayEndDate = end.format('YYYY-MM-DD');
       }
+      
+      $('#displayDateRange').val(`${displayStartDate} 至 ${displayEndDate}`);
 
       if (staffName) {
         $('.page-title').append(` - ${staffName}`);
@@ -314,6 +425,48 @@
       if (text.length <= maxLength) return text;
       return text.substring(0, maxLength) + '...';
     }
+    
+    // HTML转义
+    function escapeHtml(text) {
+      if (!text) return '';
+      return text.replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\n/g, '\\n');
+    }
+    
+    // 显示任务描述和随访内容
+    function showTaskDescription(taskDesc, followupContent) {
+      const modal = `
+        <div class="modal fade" id="taskDetailModal" tabindex="-1">
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">随访详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                <div class="mb-3">
+                  <h6 class="fw-bold">任务描述：</h6>
+                  <p style="white-space: pre-wrap;">${taskDesc || '--'}</p>
+                </div>
+                <div>
+                  <h6 class="fw-bold">随访内容：</h6>
+                  <p style="white-space: pre-wrap;">${followupContent || '--'}</p>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // 移除旧的modal
+      $('#taskDetailModal').remove();
+      // 添加新modal
+      $('body').append(modal);
+      // 显示modal
+      $('#taskDetailModal').modal('show');
+    }
 
     function renderTable(data, startIndex) {
       const $tbody = $('#dataTableBody');
@@ -334,24 +487,60 @@
       let totalRevenue = 0;
       
       data.forEach(function(item, index) {
-        const contentPreview = truncateText(item.followupContent, 30);
+        const contentPreview = truncateText(item.followupContent, 50);
         const lastOrderItems = truncateText(item.lastOrderItems, 40);
         const reexamItems = truncateText(item.reexamOrderItems, 40);
         
         // 累计收入
         totalRevenue += item.revenueAfterFollowup || 0;
+        
+        // 隔行变色class
+        const groupClass = index % 2 === 1 ? 'customer-group-even' : '';
+        
+        // 配合度显示（简化样式）
+        let cooperationText = '';
+        if (item.customerCooperation) {
+          cooperationText = `<span class="cooperation-badge">配合度${item.customerCooperation}分</span>`;
+        }
+        
+        // 内容展示逻辑：如果内容过长则显示摘要+查看详情按钮
+        const taskDesc = item.taskDescription || '';
+        const followupContent = item.followupContent || '';
+        const maxLength = 100;
+        const totalLength = taskDesc.length + followupContent.length;
+        let contentDisplay = '';
+        
+        if (totalLength <= maxLength) {
+          // 内容不长，直接显示
+          contentDisplay = `
+            <div style="line-height: 1.5; font-size: 0.85rem;">
+              ${taskDesc ? '<div class="mb-1"><strong>任务：</strong>' + truncateText(taskDesc, 50) + '</div>' : ''}
+              ${followupContent ? '<div><strong>随访：</strong>' + truncateText(followupContent, 50) + '</div>' : ''}
+            </div>
+          `;
+        } else {
+          // 内容较长，显示摘要+查看详情按钮
+          contentDisplay = `
+            <div style="line-height: 1.5; font-size: 0.85rem;">
+              <div class="mb-1">${truncateText(followupContent, 40)}</div>
+              <button class="task-desc-btn" onclick="showTaskDescription('${escapeHtml(taskDesc)}', '${escapeHtml(followupContent)}')">
+                查看完整内容
+              </button>
+            </div>
+          `;
+        }
 
         // 第1行：随访前订单
         $tbody.append(`
-          <tr>
-            <td rowspan="3" class="text-center align-middle"><strong>${startIndex + index + 1}</strong></td>
-            <td rowspan="3" class="align-middle">${item.staffName}</td>
-            <td rowspan="3" class="align-middle">
+          <tr class="${groupClass}">
+            <td rowspan="3" class="text-center align-middle ${groupClass}"><strong>${startIndex + index + 1}</strong></td>
+            <td rowspan="3" class="align-middle ${groupClass}">${item.staffName}</td>
+            <td rowspan="3" class="align-middle ${groupClass}">
               <a href="/customer-health?customerId=${item.customerId}" target="_blank" class="customer-link">
                 ${item.customerName}
               </a>
             </td>
-            <td rowspan="3" class="align-middle">${item.customerPhone}</td>
+            <td rowspan="3" class="align-middle ${groupClass}">${item.customerPhone}</td>
             <td class="order-cell">随访前订单</td>
             <td class="order-cell" title="${formatDateTime(item.lastOrderDatetime)}">
               ${formatDate(item.lastOrderDate)}
@@ -361,24 +550,30 @@
           </tr>
         `);
 
-        // 第2行：客服随访（含间隔天数）
+        // 第2行：客服随访
         $tbody.append(`
-          <tr>
+          <tr class="${groupClass}">
             <td class="followup-cell">客服随访</td>
             <td class="followup-cell" title="${formatDateTime(item.followupDatetime)}">
               ${formatDate(item.followupDate)}
-              <span class="badge bg-secondary ms-1" style="font-size: 0.65rem; opacity: 0.7;">
+              <span class="badge bg-secondary ms-1" style="font-size: 0.65rem; opacity: 0.6;">
                 +${item.daysSinceLastOrder}天
               </span>
             </td>
             <td class="followup-cell" style="text-align: right;">--</td>
-            <td class="followup-cell" title="${item.followupContent}">${contentPreview}</td>
+            <td class="followup-cell" style="max-width: 350px;">
+              <div class="mb-1">
+                <span class="task-info-badge">${item.taskType || '--'}</span>
+                ${cooperationText}
+              </div>
+              ${contentDisplay}
+            </td>
           </tr>
         `);
 
         // 第3行：随访后订单
         $tbody.append(`
-          <tr>
+          <tr class="${groupClass}">
             <td class="reexam-cell">随访后订单</td>
             <td class="reexam-cell" title="${formatDateTime(item.reexamOrderDatetime)}">
               ${formatDate(item.reexamOrderDate)}

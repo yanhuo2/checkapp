@@ -337,6 +337,8 @@
         <div class="col-md-3">
           <label for="taskTypeSelect" class="form-label">
             任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+            <a href="#" class="ms-2" id="taskTypeSelectAll">全选</a>
+            <a href="#" class="ms-1" id="taskTypeSelectNone">取消</a>
           </label>
           <select class="form-select" id="taskTypeSelect" multiple size="1">
             <!-- 动态加载 -->
@@ -345,6 +347,8 @@
         <div class="col-md-2">
           <label for="statusSelect" class="form-label">
             完成状态 <span class="text-muted" id="statusSelectLabel">(全选)</span>
+            <a href="#" class="ms-2" id="statusSelectAll">全选</a>
+            <a href="#" class="ms-1" id="statusSelectNone">取消</a>
           </label>
           <select class="form-select" id="statusSelect" multiple size="1">
             <option value="completed" selected>已完成</option>
@@ -628,6 +632,23 @@
         updateSelectLabel('statusSelect', 'statusSelectLabel', '完成状态');
       });
 
+      $('#taskTypeSelectAll').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('taskTypeSelect', true);
+      });
+      $('#taskTypeSelectNone').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('taskTypeSelect', false);
+      });
+      $('#statusSelectAll').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('statusSelect', true);
+      });
+      $('#statusSelectNone').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('statusSelect', false);
+      });
+
       // 绑定查询按钮
       $('#searchBtn').click(function() {
         loadTaskCompletionData();
@@ -665,60 +686,78 @@
 
     // 更新日期区间显示
     function updateDateRangeDisplay(timeRange) {
-      const now = moment();
       let startDate, endDate;
-      
       switch(timeRange) {
         case 'today':
-          startDate = endDate = moment(now);
+          startDate = moment();
+          endDate = moment();
           break;
         case 'yesterday':
-          startDate = endDate = moment(now).subtract(1, 'days');
+          startDate = moment().subtract(1, 'days');
+          endDate = moment().subtract(1, 'days');
           break;
         case 'thisWeek':
-          startDate = moment(now).startOf('week').add(1, 'days');
-          endDate = now;
+          startDate = moment().startOf('week').add(1, 'days');
+          endDate = moment();
           break;
         case 'lastWeek':
-          startDate = moment(now).subtract(1, 'weeks').startOf('week').add(1, 'days');
-          endDate = moment(startDate).add(6, 'days');
+          startDate = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+          endDate = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
           break;
         case 'thisMonth':
-          startDate = moment(now).startOf('month');
-          endDate = now;
+          startDate = moment().startOf('month');
+          endDate = moment();
           break;
         case 'lastMonth':
-          startDate = moment(now).subtract(1, 'months').startOf('month');
-          endDate = moment(now).subtract(1, 'months').endOf('month');
+          startDate = moment().subtract(1, 'months').startOf('month');
+          endDate = moment().subtract(1, 'months').endOf('month');
           break;
         case 'last7Days':
-          startDate = moment(now).subtract(6, 'days');
-          endDate = now;
+          startDate = moment().subtract(6, 'days');
+          endDate = moment();
           break;
         case 'last30Days':
-          startDate = moment(now).subtract(29, 'days');
-          endDate = now;
+          startDate = moment().subtract(29, 'days');
+          endDate = moment();
+          break;
+        case 'last90Days':
+          startDate = moment().subtract(89, 'days');
+          endDate = moment();
           break;
         case 'thisQuarter':
-          startDate = moment(now).startOf('quarter');
-          endDate = now;
+          startDate = moment().startOf('quarter');
+          endDate = moment();
+          break;
+        case 'lastQuarter':
+          startDate = moment().subtract(1, 'quarters').startOf('quarter');
+          endDate = moment().subtract(1, 'quarters').endOf('quarter');
           break;
         case 'thisYear':
-          startDate = moment(now).startOf('year');
-          endDate = now;
+          startDate = moment().startOf('year');
+          endDate = moment();
+          break;
+        case 'lastYear':
+          startDate = moment().subtract(1, 'years').startOf('year');
+          endDate = moment().subtract(1, 'years').endOf('year');
           break;
         case 'custom':
           return;
         default:
-          startDate = moment(now).startOf('month');
-          endDate = now;
+          startDate = moment().startOf('month');
+          endDate = moment();
       }
-      
       const dateRangePicker = $('#dateRange').data('daterangepicker');
       if (dateRangePicker) {
         dateRangePicker.setStartDate(startDate);
         dateRangePicker.setEndDate(endDate);
       }
+      $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
+    }
+
+    function setMultiSelectAll(selectId, isSelected) {
+      const $select = $('#' + selectId);
+      $select.find('option').prop('selected', !!isSelected);
+      $select.trigger('change');
     }
 
     // 更新下拉框标签

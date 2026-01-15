@@ -124,13 +124,13 @@ export class FollowupDetailService {
             tr.record_url as recording_url,
             IFNULL(tr.duration, 0) as call_duration,
             tr.transcription as transcription,
-            fr.image_urls as uploaded_images,
+            (SELECT COUNT(*) FROM followup_record_file frf WHERE frf.record_id = fr.id) as uploaded_images,
             fr.create_time as complete_time,
             ftd.dict_name as task_type,
             ft.status as task_status,
             ft.startDateTime as task_start_time,
             ft.endDateTime as task_end_time,
-            ft.description as task_description,
+            ft.notes as task_description,
             ft.id as task_id
           FROM Followup_Record fr
           INNER JOIN Followup_Task ft ON fr.task_id = ft.id
@@ -164,7 +164,7 @@ export class FollowupDetailService {
             ft.status as task_status,
             ft.startDateTime as task_start_time,
             ft.endDateTime as task_end_time,
-            ft.description as task_description,
+            ft.notes as task_description,
             ft.id as task_id
           FROM Followup_Task ft
           INNER JOIN User U ON ft.staff_id = U.ID
@@ -307,5 +307,25 @@ export class FollowupDetailService {
       start: start.format('YYYY-MM-DD'),
       end: end.format('YYYY-MM-DD'),
     };
+  }
+
+  /**
+   * 获取客服列表
+   */
+  async getStaffList(): Promise<Array<{ id: number; name: string }>> {
+    try {
+      const query = `
+        SELECT U.ID as id, U.Name as name
+        FROM User U
+        WHERE U.Enable = 1
+        AND U.PositionID = 3
+        ORDER BY U.Name
+      `;
+      const result = await this.dataSource.query(query);
+      return result;
+    } catch (error) {
+      this.logger.error(`获取客服列表失败: ${error.message}`, error.stack);
+      return [];
+    }
   }
 }

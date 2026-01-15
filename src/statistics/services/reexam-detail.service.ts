@@ -84,6 +84,9 @@ export class ReexamDetailService {
           (SELECT cp.Phone FROM Customer_Phone cp WHERE cp.Customer_ID = c.id AND cp.is_primary = 1 LIMIT 1) as customer_phone,
           DATE(fr.create_time) as followup_date,
           fr.content as followup_content,
+          fr.customer_cooperation,
+          ftd.name as task_type,
+          ft.notes as task_description,
           o1.ID as order_id,
           olast.ID as last_order_id,
           olast.Order_Time as last_order_datetime,
@@ -112,6 +115,7 @@ export class ReexamDetailService {
         INNER JOIN Followup_Task ft ON fr.task_id = ft.id
         INNER JOIN User U ON ft.staff_id = U.ID
         INNER JOIN Customer c ON ft.customer_id = c.id
+        LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
         LEFT JOIN orders o1 ON ft.order_id = o1.ID
         -- 获取随访前最近的一次订单
         LEFT JOIN orders olast ON olast.Customer_ID = c.id 
@@ -151,6 +155,9 @@ export class ReexamDetailService {
         customerPhone: row.customer_phone || '--',
         followupDate: row.followup_date,
         followupContent: row.followup_content || '--',
+        taskType: row.task_type || '--',
+        taskDescription: row.task_description || '--',
+        customerCooperation: row.customer_cooperation ? parseInt(row.customer_cooperation, 10) : 0,
         hasReexam: true, // 只查询有复查的记录
         reexamDate: row.reexam_order_date, // 直接使用复查订单日期
         daysSinceFollowup: row.days_since_followup ? parseInt(row.days_since_followup, 10) : 0,

@@ -126,7 +126,7 @@ export class PerformanceComparisonService {
               SUM(CASE WHEN tr.end_status = 1 THEN tr.duration ELSE 0 END) / SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END)
             ELSE 0 END as avg_call_duration,
             CASE WHEN COUNT(DISTINCT fr.id) > 0 THEN
-              SUM(CASE WHEN fr.cooperation_degree IN ('配合', '非常配合') THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT fr.id)
+              SUM(CASE WHEN fr.customer_cooperation >= 4 THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT fr.id)
             ELSE 0 END as cooperation_rate
           FROM Followup_Task t
           LEFT JOIN Followup_Record fr ON t.id = fr.task_id
@@ -284,17 +284,17 @@ export class PerformanceComparisonService {
       let qualityQuery = `
         SELECT 
           COUNT(DISTINCT fr.id) as total_records,
-          SUM(CASE WHEN fr.cooperation_degree IN ('配合', '非常配合') THEN 1 ELSE 0 END) as cooperative_records,
-          SUM(CASE WHEN tr.recording_url IS NOT NULL AND tr.recording_url != '' THEN 1 ELSE 0 END) as has_recording,
+          SUM(CASE WHEN fr.customer_cooperation >= 4 THEN 1 ELSE 0 END) as cooperative_records,
+          SUM(CASE WHEN tr.record_url IS NOT NULL AND tr.record_url != '' THEN 1 ELSE 0 END) as has_recording,
           AVG(CASE 
-            WHEN LENGTH(TRIM(COALESCE(fr.followup_content, ''))) > 100 THEN 10
-            WHEN LENGTH(TRIM(COALESCE(fr.followup_content, ''))) > 50 THEN 7
-            WHEN LENGTH(TRIM(COALESCE(fr.followup_content, ''))) > 20 THEN 5
+            WHEN LENGTH(TRIM(COALESCE(fr.content, ''))) > 100 THEN 10
+            WHEN LENGTH(TRIM(COALESCE(fr.content, ''))) > 50 THEN 7
+            WHEN LENGTH(TRIM(COALESCE(fr.content, ''))) > 20 THEN 5
             ELSE 3
           END) as content_quality
         FROM Followup_Record fr
         INNER JOIN Followup_Task t ON fr.task_id = t.id
-        LEFT JOIN Tel_Record tr ON fr.recording_id = tr.id
+        LEFT JOIN Tel_Record tr ON fr.session_id = tr.session_id AND tr.end_status = 1
         WHERE t.staff_id = ?
         AND DATE(fr.create_time) BETWEEN ? AND ?
       `;

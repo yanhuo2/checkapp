@@ -148,9 +148,18 @@
             </div>
             <div class="col-md-3">
               <label class="form-label">客服人员</label>
-              <select id="staffSelect" class="form-select" multiple>
-                <!-- 动态加载 -->
-              </select>
+              <div class="input-group">
+                <select id="staffSelect" class="form-select" multiple>
+                  <!-- 动态加载 -->
+                </select>
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="max-width: 45px; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                  <i class="fas fa-caret-down"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li><a class="dropdown-item" href="#" id="staffSelectAll"><i class="fas fa-check-double me-2"></i>全选</a></li>
+                  <li><a class="dropdown-item" href="#" id="staffSelectNone"><i class="fas fa-times me-2"></i>取消</a></li>
+                </ul>
+              </div>
             </div>
           </div>
           <div class="row mt-3">
@@ -240,6 +249,20 @@
         updateDateRangeDisplay();
       });
 
+      function setMultiSelectAll(selectId, isSelected) {
+        const $select = $('#' + selectId);
+        $select.find('option').prop('selected', !!isSelected);
+        $select.trigger('change');
+      }
+      $('#staffSelectAll').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('staffSelect', true);
+      });
+      $('#staffSelectNone').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('staffSelect', false);
+      });
+
       $('#searchBtn').click(function() {
         currentPage = 1;
         loadData();
@@ -291,13 +314,84 @@
 
     function updateDateRangeDisplay() {
       const timeRange = $('#timeRange').val();
-      if (timeRange !== 'custom') {
-        $('#dateRange').val('');
+      if (timeRange === 'custom') {
+        $('#dateRange').prop('disabled', false);
+        return;
       }
+      
+      $('#dateRange').prop('disabled', true);
+      let startDate, endDate;
+      
+      switch(timeRange) {
+        case 'today':
+          startDate = moment();
+          endDate = moment();
+          break;
+        case 'yesterday':
+          startDate = moment().subtract(1, 'days');
+          endDate = moment().subtract(1, 'days');
+          break;
+        case 'thisWeek':
+          startDate = moment().startOf('week').add(1, 'days');
+          endDate = moment();
+          break;
+        case 'lastWeek':
+          startDate = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+          endDate = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
+          break;
+        case 'thisMonth':
+          startDate = moment().startOf('month');
+          endDate = moment();
+          break;
+        case 'lastMonth':
+          startDate = moment().subtract(1, 'months').startOf('month');
+          endDate = moment().subtract(1, 'months').endOf('month');
+          break;
+        case 'last7Days':
+          startDate = moment().subtract(6, 'days');
+          endDate = moment();
+          break;
+        case 'last30Days':
+          startDate = moment().subtract(29, 'days');
+          endDate = moment();
+          break;
+        case 'last90Days':
+          startDate = moment().subtract(89, 'days');
+          endDate = moment();
+          break;
+        case 'thisQuarter':
+          startDate = moment().startOf('quarter');
+          endDate = moment();
+          break;
+        case 'lastQuarter':
+          startDate = moment().subtract(1, 'quarters').startOf('quarter');
+          endDate = moment().subtract(1, 'quarters').endOf('quarter');
+          break;
+        case 'thisYear':
+          startDate = moment().startOf('year');
+          endDate = moment();
+          break;
+        case 'lastYear':
+          startDate = moment().subtract(1, 'years').startOf('year');
+          endDate = moment().subtract(1, 'years').endOf('year');
+          break;
+        default:
+          startDate = moment().startOf('month');
+          endDate = moment();
+      }
+      
+      // 更新daterangepicker的值和显示
+      const dateRangePicker = $('#dateRange').data('daterangepicker');
+      if (dateRangePicker) {
+        dateRangePicker.setStartDate(startDate);
+        dateRangePicker.setEndDate(endDate);
+      }
+      // 更新输入框显示文本
+      $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
     }
 
     function loadStaffList() {
-      $.get('/api/followup-statistics/staff-list').done(function(response) {
+      $.get('/statistics/followup-detail/staff-list').done(function(response) {
         if (response.code === 200 && response.data) {
           allStaff = response.data;
           const $select = $('#staffSelect');

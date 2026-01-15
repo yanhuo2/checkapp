@@ -51,4 +51,20 @@ export class FollowupDetailController {
       return { code: 500, message: '获取失败', error: error.message };
     }
   }
+
+  /**
+   * 获取客服列表
+   */
+  @Get('staff-list')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取客服列表' })
+  async getStaffList() {
+    try {
+      const staff = await this.followupDetailService.getStaffList();
+      return { code: 200, message: '获取成功', data: staff };
+    } catch (error) {
+      this.logger.error(`获取客服列表失败: ${error.message}`, error.stack);
+      return { code: 500, message: '获取失败', error: error.message };
+    }
+  }
 }

@@ -8,6 +8,9 @@ export interface ReexamDetailData {
   customerPhone: string;
   followupDate: string;
   followupContent: string;
+  taskType?: string; // 任务类型
+  taskDescription?: string; // 任务描述
+  customerCooperation?: number; // 客户配合度
   hasReexam: boolean;
   reexamDate?: string;
   daysSinceFollowup?: number;

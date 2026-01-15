@@ -254,17 +254,35 @@
           <label for="staffSelect" class="form-label">
             客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
           </label>
-          <select class="form-select" id="staffSelect" multiple size="1">
-            <!-- 动态加载 -->
-          </select>
+          <div class="input-group">
+            <select class="form-select" id="staffSelect" multiple size="1">
+              <!-- 动态加载 -->
+            </select>
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="max-width: 45px; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+              <i class="fas fa-caret-down"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="#" id="staffSelectAll"><i class="fas fa-check-double me-2"></i>全选</a></li>
+              <li><a class="dropdown-item" href="#" id="staffSelectNone"><i class="fas fa-times me-2"></i>取消</a></li>
+            </ul>
+          </div>
         </div>
         <div class="col-md-2">
           <label for="taskTypeSelect" class="form-label">
             任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
           </label>
-          <select class="form-select" id="taskTypeSelect" multiple size="1">
-            <!-- 动态加载 -->
-          </select>
+          <div class="input-group">
+            <select class="form-select" id="taskTypeSelect" multiple size="1">
+              <!-- 动态加载 -->
+            </select>
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="max-width: 45px; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+              <i class="fas fa-caret-down"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="#" id="taskTypeSelectAll"><i class="fas fa-check-double me-2"></i>全选</a></li>
+              <li><a class="dropdown-item" href="#" id="taskTypeSelectNone"><i class="fas fa-times me-2"></i>取消</a></li>
+            </ul>
+          </div>
         </div>
         <div class="col-md-1">
           <label for="trendDimension" class="form-label">趋势维度</label>
@@ -343,7 +361,6 @@
       <div class="card-header d-flex justify-content-between align-items-center">
         <div>
           <i class="fas fa-table me-2"></i>复查情况明细
-          <small class="ms-2 text-white-50">按复查率降序排列</small>
         </div>
         <button id="showMetricsInfo" class="btn btn-sm btn-light">
           <i class="fas fa-question-circle me-1"></i>指标说明
@@ -488,7 +505,6 @@
       // 时间范围改变事件
       $('#timeRange').change(function() {
         const val = $(this).val();
-        const now = moment();
         let startDate, endDate;
 
         if (val === 'custom') {
@@ -497,68 +513,73 @@
           $('#dateRange').prop('disabled', true);
           
           // 根据选择的时间范围更新日期区间显示
+          const now = moment();
           switch(val) {
             case 'today':
-              startDate = endDate = now;
+              startDate = moment();
+              endDate = moment();
               break;
             case 'yesterday':
-              startDate = endDate = moment(now).subtract(1, 'days');
+              startDate = moment().subtract(1, 'days');
+              endDate = moment().subtract(1, 'days');
               break;
             case 'thisWeek':
-              startDate = moment(now).startOf('week').add(1, 'days'); // 周一
-              endDate = now;
+              startDate = moment().startOf('week').add(1, 'days'); // 周一
+              endDate = moment();
               break;
             case 'lastWeek':
-              startDate = moment(now).subtract(1, 'weeks').startOf('week').add(1, 'days');
-              endDate = moment(startDate).add(6, 'days');
+              startDate = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+              endDate = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
               break;
             case 'thisMonth':
-              startDate = moment(now).startOf('month');
-              endDate = now;
+              startDate = moment().startOf('month');
+              endDate = moment();
               break;
             case 'lastMonth':
-              startDate = moment(now).subtract(1, 'months').startOf('month');
-              endDate = moment(now).subtract(1, 'months').endOf('month');
+              startDate = moment().subtract(1, 'months').startOf('month');
+              endDate = moment().subtract(1, 'months').endOf('month');
               break;
             case 'last7Days':
-              startDate = moment(now).subtract(6, 'days');
-              endDate = now;
+              startDate = moment().subtract(6, 'days');
+              endDate = moment();
               break;
             case 'last30Days':
-              startDate = moment(now).subtract(29, 'days');
-              endDate = now;
+              startDate = moment().subtract(29, 'days');
+              endDate = moment();
               break;
             case 'last90Days':
-              startDate = moment(now).subtract(89, 'days');
-              endDate = now;
+              startDate = moment().subtract(89, 'days');
+              endDate = moment();
               break;
             case 'thisQuarter':
-              startDate = moment(now).startOf('quarter');
-              endDate = now;
+              startDate = moment().startOf('quarter');
+              endDate = moment();
               break;
             case 'lastQuarter':
-              startDate = moment(now).subtract(1, 'quarters').startOf('quarter');
-              endDate = moment(now).subtract(1, 'quarters').endOf('quarter');
+              startDate = moment().subtract(1, 'quarters').startOf('quarter');
+              endDate = moment().subtract(1, 'quarters').endOf('quarter');
               break;
             case 'thisYear':
-              startDate = moment(now).startOf('year');
-              endDate = now;
+              startDate = moment().startOf('year');
+              endDate = moment();
               break;
             case 'lastYear':
-              startDate = moment(now).subtract(1, 'years').startOf('year');
-              endDate = moment(now).subtract(1, 'years').endOf('year');
+              startDate = moment().subtract(1, 'years').startOf('year');
+              endDate = moment().subtract(1, 'years').endOf('year');
               break;
             default:
-              startDate = moment(now).startOf('month');
-              endDate = now;
+              startDate = moment().startOf('month');
+              endDate = moment();
           }
           
-          // 更新daterangepicker的值
+          // 更新daterangepicker的值和显示
           const dateRangePicker = $('#dateRange').data('daterangepicker');
           if (dateRangePicker) {
             dateRangePicker.setStartDate(startDate);
             dateRangePicker.setEndDate(endDate);
           }
+          // 更新输入框显示文本
+          $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
         }
       });
 
@@ -599,6 +620,28 @@
         updateTaskTypeSelectLabel();
       });
 
+      function setMultiSelectAll(selectId, isSelected) {
+        const $select = $('#' + selectId);
+        $select.find('option').prop('selected', !!isSelected);
+        $select.trigger('change');
+      }
+      $('#staffSelectAll').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('staffSelect', true);
+      });
+      $('#staffSelectNone').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('staffSelect', false);
+      });
+      $('#taskTypeSelectAll').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('taskTypeSelect', true);
+      });
+      $('#taskTypeSelectNone').click(function(e) {
+        e.preventDefault();
+        setMultiSelectAll('taskTypeSelect', false);
+      });
+
       // 加载客服列表
       loadStaffList();
       
@@ -633,13 +676,15 @@
 
     // 加载任务类型列表
     function loadTaskTypeList() {
-      $.get('/followup-task-dict/list', function(data) {
+      $.get('/api/followup-task-dict/active', function(data) {
         const $select = $('#taskTypeSelect');
         $select.empty();
-        if (data.data && data.data.length > 0) {
-          data.data.forEach(function(type) {
-            $select.append(`<option value="${type.id}" selected>${type.name}</option>`);
+        if (Array.isArray(data) && data.length > 0) {
+          data.forEach(function(type) {
+            $select.append(`<option value="${type.id}">${type.name}</option>`);
           });
+          // 加载完成后全选
+          $select.find('option').prop('selected', true);
         }
         updateTaskTypeSelectLabel();
       });
@@ -782,16 +827,45 @@
         trendChart.destroy();
       }
 
-      if (!data || data.length === 0) {
-        return;
-      }
-
       const ctx = document.getElementById('trendChart').getContext('2d');
       
-      const labels = data.map(item => moment(item.date).format('MM-DD'));
-      const followupCounts = data.map(item => item.followupCount);
-      const reexamCounts = data.map(item => item.reexamCount);
-      const reexamRates = data.map(item => item.reexamRate);
+      // 获取查询的时间范围
+      const timeRange = $('#timeRange').val();
+      const trendDimension = $('#trendDimension').val();
+      const { start, end } = calculateDateRange(timeRange);
+      
+      // 生成完整的日期序列
+      const allDates = [];
+      const current = moment(start);
+      const endDate = moment(end);
+      
+      if (trendDimension === 'month') {
+        while (current.isSameOrBefore(endDate, 'month')) {
+          allDates.push(current.format('YYYY-MM'));
+          current.add(1, 'month');
+        }
+      } else {
+        while (current.isSameOrBefore(endDate, 'day')) {
+          allDates.push(current.format('YYYY-MM-DD'));
+          current.add(1, 'day');
+        }
+      }
+      
+      // 将后端数据填充到完整的日期序列中
+      const dataMap = {};
+      if (data && data.length > 0) {
+        data.forEach(item => {
+          dataMap[item.date] = item;
+        });
+      }
+      
+      const dateFormat = trendDimension === 'month' ? 'YYYY-MM' : 'MM-DD';
+      const labels = allDates.map(date => {
+        return trendDimension === 'month' ? date : moment(date).format(dateFormat);
+      });
+      const followupCounts = allDates.map(date => dataMap[date] ? dataMap[date].followupCount : 0);
+      const reexamCounts = allDates.map(date => dataMap[date] ? dataMap[date].reexamCount : 0);
+      const reexamRates = allDates.map(date => dataMap[date] ? dataMap[date].reexamRate : 0);
 
       trendChart = new Chart(ctx, {
         type: 'line',
