@@ -2336,6 +2336,15 @@ html {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.custom-multiselect-placeholder {
+    /* 默认样式保留，特定筛选容器会被下面的选择器覆盖 */
+}
+
+/* 仅覆盖 followup 页面头部的两个筛选输入为黑色，保持与旁边普通输入一致 */
+#filter-status-container .custom-multiselect-placeholder,
+#filter-task-type-container .custom-multiselect-placeholder {
+    color: #000000;
+}
 .custom-multiselect-arrow {
     position: absolute;
     right: 10px;
