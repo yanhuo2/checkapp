@@ -137,10 +137,10 @@ export class TimeTrendService {
       return result.map((row: any) => ({
         date: row.date,
         taskCount: parseInt(row.task_count || '0', 10),
-        completionRate: parseFloat((row.completion_rate || 0).toFixed(2)),
-        connectionRate: parseFloat((row.connection_rate || 0).toFixed(2)),
+        completionRate: parseFloat((parseFloat(row.completion_rate || '0') || 0).toFixed(2)),
+        connectionRate: parseFloat((parseFloat(row.connection_rate || '0') || 0).toFixed(2)),
         workDuration: parseInt(row.work_duration || '0', 10),
-        avgDuration: parseFloat((row.avg_duration || 0).toFixed(0)),
+        avgDuration: parseFloat((parseFloat(row.avg_duration || '0') || 0).toFixed(0)),
       }));
     } catch (error) {
       this.logger.error(
@@ -510,8 +510,8 @@ export class TimeTrendService {
 
     return {
       taskCount: parseInt(result[0]?.task_count || '0', 10),
-      completionRate: parseFloat((result[0]?.completion_rate || 0).toFixed(2)),
-      connectionRate: parseFloat((result[0]?.connection_rate || 0).toFixed(2)),
+      completionRate: parseFloat((parseFloat(result[0]?.completion_rate || '0') || 0).toFixed(2)),
+      connectionRate: parseFloat((parseFloat(result[0]?.connection_rate || '0') || 0).toFixed(2)),
       workDuration: parseInt(result[0]?.work_duration || '0', 10),
     };
   }

@@ -618,7 +618,7 @@
       $.get('/statistics/reexam-statistics/staff-list', function(data) {
         const $select = $('#staffSelect');
         $select.empty();
-        $select.append(`<option value="${toggleAllValue}">全选</option>`);
+        $select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
         data.forEach(function(staff) {
           $select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
         });
@@ -648,7 +648,7 @@
       $.get('/api/followup-task-dict/active', function(data) {
         const $select = $('#taskTypeSelect');
         $select.empty();
-        $select.append(`<option value="${toggleAllValue}">全选</option>`);
+        $select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
         if (Array.isArray(data) && data.length > 0) {
           data.forEach(function(type) {
             $select.append(`<option value="${type.id}">${type.name}</option>`);
@@ -677,44 +677,39 @@
       $('#taskTypeSelectLabel').text('(未选择)');
     }
 
-    function refreshToggleAllText(selectId) {
+    function syncToggleAllOption(selectId) {
       const $select = $('#' + selectId);
+      const $toggle = $select.find(`option[value="${toggleAllValue}"]`);
       const total = $select.find('option').not(`[value="${toggleAllValue}"]`).length;
       const selectedCount = $select.find('option:selected').not(`[value="${toggleAllValue}"]`).length;
       const isAllSelected = total > 0 && selectedCount === total;
-      $select.find(`option[value="${toggleAllValue}"]`).text(isAllSelected ? '取消全选' : '全选');
+      $toggle.text('全选/取消全选');
+      $toggle.prop('selected', isAllSelected);
     }
 
     function initToggleAllOption(selectId) {
       const $select = $('#' + selectId);
       if ($select.find(`option[value="${toggleAllValue}"]`).length === 0) {
-        $select.prepend(`<option value="${toggleAllValue}">全选</option>`);
+        $select.prepend(`<option value="${toggleAllValue}">全选/取消全选</option>`);
       }
+      const $toggle = $select.find(`option[value="${toggleAllValue}"]`);
+      $toggle.data('prevSelected', !!$toggle.prop('selected'));
       let isHandling = false;
       $select.off('change.toggleAll').on('change.toggleAll', function() {
         if (isHandling) {
           return;
         }
-        const hasToggleSelected = $select.find(`option[value="${toggleAllValue}"]`).prop('selected');
-        if (!hasToggleSelected) {
-          refreshToggleAllText(selectId);
-          if (selectId === 'staffSelect') {
-            updateStaffSelectLabel();
-          }
-          if (selectId === 'taskTypeSelect') {
-            updateTaskTypeSelectLabel();
-          }
-          return;
-        }
-        isHandling = true;
-        $select.find(`option[value="${toggleAllValue}"]`).prop('selected', false);
+        const prevSelected = !!$toggle.data('prevSelected');
+        const currentSelected = !!$toggle.prop('selected');
         const $normalOptions = $select.find('option').not(`[value="${toggleAllValue}"]`);
-        const total = $normalOptions.length;
-        const selectedCount = $normalOptions.filter(':selected').length;
-        const isAllSelected = total > 0 && selectedCount === total;
-        $normalOptions.prop('selected', !isAllSelected);
-        isHandling = false;
-        refreshToggleAllText(selectId);
+        if (prevSelected !== currentSelected) {
+          // 用户点击了“全选/取消全选”
+          isHandling = true;
+          $normalOptions.prop('selected', currentSelected);
+          isHandling = false;
+        }
+        syncToggleAllOption(selectId);
+        $toggle.data('prevSelected', !!$toggle.prop('selected'));
         if (selectId === 'staffSelect') {
           updateStaffSelectLabel();
         }
@@ -722,7 +717,8 @@
           updateTaskTypeSelectLabel();
         }
       });
-      refreshToggleAllText(selectId);
+      syncToggleAllOption(selectId);
+      $toggle.data('prevSelected', !!$toggle.prop('selected'));
       if (selectId === 'staffSelect') {
         updateStaffSelectLabel();
       }
@@ -807,7 +803,7 @@
     function renderSummary(data) {
       $('#totalFollowups').text(data.totalFollowups || 0);
       $('#totalReexams').text(data.totalReexams || 0);
-      $('#reexamRate').text((data.reexamRate || 0) + '%');
+      $('#reexamRate').text((Number(data.reexamRate || 0) || 0).toFixed(2) + '%');
       $('#avgDaysToReexam').text((data.avgDaysToReexam || 0).toFixed(1) + '天');
     }
 
@@ -830,11 +826,23 @@
         return;
       }
 
+      let totalFollowupsSum = 0;
+      let totalReexamsSum = 0;
+      let weightedDaysSum = 0;
+      let weightedDaysCount = 0;
+
       data.forEach(function(item, index) {
         const rateClass = item.reexamRate >= 30 ? 'rate-high' : (item.reexamRate >= 20 ? 'rate-medium' : 'rate-low');
         const rateText = item.reexamRate >= 30 ? '优秀' : (item.reexamRate >= 20 ? '良好' : '一般');
 
         const detailUrl = `/statistics/reexam-detail?staffId=${item.staffId}&staffName=${encodeURIComponent(item.staffName)}&${getQueryString()}`;
+
+        totalFollowupsSum += Number(item.totalFollowups || 0);
+        totalReexamsSum += Number(item.reexamCount || 0);
+        if (item.avgDaysToReexam && Number(item.reexamCount || 0) > 0) {
+          weightedDaysSum += Number(item.avgDaysToReexam || 0) * Number(item.reexamCount || 0);
+          weightedDaysCount += Number(item.reexamCount || 0);
+        }
         
         $tbody.append(`
           <tr style="cursor: pointer;" onclick="window.open('${detailUrl}', '_blank')" title="点击查看详情">
@@ -842,16 +850,31 @@
             <td>
               ${item.staffName} <i class="fas fa-external-link-alt ms-1" style="font-size: 0.75rem;"></i>
             </td>
-            <td>${item.totalFollowups}</td>
-            <td>${item.reexamCount}</td>
-            <td><strong>${item.reexamRate}%</strong></td>
-            <td>${item.avgDaysToReexam ? item.avgDaysToReexam.toFixed(1) + '天' : '--'}</td>
+            <td class="text-end">${Number(item.totalFollowups || 0)}</td>
+            <td class="text-end">${Number(item.reexamCount || 0)}</td>
+            <td class="text-end"><strong>${(Number(item.reexamRate || 0) || 0).toFixed(2)}%</strong></td>
+            <td class="text-end">${item.avgDaysToReexam ? (Number(item.avgDaysToReexam || 0) || 0).toFixed(1) + '天' : '--'}</td>
             <td>
               <span class="rate-badge ${rateClass}">${rateText}</span>
             </td>
           </tr>
         `);
       });
+
+      const overallRate = totalFollowupsSum > 0 ? (totalReexamsSum * 100) / totalFollowupsSum : 0;
+      const overallAvgDays = weightedDaysCount > 0 ? weightedDaysSum / weightedDaysCount : 0;
+
+      $tbody.append(`
+        <tr class="table-secondary fw-bold">
+          <td class="text-center">-</td>
+          <td>合计</td>
+          <td class="text-end">${totalFollowupsSum}</td>
+          <td class="text-end">${totalReexamsSum}</td>
+          <td class="text-end"><strong>${overallRate.toFixed(2)}%</strong></td>
+          <td class="text-end">${weightedDaysCount > 0 ? overallAvgDays.toFixed(1) + '天' : '--'}</td>
+          <td>--</td>
+        </tr>
+      `);
     }
 
     function calculateDateRange(timeRange) {
@@ -959,10 +982,17 @@
         }
       }
       
-      // 将后端数据填充到完整的日期序列中
+      // 将后端数据填充到完整的日期序列中（兼容 YYYY-MM-DD / YYYY-MM / MM-DD）
       const dataMap = {};
       if (data && data.length > 0) {
         data.forEach(item => {
+          if (trendDimension === 'day' && typeof item.date === 'string' && /^\\d{2}-\\d{2}$/.test(item.date)) {
+            const match = allDates.find((d) => d.endsWith(item.date));
+            if (match) {
+              dataMap[match] = item;
+              return;
+            }
+          }
           dataMap[item.date] = item;
         });
       }
@@ -971,35 +1001,44 @@
       const labels = allDates.map(date => {
         return trendDimension === 'month' ? date : moment(date).format(dateFormat);
       });
-      const followupCounts = allDates.map(date => dataMap[date] ? dataMap[date].followupCount : 0);
-      const reexamCounts = allDates.map(date => dataMap[date] ? dataMap[date].reexamCount : 0);
-      const reexamRates = allDates.map(date => dataMap[date] ? dataMap[date].reexamRate : 0);
+      const followupCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].followupCount) || 0) || 0);
+      const reexamCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamCount) || 0) || 0);
+      const reexamRates = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamRate) || 0) || 0);
 
+      // 用“柱状(次数) + 折线(复查率)”替代三条折线，阅读更清晰
       trendChart = new Chart(ctx, {
-        type: 'line',
+        type: 'bar',
         data: {
           labels: labels,
           datasets: [
             {
+              type: 'bar',
               label: '随访次数',
               data: followupCounts,
+              backgroundColor: 'rgba(66, 153, 225, 0.5)',
               borderColor: '#4299e1',
-              backgroundColor: 'rgba(66, 153, 225, 0.1)',
+              borderWidth: 1,
               yAxisID: 'y',
             },
             {
+              type: 'bar',
               label: '复查次数',
               data: reexamCounts,
+              backgroundColor: 'rgba(72, 187, 120, 0.5)',
               borderColor: '#48bb78',
-              backgroundColor: 'rgba(72, 187, 120, 0.1)',
+              borderWidth: 1,
               yAxisID: 'y',
             },
             {
+              type: 'line',
               label: '复查率(%)',
               data: reexamRates,
               borderColor: '#ed8936',
               backgroundColor: 'rgba(237, 137, 54, 0.1)',
               yAxisID: 'y1',
+              tension: 0.3,
+              pointRadius: 2,
+              pointHoverRadius: 4,
             }
           ]
         },
@@ -1023,6 +1062,10 @@
                     label += ': ';
                   }
                   if (context.parsed.y !== null) {
+                    if (context.datasetIndex === 2) {
+                      label += (Number(context.parsed.y || 0) || 0).toFixed(2) + '%';
+                      return label;
+                    }
                     label += context.parsed.y;
                     if (context.datasetIndex === 2) {
                       label += '%';
@@ -1041,7 +1084,8 @@
               title: {
                 display: true,
                 text: '次数'
-              }
+              },
+              beginAtZero: true,
             },
             y1: {
               type: 'linear',
@@ -1051,6 +1095,8 @@
                 display: true,
                 text: '复查率(%)'
               },
+              beginAtZero: true,
+              max: 100,
               grid: {
                 drawOnChartArea: false,
               },
@@ -1082,7 +1128,7 @@
         '客服姓名': item.staffName,
         '随访次数': item.totalFollowups,
         '复查次数': item.reexamCount,
-        '复查率(%)': item.reexamRate,
+        '复查率(%)': (Number(item.reexamRate || 0) || 0).toFixed(2),
         '平均复查天数': item.avgDaysToReexam ? item.avgDaysToReexam.toFixed(1) : '--',
         '评级': item.reexamRate >= 30 ? '优秀' : (item.reexamRate >= 20 ? '良好' : '一般')
       }));

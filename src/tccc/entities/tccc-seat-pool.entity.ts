@@ -11,7 +11,7 @@ import {
  * TCCC座席ID池实体
  * 管理有限的座席ID资源
  */
-@Entity('TCCC_Seat_Pool')
+@Entity('tccc_seat_pool')
 export class TcccSeatPool {
   @PrimaryGeneratedColumn({ comment: '主键ID' })
   id: number;
@@ -42,37 +42,21 @@ export class TcccSeatPool {
   isActive: boolean;
 
   @Column({ 
-    name: 'is_occupied', 
-    type: 'tinyint',
-    default: 0,
-    comment: '是否被占用：1-占用中 0-空闲' 
-  })
-  isOccupied: boolean;
-
-  @Column({ 
-    name: 'occupied_by_user_id', 
+    name: 'last_used_user_id', 
     type: 'int',
     nullable: true,
-    comment: '当前占用该座席的用户ID' 
+    comment: '最后使用用户ID' 
   })
   @Index()
-  occupiedByUserId: number;
+  lastUsedUserId: number;
 
   @Column({ 
-    name: 'occupied_at', 
-    type: 'datetime',
+    name: 'last_used_user_name', 
+    length: 255,
     nullable: true,
-    comment: '占用时间' 
+    comment: '最后使用用户名称' 
   })
-  occupiedAt: Date;
-
-  @Column({ 
-    name: 'released_at', 
-    type: 'datetime',
-    nullable: true,
-    comment: '释放时间' 
-  })
-  releasedAt: Date;
+  lastUsedUserName: string;
 
   @Column({ 
     name: 'last_used_at', 
@@ -81,14 +65,6 @@ export class TcccSeatPool {
     comment: '最后使用时间' 
   })
   lastUsedAt: Date;
-
-  @Column({ 
-    name: 'usage_count', 
-    type: 'int',
-    default: 0,
-    comment: '使用次数统计' 
-  })
-  usageCount: number;
 
   @Column({ 
     name: 'notes', 

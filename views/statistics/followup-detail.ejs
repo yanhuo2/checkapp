@@ -369,42 +369,41 @@
       $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
     }
 
-    function refreshToggleAllText(selectId) {
+    function syncToggleAllOption(selectId) {
       const select = $('#' + selectId);
       const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
       const selectedCount = select
         .find('option:selected')
         .not(`[value="${toggleAllValue}"]`).length;
       const isAllSelected = total > 0 && selectedCount === total;
-      select.find(`option[value="${toggleAllValue}"]`).text(isAllSelected ? '取消全选' : '全选');
+      select.find(`option[value="${toggleAllValue}"]`).text('全选/取消全选').prop('selected', isAllSelected);
     }
 
     function initToggleAllOption(selectId) {
       const select = $('#' + selectId);
       if (select.find(`option[value="${toggleAllValue}"]`).length === 0) {
-        select.prepend(`<option value="${toggleAllValue}">全选</option>`);
+        select.prepend(`<option value="${toggleAllValue}">全选/取消全选</option>`);
       }
+      const toggleOption = select.find(`option[value="${toggleAllValue}"]`);
+      toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
       let isHandling = false;
       select.off('change.toggleAll').on('change.toggleAll', function() {
         if (isHandling) {
           return;
         }
-        const hasToggleSelected = select.find(`option[value="${toggleAllValue}"]`).prop('selected');
-        if (!hasToggleSelected) {
-          refreshToggleAllText(selectId);
-          return;
-        }
-        isHandling = true;
-        select.find(`option[value="${toggleAllValue}"]`).prop('selected', false);
+        const prevSelected = !!toggleOption.data('prevSelected');
+        const currentSelected = !!toggleOption.prop('selected');
         const normalOptions = select.find('option').not(`[value="${toggleAllValue}"]`);
-        const total = normalOptions.length;
-        const selectedCount = normalOptions.filter(':selected').length;
-        const isAllSelected = total > 0 && selectedCount === total;
-        normalOptions.prop('selected', !isAllSelected);
-        isHandling = false;
-        refreshToggleAllText(selectId);
+        if (prevSelected !== currentSelected) {
+          isHandling = true;
+          normalOptions.prop('selected', currentSelected);
+          isHandling = false;
+        }
+        syncToggleAllOption(selectId);
+        toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
       });
-      refreshToggleAllText(selectId);
+      syncToggleAllOption(selectId);
+      toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
     }
 
     function loadStaffList() {
@@ -413,13 +412,14 @@
           allStaff = response.data;
           const $select = $('#staffSelect');
           $select.empty();
-          $select.append(`<option value="${toggleAllValue}">全选</option>`);
+          $select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
           response.data.forEach(function(staff) {
             $select.append(`<option value="${staff.id}">${staff.name}</option>`);
           });
           // 默认全选
           $select.find('option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
           initToggleAllOption('staffSelect');
+          syncToggleAllOption('staffSelect');
         }
       });
     }

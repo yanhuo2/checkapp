@@ -118,10 +118,11 @@ export class ReexamStatisticsService {
       
       // 根据trendDimension决定日期格式
       const dimension = query.trendDimension || 'day';
-      let dateFormat = 'DATE(fr.create_time)';
-      let groupBy = 'DATE(fr.create_time)';
-      let dateFormatTask = 'DATE(ft.startDateTime)';
-      let groupByTask = 'DATE(ft.startDateTime)';
+      // 统一返回字符串日期，避免 MySQL DATE 类型被驱动解析为 Date 对象导致前端无法匹配
+      let dateFormat = "DATE_FORMAT(fr.create_time, '%Y-%m-%d')";
+      let groupBy = "DATE_FORMAT(fr.create_time, '%Y-%m-%d')";
+      let dateFormatTask = "DATE_FORMAT(ft.startDateTime, '%Y-%m-%d')";
+      let groupByTask = "DATE_FORMAT(ft.startDateTime, '%Y-%m-%d')";
       
       if (dimension === 'month') {
         dateFormat = "DATE_FORMAT(fr.create_time, '%Y-%m')";

@@ -1,6 +1,6 @@
 import { Injectable, Logger, HttpException, HttpStatus, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull } from 'typeorm';
+import { Repository } from 'typeorm';
 import { TcccSeatPool } from './entities/tccc-seat-pool.entity';
 import { User } from '../user/entities/user.entity';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -37,20 +37,20 @@ export class TcccSeatPoolService {
     const seatsWithUserNames = await Promise.all(
       seats.map(async (seat) => {
         let userName = null;
-        if (seat.occupiedByUserId) {
+        if (seat.lastUsedUserId) {
           try {
             const user = await this.userRepository.findOne({
-              where: { ID: seat.occupiedByUserId },
+              where: { ID: seat.lastUsedUserId },
               select: ['name'],
             });
             userName = user?.name || null;
           } catch (error) {
-            this.logger.error(`获取用户 ${seat.occupiedByUserId} 名称失败: ${error.message}`);
+            this.logger.error(`获取用户 ${seat.lastUsedUserId} 名称失败: ${error.message}`);
           }
         }
         return {
           ...seat,
-          occupiedByUserName: userName,
+          lastUsedUserName: seat.lastUsedUserName || userName,
         };
       })
     );
@@ -91,7 +91,6 @@ export class TcccSeatPoolService {
       seatName: seatName || seatId,
       notes,
       isActive: true,
-      isOccupied: false,
     });
 
     await this.seatPoolRepository.save(seat);
@@ -122,10 +121,6 @@ export class TcccSeatPoolService {
   async remove(id: number): Promise<void> {
     const seat = await this.findOne(id);
 
-    if (seat.isOccupied) {
-      throw new HttpException('该座席正在使用中，无法删除', HttpStatus.BAD_REQUEST);
-    }
-
     await this.seatPoolRepository.delete({ id });
     this.logger.log(`删除座席 ID: ${id}, 座席ID: ${seat.seatId}`);
   }
@@ -143,10 +138,8 @@ export class TcccSeatPoolService {
     const active = await this.seatPoolRepository.count({
       where: { isActive: true },
     });
-    const occupied = await this.seatPoolRepository.count({
-      where: { isActive: true, isOccupied: true },
-    });
-    const available = active - occupied;
+    const occupied = 0;
+    const available = active;
 
     return {
       total,
@@ -163,29 +156,17 @@ export class TcccSeatPoolService {
    */
   async allocateSeat(userId: number): Promise<string | null> {
     this.logger.log(`开始为用户 ${userId} 分配座席`);
-
-    // 检查该用户是否已经占用了座席
-    const existingSeat = await this.seatPoolRepository.findOne({
-      where: {
-        occupiedByUserId: userId,
-        isOccupied: true,
-      },
+    const user = await this.userRepository.findOne({
+      where: { ID: userId },
+      select: ['ID', 'name'],
     });
-
-    if (existingSeat) {
-      this.logger.log(`用户 ${userId} 已占用座席: ${existingSeat.seatId}`);
-      return existingSeat.seatId;
-    }
-
-    // 查找第一个可用的座席（启用且未被占用）
     const availableSeat = await this.seatPoolRepository.findOne({
       where: {
         isActive: true,
-        isOccupied: false,
       },
       order: {
-        usageCount: 'ASC', // 优先分配使用次数少的座席，实现负载均衡
-        lastUsedAt: 'ASC', // 然后按最后使用时间排序
+        lastUsedAt: 'ASC',
+        id: 'ASC',
       },
     });
 
@@ -193,12 +174,8 @@ export class TcccSeatPoolService {
       this.logger.warn(`没有可用座席，用户 ${userId} 分配失败`);
       return null;
     }
-
-    // 标记座席为已占用
-    availableSeat.isOccupied = true;
-    availableSeat.occupiedByUserId = userId;
-    availableSeat.occupiedAt = new Date();
-    availableSeat.usageCount += 1;
+    availableSeat.lastUsedUserId = userId;
+    availableSeat.lastUsedUserName = user?.name || null;
     availableSeat.lastUsedAt = new Date();
 
     await this.seatPoolRepository.save(availableSeat);
@@ -213,36 +190,6 @@ export class TcccSeatPoolService {
    */
   async releaseSeat(userId: number): Promise<boolean> {
     this.logger.log(`开始释放用户 ${userId} 占用的座席`);
-
-    const occupiedSeat = await this.seatPoolRepository.findOne({
-      where: {
-        occupiedByUserId: userId,
-        isOccupied: true,
-      },
-    });
-
-    if (!occupiedSeat) {
-      this.logger.warn(`用户 ${userId} 没有占用任何座席`);
-      return false;
-    }
-
-    // 先调用TCCC API让座席下线
-    try {
-      await this.tcccService.stopStaffStatus(occupiedSeat.seatId);
-      this.logger.log(`已调用TCCC API让座席 ${occupiedSeat.seatId} 下线`);
-    } catch (error) {
-      this.logger.error(`调用TCCC API下线座席失败: ${error.message}`);
-      // 继续执行释放流程，不因API调用失败而中断
-    }
-
-    // 释放座席
-    occupiedSeat.isOccupied = false;
-    occupiedSeat.occupiedByUserId = null;
-    occupiedSeat.releasedAt = new Date();
-
-    await this.seatPoolRepository.save(occupiedSeat);
-    
-    this.logger.log(`成功释放用户 ${userId} 占用的座席: ${occupiedSeat.seatId}`);
     return true;
   }
 
@@ -252,37 +199,6 @@ export class TcccSeatPoolService {
    */
   async releaseSeatBySeatId(seatId: string): Promise<boolean> {
     this.logger.log(`开始释放座席: ${seatId}`);
-
-    const seat = await this.seatPoolRepository.findOne({
-      where: {
-        seatId,
-        isOccupied: true,
-      },
-    });
-
-    if (!seat) {
-      this.logger.warn(`座席 ${seatId} 未被占用或不存在`);
-      return false;
-    }
-
-    const userId = seat.occupiedByUserId;
-
-    // 先调用TCCC API让座席下线
-    try {
-      await this.tcccService.stopStaffStatus(seatId);
-      this.logger.log(`已调用TCCC API让座席 ${seatId} 下线`);
-    } catch (error) {
-      this.logger.error(`调用TCCC API下线座席失败: ${error.message}`);
-      // 继续执行释放流程，不因API调用失败而中断
-    }
-
-    seat.isOccupied = false;
-    seat.occupiedByUserId = null;
-    seat.releasedAt = new Date();
-
-    await this.seatPoolRepository.save(seat);
-    
-    this.logger.log(`成功释放座席 ${seatId}，之前由用户 ${userId} 占用`);
     return true;
   }
 
@@ -292,14 +208,7 @@ export class TcccSeatPoolService {
    * @returns 座席ID，如果用户没有占用座席则返回null
    */
   async getUserOccupiedSeat(userId: number): Promise<string | null> {
-    const seat = await this.seatPoolRepository.findOne({
-      where: {
-        occupiedByUserId: userId,
-        isOccupied: true,
-      },
-    });
-
-    return seat?.seatId || null;
+    return null;
   }
 
   /**
@@ -308,42 +217,7 @@ export class TcccSeatPoolService {
    */
   @Cron(CronExpression.EVERY_10_MINUTES)
   async cleanupStaleSeats(): Promise<void> {
-    this.logger.log('开始执行座席清理任务');
-
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-
-    const staleSeats = await this.seatPoolRepository.find({
-      where: {
-        isOccupied: true,
-        occupiedAt: IsNull(),
-      },
-    });
-
-    // 查找占用时间超过1小时的座席
-    const longOccupiedSeats = await this.seatPoolRepository
-      .createQueryBuilder('seat')
-      .where('seat.is_occupied = :occupied', { occupied: true })
-      .andWhere('seat.occupied_at < :oneHourAgo', { oneHourAgo })
-      .getMany();
-
-    const seatsToClean = [...staleSeats, ...longOccupiedSeats];
-
-    if (seatsToClean.length === 0) {
-      this.logger.log('没有需要清理的座席');
-      return;
-    }
-
-    for (const seat of seatsToClean) {
-      seat.isOccupied = false;
-      const userId = seat.occupiedByUserId;
-      seat.occupiedByUserId = null;
-      seat.releasedAt = new Date();
-      
-      await this.seatPoolRepository.save(seat);
-      this.logger.log(`自动清理座席: ${seat.seatId}，之前由用户 ${userId} 占用`);
-    }
-
-    this.logger.log(`座席清理任务完成，共清理 ${seatsToClean.length} 个座席`);
+    this.logger.log('开始执行座席清理任务（当前表结构不支持占用状态，跳过）');
   }
 
   /**

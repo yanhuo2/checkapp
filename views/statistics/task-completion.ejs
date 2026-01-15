@@ -347,7 +347,7 @@
             完成状态 <span class="text-muted" id="statusSelectLabel">(全选)</span>
           </label>
           <select class="form-select" id="statusSelect" multiple size="1">
-            <option value="__toggle_all__">全选</option>
+            <option value="__toggle_all__">全选/取消全选</option>
             <option value="completed" selected>已完成</option>
             <option value="processing" selected>进行中</option>
             <option value="pending" selected>待处理</option>
@@ -754,44 +754,42 @@
       $('#' + labelId).text(labelText);
     }
 
-    function refreshToggleAllText(selectId) {
+    function syncToggleAllOption(selectId) {
       const select = $('#' + selectId);
       const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
       const selectedCount = select
         .find('option:selected')
         .not(`[value="${toggleAllValue}"]`).length;
       const isAllSelected = total > 0 && selectedCount === total;
-      select.find(`option[value="${toggleAllValue}"]`).text(isAllSelected ? '取消全选' : '全选');
+      select.find(`option[value="${toggleAllValue}"]`).text('全选/取消全选').prop('selected', isAllSelected);
     }
 
     function initToggleAllOption(selectId, labelId, name) {
       const select = $('#' + selectId);
       if (select.find(`option[value="${toggleAllValue}"]`).length === 0) {
-        select.prepend(`<option value="${toggleAllValue}">全选</option>`);
+        select.prepend(`<option value="${toggleAllValue}">全选/取消全选</option>`);
       }
+      const toggleOption = select.find(`option[value="${toggleAllValue}"]`);
+      toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
       let isHandling = false;
       select.off('change.toggleAll').on('change.toggleAll', function() {
         if (isHandling) {
           return;
         }
-        const hasToggleSelected = select.find(`option[value="${toggleAllValue}"]`).prop('selected');
-        if (!hasToggleSelected) {
-          refreshToggleAllText(selectId);
-          updateSelectLabel(selectId, labelId, name);
-          return;
-        }
-        isHandling = true;
-        select.find(`option[value="${toggleAllValue}"]`).prop('selected', false);
+        const prevSelected = !!toggleOption.data('prevSelected');
+        const currentSelected = !!toggleOption.prop('selected');
         const normalOptions = select.find('option').not(`[value="${toggleAllValue}"]`);
-        const total = normalOptions.length;
-        const selectedCount = normalOptions.filter(':selected').length;
-        const isAllSelected = total > 0 && selectedCount === total;
-        normalOptions.prop('selected', !isAllSelected);
-        isHandling = false;
-        refreshToggleAllText(selectId);
+        if (prevSelected !== currentSelected) {
+          isHandling = true;
+          normalOptions.prop('selected', currentSelected);
+          isHandling = false;
+        }
+        syncToggleAllOption(selectId);
+        toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
         updateSelectLabel(selectId, labelId, name);
       });
-      refreshToggleAllText(selectId);
+      syncToggleAllOption(selectId);
+      toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
       updateSelectLabel(selectId, labelId, name);
     }
 
@@ -799,10 +797,10 @@
     function resetFilters() {
       $('#timeRange').val('thisMonth').trigger('change');
       $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
-      refreshToggleAllText('taskTypeSelect');
+      syncToggleAllOption('taskTypeSelect');
       updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
       $('#statusSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
-      refreshToggleAllText('statusSelect');
+      syncToggleAllOption('statusSelect');
       updateSelectLabel('statusSelect', 'statusSelectLabel', '完成状态');
       loadTaskCompletionData();
     }
@@ -812,7 +810,7 @@
       $.get('/statistics/task-completion/task-types', function(data) {
         const select = $('#taskTypeSelect');
         select.empty();
-        select.append(`<option value="${toggleAllValue}">全选</option>`);
+        select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
         data.forEach(function(type) {
           select.append(`<option value="${type.id}" selected>${type.name}</option>`);
         });

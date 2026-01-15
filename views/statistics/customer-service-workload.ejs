@@ -7,7 +7,6 @@
   <link href="/static/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
   <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
-  <link href="/static/css/libs/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <style>
     /* 卡片样式 */
     .card {
@@ -682,44 +681,43 @@
       $('#' + labelId).text(labelText);
     }
 
-    function refreshToggleAllText(selectId) {
+    function syncToggleAllOption(selectId) {
       const select = $('#' + selectId);
       const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
       const selectedCount = select
         .find('option:selected')
         .not(`[value="${toggleAllValue}"]`).length;
       const isAllSelected = total > 0 && selectedCount === total;
-      select.find(`option[value="${toggleAllValue}"]`).text(isAllSelected ? '取消全选' : '全选');
+      select.find(`option[value="${toggleAllValue}"]`).text('全选/取消全选').prop('selected', isAllSelected);
     }
 
     function initToggleAllOption(selectId, labelId, name) {
       const select = $('#' + selectId);
       if (select.find(`option[value="${toggleAllValue}"]`).length === 0) {
-        select.prepend(`<option value="${toggleAllValue}">全选</option>`);
+        select.prepend(`<option value="${toggleAllValue}">全选/取消全选</option>`);
       }
+      const toggleOption = select.find(`option[value="${toggleAllValue}"]`);
+      toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
       let isHandling = false;
       select.off('change.toggleAll').on('change.toggleAll', function() {
         if (isHandling) {
           return;
         }
-        const hasToggleSelected = select.find(`option[value="${toggleAllValue}"]`).prop('selected');
-        if (!hasToggleSelected) {
-          refreshToggleAllText(selectId);
-          updateSelectLabel(selectId, labelId, name);
-          return;
-        }
-        isHandling = true;
-        select.find(`option[value="${toggleAllValue}"]`).prop('selected', false);
+        const prevSelected = !!toggleOption.data('prevSelected');
+        const currentSelected = !!toggleOption.prop('selected');
         const normalOptions = select.find('option').not(`[value="${toggleAllValue}"]`);
-        const total = normalOptions.length;
-        const selectedCount = normalOptions.filter(':selected').length;
-        const isAllSelected = total > 0 && selectedCount === total;
-        normalOptions.prop('selected', !isAllSelected);
-        isHandling = false;
-        refreshToggleAllText(selectId);
+        if (prevSelected !== currentSelected) {
+          // 用户点击了“全选/取消全选”
+          isHandling = true;
+          normalOptions.prop('selected', currentSelected);
+          isHandling = false;
+        }
+        syncToggleAllOption(selectId);
+        toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
         updateSelectLabel(selectId, labelId, name);
       });
-      refreshToggleAllText(selectId);
+      syncToggleAllOption(selectId);
+      toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
       updateSelectLabel(selectId, labelId, name);
     }
 
@@ -730,12 +728,12 @@
       
       // 全选客服人员
       $('#staffSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
-      refreshToggleAllText('staffSelect');
+      syncToggleAllOption('staffSelect');
       updateSelectLabel('staffSelect', 'staffSelectLabel', '客服人员');
       
       // 全选任务类型
       $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
-      refreshToggleAllText('taskTypeSelect');
+      syncToggleAllOption('taskTypeSelect');
       updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel', '任务类型');
       
       // 自动查询
@@ -747,7 +745,7 @@
       $.get('/statistics/customer-service-workload/staff-list', function(data) {
         const select = $('#staffSelect');
         select.empty();
-        select.append(`<option value="${toggleAllValue}">全选</option>`);
+        select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
         data.forEach(function(staff) {
           // 默认全选
           select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
@@ -763,7 +761,7 @@
       $.get('/statistics/customer-service-workload/task-types', function(data) {
         const select = $('#taskTypeSelect');
         select.empty();
-        select.append(`<option value="${toggleAllValue}">全选</option>`);
+        select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
         data.forEach(function(type) {
           // 默认全选
           select.append(`<option value="${type.id}" selected>${type.name}</option>`);
