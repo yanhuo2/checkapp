@@ -171,7 +171,7 @@ function showScriptAuditModal(scriptData) {
                             <i class="fas fa-times me-1"></i>取消
                         </button>
                         <button type="button" class="btn btn-primary" onclick="submitAudit(${scriptId}, ${taskId})" style="min-width: 120px;">
-                            <i class="fas fa-paper-plane me-1"></i>提交审核
+                            <i class="fas fa-paper-plane me-1"></i>提交
                         </button>
                     </div>
                 </div>
