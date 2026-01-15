@@ -225,24 +225,38 @@ export class FollowupTaskService {
       queryParams.push(new Date(filterDto.endDateTime));
     }
 
-    // 任务状态筛选
+    // 任务状态筛选（支持单值或数组），将历史可能的 in_progress 规范为 processing
     if (filterDto.status) {
-      // 当筛选条件是 "in_progress"（进行中）时，同时匹配 "processing"（处理中）和 "in_progress"（进行中）
-      // 因为这两个状态在业务上是等价的
-      if (filterDto.status === "in_progress") {
-        whereConditions.push("(t.status = ? OR t.status = ?)");
-        queryParams.push("processing");
-        queryParams.push("in_progress");
+      if (Array.isArray(filterDto.status)) {
+        const mappedStatuses = filterDto.status
+          .filter(s => s)
+          .map(s => (s === "in_progress" ? "processing" : s));
+        const uniqueStatuses = Array.from(new Set(mappedStatuses));
+        if (uniqueStatuses.length > 0) {
+          const placeholders = uniqueStatuses.map(() => "?").join(", ");
+          whereConditions.push(`t.status IN (${placeholders})`);
+          queryParams.push(...uniqueStatuses);
+        }
       } else {
+        const statusValue = filterDto.status === "in_progress" ? "processing" : filterDto.status;
         whereConditions.push("t.status = ?");
-        queryParams.push(filterDto.status);
+        queryParams.push(statusValue);
       }
     }
 
-    // 任务类型筛选
+    // 任务类型筛选（支持单值或数组）
     if (filterDto.taskType) {
-      whereConditions.push("t.dict_id = ?");
-      queryParams.push(filterDto.taskType);
+      if (Array.isArray(filterDto.taskType)) {
+        const types = filterDto.taskType.map(t => parseInt(String(t))).filter(t => !isNaN(t));
+        if (types.length > 0) {
+          const placeholders = types.map(() => "?").join(", ");
+          whereConditions.push(`t.dict_id IN (${placeholders})`);
+          queryParams.push(...types);
+        }
+      } else {
+        whereConditions.push("t.dict_id = ?");
+        queryParams.push(filterDto.taskType);
+      }
     }
 
     // 客户姓名筛选
@@ -2018,24 +2032,38 @@ export class FollowupTaskService {
         queryParams.push(endDate);
       }
 
-      // 任务状态筛选
+      // 任务状态筛选（支持单值或数组），将 in_progress 规范为 processing
       if (filterDto.status) {
-        // 当筛选条件是 "in_progress"（进行中）时，同时匹配 "processing"（处理中）和 "in_progress"（进行中）
-        // 因为这两个状态在业务上是等价的
-        if (filterDto.status === "in_progress") {
-          whereConditions.push("(t.status = ? OR t.status = ?)");
-          queryParams.push("processing");
-          queryParams.push("in_progress");
+        if (Array.isArray(filterDto.status)) {
+          const mappedStatuses = filterDto.status
+            .filter(s => s)
+            .map(s => (s === "in_progress" ? "processing" : s));
+          const uniqueStatuses = Array.from(new Set(mappedStatuses));
+          if (uniqueStatuses.length > 0) {
+            const placeholders = uniqueStatuses.map(() => "?").join(", ");
+            whereConditions.push(`t.status IN (${placeholders})`);
+            queryParams.push(...uniqueStatuses);
+          }
         } else {
+          const statusValue = filterDto.status === "in_progress" ? "processing" : filterDto.status;
           whereConditions.push("t.status = ?");
-          queryParams.push(filterDto.status);
+          queryParams.push(statusValue);
         }
       }
 
-      // 任务类型筛选
+      // 任务类型筛选（支持单值或数组）
       if (filterDto.taskType) {
-        whereConditions.push("t.dict_id = ?");
-        queryParams.push(filterDto.taskType);
+        if (Array.isArray(filterDto.taskType)) {
+          const types = filterDto.taskType.map(t => parseInt(String(t))).filter(t => !isNaN(t));
+          if (types.length > 0) {
+            const placeholders = types.map(() => "?").join(", ");
+            whereConditions.push(`t.dict_id IN (${placeholders})`);
+            queryParams.push(...types);
+          }
+        } else {
+          whereConditions.push("t.dict_id = ?");
+          queryParams.push(filterDto.taskType);
+        }
       }
 
       // 健管师筛选

@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsOptional, IsString, IsDateString, IsNumber } from "class-validator";
+import { IsOptional, IsString, IsDateString, IsNumber, IsArray } from "class-validator";
 import { Transform, Type } from "class-transformer";
 
 /**
@@ -30,8 +30,15 @@ export class FollowupTaskStatisticsDto {
     example: "pending",
   })
   @IsOptional()
-  @IsString()
-  status?: string;
+  @Transform(({ value }) => {
+    if (!value) return undefined;
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string' && value.indexOf(',') >= 0) return value.split(',').map(v => v.trim()).filter(Boolean);
+    return [String(value).trim()];
+  })
+  @IsArray()
+  @IsString({ each: true })
+  status?: string[];
 
   @ApiProperty({
     description: "任务类型ID",
@@ -39,9 +46,15 @@ export class FollowupTaskStatisticsDto {
     example: 1,
   })
   @IsOptional()
-  @Transform(({ value }) => (value ? parseInt(value) : undefined))
-  @IsNumber()
-  taskType?: number;
+  @Transform(({ value }) => {
+    if (!value) return undefined;
+    if (Array.isArray(value)) return value.map(v => parseInt(v));
+    if (typeof value === 'string' && value.indexOf(',') >= 0) return value.split(',').map(v => parseInt(v));
+    return [parseInt(value)];
+  })
+  @IsArray()
+  @IsNumber({}, { each: true })
+  taskType?: number[];
 
   @ApiProperty({
     description: "健管师ID",

@@ -58,13 +58,22 @@
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">任务状态</label>
-                                                <select class="form-select" id="filter-status">
+                                                <!-- 隐藏的原始 select（保留 id 以兼容现有逻辑）-->
+                                                <select class="form-select" id="filter-status" multiple style="display: none;">
                                                     <option value="">全部状态</option>
                                                     <option value="pending">待处理</option>
-                                                    <option value="in_progress">进行中</option>
+                                                    <option value="processing">处理中</option>
                                                     <option value="completed">已完成</option>
                                                     <option value="cancelled">已取消</option>
                                                 </select>
+                                                <!-- 自定义多选下拉容器 -->
+                                                <div class="custom-multiselect" id="filter-status-container">
+                                                    <div class="custom-multiselect-input" tabindex="0">
+                                                        <span class="custom-multiselect-placeholder">全部状态</span>
+                                                    </div>
+                                                    <i class="fas fa-chevron-down custom-multiselect-arrow"></i>
+                                                    <div class="custom-multiselect-dropdown"></div>
+                                                </div>
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">团检单位</label>
@@ -73,10 +82,19 @@
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">任务类型</label>
-                                                <select class="form-select" id="filter-task-type">
+                                                <!-- 隐藏的原始 select（保留 id 以兼容现有逻辑）-->
+                                                <select class="form-select" id="filter-task-type" multiple style="display: none;">
                                                     <option value="">全部类型</option>
                                                     <!-- 任务类型选项将动态加载 -->
                                                 </select>
+                                                <!-- 自定义多选下拉容器 -->
+                                                <div class="custom-multiselect" id="filter-task-type-container">
+                                                    <div class="custom-multiselect-input" tabindex="0">
+                                                        <span class="custom-multiselect-placeholder">全部类型</span>
+                                                    </div>
+                                                    <i class="fas fa-chevron-down custom-multiselect-arrow"></i>
+                                                    <div class="custom-multiselect-dropdown"></div>
+                                                </div>
                                             </div>
                                         </div>
                                         <div class="row align-items-center mt-3">
