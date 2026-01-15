@@ -374,7 +374,7 @@ async function viewAuditDetail(auditId) {
 /**
  * 渲染审核详情
  */
-function renderAuditDetail(audit) {
+async function renderAuditDetail(audit) {
   const approvalBadge = audit.isApproved
     ? '<span class="badge badge-success fs-6"><i class="fas fa-check me-2"></i>审核通过</span>'
     : '<span class="badge badge-danger fs-6"><i class="fas fa-times me-2"></i>审核未通过</span>';
@@ -428,10 +428,263 @@ function renderAuditDetail(audit) {
           <div class="p-3 bg-light rounded">${audit.auditComments || '无'}</div>
         </div>
       </div>
+      <div class="col-12">
+        <hr class="my-3">
+        <h6 class="fw-bold mb-3">
+          <i class="fas fa-stream me-2 text-primary"></i>审核历史时间线
+        </h6>
+        <div id="auditReportTimeline">
+          <div class="text-center py-3">
+            <i class="fas fa-spinner fa-spin"></i> 加载时间线...
+          </div>
+        </div>
+      </div>
     </div>
   `;
 
   $('#auditDetailContent').html(content);
+
+  // 加载时间线
+  await loadAuditReportTimeline(audit.scriptId);
+}
+
+/**
+ * 加载审核报表的时间线
+ */
+async function loadAuditReportTimeline(scriptId) {
+  try {
+    const response = await fetch(`/api/script-audit/timeline/${scriptId}`);
+    const result = await response.json();
+
+    if (result.success && result.data && result.data.length > 0) {
+      // 调试：输出原始数据
+      console.log('📊 后端返回的原始时间线数据:', result.data);
+
+      // 按scriptId分组（而不是按遍历顺序）
+      const scriptGroups = new Map();
+
+      // 先遍历一遍，建立scriptId到话术和审核记录的映射
+      result.data.forEach((item, idx) => {
+        console.log(`处理第${idx}条数据:`, {
+          type: item.type,
+          scriptId: item.data.scriptId,
+          scriptId类型: typeof item.data.scriptId,
+          time: item.time
+        });
+
+        if (item.type === 'generate') {
+          // 统一转为字符串作为Map的key
+          const itemScriptId = String(item.data.scriptId);
+          console.log(`  -> 话术生成记录，scriptId=${itemScriptId} (类型: ${typeof item.data.scriptId})`);
+          if (!scriptGroups.has(itemScriptId)) {
+            scriptGroups.set(itemScriptId, {
+              generate: item,
+              audits: []
+            });
+            console.log(`  -> 创建新组`);
+          } else {
+            // 如果组已存在，更新generate
+            scriptGroups.get(itemScriptId).generate = item;
+            console.log(`  -> 更新已存在的组，当前审核数=${scriptGroups.get(itemScriptId).audits.length}`);
+          }
+        } else if (item.type === 'audit') {
+          // 统一转为字符串作为Map的key
+          const itemScriptId = String(item.data.scriptId);
+          console.log(`  -> 审核记录，scriptId=${itemScriptId} (类型: ${typeof item.data.scriptId})`);
+          if (!scriptGroups.has(itemScriptId)) {
+            scriptGroups.set(itemScriptId, {
+              generate: null,
+              audits: []
+            });
+            console.log(`  -> 创建新组（无生成记录）`);
+          }
+          scriptGroups.get(itemScriptId).audits.push(item);
+          console.log(`  -> 添加到组，当前审核数=${scriptGroups.get(itemScriptId).audits.length}`);
+        }
+      });
+
+      console.log('📦 分组后的 Map:', scriptGroups);
+
+      // 将Map转为数组，按话术生成时间排序（最老的在前）
+      const groups = Array.from(scriptGroups.values())
+        .filter(g => g.generate);
+
+      // 调试日志
+      console.log('📊 审核报表时间线分组结果:', groups);
+      groups.forEach((group, index) => {
+        console.log(`第${index + 1}次话术 [ID=${group.generate.data.scriptId}]:`, {
+          生成时间: group.generate.time,
+          审核记录数: group.audits.length,
+          审核记录: group.audits.map(a => ({
+            scriptId: a.data.scriptId,
+            时间: a.time,
+            结果: a.data.isApproved ? '通过' : '不通过',
+            审核人: a.data.auditor
+          }))
+        });
+      });
+
+      // 构建时间线HTML（卡片式设计）
+      let tableHtml = `
+        <style>
+          .timeline-container { position: relative; }
+          .timeline-item { margin-bottom: 1.5rem; }
+          .timeline-card { 
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+            transition: all 0.3s ease;
+          }
+          .timeline-card:hover { 
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+            transform: translateY(-2px);
+          }
+          .timeline-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 1.25rem;
+          }
+          .timeline-body { padding: 1.25rem; }
+          .audit-item {
+            padding: 0.875rem;
+            border-left: 3px solid #e9ecef;
+            margin-bottom: 0.75rem;
+            background: #f8f9fa;
+            border-radius: 0 8px 8px 0;
+            transition: all 0.2s ease;
+          }
+          .audit-item:hover {
+            border-left-color: #667eea;
+            background: #fff;
+            box-shadow: 0 2px 6px rgba(102,126,234,0.1);
+          }
+          .audit-item.approved { border-left-color: #28a745; }
+          .audit-item.rejected { border-left-color: #dc3545; }
+          .badge-round {
+            border-radius: 20px;
+            padding: 0.4rem 0.8rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+          }
+          .timeline-empty {
+            text-align: center;
+            padding: 2rem;
+            color: #adb5bd;
+            font-style: italic;
+          }
+        </style>
+        <div class="timeline-container">
+      `;
+
+      groups.forEach((group, index) => {
+        const generateTime = new Date(group.generate.time).toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        // 倒序序号：最新的是第1次
+        const displayIndex = groups.length - index;
+
+        // 话术生成卡片
+        tableHtml += `
+          <div class="timeline-item">
+            <div class="timeline-card">
+              <div class="timeline-header">
+                <div class="d-flex align-items-center justify-content-between">
+                  <div class="d-flex align-items-center">
+                    <span class="badge badge-round bg-white text-primary me-2" style="font-size: 0.85rem;">
+                      <i class="fas fa-robot me-1"></i>第 ${displayIndex} 次生成
+                    </span>
+                    <span style="font-size: 0.9rem; opacity: 0.95;">
+                      <i class="far fa-clock me-1"></i>${generateTime}
+                    </span>
+                  </div>
+                  <span class="badge badge-round bg-white bg-opacity-25" style="font-size: 0.8rem;">
+                    <i class="fas fa-user me-1"></i>${group.generate.data.operator}
+                  </span>
+                </div>
+              </div>
+              <div class="timeline-body">
+        `;
+
+        if (group.audits.length > 0) {
+          tableHtml += `<div style="margin-top: -0.5rem;">`;
+
+          // 所有审核记录
+          group.audits.forEach((audit, auditIndex) => {
+            const auditTime = new Date(audit.time).toLocaleString('zh-CN', {
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+            const isApproved = audit.data.isApproved;
+            const statusClass = isApproved ? 'approved' : 'rejected';
+            const statusBadge = isApproved
+              ? '<span class="badge badge-round bg-success"><i class="fas fa-check-circle me-1"></i>通过</span>'
+              : '<span class="badge badge-round bg-danger"><i class="fas fa-times-circle me-1"></i>不通过</span>';
+
+            tableHtml += `
+              <div class="audit-item ${statusClass}">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  ${statusBadge}
+                  <small class="text-muted">
+                    <i class="far fa-clock me-1"></i>${auditTime}
+                  </small>
+                </div>
+                <div class="d-flex align-items-center mb-1" style="color: #495057; font-size: 0.9rem;">
+                  <i class="fas fa-user-check me-2" style="color: #6c757d;"></i>
+                  <strong>审核人：</strong>
+                  <span class="ms-1">${audit.data.auditor}</span>
+                </div>
+                ${audit.data.comments ? `
+                  <div class="mt-2 p-2" style="background: white; border-radius: 6px; border-left: 3px solid ${isApproved ? '#28a745' : '#dc3545'}; font-size: 0.875rem;">
+                    <div class="d-flex align-items-start">
+                      <i class="fas fa-comment-dots me-2 mt-1" style="color: ${isApproved ? '#28a745' : '#dc3545'};"></i>
+                      <div>
+                        <strong class="d-block mb-1" style="color: #495057;">审核意见：</strong>
+                        <div style="color: #6c757d;">${audit.data.comments}</div>
+                      </div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          });
+
+          tableHtml += `</div>`;
+
+        } else {
+          // 没有审核记录
+          tableHtml += `
+            <div class="timeline-empty">
+              <i class="fas fa-inbox fa-2x mb-2" style="opacity: 0.5;"></i>
+              <div>暂无审核记录</div>
+            </div>
+          `;
+        }
+
+        tableHtml += `
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      tableHtml += `</div>`;
+
+      $('#auditReportTimeline').html(tableHtml);
+    } else {
+      $('#auditReportTimeline').html('<div class="text-center text-muted py-3">暂无审核历史</div>');
+    }
+  } catch (error) {
+    console.error('加载审核历史时间线失败:', error);
+    $('#auditReportTimeline').html('<div class="text-center text-danger py-3"><i class="fas fa-exclamation-circle me-1"></i>加载失败</div>');
+  }
 }
 
 /**

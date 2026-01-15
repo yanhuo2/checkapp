@@ -1835,6 +1835,7 @@ async function renderTaskList(tasks, taskCategory = null) {
             'callDuration',
             'staff',
             'lastAuditor',
+            'lastAuditStatus',
             'contactResult',
             'cooperation',
             'actions'
@@ -1911,11 +1912,20 @@ async function renderTaskList(tasks, taskCategory = null) {
                 if (visibleColumns.includes('lastAuditor')) {
                     let auditorDisplay = '-';
                     if (task.last_auditor_name) {
-                        const colorClass = task.last_audit_approved === 1 ? 'text-success' :
-                            task.last_audit_approved === 0 ? 'text-danger' : '';
-                        auditorDisplay = `<span class="${colorClass} fw-bold">${task.last_auditor_name}</span>`;
+                        auditorDisplay = `<span class="fw-bold">${task.last_auditor_name}</span>`;
                     }
                     cells.push(`<td>${auditorDisplay}</td>`);
+                }
+                if (visibleColumns.includes('lastAuditStatus')) {
+                    let statusBadge = '-';
+                    if (task.last_audit_approved !== null && task.last_audit_approved !== undefined) {
+                        if (task.last_audit_approved === 1 || task.last_audit_approved === true) {
+                            statusBadge = '<span class="badge bg-success"><i class="fas fa-check me-1"></i>通过</span>';
+                        } else {
+                            statusBadge = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i>不通过</span>';
+                        }
+                    }
+                    cells.push(`<td>${statusBadge}</td>`);
                 }
                 if (visibleColumns.includes('contactResult')) {
                     const contactHtml = task.latest_contact_result ? `<span class="call-status ${getCallStatusClass(task.latest_contact_result)}">${task.latest_contact_result}</span>` : '未记录';
@@ -1955,6 +1965,7 @@ async function renderTaskList(tasks, taskCategory = null) {
             callDuration: '通话时长',
             staff: '健管师',
             lastAuditor: '最后审批人',
+            lastAuditStatus: '最后审批状态',
             contactResult: '上次接入状态',
             cooperation: '客户配合度',
             actions: '操作'

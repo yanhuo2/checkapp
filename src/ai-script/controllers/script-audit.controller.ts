@@ -254,4 +254,89 @@ export class ScriptAuditController {
       };
     }
   }
+
+  /**
+   * 获取话术的审批状态
+   * GET /api/script-audit/status/:scriptId
+   */
+  @Get("status/:scriptId")
+  async getScriptApprovalStatus(
+    @Param("scriptId", ParseIntPipe) scriptId: number
+  ) {
+    try {
+      const status =
+        await this.scriptAuditService.getScriptApprovalStatus(scriptId);
+      return {
+        success: true,
+        data: status,
+        message: "获取审批状态成功",
+      };
+    } catch (error) {
+      this.logger.error(`获取审批状态失败: ${error.message}`, error.stack);
+      return {
+        success: false,
+        message: error.message || "获取审批状态失败",
+      };
+    }
+  }
+
+  /**
+   * 获取话术的审核历史时间线
+   * GET /api/script-audit/timeline/:scriptId
+   */
+  @Get("timeline/:scriptId")
+  async getScriptAuditTimeline(
+    @Param("scriptId", ParseIntPipe) scriptId: number
+  ) {
+    try {
+      const timeline =
+        await this.scriptAuditService.getScriptAuditTimeline(scriptId);
+      return {
+        success: true,
+        data: timeline,
+        message: "获取审核历史时间线成功",
+      };
+    } catch (error) {
+      this.logger.error(
+        `获取审核历史时间线失败: ${error.message}`,
+        error.stack
+      );
+      return {
+        success: false,
+        message: error.message || "获取审核历史时间线失败",
+      };
+    }
+  }
+
+  /**
+   * 获取客户特定随访类型的完整审核历史时间线(跨所有话术ID)
+   * GET /api/script-audit/timeline/customer/:customerId/followup/:followupTypeId
+   */
+  @Get("timeline/customer/:customerId/followup/:followupTypeId")
+  async getCustomerFollowupTimeline(
+    @Param("customerId", ParseIntPipe) customerId: number,
+    @Param("followupTypeId", ParseIntPipe) followupTypeId: number
+  ) {
+    try {
+      const timeline =
+        await this.scriptAuditService.getCustomerFollowupTimeline(
+          customerId,
+          followupTypeId
+        );
+      return {
+        success: true,
+        data: timeline,
+        message: "获取客户随访完整时间线成功",
+      };
+    } catch (error) {
+      this.logger.error(
+        `获取客户随访完整时间线失败: ${error.message}`,
+        error.stack
+      );
+      return {
+        success: false,
+        message: error.message || "获取客户随访完整时间线失败",
+      };
+    }
+  }
 }

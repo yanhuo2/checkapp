@@ -1,3 +1,102 @@
+// ==================== 全局工具函数 ====================
+
+/**
+ * 统一消息提示工具
+ */
+const MessageUtil = {
+    /**
+     * 显示消息
+     * @param {string} message - 消息内容
+     * @param {string} type - 消息类型 (info|success|warning|error)
+     */
+    show(message, type = 'info') {
+        if (typeof showMessage === 'function') {
+            showMessage(message, type);
+        } else if (typeof showToast === 'function') {
+            showToast(message, type);
+        } else {
+            const prefix = { info: 'ℹ️', success: '✅', warning: '⚠️', error: '❌' }[type] || 'ℹ️';
+            console.log(`${prefix} ${message}`);
+        }
+    },
+
+    info(message) { this.show(message, 'info'); },
+    success(message) { this.show(message, 'success'); },
+    warning(message) { this.show(message, 'warning'); },
+    error(message) { this.show(message, 'error'); }
+};
+
+/**
+ * 统一API调用工具
+ */
+const APIUtil = {
+    /**
+     * GET请求
+     * @param {string} url - API地址
+     * @param {object} options - 额外选项
+     * @returns {Promise<any>}
+     */
+    async get(url, options = {}) {
+        try {
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                },
+                ...options
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            return await response.json();
+        } catch (error) {
+            console.error(`API GET Error [${url}]:`, error);
+            if (!options.silent) {
+                MessageUtil.error(`请求失败: ${error.message}`);
+            }
+            throw error;
+        }
+    },
+
+    /**
+     * POST请求
+     * @param {string} url - API地址
+     * @param {object} data - 请求数据
+     * @param {object} options - 额外选项
+     * @returns {Promise<any>}
+     */
+    async post(url, data, options = {}) {
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                },
+                body: JSON.stringify(data),
+                ...options
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            return await response.json();
+        } catch (error) {
+            console.error(`API POST Error [${url}]:`, error);
+            if (!options.silent) {
+                MessageUtil.error(`请求失败: ${error.message}`);
+            }
+            throw error;
+        }
+    }
+};
+
+// ==================== 全局变量 ====================
+
 let currentAIScript = null;
 let selectedPresetScript = null;
 let aiScriptModalInstance = null; // 存储AI话术模态框实例
@@ -118,30 +217,17 @@ function getCustomerIdFromUrl() {
         const urlParams = new URLSearchParams(window.location.search);
         const customerId = urlParams.get('customerId');
 
-        console.log('getCustomerIdFromUrl - 原始customerId值:', customerId);
-        console.log('getCustomerIdFromUrl - customerId类型:', typeof customerId);
-        console.log('getCustomerIdFromUrl - customerId是否为空:', !customerId);
-        console.log('getCustomerIdFromUrl - customerId去除空格后:', customerId ? customerId.toString().trim() : 'undefined');
-        console.log('getCustomerIdFromUrl - parseInt结果:', customerId ? parseInt(customerId) : 'undefined');
-        console.log('getCustomerIdFromUrl - isNaN结果:', customerId ? isNaN(parseInt(customerId)) : 'undefined');
-
-        if (customerId && customerId.toString().trim() !== '') {
+        if (customerId && customerId.toString().trim()) {
             const parsedId = parseInt(customerId);
-            console.log('解析后的ID:', parsedId);
             if (!isNaN(parsedId)) {
-                console.log('✅ 从URL获取到客户ID:', parsedId);
+                console.log('从URL获取到客户ID:', parsedId);
                 return parsedId;
-            } else {
-                console.warn('❌ URL参数解析失败，parseInt返回NaN');
             }
-        } else {
-            console.warn('❌ URL参数为空或不存在');
         }
 
-        console.warn('❌ URL中未找到有效的客户ID参数:', customerId);
         return null;
     } catch (error) {
-        console.error('❌ 获取URL客户ID失败:', error);
+        console.error('获取URL客户ID失败:', error);
         return null;
     }
 }
@@ -151,67 +237,47 @@ function getCustomerIdFromUrl() {
  * @returns {number} 客户ID
  */
 function getCurrentCustomerId() {
-    console.log('=== getCurrentCustomerId 开始执行 ===');
-
     // 1. 从URL参数获取
-    console.log('步骤1: 尝试从URL获取客户ID');
     const urlCustomerId = getCustomerIdFromUrl();
-    console.log('步骤1结果: URL客户ID =', urlCustomerId);
     if (urlCustomerId !== null) {
-        console.log('✅ 成功从URL获取到客户ID:', urlCustomerId);
         return urlCustomerId;
     }
 
     // 2. 从全局变量获取
-    console.log('步骤2: 尝试从全局变量获取客户ID');
-    console.log('window.currentCustomerId =', window.currentCustomerId);
-    console.log('window.currentCustomerId类型 =', typeof window.currentCustomerId);
-    console.log('window.currentCustomerId是否为空 =', !window.currentCustomerId);
-    console.log('window.currentCustomerId parseInt结果 =', window.currentCustomerId ? parseInt(window.currentCustomerId) : 'undefined');
-    console.log('window.currentCustomerId isNaN结果 =', window.currentCustomerId ? isNaN(parseInt(window.currentCustomerId)) : 'undefined');
-
     if (window.currentCustomerId) {
         const parsedId = parseInt(window.currentCustomerId);
-        console.log('解析后的ID:', parsedId);
         if (!isNaN(parsedId)) {
-            console.log('✅ 成功从全局变量获取到客户ID:', parsedId);
+            console.log('从全局变量获取到客户ID:', parsedId);
             return parsedId;
-        } else {
-            console.warn('❌ 全局变量解析失败，parseInt返回NaN');
         }
-    } else {
-        console.warn('❌ 全局变量不存在');
     }
 
     // 3. 从页面元素获取
-    console.log('步骤3: 尝试从页面元素获取客户ID');
     const customerIdElement = document.getElementById('customerId') ||
         document.querySelector('[data-customer-id]') ||
         document.querySelector('.customer-id');
-    console.log('找到的客户ID元素:', customerIdElement);
     if (customerIdElement) {
-        const elementValue = customerIdElement.value || customerIdElement.textContent || customerIdElement.dataset.customerId;
-        console.log('元素值:', elementValue);
-        if (elementValue && !isNaN(parseInt(elementValue))) {
-            const id = parseInt(elementValue);
-            console.log('✅ 成功从页面元素获取到客户ID:', id);
-            return id;
+        const elementValue = customerIdElement.value ||
+            customerIdElement.textContent ||
+            customerIdElement.dataset.customerId;
+        const parsedId = parseInt(elementValue);
+        if (!isNaN(parsedId)) {
+            console.log('从页面元素获取到客户ID:', parsedId);
+            return parsedId;
         }
     }
 
     // 4. 从页面文本中提取（作为最后的备选方案）
-    console.log('步骤4: 尝试从页面文本提取客户ID');
     const pageText = document.body.textContent;
     const match = pageText.match(/客户[：:]\s*(\d+)/);
-    console.log('页面文本匹配结果:', match);
     if (match) {
         const id = parseInt(match[1]);
-        console.log('✅ 成功从页面文本提取到客户ID:', id);
+        console.log('从页面文本提取到客户ID:', id);
         return id;
     }
 
     // 5. 如果还是找不到，使用默认值
-    console.warn('❌ 所有方法都失败，使用默认值3981');
+    console.warn('未找到客户ID，使用默认值3981');
     return 3981;
 }
 
@@ -806,6 +872,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 const customerId = getCustomerIdFromUrl();
                 if (customerId) {
                     await loadLatestScriptRecord(customerId);
+
+                    // 加载审批状态
+                    if (window.scriptApprovalStatus && typeof window.scriptApprovalStatus.load === 'function') {
+                        await window.scriptApprovalStatus.load(customerId);
+                    }
                 } else {
                     console.log('客户ID未设置，跳过加载最新记录');
                 }
@@ -1102,6 +1173,11 @@ async function loadLatestScriptRecord(customerId) {
 
                                 // 更新按钮状态
                                 checkDefaultScriptAndShowButtons();
+
+                                // 加载模态框中的审批状态
+                                if (window.scriptApprovalStatus && typeof window.scriptApprovalStatus.loadModal === 'function') {
+                                    await window.scriptApprovalStatus.loadModal(latestRecord.id);
+                                }
                             } else {
                                 console.error('❌ 找不到 ai-script-content 元素');
                             }
@@ -1704,22 +1780,18 @@ async function createFloatingScript(scriptContent) {
             cursor: move;
             user-select: none;
         ">
-            <!-- 第一行：标题和审批人信息 -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <!-- 第一行 -->
+            
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <!-- 左侧：主要操作按钮 -->
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <i class="fas fa-grip-vertical" style="opacity: 0.8; font-size: 12px;"></i>
                     <span style="font-weight: 600; font-size: 13px;">随访报告</span>
                 </div>
-                <div id="floating-audit-status" style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
-                    <!-- 最近审批人信息将在这里动态加载 -->
-                </div>
-            </div>
-            
-            <!-- 第二行：操作按钮 -->
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <!-- 左侧：主要操作按钮 -->
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <!-- 提交按钮 -->
+                
+                <!-- 右侧：辅助功能按钮 -->
+                <div style="display: flex; align-items: center; gap: 4px;">
+                    <!-- 提交修改按钮 -->
                     <button onclick="submitAIScriptFromFloating()" style="
                         background: rgba(76, 175, 80, 0.9);
                         border: none;
@@ -1734,32 +1806,9 @@ async function createFloatingScript(scriptContent) {
                         font-size: 11px;
                         white-space: nowrap;
                         font-weight: 500;
-                    " onmouseover="this.style.background='rgba(76, 175, 80, 1)'; this.style.transform='scale(1.05)'" onmouseout="this.style.background='rgba(76, 175, 80, 0.9)'; this.style.transform='scale(1)'" title="提交随访报告">
-                        <i class="fas fa-paper-plane" style="margin-right: 4px; font-size: 10px;"></i>提交
+                    " onmouseover="this.style.background='rgba(76, 175, 80, 1)'; this.style.transform='scale(1.05)'" onmouseout="this.style.background='rgba(76, 175, 80, 0.9)'; this.style.transform='scale(1)'" title="提交修改">
+                        <i class="fas fa-save" style="margin-right: 4px; font-size: 10px;"></i>提交修改
                     </button>
-                    
-                    <!-- 审核按钮 -->
-                    <button onclick="auditAIScriptFromFloating()" style="
-                        background: rgba(255, 152, 0, 0.9);
-                        border: none;
-                        color: white;
-                        padding: 5px 12px;
-                        border-radius: 4px;
-                        cursor: pointer;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        transition: all 0.2s;
-                        font-size: 11px;
-                        white-space: nowrap;
-                        font-weight: 500;
-                    " onmouseover="this.style.background='rgba(255, 152, 0, 1)'; this.style.transform='scale(1.05)'" onmouseout="this.style.background='rgba(255, 152, 0, 0.9)'; this.style.transform='scale(1)'" title="审核话术">
-                        <i class="fas fa-check-circle" style="margin-right: 4px; font-size: 10px;"></i>审核
-                    </button>
-                </div>
-                
-                <!-- 右侧：辅助功能按钮 -->
-                <div style="display: flex; align-items: center; gap: 4px;">
                     <!-- 记住位置 -->
                     <button onclick="saveFloatingScriptLayout()" style="
                         background: rgba(255, 255, 255, 0.2);
@@ -1848,7 +1897,7 @@ async function createFloatingScript(scriptContent) {
         <!-- 编辑器容器 -->
         <div style="
             padding: 16px;
-            height: calc(100% - 70px);
+            height: calc(100% - 95px);
             overflow: hidden;
             background: #fafafa;
             border-radius: 0 0 8px 8px;
@@ -1860,6 +1909,40 @@ async function createFloatingScript(scriptContent) {
                 height: 100%;
                 box-sizing: border-box;
             "></div>
+        </div>
+
+        <!-- 第三行：审批人信息 -->
+        <div style="
+            display: flex;
+            padding: 10px 12px;
+            background-color: #6e67c9;
+            justify-content: end;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            border-radius: 0 0 8px 8px;
+        ">
+            <!-- 提交审核按钮 -->
+            <button onclick="auditAIScriptFromFloating()" style="
+                background: rgba(255, 152, 0, 0.9);
+                border: none;
+                color: white;
+                padding: 5px 12px;
+                border-radius: 4px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.2s;
+                font-size: 11px;
+                white-space: nowrap;
+                font-weight: 500;
+            " onmouseover="this.style.background='rgba(255, 152, 0, 1)'; this.style.transform='scale(1.05)'" onmouseout="this.style.background='rgba(255, 152, 0, 0.9)'; this.style.transform='scale(1)'" title="提交审核">
+                <i class="fas fa-clipboard-check" style="margin-right: 4px; font-size: 10px;"></i>提交审核
+            </button>
+            <div id="floating-audit-status" style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
+                <!-- 最近审批人信息将在这里动态加载 -->
+            </div>
         </div>
         
         <!-- 调整尺寸的控制点 -->
@@ -2042,6 +2125,12 @@ async function createFloatingScript(scriptContent) {
 
             // 立即开始内容设置
             ensureContent();
+
+            // 加载审批状态到浮动框标题栏
+            const customerId = getCustomerIdFromUrl();
+            if (customerId && window.scriptApprovalStatus) {
+                loadFloatingScriptApprovalStatus(customerId);
+            }
 
         }).catch(error => {
             console.error('❌ 浮动编辑器初始化失败:', error);
@@ -4742,7 +4831,109 @@ window.updateFloatingScriptPositionAndSize = updateFloatingScriptPositionAndSize
 window.closeFloatingScriptSilently = closeFloatingScriptSilently;
 
 /**
- * 从浮动编辑器审核AI话术
+ * 加载浮动框的审批状态
+ * @param {number} customerId - 客户ID
+ */
+async function loadFloatingScriptApprovalStatus(customerId) {
+    try {
+        console.log('🔍 开始加载浮动框审批状态, customerId:', customerId);
+
+        // 获取客户最新的话术记录
+        const response = await fetch(`/ai-script/customer/${customerId}/scripts`);
+        const result = await response.json();
+
+        if (!result.success || !result.data || !result.data.id) {
+            console.log('❌ 没有话术记录');
+            return;
+        }
+
+        const scriptId = result.data.id;
+
+        // 获取审批状态
+        const statusResponse = await fetch(`/api/script-audit/status/${scriptId}`);
+        const statusResult = await statusResponse.json();
+
+        if (statusResult.success && statusResult.data) {
+            displayFloatingScriptApprovalStatus(statusResult.data);
+        }
+    } catch (error) {
+        console.error('❌ 加载浮动框审批状态失败:', error);
+    }
+}
+
+/**
+ * 显示浮动框的审批状态
+ * @param {object} statusData - 审批状态数据
+ */
+function displayFloatingScriptApprovalStatus(statusData) {
+    const statusContainer = document.getElementById('floating-audit-status');
+    if (!statusContainer) {
+        console.warn('找不到审批状态容器');
+        return;
+    }
+
+    console.log('✅ 显示浮动框审批状态:', statusData);
+
+    const { status, statusText, latestAudit } = statusData;
+
+    // 根据状态设置不同的颜色和图标
+    let badgeColor = '#ffc107';
+    let icon = 'fa-clock';
+
+    switch (status) {
+        case 'pending':
+            badgeColor = '#ffc107';
+            icon = 'fa-clock';
+            break;
+        case 'approved':
+            badgeColor = '#28a745';
+            icon = 'fa-check-circle';
+            break;
+        case 'rejected':
+            badgeColor = '#dc3545';
+            icon = 'fa-times-circle';
+            break;
+        case 'need_reaudit':
+            badgeColor = '#ff9800';
+            icon = 'fa-exclamation-triangle';
+            break;
+    }
+
+    // 构建显示内容
+    let content = `
+        <div style="
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        ">
+            <i class="fas ${icon}" style="color: ${badgeColor};"></i>
+            <span style="color: white; font-weight: 500;">${statusText}</span>
+        </div>
+    `;
+
+    if (latestAudit) {
+        content += `
+            <div style="
+                background: rgba(255, 255, 255, 0.2);
+                padding: 4px 8px;
+                border-radius: 4px;
+            ">
+                <span style="color: white; opacity: 0.9;">
+                    <i class="fas fa-user" style="font-size: 9px;"></i>
+                    ${latestAudit.auditorName}
+                </span>
+            </div>
+        `;
+    }
+
+    statusContainer.innerHTML = content;
+}
+
+/**
+ * 从浮动编辑器提交话术
  */
 async function auditAIScriptFromFloating() {
     try {
@@ -4838,6 +5029,8 @@ async function auditAIScriptFromFloating() {
 
 // 导出浮动编辑器审核函数到全局作用域
 window.auditAIScriptFromFloating = auditAIScriptFromFloating;
+window.loadFloatingScriptApprovalStatus = loadFloatingScriptApprovalStatus;
+window.displayFloatingScriptApprovalStatus = displayFloatingScriptApprovalStatus;
 
 /**
  * 监听审核完成事件，刷新话术内容
@@ -4854,13 +5047,16 @@ document.addEventListener('scriptAudited', async function (event) {
             showToast(`话术审核完成（${auditStatus}）`, auditData && auditData.isApproved ? 'success' : 'warning');
         }
 
-        // 只有浮动框存在且没有正在关闭时，才刷新审批人信息
+        // 只有浮动框存在且没有正在关闭时，才刷新审批状态
         const floatingElement = document.getElementById('floating-script');
         if (floatingElement && !floatingElement.classList.contains('closing')) {
-            console.log('🔄 浮动框存在且未关闭，刷新审批人信息');
-            loadFloatingAuditStatus();
+            console.log('🔄 浮动框存在且未关闭，刷新审批状态');
+            const customerId = getCustomerIdFromUrl();
+            if (customerId) {
+                await loadFloatingScriptApprovalStatus(customerId);
+            }
         } else {
-            console.log('⏭️ 浮动框不存在或正在关闭，跳过刷新审批人信息');
+            console.log('⏭️ 浮动框不存在或正在关闭，跳过刷新审批状态');
         }
 
         console.log('=== 话术审核完成事件处理结束 ===');

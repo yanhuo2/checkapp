@@ -283,6 +283,26 @@
                             style="min-height: 200px; border: 1px solid #ced4da; border-radius: 0.375rem;"></div>
                         <div class="form-text">支持文字加粗、颜色设置等富文本格式</div>
                     </div>
+
+                    <!-- 审核状态和审核按钮区域 -->
+                    <div id="script-audit-section" class="mt-3">
+                        <!-- 审核状态显示 -->
+                        <div id="script-approval-status-display" class="mb-3" style="display: none;">
+                            <div class="alert alert-info mb-0 d-flex align-items-center" role="alert"
+                                id="approval-status-alert">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <span id="approval-status-text">加载审批状态中...</span>
+                            </div>
+                        </div>
+
+                        <!-- 审核按钮 -->
+                        <div id="script-audit-btn-container" class="text-center" style="display: none;">
+                            <button type="button" class="btn btn-warning" id="audit-ai-script-btn-inline"
+                                onclick="auditAIScript()">
+                                <i class="fas fa-clipboard-check me-1"></i>提交审核
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -295,12 +315,8 @@
                     style="display: none;">
                     <i class="fas fa-check me-1"></i>使用此报告
                 </button>
-                <button type="button" class="btn btn-warning" id="audit-ai-script-btn" onclick="auditAIScript()"
-                    style="display: none;">
-                    <i class="fas fa-check-circle me-1"></i>审核话术
-                </button>
                 <button type="button" class="btn btn-info" id="submit-ai-script-btn" onclick="submitAIScript()">
-                    <i class="fas fa-paper-plane me-1"></i>提交随访报告
+                    <i class="fas fa-save me-1"></i>提交修改
                 </button>
             </div>
         </div>
