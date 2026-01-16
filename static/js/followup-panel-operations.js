@@ -208,14 +208,14 @@
         const isDesc = type === 'completed';
 
         const taskCardsHTML = tasksWithRecords
-        .slice()                         // 避免原地修改原数组
-        .sort((a, b) => {
-            const da = new Date(a.task.startDateTime);
-            const db = new Date(b.task.startDateTime);
-            return isDesc ? db - da : da - db;
-        })
-        .map(taskData => generateTaskWithRecordCard(taskData, type))
-        .join('');
+            .slice()                         // 避免原地修改原数组
+            .sort((a, b) => {
+                const da = new Date(a.task.startDateTime);
+                const db = new Date(b.task.startDateTime);
+                return isDesc ? db - da : da - db;
+            })
+            .map(taskData => generateTaskWithRecordCard(taskData, type))
+            .join('');
 
         setTimeout(() => {
             container.innerHTML = taskCardsHTML;
@@ -223,7 +223,7 @@
             checkRecordPermissions();
         }, 1000);
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
-        
+
         // 为每个记录加载图片
         tasksWithRecords.forEach(taskData => {
             if (taskData.records && taskData.records.length > 0) {
@@ -240,7 +240,7 @@
             if (window.loadStaffToSelect) {
                 await window.loadStaffToSelect();
             }
-            
+
             // 初始化每个任务的快捷选择功能
             if (window.initInlineQuickOptions) {
                 tasks.forEach(task => {
@@ -512,7 +512,7 @@
                 const timeB = new Date(b.createTime || b.create_time);
                 return timeB - timeA; // 降序
             });
-            
+
             recordsHTML = sortedRecords.map(record => {
                 const createTimeStr = record.createTime ?
                     new Date(record.createTime).toLocaleString('zh-CN') : '未知时间';
@@ -962,8 +962,8 @@
             if (response.ok) {
                 const user = await response.json();
                 // 管理员判断：positionId === 1 或 ID === 1 或 角色包含"管理员"
-                return user.positionId === 1 || user.ID === 1 || user.id === 1 || 
-                       (user.role && user.role.includes('管理员'));
+                return user.positionId === 1 || user.ID === 1 || user.id === 1 ||
+                    (user.role && user.role.includes('管理员'));
             }
         } catch (error) {
             console.error('获取用户信息失败:', error);
@@ -976,34 +976,34 @@
         try {
             const response = await fetch('/api/users/current');
             if (!response.ok) return;
-            
+
             const user = await response.json();
             const currentUserId = user.ID || user.id;
             const isAdmin = user.positionId === 1 || currentUserId === 1 || (user.role && user.role.includes('管理员'));
-            
+
             // 遍历所有记录的编辑删除按钮
             document.querySelectorAll('.record-edit-btn, .record-delete-btn').forEach(btn => {
                 const recordStaffId = parseInt(btn.dataset.staffId);
                 const createTime = btn.dataset.createTime;
-                
+
                 // 管理员可以操作所有记录
                 if (isAdmin) {
                     btn.style.display = '';
                     return;
                 }
-                
+
                 // 非管理员：检查是否是本人创建的
                 if (recordStaffId !== currentUserId) {
                     btn.style.display = 'none';
                     return;
                 }
-                
+
                 // 检查是否超过24小时
                 if (createTime) {
                     const createdDate = new Date(createTime);
                     const now = new Date();
                     const hoursDiff = (now - createdDate) / (1000 * 60 * 60);
-                    
+
                     if (hoursDiff > 24) {
                         btn.style.display = 'none';
                         btn.title = '记录创建超过24小时，无法编辑/删除';
@@ -3129,24 +3129,24 @@
 
         // ========== SessionId 关联功能：拨打电话前检查待提交记录 ==========
         const pendingCallStr = localStorage.getItem('pendingFollowupCall');
-        
+
         if (pendingCallStr) {
             try {
                 const pendingCall = JSON.parse(pendingCallStr);
                 const currentCustomerId = getCustomerIdFromUrl();
-                
+
                 console.log('📋 检测到待提交的通话记录:', pendingCall);
                 console.log('📋 当前客户ID:', currentCustomerId);
-                
+
                 if (pendingCall.customerId !== currentCustomerId) {
                     console.warn('⚠️ 客户ID不匹配，需要用户确认后才能拨打新电话');
-                    
+
                     const userChoice = await new Promise((resolve) => {
                         showPendingCallConfirm(pendingCall, resolve);
                     });
-                    
+
                     console.log('👤 用户选择:', userChoice);
-                    
+
                     if (userChoice === 'cancel') {
                         console.log('❌ 用户取消拨打电话操作');
                         return;
@@ -3155,12 +3155,12 @@
                         localStorage.removeItem('pendingFollowupCall');
                     } else if (userChoice === 'goToSubmit') {
                         console.log('🔀 用户选择去提交上一个客户的随访');
-                        
+
                         const baseUrl = window.location.origin + window.location.pathname;
                         const targetUrl = `${baseUrl}?customerId=${pendingCall.customerId}`;
-                        
+
                         window.open(targetUrl, '_blank');
-                        
+
                         return;
                     }
                 }
@@ -3402,7 +3402,7 @@
             // 如果客户有多个手机号码，让用户选择拨打哪个
             let phoneNumber = null;
             let phoneLabel = '';
-            
+
             if (customerPhones.length === 1) {
                 // 只有一个号码，直接使用
                 phoneNumber = customerPhones[0].phone;
@@ -3411,7 +3411,7 @@
                 // 多个号码，弹出选择对话框
                 // 获取上次选择的号码（从 localStorage）
                 const lastSelectedPhone = localStorage.getItem(`lastSelectedPhone_${customerId}`);
-                
+
                 const phoneOptions = customerPhones.map(p => {
                     const isPrimary = p.isPrimary === 1;
                     const label = p.label || '本人';
@@ -3431,7 +3431,7 @@
                     });
                 }
 
-                const optionsHtml = phoneOptions.map(opt => 
+                const optionsHtml = phoneOptions.map(opt =>
                     `<option value="${opt.value}" ${opt.isLast ? 'selected' : ''}>${opt.text}${opt.isLast ? ' [上次选择]' : ''}</option>`
                 ).join('');
 
@@ -3465,20 +3465,20 @@
                             </div>
                         </div>
                     `;
-                    
+
                     // 添加到页面
                     document.body.insertAdjacentHTML('beforeend', modalHtml);
-                    
+
                     const modalElement = document.getElementById('phoneSelectModal');
                     const modal = new bootstrap.Modal(modalElement);
-                    
+
                     // 确认按钮点击事件
                     document.getElementById('confirm-call-btn').addEventListener('click', () => {
                         const select = document.getElementById('phone-select-dropdown');
                         resolve(select.value);
                         modal.hide();
                     });
-                    
+
                     // 模态框关闭后清理
                     modalElement.addEventListener('hidden.bs.modal', () => {
                         modalElement.remove();
@@ -3486,7 +3486,7 @@
                             resolve(null);
                         }
                     });
-                    
+
                     modal.show();
                 });
 
@@ -3497,7 +3497,7 @@
                 phoneNumber = selectedPhone;
                 const selectedPhoneObj = customerPhones.find(p => p.phone === selectedPhone);
                 phoneLabel = selectedPhoneObj ? (selectedPhoneObj.label || '本人') : '';
-                
+
                 // 保存用户选择的号码到 localStorage
                 localStorage.setItem(`lastSelectedPhone_${customerId}`, selectedPhone);
             }
@@ -3864,7 +3864,7 @@
      */
     window.playRecording = async function (recordId) {
         console.log('🎵🎵🎵 playRecording 函数被调用！recordId:', recordId);
-        
+
         // 防抖处理：如果正在加载，直接返回
         if (isPlayRecordingLoading) {
             console.log('⚠️ 播放录音请求被防抖拦截，recordId:', recordId);
@@ -3971,10 +3971,10 @@
 
         const formatDuration = (seconds) => {
             if (!seconds || seconds <= 0) return '0秒';
-            
+
             const mins = Math.floor(seconds / 60);
             const secs = Math.floor(seconds % 60);
-            
+
             if (mins >= 1) {
                 if (secs > 0) {
                     return `${mins}分${secs}秒`;
@@ -4044,7 +4044,7 @@
     function renderRecordingTranscription(recording) {
         const statusBadge = document.getElementById('transcription-status-badge');
         const contentWrapper = document.getElementById('transcription-content-wrapper');
-        
+
         if (!statusBadge || !contentWrapper) {
             console.error('❌ 缺少必要的DOM元素 - statusBadge:', statusBadge, 'contentWrapper:', contentWrapper);
             return;
@@ -4084,7 +4084,7 @@
                 + '  </div>'
                 + '  <pre class="raw-transcription-text mb-0"'
                 + '       style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; background:#f8f9fa; padding:12px; border-radius:6px;">'
-                +        (recording.transcription || '')
+                + (recording.transcription || '')
                 + '  </pre>'
                 + '</div>';
         } else {
@@ -4227,7 +4227,7 @@
         }
 
         console.log('📝 开始解析转录文本，长度:', transcription.length);
-        
+
         const messages = [];
         const lines = transcription.split('\n');
         let currentMessage = null;
@@ -4240,13 +4240,13 @@
 
             // 匹配角色行: [客服] (00:13.380 - 00:17.568) 或 [客户] (00:15.220 - 00:16.820)
             const roleMatch = trimmedLine.match(/^\[(客服|客户)\]\s*\(([^)]+)\)/);
-            
+
             if (roleMatch) {
                 // 如果有上一条消息，保存它
                 if (currentMessage && currentMessage.text) {
                     messages.push(currentMessage);
                 }
-                
+
                 var timeRange = roleMatch[2] || '';
                 var offsetSeconds = 0;
                 var endOffsetSeconds = 0;
@@ -4276,7 +4276,7 @@
                     roleLabel: roleMatch[1],
                     timeRange: timeRange,
                     offsetSeconds: offsetSeconds,
-                        endOffsetSeconds: endOffsetSeconds,
+                    endOffsetSeconds: endOffsetSeconds,
                     absoluteTime: absoluteTime,
                     text: ''
                 };
@@ -4350,7 +4350,7 @@
     function createChatMessage(message) {
         const avatarText = message.roleLabel || '';
         const timestampText = message.absoluteTime || message.timeRange || '';
-        
+
         return ''
             + '<div class="chat-message ' + message.role + '"'
             + ' data-offset-seconds="' + (message.offsetSeconds || 0) + '"'
@@ -4413,7 +4413,7 @@
         audioPlayer.addEventListener('loadedmetadata', function () {
             console.log('🎵 音频元数据已加载，时长:', audioPlayer.duration);
             updateTimeDisplay();
-            
+
             // 更新录音信息中的时长显示，使用实际音频文件的时长
             updateRecordingDurationDisplay(audioPlayer.duration);
         });
@@ -4555,10 +4555,10 @@
     function updateRecordingDurationDisplay(actualDuration) {
         const formatDuration = (seconds) => {
             if (!seconds || seconds <= 0) return '0秒';
-            
+
             const mins = Math.floor(seconds / 60);
             const secs = Math.floor(seconds % 60);
-            
+
             if (mins >= 1) {
                 // 大于等于1分钟，显示 "xx分钟xx秒"
                 if (secs > 0) {
@@ -5336,22 +5336,22 @@
             // ========== SessionId 关联功能：保存到 localStorage ==========
             const urlParams = new URLSearchParams(window.location.search);
             const customerId = parseInt(urlParams.get('customerId'));
-            
+
             if (customerId && callInfo.sessionId) {
                 let customerName = '未知客户';
-                
+
                 const customerNameElement = document.getElementById('customer-name');
                 if (customerNameElement && customerNameElement.textContent) {
                     customerName = customerNameElement.textContent.trim();
                 }
-                
+
                 const pendingCall = {
                     sessionId: callInfo.sessionId,
                     customerId: customerId,
                     customerName: customerName,
                     timestamp: new Date().toISOString()
                 };
-                
+
                 localStorage.setItem('pendingFollowupCall', JSON.stringify(pendingCall));
                 console.log('✅ 已保存待提交的通话记录到本地:', pendingCall);
             }
@@ -5451,24 +5451,24 @@
         // ========== SessionId 关联功能：检查待提交的通话记录 ==========
         const pendingCallStr = localStorage.getItem('pendingFollowupCall');
         let sessionIdToSave = null;
-        
+
         if (pendingCallStr) {
             try {
                 const pendingCall = JSON.parse(pendingCallStr);
                 const currentCustomerId = getCustomerIdFromUrl();
-                
+
                 console.log('📋 检测到待提交的通话记录:', pendingCall);
                 console.log('📋 当前客户ID:', currentCustomerId);
-                
+
                 if (pendingCall.customerId !== currentCustomerId) {
                     console.warn('⚠️ 客户ID不匹配，需要用户确认');
-                    
+
                     const userChoice = await new Promise((resolve) => {
                         showPendingCallConfirm(pendingCall, resolve);
                     });
-                    
+
                     console.log('👤 用户选择:', userChoice);
-                    
+
                     if (userChoice === 'cancel') {
                         console.log('❌ 用户取消提交操作');
                         return;
@@ -5478,12 +5478,12 @@
                         sessionIdToSave = null;
                     } else if (userChoice === 'goToSubmit') {
                         console.log('🔀 用户选择去提交上一个客户的随访');
-                        
+
                         const baseUrl = window.location.origin + window.location.pathname;
                         const targetUrl = `${baseUrl}?customerId=${pendingCall.customerId}`;
-                        
+
                         window.open(targetUrl, '_blank');
-                        
+
                         return;
                     }
                 } else {
@@ -5510,7 +5510,7 @@
         const staffId = form.querySelector('select[name="staffId"]')?.value;
         const amount = form.querySelector('input[name="amount"]')?.value;
         const paymentMethod = form.querySelector('.payment-select')?.value;
-        
+
         const contentTextarea = form.querySelector('textarea[name="content"]');
         let content = '';
         if (contentTextarea) {
@@ -5532,7 +5532,7 @@
             showMessage('请选择联系结果', 'error');
             return;
         }
-        
+
         if (!staffId || staffId === '请选择执行人员' || staffId === '正在加载...') {
             showMessage('请选择执行人员', 'error');
             return;
@@ -5593,7 +5593,7 @@
             if (response.ok) {
                 const result = await response.json();
                 console.log('随访记录创建成功:', result);
-                
+
                 // 如果有选中的文件，上传文件
                 const recordId = result.data?.id;
                 if (recordId && window.selectedFollowupFiles && window.selectedFollowupFiles[taskId] && window.selectedFollowupFiles[taskId].length > 0) {
@@ -5602,14 +5602,14 @@
                         await window.uploadFollowupFiles(recordId, taskId);
                     }
                 }
-                
+
                 // ========== SessionId 关联功能：提交成功后清空 localStorage ==========
                 if (sessionIdToSave) {
                     localStorage.removeItem('pendingFollowupCall');
                     console.log('✅ 已清空本地存储的通话记录');
                 }
                 // ========== SessionId 关联功能结束 ==========
-                
+
                 showMessage('随访记录创建成功', 'success');
 
                 // 清空表单
@@ -5936,7 +5936,7 @@
                 if (table && editForm) {
                     table.style.display = 'none';
                     editForm.style.display = 'block';
-                    
+
                     // 隐藏查看模式的文件列表，避免与编辑模式的文件列表重复
                     if (recordFilesContainer) {
                         recordFilesContainer.style.display = 'none';
@@ -5948,12 +5948,12 @@
 
                     // 加载人员选项到编辑表单，并设置当前值
                     await loadStaffToEditForm(recordId, currentStaffId);
-                    
+
                     // 初始化联动选择和加载已上传图片，传入当前联系结果
                     if (window.initEditQuickOptions) {
                         await window.initEditQuickOptions(recordId, currentContactResult);
                     }
-                    
+
                     // 初始化富文本编辑器
                     setTimeout(() => {
                         if (window.reinitTinyMCE) {
@@ -5983,7 +5983,7 @@
             if (table && editForm) {
                 table.style.display = 'table';
                 editForm.style.display = 'none';
-                
+
                 // 重新显示查看模式的文件列表
                 if (recordFilesContainer) {
                     recordFilesContainer.style.display = 'table-row-group';
@@ -6010,7 +6010,7 @@
             const staffId = form.querySelector('select[name="staffId"]')?.value;
             const amount = form.querySelector('input[name="amount"]')?.value;
             const paymentMethod = form.querySelector('.payment-select')?.value;
-            
+
             const contentTextarea = form.querySelector('textarea[name="content"]');
             let content = '';
             if (contentTextarea) {
@@ -6031,7 +6031,7 @@
                 showMessage('请选择联系结果', 'error');
                 return;
             }
-            
+
             if (!staffId || staffId === '请选择执行人员' || staffId === '正在加载...') {
                 showMessage('请选择执行人员', 'error');
                 return;
@@ -6080,7 +6080,7 @@
                 }
 
                 showMessage('随访记录更新成功', 'success');
-                
+
                 // 刷新数据
                 if (typeof window.loadAndRenderTasks === 'function') {
                     await window.loadAndRenderTasks();
@@ -6362,11 +6362,11 @@
                     // 检查是否是当前客户的通话记录
                     const urlParams = new URLSearchParams(window.location.search);
                     const currentCustomerId = parseInt(urlParams.get('customerId'));
-                    
+
                     if (callData.customerId === currentCustomerId && callData.sessionId) {
                         sessionId = callData.sessionId;
                         console.log('📝 从 localStorage 读取到 SessionId:', sessionId);
-                        
+
                         // 清空 localStorage（因为已经使用了）
                         localStorage.removeItem('pendingFollowupCall');
                         console.log('✅ 已清空 localStorage 中的通话记录');
@@ -6575,41 +6575,41 @@
                 </div>
             </div>
         `;
-        
+
         const existingModal = document.getElementById('pendingCallModal');
         if (existingModal) {
             existingModal.remove();
         }
-        
+
         document.body.insertAdjacentHTML('beforeend', modalHtml);
-        
+
         const modalElement = document.getElementById('pendingCallModal');
         const modal = new bootstrap.Modal(modalElement);
-        
+
         document.getElementById('pending-call-cancel').addEventListener('click', () => {
             callback('cancel');
             modal.hide();
         });
-        
+
         document.getElementById('pending-call-discard').addEventListener('click', () => {
             callback('discard');
             modal.hide();
         });
-        
+
         document.getElementById('pending-call-submit').addEventListener('click', () => {
             callback('goToSubmit');
             modal.hide();
         });
-        
+
         document.getElementById('pending-call-close').addEventListener('click', () => {
             callback('cancel');
             modal.hide();
         });
-        
+
         modalElement.addEventListener('hidden.bs.modal', () => {
             modalElement.remove();
         });
-        
+
         modal.show();
     }
     // ========== SessionId 关联功能结束 ==========

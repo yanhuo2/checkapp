@@ -5,6 +5,7 @@ import {
   IsDate,
   IsNotEmpty,
   IsOptional,
+  IsArray,
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -49,8 +50,6 @@ export class CreateFollowupTaskDto {
   @IsString()
   @IsOptional()
   priority: string;
-
-
 
   @ApiProperty({
     description: '联系方式，如"phone"、"wechat"、"sms"',
