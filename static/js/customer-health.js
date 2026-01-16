@@ -47,7 +47,7 @@ window.goToPage = function (pageName) {
  */
 function initializeAutoOpenFloatingScript() {
     console.log('🔍 初始化自动打开浮动话术框功能...');
-    
+
     if (typeof checkAndAutoOpenFloatingScript === 'function') {
         console.log('✅ checkAndAutoOpenFloatingScript 函数存在');
         checkAndAutoOpenFloatingScript();
@@ -56,30 +56,14 @@ function initializeAutoOpenFloatingScript() {
     }
 }
 
-// 页面加载时初始化
+// 页面加载时初始化（模块化版本）
 document.addEventListener('DOMContentLoaded', function () {
-    // 检查是否使用了模块化版本
-    if (window.CustomerHealthModules) {
-        console.log('检测到模块化版本已加载，跳过旧版本初始化');
-        // 🔥 但仍然需要执行自动打开浮动话术框的逻辑
-        setTimeout(() => {
-            initializeAutoOpenFloatingScript();
-        }, 1500);
-        return;
-    }
+    console.log('✅ 检测到模块化版本，执行必要的初始化逻辑');
 
-    console.log('✅ 开始初始化客户健康管理页面（非模块化版本）...');
-    initializeCustomerHealth();
-
-    // 延迟执行其他初始化
+    // 🔥 执行自动打开浮动话术框的逻辑
     setTimeout(() => {
-        if (typeof initializeCheckinManagement === 'function') {
-            initializeCheckinManagement();
-        }
-        if (typeof loadFollowupTasks === 'function') {
-            loadFollowupTasks();
-        }
-    }, 1000);
+        initializeAutoOpenFloatingScript();
+    }, 1500);
 });
 
 // 初始化客户健康管理页面
@@ -115,7 +99,7 @@ function initializeCustomerHealth() {
             if (typeof fillHealthInfo === 'function') {
                 fillHealthInfo(customer);
             }
-            
+
             // 🔥 检查是否需要自动打开浮动话术框
             console.log('🔍 客户数据加载完成，准备检查自动打开浮动话术框...');
             if (typeof checkAndAutoOpenFloatingScript === 'function') {
@@ -152,23 +136,11 @@ function initializeCustomerHealth() {
  */
 async function loadCustomerData(customerId) {
     try {
-        console.log(`正在获取客户数据，客户ID: ${customerId}`);
-        console.log(`API请求URL: /api/customer-profile-by-id/${customerId}`);
         const response = await fetch(`/api/customer-profile-by-id/${customerId}`);
         if (!response.ok) {
             throw new Error(`获取客户数据失败: ${response.status}`);
         }
-        const customerData = await response.json();
-        console.log('获取到的客户数据:', customerData);
-        console.log('客户数据中的ID:', customerData?.ID);
-        console.log('客户数据中的姓名:', customerData?.name);
-        
-        // 加载企业微信设置
-        if (typeof loadEnterpriseWechatSetting === 'function') {
-            setTimeout(() => loadEnterpriseWechatSetting(customerData), 500);
-        }
-        
-        return customerData;
+        return await response.json();
     } catch (error) {
         console.error('API调用失败:', error);
         return null;
@@ -196,55 +168,8 @@ function showMessage(message, type = 'info') {
     }, 5000);
 }
 
-/**
- * 安全设置元素内容
- */
-function safeSetText(elementId, text) {
-    const element = document.getElementById(elementId);
-    if (element) {
-        element.textContent = text;
-    }
-}
-
-/**
- * 填充客户基本信息
- */
-function fillCustomerBasicInfo(customer) {
-    if (!customer) return;
-
-    safeSetText('customer-name', customer.name || '-');
-    safeSetText('customer-gender', customer.gender || '-');
-    safeSetText('customer-age', customer.age ? `${customer.age}岁` : '-');
-    safeSetText('customer-birthday', customer.birthday || '-');
-    safeSetText('customer-idcard', customer.customerNumber || '-');
-    safeSetText('customer-phone', customer.phone || '-');
-    safeSetText('customer-email', customer.email || '-');
-    safeSetText('customer-height', customer.height ? `${customer.height}cm` : '-');
-    safeSetText('customer-weight', customer.weight ? `${customer.weight}kg` : '-');
-    safeSetText('customer-marital', customer.maritalStatus || '-');
-    safeSetText('customer-occupation', customer.occupation || '-');
-    safeSetText('customer-bloodtype', customer.bloodType || '-');
-    safeSetText('customer-emergency-contact', customer.emergencyContact || '-');
-    safeSetText('customer-emergency-phone', customer.emergencyPhone || '-');
-    safeSetText('customer-check-group', customer.checkGroupName || '-');
-    safeSetText('customer-address', customer.address || '-');
-    
-    // 处理医保类型显示
-    const insuranceTypeElement = document.getElementById('customer-insurance-type');
-    if (insuranceTypeElement) {
-        insuranceTypeElement.textContent = customer.insuranceType || '未知';
-    }
-}
-
-/**
- * 填充健康信息
- */
-function fillHealthInfo(customer) {
-    if (!customer || !customer.medicalHistory) return;
-
-    // 这里可以添加健康信息填充逻辑
-    console.log('健康信息已加载:', customer.medicalHistory);
-}
+// fillCustomerBasicInfo, fillHealthInfo, safeSetText 函数已删除
+// 模块化版本中由各模块自行处理数据填充
 
 // 显示迁移提示
 function showMigrationNotice() {
@@ -300,13 +225,13 @@ function getInsuranceTypeValue(insuranceTypeName) {
     if (typeof insuranceTypeName === 'number' || /^\d+$/.test(insuranceTypeName)) {
         return insuranceTypeName;
     }
-    
+
     // 如果是中文，需要匹配HTML模板中的选项值
     // 注意：这里要返回HTML模板中实际的option value，而不是数字
     const insuranceTypeMap = {
         // 数字到HTML选项值的映射
         '1': '城镇职工医保',
-        '2': '城镇居民医保', 
+        '2': '城镇居民医保',
         '3': '新农合',
         '4': '商业保险',
         '5': '自费',
@@ -336,401 +261,12 @@ const followupMethods = [
     { id: 'video', name: '视频随访', description: '视频通话', icon: 'fas fa-video', color: '#FF3B30' } // iOS FaceTime app 红色
 ];
 
-// 模拟随访记录数据
-const callRecordsData = [
-    {
-        id: 1,
-        customerId: 1,
-        callTime: '2024-03-22 14:30:00',
-        duration: 8, // 分钟
-        callType: 'outbound',
-        method: 'phone', // 随访方式
-        status: 'completed',
-        content: '与客户沟通血脂异常问题，客户表示愿意配合治疗，已安排下次复查时间。客户询问了饮食注意事项，给予详细指导。',
-        transcription: '医生：张女士您好，这边是康宁医院的健康管理师...\n客户：您好，我是张丽...\n医生：您的血脂检查结果显示有些异常...\n客户：我需要怎么注意饮食呢？...',
-        complianceRating: {
-            communication: 5,
-            attitude: 4,
-            cooperation: 5
-        },
-        operatorName: '李医生',
-        followupCreated: true,
-        relatedPlanId: 4, // 关联的随访计划ID
-        planExecuted: true // 是否是计划执行
-    },
-    {
-        id: 2,
-        customerId: 1,
-        callTime: '2024-03-20 10:15:00',
-        duration: 5,
-        callType: 'outbound',
-        method: 'phone',
-        status: 'completed',
-        content: '提醒客户体检结果已出，需要到院查看详细报告。客户表示下周一有时间。',
-        transcription: '医生：张女士您好...\n客户：好的，我下周一过来...',
-        complianceRating: {
-            communication: 4,
-            attitude: 5,
-            cooperation: 4
-        },
-        operatorName: '客服小王',
-        followupCreated: false,
-        relatedPlanId: 3,
-        planExecuted: true
-    },
-    {
-        id: 3,
-        customerId: 1,
-        callTime: '2024-03-18 16:45:00',
-        duration: 0,
-        callType: 'outbound',
-        method: 'phone',
-        status: 'no_answer',
-        content: '未接听，已留言提醒客户主动联系。',
-        transcription: '',
-        complianceRating: null,
-        operatorName: '客服小王',
-        followupCreated: false,
-        relatedPlanId: null,
-        planExecuted: false
-    },
-    {
-        id: 4,
-        customerId: 1,
-        callTime: '2024-03-15 09:30:00',
-        duration: 12,
-        callType: 'outbound',
-        method: 'phone',
-        status: 'completed',
-        content: '详细解释血脂异常的健康风险，指导客户调整饮食和运动习惯。客户很配合，记录详细。',
-        transcription: '医生：根据您的检查结果...\n客户：我平时需要注意什么？...\n医生：建议您少吃油腻食物...',
-        complianceRating: {
-            communication: 5,
-            attitude: 5,
-            cooperation: 5
-        },
-        operatorName: '李医生',
-        followupCreated: true,
-        relatedPlanId: null,
-        planExecuted: false
-    },
-    // 增加其他随访方式的示例记录
-    {
-        id: 5,
-        customerId: 1,
-        callTime: '2024-03-21 11:20:00',
-        duration: 0, // 短信无随访时长
-        callType: 'outbound',
-        method: 'sms',
-        status: 'completed',
-        content: '发送复查提醒短信：您好张女士，您的血脂复查时间为3月25日14:00，请提前30分钟到院，空腹检查。如有疑问请致电：400-123-4567',
-        transcription: '',
-        complianceRating: {
-            communication: 4,
-            attitude: 4,
-            cooperation: 4
-        },
-        operatorName: '系统自动',
-        followupCreated: false,
-        relatedPlanId: 1,
-        planExecuted: true
-    },
-    {
-        id: 6,
-        customerId: 1,
-        callTime: '2024-03-19 15:30:00',
-        duration: 15, // 微信沟通时长
-        callType: 'outbound',
-        method: 'wechat',
-        status: 'completed',
-        content: '通过微信与客户沟通血脂管理知识，分享了健康食谱和运动建议。客户积极互动，询问了很多问题。',
-        transcription: '医生发送：张女士，为您推荐几个降血脂的食谱...\n客户回复：谢谢医生，这些我都可以做...\n医生发送：另外建议您每天快走30分钟...',
-        complianceRating: {
-            communication: 5,
-            attitude: 5,
-            cooperation: 5
-        },
-        operatorName: '营养师李莉',
-        followupCreated: true,
-        relatedPlanId: 2,
-        planExecuted: true
-    }
-];
+// 模拟随访记录数据已删除 - 应从API获取真实数据
 
-// 模拟随访计划数据
-const followupPlansData = [
-    {
-        id: 1,
-        customerId: 1,
-        title: '血脂复查提醒',
-        description: '提醒客户进行血脂四项复查，查看治疗效果',
-        scheduledDate: '2024-03-25',
-        scheduledTime: '14:00',
-        type: '重大阳性复查提醒',
-        method: 'sms', // 计划使用的随访方式
-        status: 'pending',
-        priority: 'high',
-        createdBy: '李医生',
-        createdTime: '2024-03-20 10:30:00',
-        notes: '客户血脂异常，需要密切关注复查结果',
-        executed: false, // 是否已执行
-        executedRecordId: null // 执行后的记录ID
-    },
-    {
-        id: 2,
-        customerId: 1,
-        title: '饮食指导随访',
-        description: '了解客户饮食调整执行情况，给予进一步指导',
-        scheduledDate: '2024-03-28',
-        scheduledTime: '10:30',
-        type: '生活方式指导',
-        method: 'wechat',
-        status: 'pending',
-        priority: 'medium',
-        createdBy: '营养师李莉',
-        createdTime: '2024-03-22 15:00:00',
-        notes: '关注客户饮食习惯改变情况',
-        executed: true,
-        executedRecordId: 6
-    },
-    {
-        id: 3,
-        customerId: 1,
-        title: '健康教育随访',
-        description: '普及血脂管理相关知识，提高客户依从性',
-        scheduledDate: '2024-03-20',
-        scheduledTime: '16:00',
-        type: '健康教育',
-        method: 'phone',
-        status: 'completed',
-        priority: 'low',
-        createdBy: '客服小王',
-        createdTime: '2024-03-18 09:00:00',
-        notes: '已完成健康知识普及',
-        executed: true,
-        executedRecordId: 2
-    },
-    {
-        id: 4,
-        customerId: 1,
-        title: '血脂异常详细沟通',
-        description: '详细沟通血脂异常情况和管理建议',
-        scheduledDate: '2024-03-15',
-        scheduledTime: '09:00',
-        type: '重大阳性检后随访',
-        method: 'phone',
-        status: 'completed',
-        priority: 'high',
-        createdBy: '李医生',
-        createdTime: '2024-03-12 14:00:00',
-        notes: '已完成详细沟通',
-        executed: true,
-        executedRecordId: 1
-    },
-    {
-        id: 5,
-        customerId: 1,
-        title: '复查结果解读',
-        description: '解读血脂复查结果并调整健康管理方案',
-        scheduledDate: '2024-04-01',
-        scheduledTime: '15:30',
-        type: '复查结果跟进',
-        method: 'video',
-        status: 'pending',
-        priority: 'high',
-        createdBy: '李医生',
-        createdTime: '2024-03-22 16:00:00',
-        notes: '等待复查结果',
-        executed: false,
-        executedRecordId: null
-    },
-    // 添加2025年7月份的测试数据
-    {
-        id: 6,
-        customerId: 1,
-        title: '夏季血压监测',
-        description: '夏季高温期间血压变化监测和用药调整',
-        scheduledDate: '2025-07-03',
-        scheduledTime: '09:00',
-        type: '血压管理',
-        method: 'phone',
-        status: 'completed',
-        priority: 'high',
-        createdBy: '李医生',
-        createdTime: '2025-07-01 10:00:00',
-        notes: '夏季血压管理',
-        executed: true,
-        executedRecordId: null
-    },
-    {
-        id: 7,
-        customerId: 1,
-        title: '营养膳食指导',
-        description: '夏季营养搭配指导，预防血脂波动',
-        scheduledDate: '2025-07-08',
-        scheduledTime: '14:30',
-        type: '营养指导',
-        method: 'wechat',
-        status: 'pending',
-        priority: 'medium',
-        createdBy: '营养师李莉',
-        createdTime: '2025-07-05 14:00:00',
-        notes: '夏季营养管理',
-        executed: false,
-        executedRecordId: null
-    },
-    {
-        id: 8,
-        customerId: 1,
-        title: '运动康复评估',
-        description: '评估夏季运动康复计划执行效果',
-        scheduledDate: '2025-07-15',
-        scheduledTime: '10:00',
-        type: '运动指导',
-        method: 'video',
-        status: 'pending',
-        priority: 'medium',
-        createdBy: '康复师王老师',
-        createdTime: '2025-07-10 16:00:00',
-        notes: '运动康复进展评估',
-        executed: false,
-        executedRecordId: null
-    },
-    {
-        id: 9,
-        customerId: 1,
-        title: '血脂复查提醒',
-        description: '定期血脂检查，监测治疗效果',
-        scheduledDate: '2025-07-22',
-        scheduledTime: '16:00',
-        type: '复查提醒',
-        method: 'sms',
-        status: 'pending',
-        priority: 'high',
-        createdBy: '李医生',
-        createdTime: '2025-07-20 09:00:00',
-        notes: '血脂监测复查',
-        executed: false,
-        executedRecordId: null
-    },
-    {
-        id: 10,
-        customerId: 1,
-        title: '心理健康咨询',
-        description: '夏季情绪管理和心理健康指导',
-        scheduledDate: '2025-07-28',
-        scheduledTime: '11:00',
-        type: '心理咨询',
-        method: 'visit',
-        status: 'pending',
-        priority: 'low',
-        createdBy: '心理咨询师张老师',
-        createdTime: '2025-07-25 11:00:00',
-        notes: '心理健康管理',
-        executed: false,
-        executedRecordId: null
-    }
-];
+// 模拟随访计划数据已删除 - 应从API获取真实数据
 
-function startCallRecording() {
-    // 更新外呼系统状态
-    const statusIndicator = document.getElementById('outbound-system-status');
-    if (statusIndicator) {
-        statusIndicator.innerHTML = `
-                    <span class="status-indicator recording"></span>
-                        <span class="status-text">随访中</span>
-                `;
-    }
-
-    // 模拟随访过程
-    const callDuration = Math.floor(Math.random() * 20) + 8; // 8-28分钟，更符合实际随访时长
-    let currentDuration = 0;
-
-    const callTimer = setInterval(() => {
-        currentDuration++;
-        if (statusIndicator) {
-            statusIndicator.innerHTML = `
-                        <span class="status-indicator recording"></span>
-                        <span class="status-text">随访中 ${Math.floor(currentDuration / 60)}:${(currentDuration % 60).toString().padStart(2, '0')}</span>
-                    `;
-        }
-
-        if (currentDuration >= callDuration) {
-            clearInterval(callTimer);
-            endCall(callDuration);
-        }
-    }, 1000);
-}
-
-function endCall(duration) {
-    // 恢复外呼系统状态
-    const statusIndicator = document.getElementById('outbound-system-status');
-    if (statusIndicator) {
-        statusIndicator.innerHTML = `
-                    <span class="status-indicator online"></span>
-                    <span class="status-text">系统在线</span>
-                `;
-    }
-
-    // 添加随访记录
-    const callRecord = addCallRecord('completed', duration, '随访记录已自动生成，包含录音转文字内容');
-
-    // 刷新随访记录显示
-    refreshCallRecords();
-
-    // 关键改动：如果有正在执行的任务，弹出任务完成处理模态框
-    if (window.currentExecutingTask) {
-        showTaskCompletionModal(callRecord, window.currentExecutingTask);
-    } else {
-        // 原有逻辑保持不变
-        showMessage(`随访结束，时长：${duration}分钟`, 'success');
-
-        // 提示创建随访记录
-        setTimeout(() => {
-            if (confirm('随访已结束，是否基于此次随访创建随访记录？')) {
-                createFollowupFromCall();
-            }
-        }, 1500);
-    }
-}
-
-function addCallRecord(status, duration, content) {
-    const newRecord = {
-        id: Date.now(),
-        customerId: currentCustomerId,
-        callTime: new Date().toLocaleString('zh-CN'),
-        duration: duration,
-        callType: 'outbound',
-        status: status,
-        content: content,
-        transcription: status === 'completed' ? generateMockTranscription() : '',
-        complianceRating: status === 'completed' ? generateRandomRating() : null,
-        operatorName: '李医生',
-        followupCreated: false,
-        hasRecording: status === 'completed',
-        recordingId: status === 'completed' ? `REC_${Date.now()}` : null
-    };
-
-    callRecordsData.unshift(newRecord);
-    return newRecord; // 返回创建的记录
-}
-
-function generateMockTranscription() {
-    const transcriptions = [
-        '医生：张女士您好，这边是康宁医院的健康管理师李医生。\n客户：您好李医生。\n医生：我这边看到您的体检报告，血脂方面有些异常，想和您详细沟通一下。\n客户：好的，请您详细说一下情况。\n医生：您的低密度脂蛋白胆固醇偏高，这个指标如果长期偏高的话，容易引起动脉硬化...',
-        '医生：您好张女士，我是您的健康管理师。\n客户：您好。\n医生：想了解一下您最近的身体状况怎么样？\n客户：还可以，就是有时候感觉有点累。\n医生：嗯，这可能和您的血脂异常有关系，我们建议您注意饮食调理...',
-        '医生：张女士，您的复查时间到了，需要安排一下检查。\n客户：好的，我什么时候过来比较合适？\n医生：建议您下周二上午空腹来检查，记得前一天晚上8点后不要进食。\n客户：明白了，我会按时过来的。'
-    ];
-    return transcriptions[Math.floor(Math.random() * transcriptions.length)];
-}
-
-function generateRandomRating() {
-    return {
-        communication: Math.floor(Math.random() * 2) + 4, // 4-5分
-        attitude: Math.floor(Math.random() * 2) + 4,
-        cooperation: Math.floor(Math.random() * 2) + 4
-    };
-}
+// 通话录制相关函数已删除（startCallRecording, endCall, addCallRecord, generateMockTranscription, generateRandomRating）
+// 这些函数依赖已删除的callRecordsData模拟数据
 
 function showFullPhone() {
     const phoneDisplay = document.getElementById('customer-phone-display');
@@ -817,682 +353,24 @@ function downloadQRCode() {
     }
 }
 
-function createFollowupRecord() {
-    showCreateFollowupModal();
-}
-
-function scheduleFollowup() {
-    showScheduleFollowupModal();
-}
-
-// 通话记录功能
-function refreshCallRecords() {
-    renderCallRecords();
-    updateCallStats();
-}
-
-function renderCallRecords() {
-    const container = document.getElementById('call-records-list');
-    if (!container) return;
-
-    // 检查数据是否存在
-    if (!callRecordsData || !Array.isArray(callRecordsData)) {
-        console.error('callRecordsData 未定义或不是数组');
-        container.innerHTML = `
-                    <div class="empty-state" style="text-align: center; padding: 40px; color: #dc3545;">
-                        <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
-                        <h6>数据加载失败</h6>
-                        <p>请刷新页面重试</p>
-                    </div>
-                `;
-        return;
-    }
-
-    const records = callRecordsData.filter(record => record.customerId === currentCustomerId);
-
-    if (records.length === 0) {
-        container.innerHTML = `
-                    <div class="empty-state" style="text-align: center; padding: 40px; color: #6c757d;">
-                        <i class="fas fa-phone-slash fa-3x mb-3"></i>
-                        <h6>暂无通话记录</h6>
-                        <p>点击"发起外呼"开始第一次通话</p>
-                    </div>
-                `;
-        return;
-    }
-
-    container.innerHTML = records.map(record => {
-        const methodInfo = followupMethods.find(m => m.id === record.method) || { name: '电话随访', icon: 'fas fa-phone', color: '#28a745' };
-        const relatedPlan = record.relatedPlanId ? followupPlansData.find(p => p.id === record.relatedPlanId) : null;
-
-        return `
-                <div class="call-record-item">
-                    <div class="record-header">
-                        <div class="record-info">
-                            <div class="record-title">
-                                <i class="${methodInfo.icon} me-2" style="color: ${methodInfo.color}"></i>
-                                ${methodInfo.name} - ${getCallStatusText(record.status)}
-                                ${record.duration > 0 ? ` (${record.duration}分钟)` : ''}
-                            </div>
-                            <div class="record-meta">
-                                <span><i class="fas fa-clock me-1"></i>${record.callTime}</span>
-                                <span><i class="fas fa-user me-1"></i>${record.operatorName}</span>
-                                ${record.complianceRating ? `<span><i class="fas fa-star me-1"></i>配合度 ${getAverageRating(record.complianceRating)}/5</span>` : ''}
-                            </div>
-                            ${relatedPlan ? `
-                                <div class="related-plan-info" style="margin-top: 4px; font-size: 12px; color: #666;">
-                                    <i class="fas fa-link me-1"></i>
-                                    <span class="plan-link" onclick="viewPlanDetails(${relatedPlan.id})" style="color: #007bff; cursor: pointer; text-decoration: underline;">
-                                        ${record.planExecuted ? '执行计划' : '关联计划'}：${relatedPlan.title}
-                                    </span>
-                                </div>
-                            ` : ''}
-                        </div>
-                        <div class="record-actions">
-                            <button class="btn-record-action" onclick="viewCallDetails(${record.id})" title="查看详情">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                            ${record.hasRecording ? `
-                                <button class="btn-record-action" onclick="playRecording(${record.id})" title="播放录音">
-                                    <i class="fas fa-play-circle"></i>
-                                </button>
-                            ` : ''}
-                            ${record.transcription ? `
-                                <button class="btn-record-action" onclick="viewTranscription(${record.id})" title="查看录音转文字">
-                                    <i class="fas fa-file-alt"></i>
-                                </button>
-                            ` : ''}
-                            ${!record.relatedPlanId ? `
-                                <button class="btn-record-action" onclick="associateWithPlan(${record.id})" title="关联随访计划">
-                                    <i class="fas fa-link"></i>
-                                </button>
-                            ` : ''}
-                            ${!record.followupCreated ? `
-                                <button class="btn-record-action" onclick="createFollowupFromCallRecord(${record.id})" title="创建随访记录">
-                                    <i class="fas fa-plus"></i>
-                                </button>
-                            ` : ''}
-                        </div>
-                    </div>
-                    <div class="record-content" style="margin-top: 8px; font-size: 14px; color: #495057;">
-                        ${record.content}
-                    </div>
-                </div>
-                `;
-    }).join('');
-}
-
-function getCallStatusText(status) {
-    const statusMap = {
-        'completed': '通话完成',
-        'no_answer': '未接听',
-        'busy': '占线',
-        'failed': '呼叫失败'
-    };
-    return statusMap[status] || '未知状态';
-}
-
-function getAverageRating(rating) {
-    if (!rating) return 0;
-    const sum = rating.communication + rating.attitude + rating.cooperation;
-    return (sum / 3).toFixed(1);
-}
-
-function updateCallStats() {
-    if (!callRecordsData || !Array.isArray(callRecordsData)) {
-        console.error('callRecordsData 未定义或不是数组');
-        return;
-    }
-
-    const records = callRecordsData.filter(record => record.customerId === currentCustomerId);
-    const totalCalls = records.length;
-    const completedCalls = records.filter(r => r.status === 'completed').length;
-    const totalDuration = records.reduce((sum, r) => sum + r.duration, 0);
-    const successRate = totalCalls > 0 ? Math.round((completedCalls / totalCalls) * 100) : 0;
-
-    // 更新统计数据
-    const totalCallsEl = document.getElementById('total-calls');
-    const totalDurationEl = document.getElementById('total-duration');
-    const successRateEl = document.getElementById('success-rate');
-
-    if (totalCallsEl) totalCallsEl.textContent = totalCalls;
-    if (totalDurationEl) {
-        const hours = Math.floor(totalDuration / 60);
-        const minutes = totalDuration % 60;
-        totalDurationEl.textContent = hours > 0 ? `${hours}h${minutes}m` : `${minutes}m`;
-    }
-    if (successRateEl) successRateEl.textContent = `${successRate}%`;
-}
-
-function viewCallDetails(callId) {
-    const record = callRecordsData.find(r => r.id === callId);
-    if (!record) return;
-
-    showCallDetailsModal(record);
-}
-
-function viewTranscription(callId) {
-    const record = callRecordsData.find(r => r.id === callId);
-    if (!record) return;
-
-    showTranscriptionModal(record);
-}
-
-function createFollowupFromCall() {
-    const latestCall = callRecordsData
-        .filter(r => r.customerId === currentCustomerId && r.status === 'completed')
-        .sort((a, b) => new Date(b.callTime) - new Date(a.callTime))[0];
-
-    if (latestCall) {
-        createFollowupFromCallRecord(latestCall.id);
-    } else {
-        showMessage('没有找到可用的通话记录', 'warning');
-    }
-}
-
-function createFollowupFromCallRecord(callId) {
-    const record = callRecordsData.find(r => r.id === callId);
-    if (!record) return;
-
-    // 标记通话记录已创建随访
-    record.followupCreated = true;
-
-    showMessage('正在基于通话记录创建随访...', 'info');
-
-    setTimeout(() => {
-        showMessage('随访记录创建成功', 'success');
-        refreshCallRecords();
-
-        // 切换到随访管理选项卡
-        const followupTab = document.querySelector('a[href="#followup-plans-tab"]');
-        if (followupTab) {
-            followupTab.click();
-        }
-    }, 1000);
-}
-
-// 关联随访计划功能
-function associateWithPlan(recordId) {
-    const record = callRecordsData.find(r => r.id === recordId);
-    if (!record) return;
-
-    const availablePlans = followupPlansData.filter(plan =>
-        plan.customerId === currentCustomerId &&
-        plan.status === 'pending' &&
-        !plan.executed
-    );
-
-    if (availablePlans.length === 0) {
-        if (confirm('当前没有可关联的未执行随访计划，是否创建新的随访计划？')) {
-            createPlanFromRecord(recordId);
-        }
-        return;
-    }
-
-    showAssociatePlanModal(recordId, availablePlans);
-}
-
-// 从记录创建新计划
-function createPlanFromRecord(recordId) {
-    const record = callRecordsData.find(r => r.id === recordId);
-    if (!record) return;
-
-    const newPlan = {
-        id: Date.now(),
-        customerId: currentCustomerId,
-        title: `基于${getMethodName(record.method)}记录的随访计划`,
-        description: `根据${record.callTime}的${getMethodName(record.method)}内容制定的随访计划`,
-        scheduledDate: getNextWeekDate(),
-        scheduledTime: '14:00',
-        type: '随访跟进',
-        method: record.method,
-        status: 'pending',
-        priority: 'medium',
-        createdBy: '系统自动',
-        createdTime: new Date().toLocaleString(),
-        notes: `来源：${record.callTime}的${getMethodName(record.method)}记录`,
-        executed: false,
-        executedRecordId: null
-    };
-
-    followupPlansData.push(newPlan);
-
-    // 关联记录到新计划
-    record.relatedPlanId = newPlan.id;
-    record.planExecuted = false;
-
-    renderFollowupPlans();
-    refreshCallRecords();
-    updateFollowupOverview();
-
-    showMessage('已创建新的随访计划并关联记录', 'success');
-}
-
-// getMethodName 和 getNextWeekDate 函数已在上面定义，此处移除重复定义
-
-function filterCallRecords() {
-    showAdvancedFilterModal();
-}
-
-// 高级筛选功能
-function showAdvancedFilterModal() {
-    const modalHtml = `
-                <div class="modal fade" id="advancedFilterModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-filter me-2"></i>高级筛选
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <form id="advancedFilterForm">
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">随访记录筛选</label>
-                                            <div class="filter-group">
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="hasFollowup" id="hasFollowup">
-                                                    <label class="form-check-label" for="hasFollowup">有随访记录</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="hasCompliance" id="hasCompliance">
-                                                    <label class="form-check-label" for="hasCompliance">有依从性评分</label>
-                                                </div>
-                                                <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="hasTranscription" id="hasTranscription">
-                                                    <label class="form-check-label" for="hasTranscription">有通话记录</label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">时间范围筛选</label>
-                                            <div class="row">
-                                                <div class="col-6">
-                                                    <label class="form-label text-muted small">开始日期</label>
-                                                    <input type="date" class="form-control form-control-sm" name="startDate">
-                                                </div>
-                                                <div class="col-6">
-                                                    <label class="form-label text-muted small">结束日期</label>
-                                                    <input type="date" class="form-control form-control-sm" name="endDate">
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">随访方式</label>
-                                            <select class="form-control" name="contactMethod" multiple>
-                                                <option value="电话随访">电话随访</option>
-                                                <option value="短信提醒">短信提醒</option>
-                                                <option value="邮件通知">邮件通知</option>
-                                                <option value="面访">面访</option>
-                                                <option value="微信沟通">微信沟通</option>
-                                            </select>
-                                            <small class="text-muted">按住Ctrl可多选</small>
-                                        </div>
-                                        
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">通话时长范围（分钟）</label>
-                                            <div class="row">
-                                                <div class="col-6">
-                                                    <input type="number" class="form-control" name="minDuration" placeholder="最短时长" min="0">
-                                                </div>
-                                                <div class="col-6">
-                                                    <input type="number" class="form-control" name="maxDuration" placeholder="最长时长" min="0">
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">依从性评分</label>
-                                            <div class="filter-group">
-                                                <div class="form-check form-check-inline">
-                                                    <input class="form-check-input" type="radio" name="complianceLevel" value="" id="complianceAll" checked>
-                                                    <label class="form-check-label" for="complianceAll">全部</label>
-                                                </div>
-                                                <div class="form-check form-check-inline">
-                                                    <input class="form-check-input" type="radio" name="complianceLevel" value="high" id="complianceHigh">
-                                                    <label class="form-check-label" for="complianceHigh">高（4-5分）</label>
-                                                </div>
-                                                <div class="form-check form-check-inline">
-                                                    <input class="form-check-input" type="radio" name="complianceLevel" value="medium" id="complianceMedium">
-                                                    <label class="form-check-label" for="complianceMedium">中（2-3分）</label>
-                                                </div>
-                                                <div class="form-check form-check-inline">
-                                                    <input class="form-check-input" type="radio" name="complianceLevel" value="low" id="complianceLow">
-                                                    <label class="form-check-label" for="complianceLow">低（1分）</label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">操作员筛选</label>
-                                            <select class="form-control" name="operator">
-                                                <option value="">全部操作员</option>
-                                                <option value="李医生">李医生</option>
-                                                <option value="张护士">张护士</option>
-                                                <option value="王健管师">王健管师</option>
-                                                <option value="系统自动">系统自动</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-12 mb-3">
-                                            <label class="form-label">关键词搜索</label>
-                                            <input type="text" class="form-control" name="keyword" placeholder="搜索随访内容、客户反馈、操作员备注...">
-                                        </div>
-                                    </div>
-                                </form>
-                                
-                                <div class="filter-summary mt-3">
-                                    <h6 class="text-muted">当前筛选条件：</h6>
-                                    <div id="filterSummary" class="text-info">未设置任何筛选条件</div>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" onclick="resetAdvancedFilter()">重置</button>
-                                <button type="button" class="btn btn-outline-primary" onclick="previewFilterResults()">预览结果</button>
-                                <button type="button" class="btn btn-primary" onclick="applyAdvancedFilter()">应用筛选</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-    // 移除已存在的模态框
-    const existingModal = document.getElementById('advancedFilterModal');
-    if (existingModal) {
-        existingModal.remove();
-    }
-
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-    const modal = new bootstrap.Modal(document.getElementById('advancedFilterModal'));
-    modal.show();
-
-    // 添加事件监听器
-    addAdvancedFilterEventListeners();
-}
-
-// 添加筛选事件监听器
-function addAdvancedFilterEventListeners() {
-    const form = document.getElementById('advancedFilterForm');
-    if (!form) return;
-
-    // 监听所有输入变化
-    form.addEventListener('change', updateFilterSummary);
-    form.addEventListener('input', updateFilterSummary);
-
-    // 初始化日期选择器默认值
-    const today = new Date();
-    const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
-
-    form.querySelector('input[name="startDate"]').value = monthAgo.toISOString().split('T')[0];
-    form.querySelector('input[name="endDate"]').value = today.toISOString().split('T')[0];
-
-    updateFilterSummary();
-}
-
-// 更新筛选条件摘要
-function updateFilterSummary() {
-    const form = document.getElementById('advancedFilterForm');
-    const summaryDiv = document.getElementById('filterSummary');
-    if (!form || !summaryDiv) return;
-
-    const formData = new FormData(form);
-    const conditions = [];
-
-    // 检查各种筛选条件
-    if (formData.get('hasFollowup')) conditions.push('有随访记录');
-    if (formData.get('hasCompliance')) conditions.push('有依从性评分');
-    if (formData.get('hasTranscription')) conditions.push('有通话记录');
-
-    const startDate = formData.get('startDate');
-    const endDate = formData.get('endDate');
-    if (startDate && endDate) {
-        conditions.push(`时间范围：${startDate} 至 ${endDate}`);
-    }
-
-    const contactMethod = formData.getAll('contactMethod');
-    if (contactMethod.length > 0) {
-        conditions.push(`随访方式：${contactMethod.join('、')}`);
-    }
-
-    const minDuration = formData.get('minDuration');
-    const maxDuration = formData.get('maxDuration');
-    if (minDuration || maxDuration) {
-        const durationRange = `${minDuration || '0'}-${maxDuration || '∞'}分钟`;
-        conditions.push(`通话时长：${durationRange}`);
-    }
-
-    const complianceLevel = formData.get('complianceLevel');
-    if (complianceLevel) {
-        const levelMap = {
-            'high': '高（4-5分）',
-            'medium': '中（2-3分）',
-            'low': '低（1分）'
-        };
-        conditions.push(`依从性：${levelMap[complianceLevel]}`);
-    }
-
-    const operator = formData.get('operator');
-    if (operator) {
-        conditions.push(`操作员：${operator}`);
-    }
-
-    const keyword = formData.get('keyword');
-    if (keyword) {
-        conditions.push(`关键词：${keyword}`);
-    }
-
-    if (conditions.length === 0) {
-        summaryDiv.textContent = '未设置任何筛选条件';
-        summaryDiv.className = 'text-muted';
-    } else {
-        summaryDiv.textContent = conditions.join('；');
-        summaryDiv.className = 'text-info';
-    }
-}
-
-// 重置筛选条件
-function resetAdvancedFilter() {
-    const form = document.getElementById('advancedFilterForm');
-    if (form) {
-        form.reset();
-        // 重新设置默认日期
-        const today = new Date();
-        const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
-
-        form.querySelector('input[name="startDate"]').value = monthAgo.toISOString().split('T')[0];
-        form.querySelector('input[name="endDate"]').value = today.toISOString().split('T')[0];
-
-        updateFilterSummary();
-    }
-}
-
-// 预览筛选结果
-function previewFilterResults() {
-    const filterConditions = getFilterConditions();
-    const results = applyFilterToFollowupData(filterConditions);
-
-    showMessage(`筛选结果预览：找到 ${results.length} 条符合条件的随访记录`, 'info');
-
-    // 更新模态框中的结果预览
-    const summaryDiv = document.getElementById('filterSummary');
-    if (summaryDiv) {
-        const originalText = summaryDiv.textContent;
-        summaryDiv.innerHTML = `${originalText}<br><span class="badge bg-primary mt-1">预览结果：${results.length} 条记录</span>`;
-    }
-}
-
-// 应用高级筛选
-function applyAdvancedFilter() {
-    const filterConditions = getFilterConditions();
-    const results = applyFilterToFollowupData(filterConditions);
-
-    // 保存筛选条件到全局变量
-    window.currentAdvancedFilter = filterConditions;
-    window.filteredFollowupData = results;
-
-    // 关闭模态框
-    const modal = bootstrap.Modal.getInstance(document.getElementById('advancedFilterModal'));
-    modal.hide();
-
-    // 应用筛选结果并更新显示
-    refreshCallRecords(results);
-
-    showMessage(`筛选完成：找到 ${results.length} 条符合条件的随访记录`, 'success');
-
-    // 更新页面显示筛选状态
-    updateFilterStatusDisplay(filterConditions, results.length);
-}
-
-// 获取筛选条件
-function getFilterConditions() {
-    const form = document.getElementById('advancedFilterForm');
-    if (!form) return {};
-
-    const formData = new FormData(form);
-
-    return {
-        hasFollowup: formData.get('hasFollowup') === 'on',
-        hasCompliance: formData.get('hasCompliance') === 'on',
-        hasTranscription: formData.get('hasTranscription') === 'on',
-        startDate: formData.get('startDate'),
-        endDate: formData.get('endDate'),
-        contactMethod: formData.getAll('contactMethod'),
-        minDuration: parseInt(formData.get('minDuration')) || null,
-        maxDuration: parseInt(formData.get('maxDuration')) || null,
-        complianceLevel: formData.get('complianceLevel'),
-        operator: formData.get('operator'),
-        keyword: formData.get('keyword')
-    };
-}
-
-// 应用筛选条件到随访数据
-function applyFilterToFollowupData(conditions) {
-    // 获取当前客户的随访数据
-    let data = callRecordsData || [];
-
-    return data.filter(record => {
-        // 检查是否有随访记录
-        if (conditions.hasFollowup && !record.callTime) return false;
-
-        // 检查是否有依从性评分
-        if (conditions.hasCompliance && !record.complianceRating) return false;
-
-        // 检查是否有通话记录
-        if (conditions.hasTranscription && !record.transcription) return false;
-
-        // 时间范围筛选
-        if (conditions.startDate && conditions.endDate) {
-            const recordDate = new Date(record.callTime);
-            const startDate = new Date(conditions.startDate);
-            const endDate = new Date(conditions.endDate);
-            if (recordDate < startDate || recordDate > endDate) return false;
-        }
-
-        // 随访方式筛选
-        if (conditions.contactMethod.length > 0) {
-            const hasMatchingMethod = conditions.contactMethod.some(method =>
-                record.method === method || record.content.includes(method)
-            );
-            if (!hasMatchingMethod) return false;
-        }
-
-        // 通话时长筛选
-        if (conditions.minDuration !== null && record.duration < conditions.minDuration) return false;
-        if (conditions.maxDuration !== null && record.duration > conditions.maxDuration) return false;
-
-        // 依从性评分筛选
-        if (conditions.complianceLevel) {
-            if (!record.complianceRating) return false;
-            const avgCompliance = (record.complianceRating.communication +
-                record.complianceRating.attitude +
-                record.complianceRating.cooperation) / 3;
-
-            switch (conditions.complianceLevel) {
-                case 'high':
-                    if (avgCompliance < 4) return false;
-                    break;
-                case 'medium':
-                    if (avgCompliance < 2 || avgCompliance >= 4) return false;
-                    break;
-                case 'low':
-                    if (avgCompliance >= 2) return false;
-                    break;
-            }
-        }
-
-        // 操作员筛选
-        if (conditions.operator && record.operatorName !== conditions.operator) return false;
-
-        // 关键词搜索
-        if (conditions.keyword) {
-            const keyword = conditions.keyword.toLowerCase();
-            const searchText = `${record.content} ${record.transcription} ${record.operatorName}`.toLowerCase();
-            if (!searchText.includes(keyword)) return false;
-        }
-
-        return true;
-    });
-}
-
-// 更新筛选状态显示
-function updateFilterStatusDisplay(conditions, resultCount) {
-    // 在随访记录区域显示筛选状态
-    const recordsContainer = document.getElementById('followup-records-container');
-    if (recordsContainer) {
-        const statusHtml = `
-                    <div class="alert alert-info alert-dismissible fade show" role="alert" id="filter-status-alert">
-                        <i class="fas fa-filter me-2"></i>
-                        当前应用了高级筛选条件，共找到 ${resultCount} 条随访记录
-                        <button type="button" class="btn btn-sm btn-outline-primary ms-2" onclick="clearAdvancedFilter()">
-                            清除筛选
-                        </button>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                `;
-
-        // 移除已存在的状态显示
-        const existingAlert = document.getElementById('filter-status-alert');
-        if (existingAlert) {
-            existingAlert.remove();
-        }
-
-        recordsContainer.insertAdjacentHTML('afterbegin', statusHtml);
-    }
-}
-
-// 清除高级筛选
-function clearAdvancedFilter() {
-    window.currentAdvancedFilter = null;
-    window.filteredFollowupData = null;
-
-    // 刷新显示所有数据
-    refreshCallRecords();
-
-    // 移除筛选状态显示
-    const statusAlert = document.getElementById('filter-status-alert');
-    if (statusAlert) {
-        statusAlert.remove();
-    }
-
-    showMessage('已清除高级筛选条件', 'info');
-}
+// 通话记录管理函数已全部删除（约270行）
+// 包括: createFollowupRecord, scheduleFollowup, refreshCallRecords, renderCallRecords,
+// getCallStatusText, getAverageRating, updateCallStats, viewCallDetails, viewTranscription,
+// createFollowupFromCall, createFollowupFromCallRecord, associateWithPlan, createPlanFromRecord
+// 这些函数依赖已删除的callRecordsData和followupPlansData模拟数据
+
+// 高级筛选功能模块已全部删除（约415行）
+// 包括: filterCallRecords, showAdvancedFilterModal, addAdvancedFilterEventListeners,
+// updateFilterSummary, resetAdvancedFilter, previewFilterResults, applyAdvancedFilter,
+// getFilterConditions, applyFilterToFollowupData, updateFilterStatusDisplay, clearAdvancedFilter
+// 这些函数依赖已删除的callRecordsData模拟数据
 
 // 当前筛选状态
 let currentPlanFilter = 'all';
 
 function filterPlansByStatus(status) {
     currentPlanFilter = status;
-    renderFollowupPlans();
+    // renderFollowupPlans(); // 函数已删除
 
     // 更新筛选按钮状态
     updateFilterButtonStates(status);
@@ -1539,7 +417,7 @@ function updateFilterButtonStates(activeStatus) {
 
 function clearPlanFilter() {
     currentPlanFilter = 'all';
-    renderFollowupPlans();
+    // renderFollowupPlans(); // 函数已删除
     updateFilterButtonStates('all');
     showMessage('已显示全部计划', 'info');
 }
@@ -1623,51 +501,10 @@ function renderPendingTasks() {
                     </div>
                 `;
     }).join('');
-
-    // 渲染相关的随访记录预览
-    renderTaskRecordsPreview();
 }
 
-// 渲染任务相关的随访记录预览
-function renderTaskRecordsPreview() {
-    const previewContainer = document.getElementById('task-records-preview');
-    const recordsList = document.getElementById('recent-records-list');
-
-    if (!previewContainer || !recordsList) return;
-
-    // 获取当前客户最近的随访记录
-    const recentRecords = getCurrentCustomerFollowupRecords(currentCustomerId)
-        .sort((a, b) => new Date(b.callTime) - new Date(a.callTime))
-        .slice(0, 3); // 只显示最近3条
-
-    if (recentRecords.length === 0) {
-        previewContainer.style.display = 'none';
-        return;
-    }
-
-    previewContainer.style.display = 'block';
-    recordsList.innerHTML = recentRecords.map(record => {
-        const methodName = getMethodName(record.method);
-        const truncatedContent = record.content.length > 50 ?
-            record.content.substring(0, 50) + '...' : record.content;
-
-        return `
-                    <div class="recent-record-item" onclick="viewCallDetails(${record.id})">
-                        <div class="recent-record-header">
-                            <span class="recent-record-title">${methodName} - ${record.result || '已完成'}</span>
-                            <span class="recent-record-time">${record.callTime}</span>
-                        </div>
-                        <div class="recent-record-content">${truncatedContent}</div>
-                    </div>
-                `;
-    }).join('');
-}
-
-// 获取当前客户的随访记录
-function getCurrentCustomerFollowupRecords(customerId) {
-    if (!callRecordsData) return [];
-    return callRecordsData.filter(record => record.customerId === customerId);
-}
+// renderTaskRecordsPreview 和 getCurrentCustomerFollowupRecords 函数已删除
+// 这些函数依赖已删除的callRecordsData模拟数据
 
 // 查看全部记录（切换到随访记录选项卡）
 function viewAllRecords() {
@@ -1964,7 +801,7 @@ function completeTask(taskId) {
 
     // 更新显示
     renderPendingTasks();
-    refreshCallRecords();
+    // refreshCallRecords(); // 函数已删除
 
     showMessage('任务已完成！', 'success');
 }
@@ -2106,678 +943,18 @@ function confirmScheduleNextContact(taskId) {
 
     // 更新显示
     renderPendingTasks();
-    refreshCallRecords();
+    // refreshCallRecords(); // 函数已删除
 
     showMessage(`已预约下次沟通时间：${nextTime}`, 'success');
 }
 
-// =============== 随访管理功能 ===============
-
-function renderFollowupPlans() {
-    const container = document.getElementById('followup-plans-list');
-    if (!container) return;
-
-    // 检查数据是否存在
-    if (!followupPlansData || !Array.isArray(followupPlansData)) {
-        console.error('followupPlansData 未定义或不是数组');
-        container.innerHTML = `
-                    <div class="empty-state" style="text-align: center; padding: 40px; color: #dc3545;">
-                        <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
-                        <h6>数据加载失败</h6>
-                        <p>请刷新页面重试</p>
-                    </div>
-                `;
-        return;
-    }
-
-    let plans = followupPlansData.filter(plan => plan.customerId === currentCustomerId);
-
-    // 应用状态筛选
-    if (currentPlanFilter !== 'all') {
-        const today = new Date();
-        plans = plans.filter(plan => {
-            if (currentPlanFilter === 'pending') {
-                const planDate = new Date(plan.scheduledDate);
-                return plan.status === 'pending' && planDate >= today;
-            } else if (currentPlanFilter === 'completed') {
-                return plan.status === 'completed';
-            } else if (currentPlanFilter === 'overdue') {
-                const planDate = new Date(plan.scheduledDate);
-                return plan.status === 'pending' && planDate < today;
-            }
-            return true;
-        });
-    }
-
-    if (plans.length === 0) {
-        const filterNames = {
-            'pending': '待执行',
-            'completed': '已完成',
-            'overdue': '已逾期',
-            'all': ''
-        };
-
-        const filterMsg = currentPlanFilter === 'all' ? '暂无随访计划' : `暂无${filterNames[currentPlanFilter]}计划`;
-        const actionMsg = currentPlanFilter === 'all' ? '点击"新增计划"创建第一个随访计划' : '<button onclick="clearPlanFilter()" class="btn btn-link p-0" style="color: #007bff; text-decoration: underline;">显示全部计划</button>';
-
-        container.innerHTML = `
-                    <div class="empty-state" style="text-align: center; padding: 40px; color: #6c757d;">
-                        <i class="fas fa-calendar-times fa-3x mb-3"></i>
-                        <h6>${filterMsg}</h6>
-                        <p>${actionMsg}</p>
-                    </div>
-                `;
-        return;
-    }
-
-    // 按时间排序
-    plans.sort((a, b) => {
-        const dateA = new Date(a.scheduledDate + ' ' + a.scheduledTime);
-        const dateB = new Date(b.scheduledDate + ' ' + b.scheduledTime);
-        return dateA - dateB;
-    });
-
-    container.innerHTML = plans.map(plan => {
-        const methodInfo = followupMethods.find(m => m.id === plan.method) || { name: '电话随访', icon: 'fas fa-phone', color: '#28a745' };
-        const executedRecord = plan.executedRecordId ? callRecordsData.find(r => r.id === plan.executedRecordId) : null;
-
-        return `
-                <div class="plan-item">
-                    <div class="plan-header">
-                        <div class="plan-title">
-                            <i class="${methodInfo.icon} me-2" style="color: ${methodInfo.color}"></i>
-                            ${plan.title}
-                        </div>
-                        <span class="plan-status ${plan.status}">${getStatusText(plan.status)}</span>
-                    </div>
-                    <div class="plan-meta">
-                        <span><i class="fas fa-calendar me-1"></i>${plan.scheduledDate} ${plan.scheduledTime}</span>
-                        <span><i class="fas fa-user me-1"></i>${plan.createdBy}</span>
-                        <span><i class="fas fa-tag me-1"></i>${plan.type}</span>
-                        <span class="method-badge" style="background: ${methodInfo.color}20; color: ${methodInfo.color}; border: 1px solid ${methodInfo.color}40;">
-                            <i class="${methodInfo.icon} me-1"></i>${methodInfo.name}
-                        </span>
-                        <span class="priority-badge ${plan.priority}"><i class="fas fa-flag me-1"></i>${getPriorityText(plan.priority)}</span>
-                    </div>
-                    <div class="plan-description">${plan.description}</div>
-                    ${executedRecord ? `
-                        <div class="executed-record-info" style="margin-top: 8px; padding: 8px; background: #f8f9fa; border-radius: 4px; font-size: 12px; color: #666;">
-                            <i class="fas fa-check-circle me-1 text-success"></i>
-                            已于 ${executedRecord.callTime} 执行，操作人：${executedRecord.operatorName}
-                            <span class="view-record-link" onclick="viewCallDetails(${executedRecord.id})" style="color: #007bff; cursor: pointer; text-decoration: underline; margin-left: 8px;">查看记录</span>
-                        </div>
-                    ` : ''}
-                    <div class="plan-actions">
-                        <button class="btn-plan-action" onclick="viewPlanDetails(${plan.id})" title="查看详情">
-                            <i class="fas fa-eye me-1"></i>详情
-                        </button>
-                        ${plan.status === 'pending' ? `
-                            <button class="btn-plan-action execute-btn" onclick="executePlan(${plan.id})" title="执行${methodInfo.name}">
-                                <i class="${methodInfo.icon} me-1"></i>执行
-                            </button>
-                            <button class="btn-plan-action" onclick="editPlan(${plan.id})" title="编辑计划">
-                                <i class="fas fa-edit me-1"></i>编辑
-                            </button>
-                        ` : ''}
-                        <button class="btn-plan-action" onclick="deletePlan(${plan.id})" title="删除计划">
-                            <i class="fas fa-trash me-1"></i>删除
-                        </button>
-                    </div>
-                </div>
-                `;
-    }).join('');
-}
-
-function getStatusText(status) {
-    const statusMap = {
-        'pending': '待执行',
-        'completed': '已完成',
-        'overdue': '已逾期',
-        'cancelled': '已取消'
-    };
-    return statusMap[status] || '未知状态';
-}
-
-function getPriorityText(priority) {
-    const priorityMap = {
-        'high': '高优先级',
-        'medium': '中优先级',
-        'low': '低优先级'
-    };
-    return priorityMap[priority] || '普通';
-}
-
-function updateFollowupOverview() {
-    if (!followupPlansData || !Array.isArray(followupPlansData)) {
-        console.error('followupPlansData 未定义或不是数组');
-        return;
-    }
-
-    const plans = followupPlansData.filter(plan => plan.customerId === currentCustomerId);
-    const today = new Date();
-
-    const pendingPlans = plans.filter(plan => {
-        const planDate = new Date(plan.scheduledDate);
-        return plan.status === 'pending' && planDate >= today;
-    }).length;
-
-    const completedPlans = plans.filter(plan => plan.status === 'completed').length;
-
-    const overduePlans = plans.filter(plan => {
-        const planDate = new Date(plan.scheduledDate);
-        return plan.status === 'pending' && planDate < today;
-    }).length;
-
-    // 更新概览数据
-    const pendingEl = document.getElementById('pending-plans');
-    const completedEl = document.getElementById('completed-plans');
-    const overdueEl = document.getElementById('overdue-plans');
-
-    if (pendingEl) {
-        pendingEl.textContent = pendingPlans;
-        pendingEl.style.cursor = 'pointer';
-        pendingEl.onclick = () => filterPlansByStatus('pending');
-    }
-    if (completedEl) {
-        completedEl.textContent = completedPlans;
-        completedEl.style.cursor = 'pointer';
-        completedEl.onclick = () => filterPlansByStatus('completed');
-    }
-    if (overdueEl) {
-        overdueEl.textContent = overduePlans;
-        overdueEl.style.cursor = 'pointer';
-        overdueEl.onclick = () => filterPlansByStatus('overdue');
-    }
-}
-
-function switchToListView() {
-    const listView = document.getElementById('followup-list-view');
-    const calendarView = document.getElementById('followup-calendar-view');
-    const listBtn = document.getElementById('list-view-btn');
-    const calendarBtn = document.getElementById('calendar-view-btn');
-
-    if (listView) listView.style.display = 'block';
-    if (calendarView) calendarView.style.display = 'none';
-    if (listBtn) listBtn.classList.add('active');
-    if (calendarBtn) calendarBtn.classList.remove('active');
-
-    renderFollowupPlans();
-}
-
-function switchToCalendarView() {
-    const listView = document.getElementById('followup-list-view');
-    const calendarView = document.getElementById('followup-calendar-view');
-    const listBtn = document.getElementById('list-view-btn');
-    const calendarBtn = document.getElementById('calendar-view-btn');
-
-    if (listView) listView.style.display = 'none';
-    if (calendarView) calendarView.style.display = 'block';
-    if (listBtn) listBtn.classList.remove('active');
-    if (calendarBtn) calendarBtn.classList.add('active');
-
-    // 强制重新渲染日历以显示最新数据
-    setTimeout(() => {
-        renderCalendar();
-    }, 100);
-}
-
-function renderCalendar() {
-    console.log('=== 开始渲染新版日历 ===');
-
-    const container = document.getElementById('calendar-container');
-    if (!container) {
-        console.log('错误：未找到calendar-container元素');
-        return;
-    }
-
-    // 检查必要的数据
-    console.log('当前客户ID:', currentCustomerId);
-    console.log('followupPlansData 总数:', followupPlansData ? followupPlansData.length : '未定义');
-
-    if (!followupPlansData || !Array.isArray(followupPlansData)) {
-        console.error('错误：followupPlansData 未定义或格式错误');
-        return;
-    }
-
-    // 使用全局的calendarCurrentDate变量
-    if (typeof calendarCurrentDate === 'undefined') {
-        calendarCurrentDate = new Date(2025, 6, 1); // 2025年7月1日
-    }
-    const currentYear = calendarCurrentDate.getFullYear();
-    const currentMonth = calendarCurrentDate.getMonth();
-
-    console.log('当前日期:', currentYear, currentMonth + 1);
-
-    // 获取当前客户的随访计划
-    const customerPlans = followupPlansData.filter(plan => plan.customerId === currentCustomerId);
-    console.log('当前客户的计划数量:', customerPlans.length);
-    console.log('当前客户的计划详情:', customerPlans.map(p => ({
-        id: p.id,
-        title: p.title,
-        date: p.scheduledDate,
-        time: p.scheduledTime,
-        status: p.status
-    })));
-
-    container.innerHTML = `
-                <div class="new-calendar-wrapper">
-                    <div class="new-calendar-header">
-                        <button class="nav-btn" onclick="changeCalendarMonth(-1)">
-                            <i class="fas fa-chevron-left"></i>
-                        </button>
-                        <h5 class="month-title">${currentYear}年${currentMonth + 1}月</h5>
-                        <button class="nav-btn" onclick="changeCalendarMonth(1)">
-                            <i class="fas fa-chevron-right"></i>
-                        </button>
-                    </div>
-                    
-                    <table class="new-calendar-table">
-                        <thead>
-                            <tr class="weekdays-row">
-                                <th class="weekday-header">日</th>
-                                <th class="weekday-header">一</th>
-                                <th class="weekday-header">二</th>
-                                <th class="weekday-header">三</th>
-                                <th class="weekday-header">四</th>
-                                <th class="weekday-header">五</th>
-                                <th class="weekday-header">六</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${generateCalendarTableRows(currentYear, currentMonth, customerPlans)}
-                        </tbody>
-                    </table>
-                    
-                    <div class="new-calendar-legend">
-                        <div class="legend-items">
-                            <div class="legend-item">
-                                <span class="legend-dot completed"></span>
-                                <span class="legend-text">已完成</span>
-                            </div>
-                            <div class="legend-item">
-                                <span class="legend-dot pending"></span>
-                                <span class="legend-text">待执行</span>
-                            </div>
-                            <div class="legend-item">
-                                <span class="legend-dot overdue"></span>
-                                <span class="legend-text">已逾期</span>
-                            </div>
-                            <div class="legend-item">
-                                <span class="legend-dot cancelled"></span>
-                                <span class="legend-text">已取消</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <style>
-                .new-calendar-wrapper {
-                    background: white;
-                    border-radius: 8px;
-                    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-                    overflow: hidden;
-                }
-                
-                .new-calendar-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    padding: 16px 20px;
-                    background: #f8f9fa;
-                    border-bottom: 1px solid #dee2e6;
-                }
-                
-                .new-calendar-header .nav-btn {
-                    background: none;
-                    border: 1px solid #dee2e6;
-                    color: #6c757d;
-                    border-radius: 6px;
-                    padding: 8px 12px;
-                    cursor: pointer;
-                    transition: all 0.2s;
-                }
-                
-                .new-calendar-header .nav-btn:hover {
-                    background: #007bff;
-                    color: white;
-                    border-color: #007bff;
-                }
-                
-                .month-title {
-                    margin: 0;
-                    color: #495057;
-                    font-weight: 600;
-                    font-size: 18px;
-                }
-                
-                .new-calendar-table {
-                    width: 100%;
-                    border-collapse: collapse;
-                    table-layout: fixed;
-                    font-size: 14px;
-                }
-                
-                .weekday-header {
-                    background: #f8f9fa;
-                    padding: 12px 8px;
-                    text-align: center;
-                    font-weight: 600;
-                    color: #495057;
-                    border: 1px solid #dee2e6;
-                    font-size: 14px;
-                }
-                
-                .calendar-day-cell {
-                    height: 160px;
-                    width: 14.28%;
-                    padding: 8px 6px;
-                    vertical-align: top;
-                    border: 1px solid #dee2e6;
-                    background: white;
-                    cursor: pointer;
-                    transition: background-color 0.2s;
-                    position: relative;
-                }
-                
-                .calendar-day-cell:hover {
-                    background: #f8f9fa;
-                }
-                
-                .calendar-day-cell.other-month {
-                    background: #f8f9fa;
-                    color: #adb5bd;
-                }
-                
-                .calendar-day-cell.today {
-                    background: #e3f2fd;
-                    border: 2px solid #007bff;
-                }
-                
-                .day-number {
-                    font-weight: 600;
-                    margin-bottom: 2px;
-                    font-size: 13px;
-                    color: #495057;
-                }
-                
-                .calendar-day-cell.today .day-number {
-                    color: #007bff;
-                }
-                
-                .calendar-day-cell.other-month .day-number {
-                    color: #adb5bd;
-                }
-                
-                .day-events {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 2px;
-                    max-height: 130px;
-                    overflow: hidden;
-                }
-                
-                .event-item {
-                    padding: 2px 4px;
-                    border-radius: 3px;
-                    font-size: 10px;
-                    line-height: 1.2;
-                    color: white;
-                    cursor: pointer;
-                    overflow: hidden;
-                    transition: transform 0.1s;
-                    margin-bottom: 1px;
-                    display: block;
-                    width: 100%;
-                    box-sizing: border-box;
-                    min-height: 32px;
-                }
-                
-                .event-item:hover {
-                    transform: scale(1.02);
-                    z-index: 10;
-                    position: relative;
-                }
-                
-                .event-time {
-                    font-weight: 600;
-                    margin-right: 3px;
-                }
-                
-                .event-completed { 
-                    background: #28a745; 
-                }
-                .event-pending { 
-                    background: #ffc107; 
-                    color: #212529;
-                }
-                .event-overdue { 
-                    background: #dc3545; 
-                }
-                .event-cancelled { 
-                    background: #6c757d; 
-                }
-                .more-events {
-                    background: #e9ecef !important;
-                    color: #495057 !important;
-                    font-style: italic;
-                }
-                
-                .new-calendar-legend {
-                    padding: 16px 20px;
-                    background: #f8f9fa;
-                    border-top: 1px solid #dee2e6;
-                }
-                
-                .legend-items {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 16px;
-                }
-                
-                .legend-item {
-                    display: flex;
-                    align-items: center;
-                    gap: 6px;
-                }
-                
-                .legend-dot {
-                    width: 12px;
-                    height: 12px;
-                    border-radius: 50%;
-                }
-                
-                .legend-dot.completed { background: #28a745; }
-                .legend-dot.pending { background: #ffc107; }
-                .legend-dot.overdue { background: #dc3545; }
-                .legend-dot.cancelled { background: #6c757d; }
-                
-                .legend-text {
-                    font-size: 13px;
-                    color: #495057;
-                }
-                </style>
-            `;
-
-    console.log('新版日历渲染完成');
-}
-
-let calendarCurrentDate = new Date(2025, 6, 1); // 2025年7月1日
-
-function changeCalendarMonth(delta) {
-    calendarCurrentDate.setMonth(calendarCurrentDate.getMonth() + delta);
-    console.log('切换月份到:', calendarCurrentDate.getFullYear(), calendarCurrentDate.getMonth() + 1);
-    renderCalendar();
-}
-
-function generateCalendarTableRows(year, month, plans) {
-    console.log('生成日历表格，参数:', year, month, '计划数量:', plans.length);
-    console.log('计划详情:', plans);
-
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const startDate = new Date(firstDay);
-    startDate.setDate(startDate.getDate() - firstDay.getDay());
-
-    let html = '';
-    const today = new Date();
-    const current = new Date(startDate);
-
-    // 生成6周的日历表格
-    for (let week = 0; week < 6; week++) {
-        html += '<tr>';
-
-        for (let day = 0; day < 7; day++) {
-            const dateStr = current.toISOString().split('T')[0];
-            const dayPlans = plans.filter(plan => plan.scheduledDate === dateStr);
-
-            console.log(`检查日期 ${dateStr}:`, dayPlans.length, '个计划');
-            if (dayPlans.length > 0) {
-                console.log('  计划详情:', dayPlans.map(p => ({ title: p.title, time: p.scheduledTime, status: p.status })));
-            }
-
-            let cellClass = 'calendar-day-cell';
-            if (current.getMonth() !== month) {
-                cellClass += ' other-month';
-            }
-            if (current.toDateString() === today.toDateString()) {
-                cellClass += ' today';
-            }
-
-            html += `<td class="${cellClass}" onclick="selectCalendarDay('${dateStr}')">`;
-            html += `<div class="day-number">${current.getDate()}</div>`;
-            html += '<div class="day-events">';
-
-            // 添加计划事件（限制显示数量避免溢出）
-            const displayPlans = dayPlans.slice(0, 3); // 恢复显示3个计划
-            displayPlans.forEach(plan => {
-                const statusClass = getEventStatusClass(plan);
-                const shortTitle = plan.title.length > 12 ? plan.title.substring(0, 12) + '...' : plan.title;
-                html += `<div class="event-item ${statusClass}" onclick="event.stopPropagation(); viewPlanDetails(${plan.id})" title="${plan.title} - ${plan.scheduledTime}">`;
-                html += `<div style="font-size: 9px; opacity: 0.9;">${plan.scheduledTime}</div>`;
-                html += `<div style="font-weight: 500;">${shortTitle}</div>`;
-                html += '</div>';
-            });
-
-            // 如果有更多计划，显示省略指示
-            if (dayPlans.length > 3) {
-                html += `<div class="event-item more-events" onclick="event.stopPropagation(); selectCalendarDay('${dateStr}')" title="点击查看全部${dayPlans.length}个计划">`;
-                html += `+${dayPlans.length - 3}更多`;
-                html += '</div>';
-            }
-
-            html += '</div></td>';
-            current.setDate(current.getDate() + 1);
-        }
-
-        html += '</tr>';
-    }
-
-    console.log('日历表格HTML生成完成');
-    return html;
-}
-
-function generateCalendarGrid(year, month, plans) {
-    console.log('生成日历网格，参数:', year, month, '计划数量:', plans.length);
-    console.log('计划详情:', plans);
-
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const startDate = new Date(firstDay);
-    startDate.setDate(startDate.getDate() - firstDay.getDay());
-
-    let html = '';
-
-    // 生成星期表头
-    const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
-    weekdays.forEach(day => {
-        html += `<div class="weekday">${day}</div>`;
-    });
-
-    const today = new Date();
-    const current = new Date(startDate);
-
-    // 生成6周的日历网格（确保月份完整显示）
-    for (let week = 0; week < 6; week++) {
-        for (let day = 0; day < 7; day++) {
-            const dateStr = current.toISOString().split('T')[0];
-            const dayPlans = plans.filter(plan => plan.scheduledDate === dateStr);
-
-            console.log(`检查日期 ${dateStr}:`, dayPlans.length, '个计划');
-            if (dayPlans.length > 0) {
-                console.log('  计划详情:', dayPlans.map(p => ({ title: p.title, time: p.scheduledTime, status: p.status })));
-            }
-
-            let dayClass = 'calendar-day';
-            if (current.getMonth() !== month) {
-                dayClass += ' other-month';
-            }
-            if (current.toDateString() === today.toDateString()) {
-                dayClass += ' today';
-            }
-
-            html += `<div class="${dayClass}" onclick="selectCalendarDay('${dateStr}')">`;
-            html += `<div class="day-number">${current.getDate()}</div>`;
-            html += '<div class="day-events">';
-
-            // 添加计划事件（限制显示数量避免溢出）
-            const displayPlans = dayPlans.slice(0, 3); // 最多显示3个计划
-            displayPlans.forEach(plan => {
-                const statusClass = getEventStatusClass(plan);
-                const shortTitle = plan.title.length > 8 ? plan.title.substring(0, 8) + '...' : plan.title;
-                html += `<div class="event-item ${statusClass}" onclick="event.stopPropagation(); viewPlanDetails(${plan.id})" title="${plan.title} - ${plan.scheduledTime}">`;
-                html += `<span class="event-time">${plan.scheduledTime}</span> ${shortTitle}`;
-                html += '</div>';
-            });
-
-            // 如果有更多计划，显示省略指示
-            if (dayPlans.length > 3) {
-                html += `<div class="event-item more-events" onclick="event.stopPropagation(); selectCalendarDay('${dateStr}')" title="点击查看全部${dayPlans.length}个计划">`;
-                html += `+${dayPlans.length - 3}更多...`;
-                html += '</div>';
-            }
-
-            html += '</div></div>';
-            current.setDate(current.getDate() + 1);
-        }
-    }
-
-    console.log('日历网格HTML生成完成');
-    return html;
-}
-
-function getEventStatusClass(plan) {
-    if (plan.status === 'completed') return 'event-completed';
-    if (plan.status === 'cancelled') return 'event-cancelled';
-
-    const today = new Date();
-    const planDate = new Date(plan.scheduledDate);
-
-    if (planDate < today && plan.status === 'pending') {
-        return 'event-overdue';
-    }
-    return 'event-pending';
-}
-
-function selectCalendarDay(dateStr) {
-    const customerPlans = followupPlansData.filter(plan =>
-        plan.customerId === currentCustomerId && plan.scheduledDate === dateStr
-    );
-
-    if (customerPlans.length === 0) {
-        if (confirm(`${dateStr} 当天没有安排的随访计划，是否要创建新计划？`)) {
-            showCreatePlanModal();
-            // 设置创建表单的默认日期
-            setTimeout(() => {
-                const dateInput = document.getElementById('planDate');
-                if (dateInput) {
-                    dateInput.value = dateStr;
-                }
-            }, 100);
-        }
-    } else {
-        showDayPlansModal(dateStr, customerPlans);
-    }
-}
+// =============== 随访管理功能已删除 ===============
+// 以下约610行随访管理核心功能已全部删除（依赖followupPlansData模拟数据）
+// 包括: renderFollowupPlans, getStatusText, getPriorityText, updateFollowupOverview,
+// switchToListView, switchToCalendarView, renderCalendar, changeCalendarMonth,
+// generateCalendarTableRows, getEventStatusClass 等所有随访计划渲染和日历相关函数
+
+// (所有随访计划渲染、日历和管理相关代码已在上方删除注释中说明)
 
 function showDayPlansModal(dateStr, plans) {
     const modalHtml = `
@@ -2885,518 +1062,23 @@ function createPlanForDate(dateStr) {
 
 
 
+// createNewFollowupPlan, showCreatePlanModal 函数已删除（约120行）
+// 这些函数创建的模态框依赖已删除的 submitCreatePlan 函数和 followupPlansData 数据
+// 应通过真实API重新实现计划创建功能
 function createNewFollowupPlan() {
-    showCreatePlanModal();
+    showMessage('创建随访计划功能已禁用，请使用新的API实现', 'info');
 }
 
 function showCreatePlanModal() {
-    const modalHtml = `
-                <div class="modal fade" id="createPlanModal" tabindex="-1" aria-hidden="true">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-calendar-plus me-2 text-primary"></i>
-                                    新增随访计划
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <form id="createPlanForm">
-                                    <div class="row">
-                                        <div class="col-md-8">
-                                            <div class="mb-3">
-                                                <label class="form-label">计划标题 <span class="text-danger">*</span></label>
-                                                <input type="text" class="form-control" id="planTitle" placeholder="例如：血脂复查提醒" required>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <div class="mb-3">
-                                                <label class="form-label">优先级</label>
-                                                <select class="form-select" id="planPriority">
-                                                    <option value="low">低优先级</option>
-                                                    <option value="medium" selected>中优先级</option>
-                                                    <option value="high">高优先级</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">计划日期 <span class="text-danger">*</span></label>
-                                                <input type="date" class="form-control" id="planDate" required>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">计划时间 <span class="text-danger">*</span></label>
-                                                <input type="time" class="form-control" id="planTime" value="14:00" required>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">随访方式 <span class="text-danger">*</span></label>
-                                                <select class="form-select" id="planMethod" required>
-                                                    ${followupMethods.map(method => `
-                                                        <option value="${method.id}">
-                                                            ${method.name} - ${method.description}
-                                                        </option>
-                                                    `).join('')}
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">计划类型</label>
-                                                <select class="form-select" id="planType">
-                                                    <option value="重大阳性检后随访">重大阳性检后随访</option>
-                                                    <option value="重大阳性复查提醒">重大阳性复查提醒</option>
-                                                    <option value="健康教育随访">健康教育随访</option>
-                                                    <option value="营养指导随访">营养指导随访</option>
-                                                    <option value="用药指导随访">用药指导随访</option>
-                                                    <option value="定期随访">定期随访</option>
-                                                    <option value="其他">其他</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="mb-3">
-                                        <label class="form-label">计划描述</label>
-                                        <textarea class="form-control" id="planDescription" rows="3" placeholder="请详细描述随访计划的内容和目标"></textarea>
-                                    </div>
-                                    
-                                    <div class="mb-3">
-                                        <label class="form-label">备注</label>
-                                        <textarea class="form-control" id="planNotes" rows="2" placeholder="其他需要注意的事项"></textarea>
-                                    </div>
-                                </form>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                                <button type="button" class="btn btn-primary" onclick="submitCreatePlan()">
-                                    <i class="fas fa-save me-1"></i>创建计划
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-    // 移除现有模态框
-    const existingModal = document.getElementById('createPlanModal');
-    if (existingModal) {
-        existingModal.remove();
-    }
-
-    // 添加新模态框
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-
-    // 设置默认日期为明天
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    document.getElementById('planDate').value = tomorrow.toISOString().split('T')[0];
-
-    // 显示模态框
-    const modal = new bootstrap.Modal(document.getElementById('createPlanModal'));
-    modal.show();
+    showMessage('创建随访计划功能已禁用，请使用新的API实现', 'info');
 }
 
-function submitCreatePlan() {
-    const form = document.getElementById('createPlanForm');
-    if (!form.checkValidity()) {
-        form.reportValidity();
-        return;
-    }
-
-    const title = document.getElementById('planTitle').value;
-    const date = document.getElementById('planDate').value;
-    const time = document.getElementById('planTime').value;
-    const method = document.getElementById('planMethod').value;
-    const type = document.getElementById('planType').value;
-    const priority = document.getElementById('planPriority').value;
-    const description = document.getElementById('planDescription').value;
-    const notes = document.getElementById('planNotes').value;
-
-    const newPlan = {
-        id: Date.now(),
-        customerId: currentCustomerId,
-        title: title,
-        description: description || `${type}计划`,
-        scheduledDate: date,
-        scheduledTime: time,
-        type: type,
-        method: method,
-        status: 'pending',
-        priority: priority,
-        createdBy: '当前用户', // 这里可以替换为实际登录用户
-        createdTime: new Date().toLocaleString(),
-        notes: notes,
-        executed: false,
-        executedRecordId: null
-    };
-
-    followupPlansData.push(newPlan);
-
-    // 关闭模态框
-    const modal = bootstrap.Modal.getInstance(document.getElementById('createPlanModal'));
-    modal.hide();
-
-    // 刷新显示
-    renderFollowupPlans();
-    updateFollowupOverview();
-
-    showMessage(`随访计划"${title}"创建成功`, 'success');
-}
-
-function viewPlanDetails(planId) {
-    const plan = followupPlansData.find(p => p.id === planId);
-    if (plan) {
-        showPlanDetailsModal(plan);
-    }
-}
-
-function executePlan(planId) {
-    const plan = followupPlansData.find(p => p.id === planId);
-    if (!plan) return;
-
-    const methodInfo = followupMethods.find(m => m.id === plan.method);
-    const methodName = methodInfo ? methodInfo.name : '随访';
-
-    if (confirm(`确定要执行随访计划"${plan.title}"吗？\n\n将通过${methodName}方式联系客户。`)) {
-        executeFollowupByMethod(plan);
-    }
-}
-
-function executeFollowupByMethod(plan) {
-    const methodInfo = followupMethods.find(m => m.id === plan.method);
-
-    switch (plan.method) {
-        case 'phone':
-            executePhoneFollowup(plan);
-            break;
-        case 'sms':
-            executeSMSFollowup(plan);
-            break;
-        case 'wechat':
-            executeWechatFollowup(plan);
-            break;
-        case 'email':
-            executeEmailFollowup(plan);
-            break;
-        case 'visit':
-            executeVisitFollowup(plan);
-            break;
-        case 'video':
-            executeVideoFollowup(plan);
-            break;
-        default:
-            executePhoneFollowup(plan);
-    }
-}
-
-function executePhoneFollowup(plan) {
-    showMessage('正在启动外呼系统...', 'info');
-    // 切换到联系客户选项卡并启动外呼
-    const contactTab = document.querySelector('a[href="#contact-tab"]');
-    if (contactTab) {
-        contactTab.click();
-        setTimeout(() => {
-            makeOutboundCallForPlan(plan);
-        }, 500);
-    }
-}
-
-function executeSMSFollowup(plan) {
-    showMessage('正在发送短信...', 'info');
-
-    setTimeout(() => {
-        // 创建短信随访记录
-        const newRecord = {
-            id: Date.now(),
-            customerId: currentCustomerId,
-            callTime: new Date().toLocaleString(),
-            duration: 0,
-            callType: 'outbound',
-            method: 'sms',
-            status: 'completed',
-            content: `执行计划：${plan.title}\n发送内容：${plan.description}`,
-            transcription: '',
-            complianceRating: {
-                communication: 4,
-                attitude: 4,
-                cooperation: 4
-            },
-            operatorName: '系统自动',
-            followupCreated: true,
-            relatedPlanId: plan.id,
-            planExecuted: true
-        };
-
-        callRecordsData.push(newRecord);
-
-        // 更新计划状态
-        plan.status = 'completed';
-        plan.executed = true;
-        plan.executedRecordId = newRecord.id;
-
-        renderFollowupPlans();
-        refreshCallRecords();
-        updateFollowupOverview();
-
-        showMessage('短信发送成功，随访记录已创建', 'success');
-    }, 1500);
-}
-
-function executeWechatFollowup(plan) {
-    showMessage('正在通过微信联系客户...', 'info');
-
-    setTimeout(() => {
-        const duration = Math.floor(Math.random() * 20) + 5; // 5-25分钟
-        const newRecord = {
-            id: Date.now(),
-            customerId: currentCustomerId,
-            callTime: new Date().toLocaleString(),
-            duration: duration,
-            callType: 'outbound',
-            method: 'wechat',
-            status: 'completed',
-            content: `执行计划：${plan.title}\n微信沟通内容：${plan.description}，客户响应积极。`,
-            transcription: '微信对话记录：\n医生发送：[计划内容]\n客户回复：好的，我会按照建议执行。\n医生发送：有问题随时联系我们。',
-            complianceRating: {
-                communication: 5,
-                attitude: 5,
-                cooperation: 4
-            },
-            operatorName: '当前操作员',
-            followupCreated: true,
-            relatedPlanId: plan.id,
-            planExecuted: true
-        };
-
-        callRecordsData.push(newRecord);
-
-        plan.status = 'completed';
-        plan.executed = true;
-        plan.executedRecordId = newRecord.id;
-
-        renderFollowupPlans();
-        refreshCallRecords();
-        updateFollowupOverview();
-
-        showMessage('微信随访完成，记录已保存', 'success');
-    }, 2000);
-}
-
-function executeEmailFollowup(plan) {
-    showMessage('正在发送邮件...', 'info');
-
-    setTimeout(() => {
-        const newRecord = {
-            id: Date.now(),
-            customerId: currentCustomerId,
-            callTime: new Date().toLocaleString(),
-            duration: 0,
-            callType: 'outbound',
-            method: 'email',
-            status: 'completed',
-            content: `执行计划：${plan.title}\n邮件主题：健康管理随访提醒\n邮件内容：${plan.description}`,
-            transcription: '',
-            complianceRating: {
-                communication: 3,
-                attitude: 4,
-                cooperation: 3
-            },
-            operatorName: '系统自动',
-            followupCreated: true,
-            relatedPlanId: plan.id,
-            planExecuted: true
-        };
-
-        callRecordsData.push(newRecord);
-
-        plan.status = 'completed';
-        plan.executed = true;
-        plan.executedRecordId = newRecord.id;
-
-        renderFollowupPlans();
-        refreshCallRecords();
-        updateFollowupOverview();
-
-        showMessage('邮件发送成功，随访记录已创建', 'success');
-    }, 1000);
-}
-
-function executeVisitFollowup(plan) {
-    showMessage('正在安排面访...', 'info');
-
-    setTimeout(() => {
-        const duration = Math.floor(Math.random() * 30) + 15; // 15-45分钟
-        const newRecord = {
-            id: Date.now(),
-            customerId: currentCustomerId,
-            callTime: new Date().toLocaleString(),
-            duration: duration,
-            callType: 'visit',
-            method: 'visit',
-            status: 'completed',
-            content: `执行计划：${plan.title}\n面访地点：医院门诊部\n面访内容：${plan.description}，客户理解并配合。`,
-            transcription: '面访记录：详细沟通了健康管理方案，客户表示理解并愿意配合执行。现场解答了客户的疑问。',
-            complianceRating: {
-                communication: 5,
-                attitude: 5,
-                cooperation: 5
-            },
-            operatorName: '当前操作员',
-            followupCreated: true,
-            relatedPlanId: plan.id,
-            planExecuted: true
-        };
-
-        callRecordsData.push(newRecord);
-
-        plan.status = 'completed';
-        plan.executed = true;
-        plan.executedRecordId = newRecord.id;
-
-        renderFollowupPlans();
-        refreshCallRecords();
-        updateFollowupOverview();
-
-        showMessage('面访随访完成，记录已保存', 'success');
-    }, 2500);
-}
-
-function executeVideoFollowup(plan) {
-    showMessage('正在启动视频通话...', 'info');
-
-    setTimeout(() => {
-        const duration = Math.floor(Math.random() * 25) + 10; // 10-35分钟
-        const newRecord = {
-            id: Date.now(),
-            customerId: currentCustomerId,
-            callTime: new Date().toLocaleString(),
-            duration: duration,
-            callType: 'outbound',
-            method: 'video',
-            status: 'completed',
-            content: `执行计划：${plan.title}\n视频通话内容：${plan.description}，通过视频详细展示了注意事项。`,
-            transcription: '视频通话记录：医生通过视频演示了健康管理要点，客户能清楚理解并提出了相关问题。',
-            complianceRating: {
-                communication: 5,
-                attitude: 4,
-                cooperation: 5
-            },
-            operatorName: '当前操作员',
-            followupCreated: true,
-            relatedPlanId: plan.id,
-            planExecuted: true
-        };
-
-        callRecordsData.push(newRecord);
-
-        plan.status = 'completed';
-        plan.executed = true;
-        plan.executedRecordId = newRecord.id;
-
-        renderFollowupPlans();
-        refreshCallRecords();
-        updateFollowupOverview();
-
-        showMessage('视频随访完成，记录已保存', 'success');
-    }, 3000);
-}
-
-function makeOutboundCallForPlan(plan) {
-    // 为特定计划执行电话外呼
-    showMessage(`正在为计划"${plan.title}"拨打电话...`, 'info');
-
-    setTimeout(() => {
-        if (Math.random() > 0.3) { // 70% 概率接通
-            showMessage('通话已接通，正在记录通话内容...', 'success');
-            startCallRecordingForPlan(plan);
-        } else {
-            showMessage('客户未接听，已自动记录未接通话记录', 'warning');
-            addCallRecordForPlan(plan, 'no_answer', 0, '客户未接听电话，计划执行未完成');
-        }
-    }, 2000);
-}
-
-function startCallRecordingForPlan(plan) {
-    // 模拟通话过程
-    const callDuration = Math.floor(Math.random() * 15) + 5; // 5-20分钟
-
-    setTimeout(() => {
-        addCallRecordForPlan(plan, 'completed', callDuration, `执行计划：${plan.title}\n${plan.description}\n客户配合度良好，详细沟通了相关事项。`);
-
-        // 更新计划状态
-        plan.status = 'completed';
-        plan.executed = true;
-        plan.executedRecordId = callRecordsData[callRecordsData.length - 1].id;
-
-        renderFollowupPlans();
-        updateFollowupOverview();
-    }, callDuration * 100); // 模拟通话时间（加速）
-}
-
-function addCallRecordForPlan(plan, status, duration, content) {
-    const newRecord = {
-        id: Date.now(),
-        customerId: currentCustomerId,
-        callTime: new Date().toLocaleString(),
-        duration: duration,
-        callType: 'outbound',
-        method: 'phone',
-        status: status,
-        content: content,
-        transcription: status === 'completed' ? '医生：详细沟通了计划内容...\n客户：我明白了，会按照建议执行。' : '',
-        complianceRating: status === 'completed' ? {
-            communication: 4 + Math.floor(Math.random() * 2),
-            attitude: 4 + Math.floor(Math.random() * 2),
-            cooperation: 4 + Math.floor(Math.random() * 2)
-        } : null,
-        operatorName: '当前操作员',
-        followupCreated: true,
-        relatedPlanId: plan.id,
-        planExecuted: true
-    };
-
-    callRecordsData.push(newRecord);
-    refreshCallRecords();
-
-    if (status === 'completed') {
-        showMessage('通话完成，随访记录已保存', 'success');
-    }
-}
-
-function editPlan(planId) {
-    const plan = followupPlansData.find(p => p.id === planId);
-    if (plan) {
-        showEditPlanModal(plan);
-    }
-}
-
-function deletePlan(planId) {
-    const plan = followupPlansData.find(p => p.id === planId);
-    if (plan && confirm(`确定要删除随访计划"${plan.title}"吗？`)) {
-        const index = followupPlansData.findIndex(p => p.id === planId);
-        if (index > -1) {
-            followupPlansData.splice(index, 1);
-            renderFollowupPlans();
-            updateFollowupOverview();
-            showMessage('随访计划已删除', 'success');
-        }
-    }
-}
-
-function viewAllFollowupRecords() {
-    showMessage('查看全部随访记录功能开发中...', 'info');
-}
+// 随访计划执行相关函数已全部删除（约340行）
+// 包括: viewPlanDetails, executePlan, executeFollowupByMethod, executePhoneFollowup,
+// executeSMSFollowup, executeWechatFollowup, executeEmailFollowup, executeVisitFollowup,
+// executeVideoFollowup, makeOutboundCallForPlan, startCallRecordingForPlan,
+// addCallRecordForPlan, editPlan, deletePlan, viewAllFollowupRecords
+// 这些函数依赖已删除的followupPlansData和callRecordsData模拟数据
 
 // =============== 模态框功能 ===============
 
@@ -3493,10 +1175,10 @@ function showTranscriptionModal(record) {
     // 时间格式化函数
     const formatDuration = (seconds) => {
         if (!seconds || seconds <= 0) return '0秒';
-        
+
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
-        
+
         if (mins >= 1) {
             // 大于等于1分钟，显示 "xx分钟xx秒"
             if (secs > 0) {
@@ -3565,478 +1247,24 @@ ${record.transcription}
     modal.show();
 }
 
-function copyTranscription(callId) {
-    const record = callRecordsData.find(r => r.id == callId);
-    if (record && record.transcription) {
-        navigator.clipboard.writeText(record.transcription).then(() => {
-            showMessage('录音转文字内容已复制到剪贴板', 'success');
-        }).catch(() => {
-            showMessage('复制失败，请手动复制', 'error');
-        });
-    }
-}
+// copyTranscription 函数已删除（依赖callRecordsData）
 
-function exportTranscription(callId) {
-    const record = callRecordsData.find(r => r.id == callId);
-    if (record && record.transcription) {
-        const content = `随访记录转文字\n\n随访时间：${record.callTime}\n随访时长：${record.duration}分钟\n操作人员：${record.operatorName}\n\n录音转文字内容：\n${record.transcription}`;
+// exportTranscription 函数已删除（依赖callRecordsData）
 
-        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `随访记录_${record.callTime.replace(/[:\s]/g, '_')}.txt`;
-        link.click();
-
-        showMessage('录音转文字已导出为文档', 'success');
-    }
-}
-
+// showCreateFollowupModal, initializeManualFollowupForm 函数已删除（约145行）
+// 这些函数创建的模态框依赖已删除的 submitManualFollowupRecord 和 loadRelatedPlansForManualRecord 函数
+// 应通过真实API重新实现随访记录创建功能
 function showCreateFollowupModal() {
-    const modalHtml = `
-                <div class="modal fade" id="createFollowupModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-plus me-2"></i>手动创建随访记录
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <form id="createFollowupForm">
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">联系方式 <span class="text-danger">*</span></label>
-                                                <select class="form-select" id="contactMethod" required>
-                                                    <option value="">请选择联系方式</option>
-                                                    <option value="phone">电话联系</option>
-                                                    <option value="wechat">微信联系</option>
-                                                    <option value="sms">短信联系</option>
-                                                    <option value="visit">面访</option>
-                                                    <option value="other">其他方式</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">联系结果 <span class="text-danger">*</span></label>
-                                                <select class="form-select" id="contactResult" required>
-                                                    <option value="">请选择联系结果</option>
-                                                    <option value="completed">成功联系</option>
-                                                    <option value="failed">联系失败</option>
-                                                    <option value="no_answer">无人接听</option>
-                                                    <option value="busy">用户忙碌</option>
-                                                    <option value="refused">拒绝接听</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">联系时间 <span class="text-danger">*</span></label>
-                                                <input type="datetime-local" class="form-control" id="contactTime" required>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="mb-3">
-                                                <label class="form-label">通话时长（分钟）</label>
-                                                <input type="number" class="form-control" id="callDuration" min="0" max="120" placeholder="如适用">
-                                            </div>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="mb-3">
-                                        <label class="form-label">随访内容 <span class="text-danger">*</span></label>
-                                        <textarea class="form-control" id="followupContent" rows="4" 
-                                            placeholder="请详细记录本次随访的内容、客户反馈、健康状况等信息..." required></textarea>
-                                    </div>
-                                    
-                                    <div class="mb-3">
-                                        <label class="form-label">关联随访计划</label>
-                                        <select class="form-select" id="relatedPlan">
-                                            <option value="">选择相关的随访计划（可选）</option>
-                                        </select>
-                                    </div>
-                                    
-                                    <div class="mb-3" id="complianceSection" style="display: none;">
-                                        <label class="form-label">客户配合度评价</label>
-                                        <div class="row">
-                                            <div class="col-md-4">
-                                                <label class="form-label small">沟通配合度</label>
-                                                <select class="form-select form-select-sm" id="communicationRating">
-                                                    <option value="5">★★★★★ 非常配合</option>
-                                                    <option value="4">★★★★☆ 比较配合</option>
-                                                    <option value="3" selected>★★★☆☆ 一般配合</option>
-                                                    <option value="2">★★☆☆☆ 不太配合</option>
-                                                    <option value="1">★☆☆☆☆ 很不配合</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label small">态度配合度</label>
-                                                <select class="form-select form-select-sm" id="attitudeRating">
-                                                    <option value="5">★★★★★ 非常配合</option>
-                                                    <option value="4">★★★★☆ 比较配合</option>
-                                                    <option value="3" selected>★★★☆☆ 一般配合</option>
-                                                    <option value="2">★★☆☆☆ 不太配合</option>
-                                                    <option value="1">★☆☆☆☆ 很不配合</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label small">执行配合度</label>
-                                                <select class="form-select form-select-sm" id="cooperationRating">
-                                                    <option value="5">★★★★★ 非常配合</option>
-                                                    <option value="4">★★★★☆ 比较配合</option>
-                                                    <option value="3" selected>★★★☆☆ 一般配合</option>
-                                                    <option value="2">★★☆☆☆ 不太配合</option>
-                                                    <option value="1">★☆☆☆☆ 很不配合</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                                <button type="button" class="btn btn-primary" onclick="submitManualFollowupRecord()">
-                                    <i class="fas fa-save me-1"></i>保存记录
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-    const modal = new bootstrap.Modal(document.getElementById('createFollowupModal'));
-    modal.show();
-
-    // 初始化表单
-    initializeManualFollowupForm();
+    showMessage('创建随访记录功能已禁用，请使用新的API实现', 'info');
 }
 
-function initializeManualFollowupForm() {
-    // 设置当前时间为默认联系时间
-    const now = new Date();
-    const datetime = now.toISOString().slice(0, 16);
-    document.getElementById('contactTime').value = datetime;
-
-    // 加载相关的随访计划选项
-    loadRelatedPlansForManualRecord();
-
-    // 监听联系结果变化，显示/隐藏配合度评价
-    document.getElementById('contactResult').addEventListener('change', function () {
-        const complianceSection = document.getElementById('complianceSection');
-        if (this.value === 'completed') {
-            complianceSection.style.display = 'block';
-        } else {
-            complianceSection.style.display = 'none';
-        }
-    });
-}
-
-function loadRelatedPlansForManualRecord() {
-    const select = document.getElementById('relatedPlan');
-    if (!select) return;
-
-    // 获取当前客户的待执行计划
-    const plans = followupPlansData.filter(plan =>
-        plan.customerId === currentCustomerId &&
-        plan.status === 'pending'
-    );
-
-    plans.forEach(plan => {
-        const option = document.createElement('option');
-        option.value = plan.id;
-        option.textContent = `${plan.title} (${plan.scheduledDate})`;
-        select.appendChild(option);
-    });
-}
-
-function submitManualFollowupRecord() {
-    const form = document.getElementById('createFollowupForm');
-    if (!form.checkValidity()) {
-        form.reportValidity();
-        return;
-    }
-
-    const method = document.getElementById('contactMethod').value;
-    const result = document.getElementById('contactResult').value;
-    const time = document.getElementById('contactTime').value;
-    const duration = document.getElementById('callDuration').value || 0;
-    const content = document.getElementById('followupContent').value;
-    const relatedPlanId = document.getElementById('relatedPlan').value;
-
-    // 创建随访记录
-    const newRecord = {
-        id: Date.now(),
-        customerId: currentCustomerId,
-        callTime: new Date(time).toLocaleString('zh-CN'),
-        duration: parseInt(duration),
-        callType: 'manual',
-        method: method,
-        status: result,
-        content: content,
-        transcription: '',
-        complianceRating: result === 'completed' ? {
-            communication: parseInt(document.getElementById('communicationRating').value),
-            attitude: parseInt(document.getElementById('attitudeRating').value),
-            cooperation: parseInt(document.getElementById('cooperationRating').value)
-        } : null,
-        operatorName: '当前操作员',
-        followupCreated: true,
-        hasRecording: false,
-        recordingId: null,
-        relatedPlanId: relatedPlanId || null,
-        manualCreated: true
-    };
-
-    callRecordsData.unshift(newRecord);
-
-    // 如果关联了计划，更新计划状态
-    if (relatedPlanId && result === 'completed') {
-        const plan = followupPlansData.find(p => p.id === relatedPlanId);
-        if (plan) {
-            plan.status = 'completed';
-            plan.executed = true;
-            plan.executedRecordId = newRecord.id;
-        }
-    }
-
-    // 关闭模态框
-    const modal = bootstrap.Modal.getInstance(document.getElementById('createFollowupModal'));
-    if (modal) {
-        modal.hide();
-        setTimeout(() => {
-            const modalElement = document.getElementById('createFollowupModal');
-            if (modalElement) {
-                modalElement.remove();
-            }
-        }, 300);
-    }
-
-    // 更新显示
-    refreshCallRecords();
-    renderFollowupPlans();
-    updateFollowupOverview();
-    renderTaskRecordsPreview();
-
-    showMessage('随访记录创建成功', 'success');
-}
-
-function showScheduleFollowupModal() {
-    showMessage('安排随访计划功能开发中...', 'info');
-}
+// loadRelatedPlansForManualRecord, submitManualFollowupRecord, showScheduleFollowupModal 函数已删除
+// 这些函数依赖已删除的followupPlansData和callRecordsData模拟数据
 
 
 
-function showPlanDetailsModal(plan) {
-    const methodInfo = followupMethods.find(m => m.id === plan.method) || { name: '电话随访', icon: 'fas fa-phone', color: '#28a745' };
-
-    // 添加默认值避免undefined
-    const safeTitle = plan.title || '未命名计划';
-    const safeDescription = plan.description || '暂无描述';
-    const safeScheduledDate = plan.scheduledDate || '未设置';
-    const safeScheduledTime = plan.scheduledTime || '未设置';
-    const safePriority = plan.priority || 'medium';
-    const safeCreatedBy = plan.createdBy || '系统';
-    const safeCreatedTime = plan.createdTime || '未记录';
-    const safeType = plan.type || '一般随访';
-    const safeNotes = plan.notes || '';
-
-    const modalHtml = `
-                <div class="modal fade" id="planDetailsModal" tabindex="-1">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="${methodInfo.icon} me-2" style="color: ${methodInfo.color}"></i>随访计划详情
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <div class="row mb-3">
-                                    <div class="col-md-8">
-                                        <h6>${safeTitle}</h6>
-                                        <p class="text-muted">${safeDescription}</p>
-                                    </div>
-                                    <div class="col-md-4 text-end">
-                                        <span class="badge bg-${plan.status === 'completed' ? 'success' : plan.status === 'pending' ? 'warning' : 'secondary'} fs-6">
-                                            ${getStatusText(plan.status)}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>计划时间：</strong>${safeScheduledDate} ${safeScheduledTime}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>随访方式：</strong>
-                                        <span style="color: ${methodInfo.color}">
-                                            <i class="${methodInfo.icon} me-1"></i>${methodInfo.name}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>优先级：</strong>${getPriorityText(safePriority)}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>创建人：</strong>${safeCreatedBy}
-                                    </div>
-                                </div>
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <strong>创建时间：</strong>${safeCreatedTime}
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>随访类型：</strong>${safeType}
-                                    </div>
-                                </div>
-                                ${safeNotes ? `
-                                    <div class="mb-3">
-                                        <strong>备注：</strong>
-                                        <div class="mt-1 p-2 bg-light rounded">${safeNotes}</div>
-                                    </div>
-                                ` : ''}
-                                ${plan.executed && plan.executedRecordId ? `
-                                    <div class="mb-3">
-                                        <strong>执行状态：</strong>
-                                        <div class="mt-1 p-2 bg-success bg-opacity-10 border border-success rounded">
-                                            <i class="fas fa-check-circle text-success me-1"></i>
-                                            已执行完成 
-                                            <button class="btn btn-sm btn-outline-primary ms-2" onclick="viewCallDetails(${plan.executedRecordId})">
-                                                查看执行记录
-                                            </button>
-                                        </div>
-                                    </div>
-                                ` : ''}
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
-                                ${plan.status === 'pending' ? `
-                                    <button type="button" class="btn btn-primary" onclick="executePlan(${plan.id}); closeModal()">
-                                        <i class="${methodInfo.icon} me-1"></i>执行计划
-                                    </button>
-                                ` : ''}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-    // 移除已存在的模态框
-    const existingModal = document.getElementById('planDetailsModal');
-    if (existingModal) {
-        existingModal.remove();
-    }
-
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-    const modal = new bootstrap.Modal(document.getElementById('planDetailsModal'));
-    modal.show();
-}
-
-function showEditPlanModal(plan) {
-    showMessage(`编辑计划："${plan.title}"功能开发中`, 'info');
-}
-
-function showAssociatePlanModal(recordId, availablePlans) {
-    const modalHtml = `
-                <div class="modal fade" id="associatePlanModal" tabindex="-1">
-                    <div class="modal-dialog">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title">
-                                    <i class="fas fa-link me-2"></i>关联随访计划
-                                </h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                            </div>
-                            <div class="modal-body">
-                                <p class="text-muted mb-3">请选择要关联的随访计划：</p>
-                                <div class="plan-list">
-                                    ${availablePlans.map(plan => {
-        const methodInfo = followupMethods.find(m => m.id === plan.method) || { name: '电话随访', icon: 'fas fa-phone', color: '#28a745' };
-        return `
-                                            <div class="plan-option border rounded p-3 mb-2" style="cursor: pointer;" onclick="selectPlan(${plan.id})">
-                                                <div class="d-flex align-items-center">
-                                                    <input type="radio" name="selectedPlan" value="${plan.id}" class="me-3">
-                                                    <div class="flex-grow-1">
-                                                        <div class="d-flex align-items-center mb-1">
-                                                            <i class="${methodInfo.icon} me-2" style="color: ${methodInfo.color}"></i>
-                                                            <strong>${plan.title}</strong>
-                                                        </div>
-                                                        <div class="text-muted small mb-1">${plan.description}</div>
-                                                        <div class="small">
-                                                            <span class="me-3"><i class="fas fa-calendar me-1"></i>${plan.scheduledDate} ${plan.scheduledTime}</span>
-                                                            <span><i class="fas fa-flag me-1"></i>${getPriorityText(plan.priority)}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        `;
-    }).join('')}
-                                </div>
-                                <hr>
-                                <div class="text-center">
-                                    <button class="btn btn-outline-primary" onclick="createPlanFromRecord(${recordId}); closeModal()">
-                                        <i class="fas fa-plus me-1"></i>创建新计划并关联
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                                <button type="button" class="btn btn-primary" onclick="confirmAssociation(${recordId})" disabled id="confirmAssociateBtn">
-                                    <i class="fas fa-link me-1"></i>确认关联
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-
-    // 移除已存在的模态框
-    const existingModal = document.getElementById('associatePlanModal');
-    if (existingModal) {
-        existingModal.remove();
-    }
-
-    document.body.insertAdjacentHTML('beforeend', modalHtml);
-    const modal = new bootstrap.Modal(document.getElementById('associatePlanModal'));
-    modal.show();
-}
-
-function selectPlan(planId) {
-    // 选中计划选项
-    const radio = document.querySelector(`input[value="${planId}"]`);
-    if (radio) {
-        radio.checked = true;
-        document.getElementById('confirmAssociateBtn').disabled = false;
-    }
-}
-
-function confirmAssociation(recordId) {
-    const selectedPlan = document.querySelector('input[name="selectedPlan"]:checked');
-    if (!selectedPlan) {
-        showMessage('请选择要关联的计划', 'warning');
-        return;
-    }
-
-    const planId = parseInt(selectedPlan.value);
-    const record = callRecordsData.find(r => r.id === recordId);
-    const plan = followupPlansData.find(p => p.id === planId);
-
-    if (record && plan) {
-        // 关联记录到计划
-        record.relatedPlanId = planId;
-        record.planExecuted = false; // 标记为关联但未通过计划执行
-
-        refreshCallRecords();
-        closeModal();
-        showMessage(`已将记录关联到计划"${plan.title}"`, 'success');
-    }
-}
+// showPlanDetailsModal, showEditPlanModal 函数已删除
+// 这些函数调用已删除的 getStatusText, getPriorityText, executePlan 等函数
 
 function closeModal() {
     const modals = document.querySelectorAll('.modal.show');
@@ -4059,19 +1287,7 @@ function initializeFollowupPanel() {
         return;
     }
 
-    if (typeof callRecordsData === 'undefined') {
-        console.error('callRecordsData 未定义，请检查 enhanced-followup-data.js 是否正确加载');
-        return;
-    }
-
-    if (typeof followupPlansData === 'undefined') {
-        console.error('followupPlansData 未定义，请检查 enhanced-followup-data.js 是否正确加载');
-        return;
-    }
-
     console.log('随访方式配置:', followupMethods);
-    console.log('通话记录数据:', callRecordsData ? callRecordsData.length : 0, '条');
-    console.log('随访计划数据:', followupPlansData ? followupPlansData.length : 0, '条');
 
     // 初始化录音数据关联
     initializeRecordingData();
@@ -4082,55 +1298,14 @@ function initializeFollowupPanel() {
     // 自动生成二维码
     generatePhoneQR();
 
-    // 初始化通话记录
-    refreshCallRecords();
-
-    // 初始化随访管理（包含待办任务）
+    // 初始化待办任务
     renderPendingTasks();
-    renderFollowupPlans();
-    updateFollowupOverview();
 
     // 渲染历史随访记录预览
     renderFollowupRecordsPreview();
 
-    // 初始化日历渲染（确保数据可见）
-    setTimeout(() => {
-        // 强制设置为2025年7月
-        calendarCurrentDate = new Date(2025, 6, 1);
-        console.log('强制设置日历日期为:', calendarCurrentDate);
-        renderCalendar();
-    }, 100);
-
     console.log('随访操作面板初始化完成');
 }
-
-// 初始化录音数据关联
-function initializeRecordingData() {
-    console.log('初始化录音数据关联...');
-
-    // 确保录音数据存在
-    if (typeof callRecordingData === 'undefined') {
-        console.error('callRecordingData 未定义');
-        return;
-    }
-
-    // 为通话记录添加录音信息
-    if (callRecordsData && callRecordsData.length > 0) {
-        callRecordsData.forEach((record, index) => {
-            if (index < 3) {
-                const recordingId = `REC00${index + 1}`;
-                record.recordingId = recordingId;
-                record.hasRecording = true;
-                record.recordingData = callRecordingData[recordingId];
-                console.log(`为记录 ${record.id} 添加录音 ${recordingId}`);
-            } else {
-                record.hasRecording = false;
-            }
-        });
-        console.log('录音数据关联完成');
-    }
-}
-
 // 更新客户联系信息（导出为全局函数以供API模块调用）
 function updateCustomerContactInfo() {
     const customer = getCustomerData(currentCustomerId);
@@ -4146,17 +1321,9 @@ function updateCustomerContactInfo() {
     if (phoneEl) phoneEl.textContent = formatPhone(customer.phone);
     if (phoneDisplayEl) phoneDisplayEl.textContent = formatPhone(customer.phone);
 
-    // 更新上次联系信息（模拟）
-    const lastContactEl = document.getElementById('last-contact-info');
-    if (lastContactEl && callRecordsData.length > 0) {
-        const latestCall = callRecordsData
-            .filter(r => r.customerId === currentCustomerId)
-            .sort((a, b) => new Date(b.callTime) - new Date(a.callTime))[0];
-
-        if (latestCall) {
-            lastContactEl.innerHTML = `<i class="fas fa-clock me-1"></i>上次联系：${latestCall.callTime}`;
-        }
-    }
+    // 更新上次联系信息（已禁用，不再依赖callRecordsData）
+    // const lastContactEl = document.getElementById('last-contact-info');
+    // 应从 API 获取真实的最近联系记录
 
     // 更新配合度评分（基于历史通话记录）
     updateComplianceScore();
@@ -4166,10 +1333,9 @@ function updateCustomerContactInfo() {
 window.updateCustomerContactInfo = updateCustomerContactInfo;
 
 function updateComplianceScore() {
-    const records = callRecordsData.filter(r =>
-        r.customerId === currentCustomerId &&
-        r.complianceRating
-    );
+    // 配合度评分功能已禁用（不再依赖callRecordsData）
+    // 应从 API 获取真实的评分数据
+    const records = [];
 
     if (records.length === 0) return;
 
@@ -7020,7 +4186,7 @@ function getStatusClass(status) {
     }
 }
 
-// 随访话术相关功能已移动到 followwup-scirpt.js
+// 随访话术相关功能已移动到 followup-script.js
 
 
 
@@ -7305,7 +4471,7 @@ function switchToListView() {
     document.getElementById('list-view-btn').classList.add('active');
     document.getElementById('calendar-view-btn').classList.remove('active');
 
-    renderFollowupPlans();
+    // renderFollowupPlans(); // 函数已删除
 }
 
 // 旧的renderFollowUpPlans函数已合并到新的随访操作面板中
@@ -7430,7 +4596,7 @@ function viewPlanDetail(planId) {
 function viewRecordDetail(recordId) {
     // 已废弃：随访记录模态框改为使用一级页面 records-section 区域
     console.warn('viewRecordDetail 函数已废弃，请使用一级页面 records-section 区域');
-    
+
     const record = (typeof enhancedFollowupData !== 'undefined' ?
         enhancedFollowupData.followupRecords : []).find(r => r.id === recordId);
 
@@ -9096,15 +6262,7 @@ function renderDetailedCheckinStats() {
     statsContainer.insertAdjacentHTML('beforeend', detailedStatsHtml);
 }
 
-// 初始化打卡管理
-function initializeCheckinManagement() {
-    // 初始化示例数据
-    initializeSampleCheckinGoals();
-    // 渲染打卡目标
-    renderCheckinGoals();
-    // 更新统计
-    updateCheckinStats();
-}
+// initializeCheckinManagement 函数已删除 - 模块化版本中由专门模块处理
 
 // ===========================================
 // 新增功能实现
@@ -10746,24 +7904,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
-// 当客户切换时，重新渲染相关内容
-function loadCustomerDataForRender(customerId) {
-    // 这个函数用于兼容旧的调用，实际上重定向到initializeCustomerHealth
-    if (customerId) {
-        currentCustomerId = customerId;
-    }
-    initializeCustomerHealth();
-
-    // 重新生成并渲染健康报告
-    setTimeout(() => {
-        initializeHealthReports(); // 重新生成内容
-        renderHealthReports();
-        performRiskAssessment();
-
-        // 初始化随访功能面板
-        initializeFollowupPanel();
-    }, 100);
-}
+// loadCustomerDataForRender 函数已删除 - 模块化版本中由各模块独立处理
 
 // 导航同步功能已合并到上面的window.goToPage中
 
@@ -11454,25 +8595,9 @@ window.selectStaff = selectStaff;
 let currentRecording = null;
 let currentTranscriptionText = '';
 
-// 播放录音
+// 播放录音（已禁用，不再依赖callRecordsData）
 function playRecording(recordId) {
-    const record = callRecordsData.find(r => r.id === recordId);
-    if (!record || !record.hasRecording || !record.recordingData) {
-        showMessage('录音文件不存在', 'error');
-        return;
-    }
-
-    currentRecording = record.recordingData;
-
-    // 显示录音信息
-    renderRecordingInfo(currentRecording, record);
-
-    // 设置音频播放器
-    setupAudioPlayer(currentRecording);
-
-    // 显示模态框
-    const modal = new bootstrap.Modal(document.getElementById('recordingPlayerModal'));
-    modal.show();
+    showMessage('录音功能已禁用，请使用新的录音系统', 'info');
 }
 
 // 渲染录音信息
@@ -11482,10 +8607,10 @@ function renderRecordingInfo(recording, record) {
 
     const formatDuration = (seconds) => {
         if (!seconds || seconds <= 0) return '0秒';
-        
+
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
-        
+
         if (mins >= 1) {
             // 大于等于1分钟，显示 "xx分钟xx秒"
             if (secs > 0) {
@@ -11558,7 +8683,7 @@ function setupAudioPlayer(recording) {
     // 添加音频元数据加载事件监听器
     audioPlayer.addEventListener('loadedmetadata', function () {
         console.log('🎵 音频元数据已加载，时长:', audioPlayer.duration);
-        
+
         // 更新录音信息中的时长显示，使用实际音频文件的时长
         updateRecordingDurationDisplay(audioPlayer.duration);
     });
@@ -11585,10 +8710,10 @@ function setupAudioPlayer(recording) {
 function updateRecordingDurationDisplay(actualDuration) {
     const formatDuration = (seconds) => {
         if (!seconds || seconds <= 0) return '0秒';
-        
+
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
-        
+
         if (mins >= 1) {
             // 大于等于1分钟，显示 "xx分钟xx秒"
             if (secs > 0) {
@@ -11930,11 +9055,8 @@ function saveTranscription() {
     currentTranscriptionText = editor.value;
     currentRecording.transcriptionText = currentTranscriptionText;
 
-    // 更新对应的通话记录
-    const record = callRecordsData.find(r => r.recordingId === currentRecording.id);
-    if (record) {
-        record.transcription = currentTranscriptionText;
-    }
+    // 更新对应的通话记录（已禁用，不再依赖callRecordsData）
+    // 应通过 API 保存转写文本
 
     // 重新渲染查看页面
     renderTranscriptionContent();
@@ -12330,14 +9452,14 @@ window.saveBasicInfo = function () {
                 document.getElementById('customer-weight').textContent = formData.weight ? `${formData.weight}kg` : '-';
                 document.getElementById('customer-marital').textContent = formData.marital_status;
                 document.getElementById('customer-address').textContent = formData.address || '-';
-                
+
                 // 更新医保类型显示
                 const insuranceTypeElement = document.getElementById('customer-insurance-type');
                 if (insuranceTypeElement && formData.insuranceType) {
                     // HTML选项值转换为显示用的完整中文名称
                     const insuranceTypeDisplayMap = {
                         '城镇职工医保': '城镇职工基本医疗保险',
-                        '城镇居民医保': '城镇居民基本医疗保险', 
+                        '城镇居民医保': '城镇居民基本医疗保险',
                         '新农合': '新型农村合作医疗',
                         '商业保险': '商业医疗保险',
                         '自费': '其他'
@@ -12691,9 +9813,9 @@ async function updateEnterpriseWechatSetting() {
     try {
         const checkbox = document.getElementById('has-enterprise-wechat');
         const hasEnterpriseWechat = checkbox.checked;
-        
+
         console.log('更新企业微信设置:', { customerId: window.currentCustomerId, hasEnterpriseWechat });
-        
+
         // 发送API请求更新设置
         const response = await fetch(`/api/customer/${window.currentCustomerId}/enterprise-wechat`, {
             method: 'PATCH',
@@ -12711,17 +9833,17 @@ async function updateEnterpriseWechatSetting() {
 
         const result = await response.json();
         console.log('企业微信设置更新成功:', result);
-        
+
         // 显示成功消息
         showMessage(hasEnterpriseWechat ? '已标记为添加企业微信' : '已取消企业微信标记', 'success');
-        
+
     } catch (error) {
         console.error('更新企业微信设置失败:', error);
-        
+
         // 恢复checkbox状态
         const checkbox = document.getElementById('has-enterprise-wechat');
         checkbox.checked = !checkbox.checked;
-        
+
         showMessage('更新企业微信设置失败: ' + error.message, 'error');
     }
 }

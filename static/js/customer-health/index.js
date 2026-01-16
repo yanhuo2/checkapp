@@ -3,7 +3,7 @@
  * 统一管理所有子模块的加载和依赖关系
  */
 
-(function() {
+(function () {
     'use strict';
 
     // 模块加载状态
@@ -33,11 +33,11 @@
         const script = document.createElement('script');
         script.src = `/static/js/customer-health/${moduleName}.js`;
         script.async = false; // 保持加载顺序
-        
-        script.onload = function() {
+
+        script.onload = function () {
             moduleStatus[moduleName] = true;
             console.log(`✓ 模块 ${moduleName} 加载完成`);
-            
+
             // 特别检查 followup-tasks 模块
             if (moduleName === 'followup-tasks') {
                 console.log('🔍 检查 followup-tasks 模块函数:', {
@@ -46,15 +46,15 @@
                     viewTaskDetails: typeof window.viewTaskDetails
                 });
             }
-            
+
             if (callback) callback();
             checkDependencies();
         };
-        
-        script.onerror = function() {
+
+        script.onerror = function () {
             console.error(`✗ 模块 ${moduleName} 加载失败`);
         };
-        
+
         document.head.appendChild(script);
     }
 
@@ -75,7 +75,7 @@
     function initializeModules() {
         // 按顺序加载基础模块
         const baseModules = ['customer-info', 'followup-tasks', 'modal-manager', 'navigation', 'health-plan-manager'];
-        
+
         let loadIndex = 0;
         function loadNext() {
             if (loadIndex < baseModules.length) {
@@ -83,24 +83,25 @@
                 loadIndex++;
             }
         }
-        
+
         loadNext();
     }
 
-    /**
-     * 等待DOM加载完成后初始化
-     */
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeModules);
-    } else {
-        initializeModules();
-    }
-
-    // 公开API
+    // 公开API（立即初始化，确保模块对象存在）
     window.CustomerHealthModules = {
         loadModule: loadModule,
         getStatus: () => ({ ...moduleStatus }),
         reload: initializeModules
     };
+
+    /**
+     * 等待DOM加载完成后初始化模块
+     */
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeModules);
+    } else {
+        // DOM已加载完成，直接初始化
+        initializeModules();
+    }
 
 })();

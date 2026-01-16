@@ -42,7 +42,7 @@ export class FollowupTaskService {
 
   async findAllWithCustomer(): Promise<any[]> {
     // 使用原生SQL进行连表查询，包含随访记录信息
-      const query = `
+    const query = `
       SELECT 
         t.*,
         u.Name as staff_name,
@@ -125,8 +125,11 @@ export class FollowupTaskService {
     try {
       results = await this.FollowupTaskRepository.query(query);
     } catch (err) {
-      this.logger.error('Error executing followup task query (findAllWithCustomer)', err.stack || err.message);
-      this.logger.debug('Query:', query);
+      this.logger.error(
+        "Error executing followup task query (findAllWithCustomer)",
+        err.stack || err.message
+      );
+      this.logger.debug("Query:", query);
       throw err;
     }
 
@@ -163,6 +166,11 @@ export class FollowupTaskService {
         latest_call_duration: row.call_duration,
         latest_contact_result: row.contact_result,
         latest_customer_cooperation: row.customer_cooperation,
+        // 审批人相关字段
+        last_auditor_id: row.last_auditor_id,
+        last_auditor_name: row.last_auditor_name,
+        last_audit_time: row.last_audit_time,
+        last_audit_approved: row.last_audit_approved,
         order_source_id: row.order_source_id || null,
         latest_order_id: row.latest_order_id || null,
         customer: row.customer_ID
@@ -182,7 +190,7 @@ export class FollowupTaskService {
               emergency_contact: row.customer_emergency_contact,
               emergency_phone: row.customer_emergency_phone,
               phone: row.customer_phone,
-              groupName: row.coalesced_group_name || '-',
+              groupName: row.coalesced_group_name || "-",
             }
           : null,
       };
@@ -292,7 +300,9 @@ export class FollowupTaskService {
 
     // 体检类别筛选
     if (filterDto.subBizType) {
-      whereConditions.push("(o.subBizType LIKE ? OR latest_order.subBizType LIKE ?)");
+      whereConditions.push(
+        "(o.subBizType LIKE ? OR latest_order.subBizType LIKE ?)"
+      );
       queryParams.push(`%${filterDto.subBizType}%`);
       queryParams.push(`%${filterDto.subBizType}%`);
     }
@@ -301,7 +311,9 @@ export class FollowupTaskService {
     if (filterDto.groupName) {
       const trimmedGroupName = String(filterDto.groupName).trim();
       const likePattern = `%${trimmedGroupName}%`;
-      whereConditions.push("(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)");
+      whereConditions.push(
+        "(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)"
+      );
       queryParams.push(likePattern, likePattern, likePattern);
     }
 
@@ -412,8 +424,8 @@ export class FollowupTaskService {
           '-'
         ) AS recent_group_name,
         fr.create_time as last_call_time,
-        fr.call_duration,
-        fr.contact_result,
+        fr.call_duration as latest_call_duration,
+        fr.contact_result as latest_contact_result,
         fr.customer_cooperation
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
@@ -470,9 +482,12 @@ export class FollowupTaskService {
     try {
       results = await this.FollowupTaskRepository.query(query, paginatedParams);
     } catch (err) {
-      this.logger.error('Error executing followup task filtered query', err.stack || err.message);
-      this.logger.debug('Query:', query);
-      this.logger.debug('Params:', JSON.stringify(paginatedParams));
+      this.logger.error(
+        "Error executing followup task filtered query",
+        err.stack || err.message
+      );
+      this.logger.debug("Query:", query);
+      this.logger.debug("Params:", JSON.stringify(paginatedParams));
       throw err;
     }
 
@@ -482,14 +497,18 @@ export class FollowupTaskService {
         const debugSample = results && results.length > 0 ? results[0] : null;
         if (debugSample) {
           this.logger.debug(
-            `FollowupTask filter sample - task_id=${debugSample.id}, task_order_id=${debugSample.order_id || 'NULL'}, latest_order_id=${debugSample.latest_order_id || 'NULL'}, bizType=${debugSample.bizType || 'NULL'}, subBizType=${debugSample.subBizType || 'NULL'}`
+            `FollowupTask filter sample - task_id=${debugSample.id}, task_order_id=${debugSample.order_id || "NULL"}, latest_order_id=${debugSample.latest_order_id || "NULL"}, bizType=${debugSample.bizType || "NULL"}, subBizType=${debugSample.subBizType || "NULL"}`
           );
         } else {
-          this.logger.debug('FollowupTask filter returned no results for bizType/subBizType filter');
+          this.logger.debug(
+            "FollowupTask filter returned no results for bizType/subBizType filter"
+          );
         }
       }
     } catch (e) {
-      this.logger.debug('Failed to log followup task debug sample: ' + e.message);
+      this.logger.debug(
+        "Failed to log followup task debug sample: " + e.message
+      );
     }
 
     // 查询每个客户在当天的任务数量（用于前端显示红色名字）
@@ -557,7 +576,7 @@ export class FollowupTaskService {
         // first, try the task's associated order (row.order_id)
         if ((!biz || !subBiz) && row.order_id) {
           const orderRows = await this.FollowupTaskRepository.query(
-            'SELECT bizType, subBizType, Check_Group_Name FROM Orders WHERE ID = ?',
+            "SELECT bizType, subBizType, Check_Group_Name FROM Orders WHERE ID = ?",
             [row.order_id]
           );
           if (orderRows && orderRows.length > 0) {
@@ -571,7 +590,7 @@ export class FollowupTaskService {
         // second, if still missing, fallback to customer's latest order
         if ((!biz || !subBiz) && row.customer_id) {
           const latestRows = await this.FollowupTaskRepository.query(
-            'SELECT ID, bizType, subBizType, Check_Group_Name FROM Orders WHERE Customer_ID = ? ORDER BY Order_Time DESC, ID DESC LIMIT 1',
+            "SELECT ID, bizType, subBizType, Check_Group_Name FROM Orders WHERE Customer_ID = ? ORDER BY Order_Time DESC, ID DESC LIMIT 1",
             [row.customer_id]
           );
           if (latestRows && latestRows.length > 0) {
@@ -583,7 +602,10 @@ export class FollowupTaskService {
         }
       } catch (err) {
         // log but don't fail whole request
-        this.logger.debug('Error querying Orders for bizType fallback: ' + (err && err.message ? err.message : String(err)));
+        this.logger.debug(
+          "Error querying Orders for bizType fallback: " +
+            (err && err.message ? err.message : String(err))
+        );
       }
 
       const task = {
@@ -619,6 +641,11 @@ export class FollowupTaskService {
         latest_call_duration: row.call_duration,
         latest_contact_result: row.contact_result,
         latest_customer_cooperation: row.customer_cooperation,
+        // 审批人相关字段
+        last_auditor_id: row.last_auditor_id,
+        last_auditor_name: row.last_auditor_name,
+        last_audit_time: row.last_audit_time,
+        last_audit_approved: row.last_audit_approved,
         // 订单相关的体检类型/类别（优先主订单，其次客户最新订单）
         bizType: biz,
         subBizType: subBiz,
@@ -646,7 +673,7 @@ export class FollowupTaskService {
               emergency_contact: row.customer_emergency_contact,
               emergency_phone: row.customer_emergency_phone,
               phone: row.customer_phone,
-              groupName: row.recent_group_name || '-',
+              groupName: row.recent_group_name || "-",
             }
           : null,
       };
@@ -908,7 +935,12 @@ export class FollowupTaskService {
    * @param sessionId 通话会话ID（可选，从前端 localStorage 传递）
    * @returns 更新后的任务
    */
-  async updateStatus(id: number, status: string, currentUserId?: number, sessionId?: string): Promise<FollowupTask> {
+  async updateStatus(
+    id: number,
+    status: string,
+    currentUserId?: number,
+    sessionId?: string
+  ): Promise<FollowupTask> {
     const task = await this.findOne(id);
     const oldStatus = task.status;
 
@@ -920,8 +952,10 @@ export class FollowupTaskService {
 
     // 如果状态发生了变化，检查是否需要自动创建随访记录
     if (oldStatus !== status) {
-      this.logger.log(`任务 ${id} 状态从 ${oldStatus} 变更为 ${status}，检查是否需要自动创建随访记录`);
-      
+      this.logger.log(
+        `任务 ${id} 状态从 ${oldStatus} 变更为 ${status}，检查是否需要自动创建随访记录`
+      );
+
       try {
         // 检查该任务是否已有随访记录
         const existingRecordsQuery = `
@@ -929,27 +963,32 @@ export class FollowupTaskService {
           FROM Followup_Record 
           WHERE task_id = ?
         `;
-        const existingRecords = await this.dataSource.query(existingRecordsQuery, [task.id]);
+        const existingRecords = await this.dataSource.query(
+          existingRecordsQuery,
+          [task.id]
+        );
         const hasExistingRecords = existingRecords[0].count > 0;
 
         if (hasExistingRecords) {
-          this.logger.log(`⏭️  任务 ${id} 已有随访记录（${existingRecords[0].count}条），跳过自动创建`);
+          this.logger.log(
+            `⏭️  任务 ${id} 已有随访记录（${existingRecords[0].count}条），跳过自动创建`
+          );
           return updatedTask;
         }
 
         this.logger.log(`📝 任务 ${id} 没有随访记录，准备自动创建`);
-        
+
         // 使用任务的负责人ID，如果有传入currentUserId则使用currentUserId
         const staffId = currentUserId || task.staff_id;
-        
+
         // 创建随访记录DTO
         const createRecordDto: CreateFollowupRecordDto = {
           task_id: task.id,
           customer_id: task.customer_id,
           staff_id: staffId,
-          content: '未提交随访记录',
-          contact_method: 'other', // 使用"其他"方式
-          contact_result: '其他/特殊情况', // 使用"其他/特殊情况"结果
+          content: "未提交随访记录",
+          contact_method: "other", // 使用"其他"方式
+          contact_result: "其他/特殊情况", // 使用"其他/特殊情况"结果
           call_duration: null,
           customer_cooperation: null,
           has_recording: 0,
@@ -963,16 +1002,25 @@ export class FollowupTaskService {
         }
 
         // 创建随访记录
-        const followupRecord = await this.followupRecordService.create(createRecordDto);
-        this.logger.log(`✅ 自动创建随访记录成功: ID=${followupRecord.id}, 任务ID=${task.id}, SessionId=${sessionId || '无'}`);
+        const followupRecord =
+          await this.followupRecordService.create(createRecordDto);
+        this.logger.log(
+          `✅ 自动创建随访记录成功: ID=${followupRecord.id}, 任务ID=${task.id}, SessionId=${sessionId || "无"}`
+        );
 
         // 如果有 sessionId，尝试通过 sessionId 关联录音记录
         // 如果没有 sessionId，尝试通过电话号码和时间窗口关联
-        await this.linkRecordingToFollowupRecord(followupRecord.id, task.customer_id, sessionId);
-        
+        await this.linkRecordingToFollowupRecord(
+          followupRecord.id,
+          task.customer_id,
+          sessionId
+        );
       } catch (error) {
         // 记录错误但不影响状态更新
-        this.logger.error(`自动创建随访记录失败: ${error.message}`, error.stack);
+        this.logger.error(
+          `自动创建随访记录失败: ${error.message}`,
+          error.stack
+        );
       }
     }
 
@@ -981,25 +1029,29 @@ export class FollowupTaskService {
 
   /**
    * 关联录音记录到随访记录
-   * 
+   *
    * 关联策略（按优先级）：
    * 1. 优先通过 session_id 精确匹配（如果前端传递了 sessionId）
    * 2. 通过客户电话号码和时间窗口模糊匹配最近的通话记录
-   * 
+   *
    * 注意：Tel_Record 表的数据是由腾讯云呼叫中心（TCCC）webhook 自动插入的，
    * 前端在提交随访记录时会将 sessionId 从 localStorage 读取并保存到 Followup_Record 表。
    * 现在支持在更新任务状态时，前端将 sessionId 作为参数传递给后端。
-   * 
+   *
    * @param followupRecordId 随访记录ID
    * @param customerId 客户ID
    * @param sessionId 通话会话ID（可选，如果提供则优先使用）
    */
-  private async linkRecordingToFollowupRecord(followupRecordId: number, customerId: number, sessionId?: string): Promise<void> {
+  private async linkRecordingToFollowupRecord(
+    followupRecordId: number,
+    customerId: number,
+    sessionId?: string
+  ): Promise<void> {
     try {
       // 策略1：如果提供了 sessionId，优先通过 sessionId 精确匹配
       if (sessionId) {
         this.logger.log(`🎯 使用 SessionId 精确匹配: ${sessionId}`);
-        
+
         const telRecordBySessionQuery = `
           SELECT 
             tr.id,
@@ -1011,11 +1063,14 @@ export class FollowupTaskService {
           LIMIT 1
         `;
 
-        const telRecords = await this.dataSource.query(telRecordBySessionQuery, [sessionId]);
+        const telRecords = await this.dataSource.query(
+          telRecordBySessionQuery,
+          [sessionId]
+        );
 
         if (telRecords && telRecords.length > 0) {
           const telRecord = telRecords[0];
-          
+
           // 更新随访记录，关联录音信息
           const updateQuery = `
             UPDATE Followup_Record
@@ -1034,17 +1089,21 @@ export class FollowupTaskService {
             followupRecordId,
           ]);
 
-          this.logger.log(`✅ 通过 SessionId 成功关联录音: 随访记录ID=${followupRecordId}, 录音ID=${telRecord.record_id}, SessionID=${sessionId}`);
+          this.logger.log(
+            `✅ 通过 SessionId 成功关联录音: 随访记录ID=${followupRecordId}, 录音ID=${telRecord.record_id}, SessionID=${sessionId}`
+          );
           return; // 成功关联，直接返回
         } else {
-          this.logger.log(`⚠️ 通过 SessionId 未找到通话记录: ${sessionId}，尝试使用备用方案（电话号码+时间窗口）`);
+          this.logger.log(
+            `⚠️ 通过 SessionId 未找到通话记录: ${sessionId}，尝试使用备用方案（电话号码+时间窗口）`
+          );
           // 继续执行策略2
         }
       }
 
       // 策略2：通过客户电话号码和时间窗口模糊匹配
       this.logger.log(`🔍 使用电话号码和时间窗口模糊匹配`);
-      
+
       // 查询客户的电话号码
       const customerPhoneQuery = `
         SELECT Phone 
@@ -1055,25 +1114,27 @@ export class FollowupTaskService {
           ID ASC
         LIMIT 1
       `;
-      
-      const customerPhones = await this.dataSource.query(customerPhoneQuery, [customerId]);
-      
+
+      const customerPhones = await this.dataSource.query(customerPhoneQuery, [
+        customerId,
+      ]);
+
       if (!customerPhones || customerPhones.length === 0) {
         this.logger.log(`未找到客户电话: 客户ID=${customerId}`);
         return;
       }
-      
+
       const customerPhone = customerPhones[0].Phone;
-      
+
       // 格式化电话号码（添加0086前缀）
-      const formattedPhone = customerPhone.startsWith('0086') 
-        ? customerPhone 
+      const formattedPhone = customerPhone.startsWith("0086")
+        ? customerPhone
         : `0086${customerPhone}`;
-      
+
       // 查询最近5分钟内该客户的通话记录
       // time 字段是 Unix 时间戳（秒）
       const fiveMinutesAgo = Math.floor(Date.now() / 1000) - 5 * 60;
-      
+
       const telRecordQuery = `
         SELECT 
           tr.id,
@@ -1097,7 +1158,7 @@ export class FollowupTaskService {
 
       if (telRecords && telRecords.length > 0) {
         const telRecord = telRecords[0];
-        
+
         // 更新随访记录，关联录音信息
         const updateQuery = `
           UPDATE Followup_Record
@@ -1116,10 +1177,16 @@ export class FollowupTaskService {
           followupRecordId,
         ]);
 
-        this.logger.log(`✅ 通过电话号码成功关联录音: 随访记录ID=${followupRecordId}, 录音ID=${telRecord.record_id}, SessionID=${telRecord.session_id}, 客户电话=${formattedPhone}`);
+        this.logger.log(
+          `✅ 通过电话号码成功关联录音: 随访记录ID=${followupRecordId}, 录音ID=${telRecord.record_id}, SessionID=${telRecord.session_id}, 客户电话=${formattedPhone}`
+        );
       } else {
-        this.logger.log(`未找到最近的通话记录: 客户ID=${customerId}, 电话=${formattedPhone}, 随访记录ID=${followupRecordId}`);
-        this.logger.log(`提示: Tel_Record 表的数据由 TCCC webhook 异步插入，可能存在延迟。如果通话刚结束，录音数据可能还未同步。`);
+        this.logger.log(
+          `未找到最近的通话记录: 客户ID=${customerId}, 电话=${formattedPhone}, 随访记录ID=${followupRecordId}`
+        );
+        this.logger.log(
+          `提示: Tel_Record 表的数据由 TCCC webhook 异步插入，可能存在延迟。如果通话刚结束，录音数据可能还未同步。`
+        );
       }
     } catch (error) {
       this.logger.error(`关联录音记录失败: ${error.message}`, error.stack);
@@ -2104,13 +2171,15 @@ export class FollowupTaskService {
         queryParams.push(`%${filterDto.subBizType}%`);
       }
 
-    // 团检单位名称筛选（模糊匹配，用于统计接口，与列表保持一致）
-    if (filterDto.groupName) {
-      const trimmedGroupName = String(filterDto.groupName).trim();
-      const likePattern = `%${trimmedGroupName}%`;
-      whereConditions.push("(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)");
-      queryParams.push(likePattern, likePattern, likePattern);
-    }
+      // 团检单位名称筛选（模糊匹配，用于统计接口，与列表保持一致）
+      if (filterDto.groupName) {
+        const trimmedGroupName = String(filterDto.groupName).trim();
+        const likePattern = `%${trimmedGroupName}%`;
+        whereConditions.push(
+          "(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)"
+        );
+        queryParams.push(likePattern, likePattern, likePattern);
+      }
 
       const whereClause =
         whereConditions.length > 0

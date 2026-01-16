@@ -63,6 +63,26 @@ export class FollowupTask {
   @Column({ name: "filter_json", comment: "筛选条件", nullable: true })
   filter_json?: string;
 
+  @Column({ name: "last_auditor_id", comment: "最后审批人ID", nullable: true })
+  last_auditor_id?: number;
+
+  @Column({
+    name: "last_auditor_name",
+    comment: "最后审批人姓名",
+    nullable: true,
+  })
+  last_auditor_name?: string;
+
+  @Column({ name: "last_audit_time", comment: "最后审核时间", nullable: true })
+  last_audit_time?: Date;
+
+  @Column({
+    name: "last_audit_approved",
+    comment: "最后审核是否通过",
+    nullable: true,
+  })
+  last_audit_approved?: boolean;
+
   // 虚拟字段，用于存储从连表查询获取的随访记录信息
   staff_name?: string;
   followup_type_name?: string;
