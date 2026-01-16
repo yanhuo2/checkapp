@@ -94,6 +94,72 @@
     .cooperation-2 { background-color: #fc8181; }
     .cooperation-1 { background-color: #f56565; }
     .cooperation-0 { background-color: #cbd5e0; color: #4a5568; }
+
+    /* 多选下拉框：与其他统计页一致，保持单行高度 */
+    .form-select[multiple][size="1"] {
+      height: calc(1.5em + .75rem + 2px);
+      overflow: hidden;
+    }
+
+    /* 转录文本：复用客户健康档案的“微信对话”样式（简化版） */
+    .transcription-section {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #e9ecef;
+    }
+    .transcription-header {
+      color: #495057;
+      font-size: 14px;
+      border-bottom: 2px solid #e9ecef;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .transcription-content-wrapper {
+      max-height: 500px;
+      overflow-y: auto;
+      padding: 16px 0;
+    }
+    .chat-message { display:flex; margin-bottom:16px; }
+    .chat-message.customer { justify-content:flex-start; }
+    .chat-message.agent { justify-content:flex-end; }
+    .chat-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:bold;
+      font-size:14px;
+      flex-shrink:0;
+    }
+    .chat-message.customer .chat-avatar {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+      margin-right: 12px;
+      order: 0;
+    }
+    .chat-message.agent .chat-avatar {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      margin-left: 12px;
+      order: 2;
+    }
+    .chat-content { max-width: 70%; display:flex; flex-direction:column; }
+    .chat-message.customer .chat-content { align-items:flex-start; }
+    .chat-message.agent .chat-content { align-items:flex-end; }
+    .chat-bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      word-wrap: break-word;
+      line-height: 1.6;
+      font-size: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+    .chat-message.agent .chat-bubble { background:#f0f0f0; color:#333; border-bottom-left-radius:4px; }
+    .chat-message.customer .chat-bubble { background:#95ec69; color:#333; border-bottom-right-radius:4px; }
+    .chat-timestamp { font-size: 11px; color:#999; margin-top:4px; padding:0 4px; }
   </style>
 </head>
 <body>
@@ -122,8 +188,8 @@
       </div>
       <div class="card-body">
         <form id="searchForm">
-          <div class="row g-3">
-            <div class="col-md-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-2">
               <label class="form-label">时间范围</label>
               <select id="timeRange" class="form-select">
                 <option value="today">今日</option>
@@ -142,25 +208,23 @@
                 <option value="custom">自定义</option>
               </select>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-2">
               <label class="form-label">日期区间</label>
               <input type="text" id="dateRange" class="form-control" placeholder="选择日期区间" disabled>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-4">
               <label class="form-label">
                 客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
               </label>
-              <select id="staffSelect" class="form-select" multiple>
+              <select id="staffSelect" class="form-select" multiple size="1">
                 <!-- 动态加载 -->
               </select>
             </div>
-          </div>
-          <div class="row g-3 mt-0">
-            <div class="col-md-3">
+            <div class="col-md-4">
               <label class="form-label">
                 任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
               </label>
-              <select id="taskTypeSelect" class="form-select" multiple>
+              <select id="taskTypeSelect" class="form-select" multiple size="1">
                 <!-- 动态加载 -->
               </select>
             </div>
@@ -232,16 +296,31 @@
     </div>
   </div>
 
-  <!-- 转录文本详情 -->
+  <!-- 转录文本详情（参考客户健康档案“查看录音”对话样式） -->
   <div class="modal fade" id="transcriptionModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title"><i class="fas fa-comment-dots me-2"></i>转录文本</h5>
+          <h5 class="modal-title"><i class="fas fa-comments me-2"></i>通话内容</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div id="transcriptionChat" class="p-2" style="background:#f7fafc;border-radius:10px;"></div>
+          <div class="transcription-section">
+            <div class="transcription-header">
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <i class="fas fa-comments me-2"></i>
+                  <span class="fw-bold">通话内容</span>
+                </div>
+                <span class="badge bg-secondary" id="transcription-status-badge">转录文本</span>
+              </div>
+              <p class="text-muted small mb-0 mt-1">
+                <i class="fas fa-info-circle me-1"></i>
+                转录文本过长时建议在此查看。
+              </p>
+            </div>
+            <div class="transcription-content-wrapper" id="transcriptionChat"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -263,9 +342,10 @@
 
     $(document).ready(function() {
       initDateRangePicker();
-      loadStaffList();
-      loadTaskTypes();
-      updateDateRangeDisplay();
+      $.when(loadStaffList(), loadTaskTypes()).done(function() {
+        updateDateRangeDisplay();
+        loadData();
+      });
       
       $('#timeRange').change(function() {
         updateDateRangeDisplay();
@@ -293,8 +373,7 @@
         exportToExcel();
       });
 
-      // 初始加载
-      loadData();
+      // 初始加载已移到 $.when(loadStaffList(), loadTaskTypes()) 完成后执行
     });
 
     function initDateRangePicker() {
@@ -470,7 +549,7 @@
     }
 
     function loadStaffList() {
-      $.get('/statistics/followup-detail/staff-list').done(function(response) {
+      return $.get('/statistics/followup-detail/staff-list').done(function(response) {
         if (response.code === 200 && response.data) {
           allStaff = response.data;
           const $select = $('#staffSelect');
@@ -489,7 +568,7 @@
     }
 
     function loadTaskTypes() {
-      $.get('/statistics/followup-detail/task-types').done(function(response) {
+      return $.get('/statistics/followup-detail/task-types').done(function(response) {
         if (response.code === 200 && response.data) {
           allTaskTypes = response.data;
           const $select = $('#taskTypeSelect');
@@ -593,21 +672,52 @@
     function renderTranscriptionAsChat(transcription) {
       const text = String(transcription || '').trim();
       if (!text) {
-        return '<div class="text-muted">暂无转录文本</div>';
+        return '<div class="text-muted text-center py-4">暂无转录文本</div>';
       }
+      // 1) 尝试解析为JSON数组（兼容某些转录服务返回结构化片段）
+      if ((text.startsWith('[') && text.endsWith(']')) || (text.startsWith('{') && text.endsWith('}'))) {
+        try {
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed)) {
+            return parsed.map((seg) => {
+              const role = String(seg.role || seg.speaker || seg.type || '').toLowerCase();
+              const isAgent = role.includes('agent') || role.includes('staff') || role.includes('doctor') || role.includes('客服');
+              const roleClass = isAgent ? 'agent' : 'customer';
+              const avatarText = isAgent ? '服' : '客';
+              const content = seg.text || seg.content || seg.utterance || '';
+              if (!content) {
+                return '';
+              }
+              return `
+                <div class="chat-message ${roleClass}">
+                  <div class="chat-avatar">${avatarText}</div>
+                  <div class="chat-content">
+                    <div class="chat-bubble">${escapeHtml(content)}</div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      // 2) 按行解析（更强前缀识别：医生/客服/坐席/Agent/A/甲 等）
       const lines = text.split(/\\r?\\n/).map((l) => l.trim()).filter(Boolean);
       const items = lines.length > 0 ? lines : [text];
       return items.map((line) => {
-        const isStaff = /^((客服|医生|随访员)[:：])/.test(line);
-        const side = isStaff ? 'justify-content-end' : 'justify-content-start';
-        const bubbleStyle = isStaff
-          ? 'background:#3182ce;color:white;'
-          : 'background:white;color:#2d3748;border:1px solid #e2e8f0;';
-        const cleaned = line.replace(/^((客服|医生|随访员|客户|用户|受检者)[:：])\\s*/, '');
+        const agentPrefix = /^((客服|医生|随访员|坐席|健管师|顾问|Agent|agent|A|甲)[:：\\]])/;
+        const customerPrefix = /^((客户|用户|受检者|Patient|patient|B|乙)[:：\\]])/;
+        const isAgent = agentPrefix.test(line) && !customerPrefix.test(line);
+        const roleClass = isAgent ? 'agent' : 'customer';
+        const avatarText = isAgent ? '服' : '客';
+        const cleaned = line.replace(/^\\s*[\\[【]?(客服|医生|随访员|坐席|健管师|顾问|客户|用户|受检者|Agent|agent|Patient|patient|A|B|甲|乙)[\\]】]?[:：]\\s*/, '');
         return `
-          <div class="d-flex ${side} mb-2">
-            <div style="max-width:80%;padding:10px 12px;border-radius:12px;${bubbleStyle}">
-              ${escapeHtml(cleaned)}
+          <div class="chat-message ${roleClass}">
+            <div class="chat-avatar">${avatarText}</div>
+            <div class="chat-content">
+              <div class="chat-bubble">${escapeHtml(cleaned)}</div>
             </div>
           </div>
         `;

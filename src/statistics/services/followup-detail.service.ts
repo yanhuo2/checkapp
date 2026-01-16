@@ -24,8 +24,8 @@ export class FollowupDetailService {
       const queryStr = `
         SELECT id, name
         FROM Followup_Task_Dict
-        WHERE is_enabled = 1
-        ORDER BY sort ASC, id ASC
+        WHERE is_active = 1
+        ORDER BY sort_order ASC, id ASC
       `;
       const result = await this.dataSource.query(queryStr);
       return result.map((row: any) => ({
@@ -64,12 +64,12 @@ export class FollowupDetailService {
 
       // 日期条件
       if (start) {
-        conditions.push('DATE(fr.create_time) >= ?');
-        params.push(start);
+        conditions.push('fr.create_time >= ?');
+        params.push(`${start} 00:00:00`);
       }
       if (end) {
-        conditions.push('DATE(fr.create_time) <= ?');
-        params.push(end);
+        conditions.push('fr.create_time <= ?');
+        params.push(`${end} 23:59:59`);
       }
 
       // 客服条件
@@ -145,15 +145,15 @@ export class FollowupDetailService {
             U.Name as staff_name,
             c.id as customer_id,
             c.name as customer_name,
-            (SELECT cp.Phone FROM Customer_Phone cp WHERE cp.Customer_ID = c.id AND cp.is_primary = 1 LIMIT 1) as customer_phone,
+            IFNULL(cp.Phone, '--') as customer_phone,
             fr.contact_result,
             IFNULL(fr.customer_cooperation, 0) as customer_cooperation,
             IFNULL(o.Charge, 0) as order_amount,
             fr.content as followup_content,
-            tr.record_url as recording_url,
+            IFNULL(tr.record_url, '') as recording_url,
             IFNULL(tr.duration, 0) as call_duration,
-            tr.transcription as transcription,
-            (SELECT COUNT(*) FROM followup_record_file frf WHERE frf.record_id = fr.id) as uploaded_images,
+            IFNULL(tr.transcription, '') as transcription,
+            IFNULL(frf.uploaded_images, 0) as uploaded_images,
             fr.create_time as complete_time,
             ftd.name as task_type,
             ft.status as task_status,
@@ -165,9 +165,24 @@ export class FollowupDetailService {
           INNER JOIN Followup_Task ft ON fr.task_id = ft.id
           INNER JOIN User U ON ft.staff_id = U.ID
           INNER JOIN Customer c ON ft.customer_id = c.id
+          LEFT JOIN Customer_Phone cp ON cp.Customer_ID = c.id AND cp.is_primary = 1
           LEFT JOIN orders o ON ft.order_id = o.ID
           LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
-          LEFT JOIN Tel_Record tr ON fr.session_id = tr.session_id AND tr.end_status = 1
+          LEFT JOIN (
+            SELECT
+              session_id,
+              MAX(record_url) as record_url,
+              MAX(duration) as duration,
+              MAX(transcription) as transcription
+            FROM Tel_Record
+            WHERE end_status = 1
+            GROUP BY session_id
+          ) tr ON fr.session_id = tr.session_id
+          LEFT JOIN (
+            SELECT record_id, COUNT(*) as uploaded_images
+            FROM followup_record_file
+            GROUP BY record_id
+          ) frf ON frf.record_id = fr.id
           WHERE ${whereClause}
           
           UNION ALL
@@ -179,7 +194,7 @@ export class FollowupDetailService {
             U.Name as staff_name,
             c.id as customer_id,
             c.name as customer_name,
-            (SELECT cp.Phone FROM Customer_Phone cp WHERE cp.Customer_ID = c.id AND cp.is_primary = 1 LIMIT 1) as customer_phone,
+            IFNULL(cp.Phone, '--') as customer_phone,
             '已完成但未提交记录' as contact_result,
             0 as customer_cooperation,
             IFNULL(o.Charge, 0) as order_amount,
@@ -198,6 +213,7 @@ export class FollowupDetailService {
           FROM Followup_Task ft
           INNER JOIN User U ON ft.staff_id = U.ID
           INNER JOIN Customer c ON ft.customer_id = c.id
+          LEFT JOIN Customer_Phone cp ON cp.Customer_ID = c.id AND cp.is_primary = 1
           LEFT JOIN orders o ON ft.order_id = o.ID
           LEFT JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
           WHERE ft.status = 'completed'

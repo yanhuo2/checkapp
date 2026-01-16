@@ -142,6 +142,24 @@
       padding: 1rem;
     }
 
+    /* 趋势图：横向滚动容器（时间跨度大时可左右拖动查看） */
+    .chart-scroll-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .chart-scroll-container:active {
+      cursor: grabbing;
+    }
+
+    .chart-canvas-wrap {
+      height: 350px;
+      min-width: 100%;
+    }
+
     /* 加载动画 */
     .loading-overlay {
       display: none;
@@ -332,8 +350,10 @@
         <i class="fas fa-chart-line me-2"></i>复查率趋势分析
       </div>
       <div class="card-body">
-        <div class="chart-container">
-          <canvas id="trendChart"></canvas>
+        <div class="chart-scroll-container" id="trendChartScroll">
+          <div class="chart-canvas-wrap" id="trendChartWrap">
+            <canvas id="trendChart"></canvas>
+          </div>
         </div>
       </div>
     </div>
@@ -958,7 +978,12 @@
         trendChart.destroy();
       }
 
-      const ctx = document.getElementById('trendChart').getContext('2d');
+      const scrollContainer = document.getElementById('trendChartScroll');
+      const wrap = document.getElementById('trendChartWrap');
+      const canvas = document.getElementById('trendChart');
+      if (!canvas) {
+        return;
+      }
       
       // 获取查询的时间范围
       const timeRange = $('#timeRange').val();
@@ -997,13 +1022,23 @@
         });
       }
       
-      const dateFormat = trendDimension === 'month' ? 'YYYY-MM' : 'MM-DD';
+      // 趋势图保持“完整每天”显示：按天使用 YYYY-MM-DD，避免跨月混淆
       const labels = allDates.map(date => {
-        return trendDimension === 'month' ? date : moment(date).format(dateFormat);
+        return trendDimension === 'month' ? date : date;
       });
       const followupCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].followupCount) || 0) || 0);
       const reexamCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamCount) || 0) || 0);
       const reexamRates = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamRate) || 0) || 0);
+      const maxRate = reexamRates.reduce((max, v) => Math.max(max, Number(v || 0) || 0), 0);
+      const rateAxisMax = (() => {
+        if (maxRate <= 1) return 1;
+        if (maxRate <= 5) return 5;
+        if (maxRate <= 10) return 10;
+        if (maxRate <= 20) return 20;
+        if (maxRate <= 30) return 30;
+        if (maxRate <= 50) return 50;
+        return 100;
+      })();
 
       // 使用柱状图展示：随访次数/复查次数/复查率（复查率走右侧坐标轴）
       const barValueLabelPlugin = {
@@ -1034,6 +1069,44 @@
           ctx.restore();
         }
       };
+      // 根据点数动态设置画布宽度：跨度大时支持横向滚动查看
+      const pixelsPerPoint = trendDimension === 'month' ? 90 : 28;
+      const targetWidth = Math.max(window.innerWidth - 80, allDates.length * pixelsPerPoint);
+      if (wrap) {
+        wrap.style.width = `${targetWidth}px`;
+      }
+      canvas.width = targetWidth;
+      canvas.height = 350;
+      if (scrollContainer) {
+        scrollContainer.scrollLeft = scrollContainer.scrollLeft;
+        // 鼠标拖动横向滚动
+        if (!scrollContainer.dataset.dragBound) {
+          let isDown = false;
+          let startX = 0;
+          let scrollLeft = 0;
+          scrollContainer.addEventListener('mousedown', (e) => {
+            isDown = true;
+            startX = e.pageX - scrollContainer.offsetLeft;
+            scrollLeft = scrollContainer.scrollLeft;
+          });
+          scrollContainer.addEventListener('mouseleave', () => {
+            isDown = false;
+          });
+          scrollContainer.addEventListener('mouseup', () => {
+            isDown = false;
+          });
+          scrollContainer.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - scrollContainer.offsetLeft;
+            const walk = x - startX;
+            scrollContainer.scrollLeft = scrollLeft - walk;
+          });
+          scrollContainer.dataset.dragBound = '1';
+        }
+      }
+      const ctx = canvas.getContext('2d');
+
       trendChart = new Chart(ctx, {
         type: 'bar',
         plugins: [barValueLabelPlugin],
@@ -1104,6 +1177,13 @@
             }
           },
           scales: {
+            x: {
+              ticks: {
+                autoSkip: false,
+                maxRotation: 60,
+                minRotation: 60,
+              }
+            },
             y: {
               type: 'linear',
               display: true,
@@ -1123,10 +1203,15 @@
                 text: '复查率(%)'
               },
               beginAtZero: true,
-              max: 100,
+              max: rateAxisMax,
               grid: {
                 drawOnChartArea: false,
               },
+              ticks: {
+                callback: function(value) {
+                  return value + '%';
+                }
+              }
             }
           }
         }

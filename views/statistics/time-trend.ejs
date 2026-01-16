@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>时间趋势分析报表 - 健康管理系统</title>
+  <title>任务趋势分析表 - 健康管理系统</title>
   <link href="/static/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
   <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
@@ -225,7 +225,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
         <h1 class="page-title mb-1">
-          <i class="fas fa-chart-line me-2"></i>时间趋势分析报表
+          <i class="fas fa-chart-line me-2"></i>任务趋势分析表
         </h1>
         <p class="text-muted mb-0" style="font-size: 0.875rem;">
           <i class="fas fa-info-circle me-1"></i>
@@ -559,37 +559,74 @@
 
     // 更新日期区间显示
     function updateDateRangeDisplay(timeRange) {
-      let startDate, endDate;
-      
+      if (!timeRange || timeRange === 'custom') {
+        return;
+      }
+      let start = moment().startOf('month');
+      let end = moment();
       switch(timeRange) {
         case 'today':
-          startDate = endDate = moment().format('YYYY-MM-DD');
+          start = moment();
+          end = moment();
+          break;
+        case 'yesterday':
+          start = moment().subtract(1, 'days');
+          end = moment().subtract(1, 'days');
           break;
         case 'thisWeek':
-          startDate = moment().startOf('week').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          start = moment().startOf('week').add(1, 'days');
+          end = moment();
+          break;
+        case 'lastWeek':
+          start = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+          end = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
           break;
         case 'thisMonth':
-          startDate = moment().startOf('month').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          start = moment().startOf('month');
+          end = moment();
+          break;
+        case 'lastMonth':
+          start = moment().subtract(1, 'months').startOf('month');
+          end = moment().subtract(1, 'months').endOf('month');
+          break;
+        case 'last7Days':
+          start = moment().subtract(6, 'days');
+          end = moment();
           break;
         case 'last30Days':
-          startDate = moment().subtract(29, 'days').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          start = moment().subtract(29, 'days');
+          end = moment();
+          break;
+        case 'last90Days':
+          start = moment().subtract(89, 'days');
+          end = moment();
           break;
         case 'thisQuarter':
-          startDate = moment().startOf('quarter').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          start = moment().startOf('quarter');
+          end = moment();
+          break;
+        case 'lastQuarter':
+          start = moment().subtract(1, 'quarters').startOf('quarter');
+          end = moment().subtract(1, 'quarters').endOf('quarter');
           break;
         case 'thisYear':
-          startDate = moment().startOf('year').format('YYYY-MM-DD');
-          endDate = moment().format('YYYY-MM-DD');
+          start = moment().startOf('year');
+          end = moment();
+          break;
+        case 'lastYear':
+          start = moment().subtract(1, 'years').startOf('year');
+          end = moment().subtract(1, 'years').endOf('year');
           break;
         default:
-          return;
+          start = moment().startOf('month');
+          end = moment();
       }
-      
-      $('#dateRange').val(startDate + ' 至 ' + endDate);
+      const picker = $('#dateRange').data('daterangepicker');
+      if (picker) {
+        picker.setStartDate(start);
+        picker.setEndDate(end);
+      }
+      $('#dateRange').val(start.format('YYYY-MM-DD') + ' 至 ' + end.format('YYYY-MM-DD'));
     }
 
     // 更新下拉框标签
@@ -732,7 +769,14 @@
 
     // 渲染趋势折线图
     function renderTrendChart(data) {
-      if (data.length === 0) return;
+      if (!data || data.length === 0) {
+        const container = document.getElementById('trendChart');
+        if (trendChart) trendChart.destroy();
+        if (container && container.parentElement) {
+          container.parentElement.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>暂无趋势数据</p></div>';
+        }
+        return;
+      }
 
       const ctx = document.getElementById('trendChart').getContext('2d');
       if (trendChart) trendChart.destroy();
@@ -753,7 +797,14 @@
       if (currentChartView === 'all' || currentChartView === 'rate') {
         datasets.push({
           label: '完成任务数',
-          data: data.map(item => item.completedCount || 0),
+          data: data.map(item => {
+            if (typeof item.completedCount !== 'undefined' && item.completedCount !== null) {
+              return Number(item.completedCount) || 0;
+            }
+            const taskCount = Number(item.taskCount) || 0;
+            const rate = Number(item.completionRate) || 0;
+            return Math.round(taskCount * rate / 100);
+          }),
           borderColor: 'rgba(66, 153, 225, 1)',
           backgroundColor: 'rgba(66, 153, 225, 0.1)',
           yAxisID: 'y',
@@ -817,7 +868,9 @@
 
     // 渲染柱状图
     function renderBarChart(data) {
-      if (data.length === 0) return;
+      if (!data || data.length === 0) {
+        return;
+      }
 
       const ctx = document.getElementById('barChart').getContext('2d');
       if (barChart) barChart.destroy();
@@ -834,7 +887,14 @@
             },
             {
               label: '完成任务数',
-              data: data.map(item => item.completedCount || 0),
+              data: data.map(item => {
+                if (typeof item.completedCount !== 'undefined' && item.completedCount !== null) {
+                  return Number(item.completedCount) || 0;
+                }
+                const taskCount = Number(item.taskCount) || 0;
+                const rate = Number(item.completionRate) || 0;
+                return Math.round(taskCount * rate / 100);
+              }),
               backgroundColor: 'rgba(72, 187, 120, 0.8)',
             }
           ]
@@ -963,7 +1023,9 @@
       const exportData = currentData.map((item) => ({
         '日期': item.date,
         '任务数': item.taskCount,
-        '完成任务数': item.completedCount || 0,
+        '完成任务数': (typeof item.completedCount !== 'undefined' && item.completedCount !== null)
+          ? (Number(item.completedCount) || 0)
+          : Math.round((Number(item.taskCount) || 0) * (Number(item.completionRate) || 0) / 100),
         '完成率': item.completionRate + '%'
       }));
 
@@ -971,7 +1033,7 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '时间趋势分析');
 
-      const fileName = `时间趋势分析报表_${moment().format('YYYY-MM-DD')}.xlsx`;
+      const fileName = `任务趋势分析表_${moment().format('YYYY-MM-DD')}.xlsx`;
       XLSX.writeFile(wb, fileName);
     }
 
