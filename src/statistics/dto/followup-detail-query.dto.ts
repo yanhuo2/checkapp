@@ -57,6 +57,15 @@ export class FollowupDetailQueryDto {
   @IsString()
   staffIds?: string;
 
+  @ApiProperty({
+    description: '任务类型ID，多个用逗号分隔',
+    required: false,
+    example: '1,2,3',
+  })
+  @IsOptional()
+  @IsString()
+  taskTypeIds?: string;
+
   @ApiProperty({ description: '页码', required: false, example: 1 })
   @IsOptional()
   @IsString()

@@ -87,8 +87,7 @@
       font-weight: 500;
     }
     
-    .stat-card.peak { border-left: 4px solid #f56565; }
-    .stat-card.peak .stat-icon { color: #f56565; }
+    /* 峰值概念已移除 */
     
     .chart-container {
       position: relative;
@@ -230,7 +229,7 @@
         </h1>
         <p class="text-muted mb-0" style="font-size: 0.875rem;">
           <i class="fas fa-info-circle me-1"></i>
-          分析随访业务的时间变化趋势，包括同比环比、峰值分析、业务量分布等维度
+          按指定时间范围统计任务数量与完成情况的变化趋势，并支持同比/环比对比
         </p>
       </div>
       <div class="d-flex gap-2">
@@ -304,40 +303,12 @@
       </div>
     </div>
 
-    <!-- 峰值分析卡片 -->
-    <div class="row g-3 mb-3">
-      <div class="col-md-4">
-        <div class="stat-card peak">
-          <div class="stat-icon"><i class="fas fa-clock"></i></div>
-          <div class="stat-value" id="peakHour">--</div>
-          <div class="stat-label">峰值时段</div>
-          <div class="text-muted" style="font-size: 0.75rem;" id="peakHourTasks">-- 任务</div>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <div class="stat-card peak">
-          <div class="stat-icon"><i class="fas fa-calendar-day"></i></div>
-          <div class="stat-value" id="peakDay">--</div>
-          <div class="stat-label">峰值日期</div>
-          <div class="text-muted" style="font-size: 0.75rem;" id="peakDayTasks">-- 任务</div>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <div class="stat-card peak">
-          <div class="stat-icon"><i class="fas fa-calendar-week"></i></div>
-          <div class="stat-value" id="peakWeek">--</div>
-          <div class="stat-label">峰值周次</div>
-          <div class="text-muted" style="font-size: 0.75rem;" id="peakWeekTasks">-- 任务</div>
-        </div>
-      </div>
-    </div>
-
     <!-- 图表区域 - 趋势折线图 -->
     <div class="row mb-3">
       <div class="col-12">
         <div class="card">
           <div class="card-header d-flex justify-content-between align-items-center">
-            <span><i class="fas fa-chart-line me-2"></i>多指标时间趋势</span>
+            <span><i class="fas fa-chart-line me-2"></i>任务数量与完成情况趋势</span>
             <div class="d-flex gap-2 align-items-center">
               <button id="showMetricsInfo" class="btn btn-sm btn-light">
                 <i class="fas fa-question-circle me-1"></i>指标说明
@@ -345,7 +316,7 @@
               <div class="btn-group btn-group-sm" role="group">
                 <button type="button" class="btn btn-outline-primary active" data-chart-view="all">全部指标</button>
                 <button type="button" class="btn btn-outline-primary" data-chart-view="task">任务量</button>
-                <button type="button" class="btn btn-outline-primary" data-chart-view="rate">完成率/接通率</button>
+                <button type="button" class="btn btn-outline-primary" data-chart-view="rate">完成情况</button>
               </div>
             </div>
           </div>
@@ -436,21 +407,6 @@
                 <td>完成任务数 / 总任务数 × 100%</td>
                 <td>Followup_Task.status = 'completed' 的比例变化</td>
               </tr>
-              <tr>
-                <td><strong>接通率趋势</strong></td>
-                <td>接通电话数 / 总拨打数 × 100%</td>
-                <td>Tel_Record.end_status = 1 的比例变化</td>
-              </tr>
-              <tr>
-                <td><strong>工作时长趋势</strong></td>
-                <td>SUM(Tel_Record.duration) WHERE end_status=1</td>
-                <td>接通电话的总时长（秒）按时段累计</td>
-              </tr>
-              <tr>
-                <td><strong>平均通话时长</strong></td>
-                <td>总时长 / 接通次数</td>
-                <td>各时段的平均单次通话时长</td>
-              </tr>
             </tbody>
           </table>
 
@@ -487,30 +443,6 @@
             </tbody>
           </table>
 
-          <h6 class="text-primary mb-3"><i class="fas fa-fire me-2"></i>峰值分析说明</h6>
-          <table class="table table-bordered mb-4">
-            <thead class="table-light">
-              <tr>
-                <th style="width: 30%;">峰值维度</th>
-                <th style="width: 70%;">说明</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>峰值时段</strong></td>
-                <td>统计期间内任务量最多的小时时段，用于了解业务高峰期</td>
-              </tr>
-              <tr>
-                <td><strong>峰值日期</strong></td>
-                <td>统计期间内任务量最多的日期，可能反映特殊业务日</td>
-              </tr>
-              <tr>
-                <td><strong>峰值周次</strong></td>
-                <td>统计期间内任务量最多的周，用于识别业务周期</td>
-              </tr>
-            </tbody>
-          </table>
-
           <h6 class="text-primary mb-3"><i class="fas fa-clock me-2"></i>时间粒度说明</h6>
           <div class="alert alert-info">
             <ul class="mb-0">
@@ -525,8 +457,7 @@
             <i class="fas fa-lightbulb me-2"></i>
             <strong>使用建议：</strong>
             <ul class="mb-0">
-              <li>关注完成率和接通率的同步变化，可以反映业务质量</li>
-              <li>峰值时段可用于优化人力资源配置</li>
+              <li>关注任务量与完成率的同步变化，可以反映业务推进质量</li>
               <li>同比环比数据可帮助评估业务增长和变化趋势</li>
             </ul>
           </div>
@@ -778,9 +709,8 @@
       Promise.all([
         $.get('/statistics/time-trend/data', params),
         $.get('/statistics/time-trend/comparison', params),
-        $.get('/statistics/time-trend/peak-analysis', params),
         $.get('/statistics/time-trend/calendar-heatmap', params)
-      ]).then(([trendResp, compResp, peakResp, heatmapResp]) => {
+      ]).then(([trendResp, compResp, heatmapResp]) => {
         if (trendResp.code === 200) {
           currentData = trendResp.data;
           renderTrendChart(trendResp.data);
@@ -788,9 +718,6 @@
         }
         if (compResp.code === 200) {
           renderComparison(compResp.data);
-        }
-        if (peakResp.code === 200) {
-          renderPeakAnalysis(peakResp.data);
         }
         if (heatmapResp.code === 200) {
           renderCalendarHeatmap(heatmapResp.data);
@@ -825,18 +752,18 @@
 
       if (currentChartView === 'all' || currentChartView === 'rate') {
         datasets.push({
+          label: '完成任务数',
+          data: data.map(item => item.completedCount || 0),
+          borderColor: 'rgba(66, 153, 225, 1)',
+          backgroundColor: 'rgba(66, 153, 225, 0.1)',
+          yAxisID: 'y',
+          tension: 0.4
+        });
+        datasets.push({
           label: '完成率(%)',
           data: data.map(item => item.completionRate),
           borderColor: 'rgba(72, 187, 120, 1)',
           backgroundColor: 'rgba(72, 187, 120, 0.1)',
-          yAxisID: 'y1',
-          tension: 0.4
-        });
-        datasets.push({
-          label: '接通率(%)',
-          data: data.map(item => item.connectionRate),
-          borderColor: 'rgba(237, 137, 54, 1)',
-          backgroundColor: 'rgba(237, 137, 54, 0.1)',
           yAxisID: 'y1',
           tension: 0.4
         });
@@ -899,19 +826,24 @@
         type: 'bar',
         data: {
           labels: data.map(item => item.date),
-          datasets: [{
-            label: '任务数',
-            data: data.map(item => item.taskCount),
-            backgroundColor: 'rgba(102, 126, 234, 0.8)',
-          }]
+          datasets: [
+            {
+              label: '任务数',
+              data: data.map(item => item.taskCount),
+              backgroundColor: 'rgba(102, 126, 234, 0.8)',
+            },
+            {
+              label: '完成任务数',
+              data: data.map(item => item.completedCount || 0),
+              backgroundColor: 'rgba(72, 187, 120, 0.8)',
+            }
+          ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: {
-              display: false
-            }
+            legend: { display: true }
           }
         }
       });
@@ -952,17 +884,7 @@
       });
     }
 
-    // 渲染峰值分析
-    function renderPeakAnalysis(data) {
-      $('#peakHour').text(data.peakHour + ':00');
-      $('#peakHourTasks').text(data.peakHourTasks + ' 任务');
-      // 格式化日期显示
-      const peakDay = data.peakDay ? moment(data.peakDay).format('YYYY-MM-DD') : '--';
-      $('#peakDay').text(peakDay);
-      $('#peakDayTasks').text(data.peakDayTasks + ' 任务');
-      $('#peakWeek').text(data.peakWeek || '--');
-      $('#peakWeekTasks').text(data.peakWeekTasks + ' 任务');
-    }
+    // 峰值分析已移除
 
     // 渲染每日业务量分布折线图
     function renderCalendarHeatmap(data) {
@@ -1041,10 +963,8 @@
       const exportData = currentData.map((item) => ({
         '日期': item.date,
         '任务数': item.taskCount,
-        '完成率': item.completionRate + '%',
-        '接通率': item.connectionRate + '%',
-        '工作时长(秒)': item.workDuration,
-        '平均通话时长(秒)': item.avgDuration
+        '完成任务数': item.completedCount || 0,
+        '完成率': item.completionRate + '%'
       }));
 
       const ws = XLSX.utils.json_to_sheet(exportData);

@@ -164,45 +164,6 @@ export class TimeTrendController {
   }
 
   /**
-   * 获取峰值分析数据
-   */
-  @Get('time-trend/peak-analysis')
-  @UseGuards(AuthGuard)
-  @ApiOperation({ summary: '获取峰值分析数据' })
-  async getPeakAnalysis(
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
-    @Query('staffIds') staffIds?: string,
-    @Query('dictIds') dictIds?: string,
-    @Query('timeRange') timeRange?: string,
-  ) {
-    this.logger.log('获取峰值分析数据');
-
-    try {
-      const data = await this.timeTrendService.getPeakAnalysis({
-        startDate,
-        endDate,
-        staffIds,
-        dictIds,
-        timeRange,
-      });
-
-      return {
-        code: 200,
-        message: '获取成功',
-        data,
-      };
-    } catch (error) {
-      this.logger.error(`获取峰值分析数据失败: ${error.message}`, error.stack);
-      return {
-        code: 500,
-        message: '获取失败',
-        error: error.message,
-      };
-    }
-  }
-
-  /**
    * 获取日历热力图数据
    */
   @Get('time-trend/calendar-heatmap')

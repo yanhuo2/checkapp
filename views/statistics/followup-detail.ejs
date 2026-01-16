@@ -144,11 +144,23 @@
             </div>
             <div class="col-md-6">
               <label class="form-label">日期区间</label>
-              <input type="text" id="dateRange" class="form-control" placeholder="选择日期区间">
+              <input type="text" id="dateRange" class="form-control" placeholder="选择日期区间" disabled>
             </div>
             <div class="col-md-3">
-              <label class="form-label">客服人员</label>
+              <label class="form-label">
+                客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
+              </label>
               <select id="staffSelect" class="form-select" multiple>
+                <!-- 动态加载 -->
+              </select>
+            </div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-md-3">
+              <label class="form-label">
+                任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+              </label>
+              <select id="taskTypeSelect" class="form-select" multiple>
                 <!-- 动态加载 -->
               </select>
             </div>
@@ -220,6 +232,21 @@
     </div>
   </div>
 
+  <!-- 转录文本详情 -->
+  <div class="modal fade" id="transcriptionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-comment-dots me-2"></i>转录文本</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="transcriptionChat" class="p-2" style="background:#f7fafc;border-radius:10px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="/static/js/jquery.min.js"></script>
   <script src="/static/js/bootstrap.bundle.min.js"></script>
   <script src="/static/js/libs/moment/moment.min.js"></script>
@@ -231,11 +258,14 @@
     let totalPages = 0;
     let currentData = [];
     let allStaff = [];
+    let allTaskTypes = [];
     const toggleAllValue = '__toggle_all__';
 
     $(document).ready(function() {
       initDateRangePicker();
       loadStaffList();
+      loadTaskTypes();
+      updateDateRangeDisplay();
       
       $('#timeRange').change(function() {
         updateDateRangeDisplay();
@@ -250,7 +280,11 @@
         $('#timeRange').val('thisMonth');
         $('#dateRange').val('');
         $('#staffSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
-        refreshToggleAllText('staffSelect');
+        syncToggleAllOption('staffSelect');
+        updateSelectLabel('staffSelect', 'staffSelectLabel');
+        $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+        syncToggleAllOption('taskTypeSelect');
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel');
         currentPage = 1;
         loadData();
       });
@@ -369,6 +403,23 @@
       $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
     }
 
+    // 更新多选下拉框标签
+    function updateSelectLabel(selectId, labelId) {
+      const select = $('#' + selectId);
+      const selectedRaw = select.val() || [];
+      const selected = selectedRaw.filter((v) => v !== toggleAllValue);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
+      let labelText = '';
+      if (total > 0 && selected.length === total) {
+        labelText = '(全选)';
+      } else if (selected.length === 0) {
+        labelText = '(未选择)';
+      } else {
+        labelText = `(已选${selected.length}项)`;
+      }
+      $('#' + labelId).text(labelText);
+    }
+
     function syncToggleAllOption(selectId) {
       const select = $('#' + selectId);
       const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
@@ -401,9 +452,21 @@
         }
         syncToggleAllOption(selectId);
         toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
+        if (selectId === 'staffSelect') {
+          updateSelectLabel('staffSelect', 'staffSelectLabel');
+        }
+        if (selectId === 'taskTypeSelect') {
+          updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel');
+        }
       });
       syncToggleAllOption(selectId);
       toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
+      if (selectId === 'staffSelect') {
+        updateSelectLabel('staffSelect', 'staffSelectLabel');
+      }
+      if (selectId === 'taskTypeSelect') {
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel');
+      }
     }
 
     function loadStaffList() {
@@ -420,6 +483,26 @@
           $select.find('option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
           initToggleAllOption('staffSelect');
           syncToggleAllOption('staffSelect');
+          updateSelectLabel('staffSelect', 'staffSelectLabel');
+        }
+      });
+    }
+
+    function loadTaskTypes() {
+      $.get('/statistics/followup-detail/task-types').done(function(response) {
+        if (response.code === 200 && response.data) {
+          allTaskTypes = response.data;
+          const $select = $('#taskTypeSelect');
+          $select.empty();
+          $select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
+          response.data.forEach(function(item) {
+            $select.append(`<option value="${item.id}">${item.name}</option>`);
+          });
+          // 默认全选
+          $select.find('option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+          initToggleAllOption('taskTypeSelect');
+          syncToggleAllOption('taskTypeSelect');
+          updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel');
         }
       });
     }
@@ -432,6 +515,8 @@
       const dateRange = $('#dateRange').val();
       const staffIdsRaw = $('#staffSelect').val() || [];
       const staffIds = staffIdsRaw.filter((v) => v !== toggleAllValue);
+      const taskTypeIdsRaw = $('#taskTypeSelect').val() || [];
+      const taskTypeIds = taskTypeIdsRaw.filter((v) => v !== toggleAllValue);
 
       let params = {
         timeRange: timeRange,
@@ -450,6 +535,10 @@
       const totalStaff = $('#staffSelect option').not(`[value="${toggleAllValue}"]`).length;
       if (staffIds.length > 0 && staffIds.length < totalStaff) {
         params.staffIds = staffIds.join(',');
+      }
+      const totalTaskTypes = $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).length;
+      if (taskTypeIds.length > 0 && taskTypeIds.length < totalTaskTypes) {
+        params.taskTypeIds = taskTypeIds.join(',');
       }
 
       $.get('/statistics/followup-detail/data', params).done(function(response) {
@@ -486,6 +575,53 @@
       return `${minutes}分${secs}秒`;
     }
 
+    function formatMoney(value) {
+      const numberValue = Number(value || 0) || 0;
+      return numberValue.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 转录文本：以类似微信对话的样式渲染（简单按行拆分并识别“客服/客户”前缀）
+    function renderTranscriptionAsChat(transcription) {
+      const text = String(transcription || '').trim();
+      if (!text) {
+        return '<div class="text-muted">暂无转录文本</div>';
+      }
+      const lines = text.split(/\\r?\\n/).map((l) => l.trim()).filter(Boolean);
+      const items = lines.length > 0 ? lines : [text];
+      return items.map((line) => {
+        const isStaff = /^((客服|医生|随访员)[:：])/.test(line);
+        const side = isStaff ? 'justify-content-end' : 'justify-content-start';
+        const bubbleStyle = isStaff
+          ? 'background:#3182ce;color:white;'
+          : 'background:white;color:#2d3748;border:1px solid #e2e8f0;';
+        const cleaned = line.replace(/^((客服|医生|随访员|客户|用户|受检者)[:：])\\s*/, '');
+        return `
+          <div class="d-flex ${side} mb-2">
+            <div style="max-width:80%;padding:10px 12px;border-radius:12px;${bubbleStyle}">
+              ${escapeHtml(cleaned)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showTranscriptionDetail(recordId) {
+      const row = (currentData || []).find((r) => r.recordId === recordId);
+      const transcription = row ? row.transcription : '';
+      $('#transcriptionChat').html(renderTranscriptionAsChat(transcription));
+      const modal = new bootstrap.Modal(document.getElementById('transcriptionModal'));
+      modal.show();
+    }
+
     function renderTable(data, startIndex) {
       const $tbody = $('#dataTableBody');
       $tbody.empty();
@@ -507,8 +643,8 @@
           ? (item.followupContent.length > 20 ? item.followupContent.substring(0, 20) + '...' : item.followupContent)
           : '--';
 
-        const transcriptPreview = item.transcription 
-          ? (item.transcription.length > 20 ? item.transcription.substring(0, 20) + '...' : item.transcription)
+        const transcriptionLink = item.transcription
+          ? `<button type="button" class="btn btn-sm btn-outline-secondary" onclick="showTranscriptionDetail(${item.recordId})">查看详情</button>`
           : '--';
 
         const statusBadge = item.taskStatus === 'completed' ? 
@@ -526,9 +662,8 @@
             <i class="fas fa-play-circle"></i>
           </a>` : '--';
 
-        const imageCount = item.uploadedImages ? item.uploadedImages.split(',').length : 0;
-        const imageLink = imageCount > 0 ?
-          `<span class="badge bg-info">${imageCount}张</span>` : '--';
+        const imageCount = Number(item.uploadedImagesCount || 0) || 0;
+        const imageLink = imageCount > 0 ? `<span class="badge bg-info">${imageCount}张</span>` : '--';
 
         $tbody.append(`
           <tr>
@@ -542,11 +677,11 @@
             <td>${item.customerPhone}</td>
             <td>${item.contactResult}</td>
             <td>${cooperationBadge}</td>
-            <td>¥${item.orderAmount.toFixed(2)}</td>
+            <td>¥${formatMoney(item.orderAmount)}</td>
             <td title="${item.followupContent}">${contentPreview}</td>
             <td>${recordingLink}</td>
             <td>${formatDuration(item.callDuration)}</td>
-            <td title="${item.transcription}">${transcriptPreview}</td>
+            <td>${transcriptionLink}</td>
             <td>${imageLink}</td>
             <td>${formatDate(item.completeTime)}</td>
             <td>${item.taskType}</td>
@@ -626,12 +761,12 @@
         '联系方式': item.customerPhone,
         '联系结果': item.contactResult,
         '客户配合度': item.customerCooperation || '--',
-        '订单金额': '¥' + item.orderAmount.toFixed(2),
+        '订单金额': '¥' + formatMoney(item.orderAmount),
         '随访内容': item.followupContent,
         '录音地址': item.recordingUrl || '--',
         '录音时长': formatDuration(item.callDuration),
         '转录文本': item.transcription || '--',
-        '上传图片': item.uploadedImages || '--',
+        '上传图片': (Number(item.uploadedImagesCount || 0) || 0) > 0 ? `${item.uploadedImagesCount}张` : '--',
         '随访完成时间': formatDate(item.completeTime),
         '任务类型': item.taskType,
         '任务状态': item.taskStatus,
@@ -644,7 +779,7 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '随访明细');
 
-      const fileName = `随访统计明细表_${moment().format('YYYYMMDDHHmmss')}.xlsx`;
+      const fileName = `随访明细表_${moment().format('YYYYMMDDHHmmss')}.xlsx`;
       XLSX.writeFile(wb, fileName);
     }
   </script>

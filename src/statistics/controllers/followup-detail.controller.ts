@@ -67,4 +67,20 @@ export class FollowupDetailController {
       return { code: 500, message: '获取失败', error: error.message };
     }
   }
+
+  /**
+   * 获取任务类型列表
+   */
+  @Get('task-types')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取任务类型列表' })
+  async getTaskTypes() {
+    try {
+      const taskTypes = await this.followupDetailService.getTaskTypes();
+      return { code: 200, message: '获取成功', data: taskTypes };
+    } catch (error) {
+      this.logger.error(`获取任务类型列表失败: ${error.message}`, error.stack);
+      return { code: 500, message: '获取失败', error: error.message };
+    }
+  }
 }

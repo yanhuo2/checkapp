@@ -353,12 +353,12 @@
           <table class="table table-hover mb-0">
             <thead>
               <tr>
-                <th style="width: 8%;">排名</th>
+                <th class="text-center" style="width: 8%;">排名</th>
                 <th style="width: 15%;">客服姓名</th>
-                <th style="width: 15%;">随访次数</th>
-                <th style="width: 15%;">复查次数</th>
-                <th style="width: 15%;">复查率</th>
-                <th style="width: 17%;">平均复查天数</th>
+                <th class="text-end" style="width: 15%;">随访次数</th>
+                <th class="text-end" style="width: 15%;">复查次数</th>
+                <th class="text-end" style="width: 15%;">复查率</th>
+                <th class="text-end" style="width: 17%;">平均复查天数</th>
                 <th style="width: 15%;">评级</th>
               </tr>
             </thead>
@@ -1005,9 +1005,38 @@
       const reexamCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamCount) || 0) || 0);
       const reexamRates = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamRate) || 0) || 0);
 
-      // 用“柱状(次数) + 折线(复查率)”替代三条折线，阅读更清晰
+      // 使用柱状图展示：随访次数/复查次数/复查率（复查率走右侧坐标轴）
+      const barValueLabelPlugin = {
+        id: 'barValueLabelPlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          ctx.save();
+          ctx.font = '12px sans-serif';
+          ctx.fillStyle = '#2d3748';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          chart.data.datasets.forEach((dataset, datasetIndex) => {
+            const meta = chart.getDatasetMeta(datasetIndex);
+            if (meta.hidden) {
+              return;
+            }
+            meta.data.forEach((element, index) => {
+              const rawValue = (dataset.data && dataset.data[index]) || 0;
+              const value = Number(rawValue || 0) || 0;
+              if (value === 0) {
+                return;
+              }
+              const isRate = dataset.label && dataset.label.indexOf('复查率') > -1;
+              const labelText = isRate ? `${value.toFixed(2)}%` : `${value}`;
+              ctx.fillText(labelText, element.x, element.y - 4);
+            });
+          });
+          ctx.restore();
+        }
+      };
       trendChart = new Chart(ctx, {
         type: 'bar',
+        plugins: [barValueLabelPlugin],
         data: {
           labels: labels,
           datasets: [
@@ -1030,15 +1059,13 @@
               yAxisID: 'y',
             },
             {
-              type: 'line',
+              type: 'bar',
               label: '复查率(%)',
               data: reexamRates,
+              backgroundColor: 'rgba(237, 137, 54, 0.35)',
               borderColor: '#ed8936',
-              backgroundColor: 'rgba(237, 137, 54, 0.1)',
+              borderWidth: 1,
               yAxisID: 'y1',
-              tension: 0.3,
-              pointRadius: 2,
-              pointHoverRadius: 4,
             }
           ]
         },

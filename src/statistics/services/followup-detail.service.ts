@@ -17,13 +17,35 @@ export class FollowupDetailService {
   constructor(private readonly dataSource: DataSource) {}
 
   /**
+   * 获取任务类型列表
+   */
+  async getTaskTypes(): Promise<Array<{ id: number; name: string }>> {
+    try {
+      const queryStr = `
+        SELECT id, name
+        FROM Followup_Task_Dict
+        WHERE is_enabled = 1
+        ORDER BY sort ASC, id ASC
+      `;
+      const result = await this.dataSource.query(queryStr);
+      return result.map((row: any) => ({
+        id: parseInt(row.id, 10),
+        name: row.name,
+      }));
+    } catch (error) {
+      this.logger.error(`获取任务类型列表失败: ${error.message}`, error.stack);
+      return [];
+    }
+  }
+
+  /**
    * 获取随访明细数据
    */
   async getFollowupDetails(
     query: FollowupDetailQueryDto,
   ): Promise<PagedResult<FollowupDetailData>> {
     try {
-      const { timeRange, startDate, endDate, staffIds, page, pageSize } = query;
+      const { timeRange, startDate, endDate, staffIds, taskTypeIds, page, pageSize } = query;
 
       const pageNum = parseInt(page || '1', 10);
       const pageSizeNum = parseInt(pageSize || '20', 10);
@@ -54,6 +76,13 @@ export class FollowupDetailService {
       if (staffIds && staffIds.trim()) {
         const ids = staffIds.split(',').map((id) => id.trim());
         conditions.push(`ft.staff_id IN (${ids.map(() => '?').join(',')})`);
+        params.push(...ids);
+      }
+
+      // 任务类型条件
+      if (taskTypeIds && taskTypeIds.trim()) {
+        const ids = taskTypeIds.split(',').map((id) => id.trim());
+        conditions.push(`ft.dict_id IN (${ids.map(() => '?').join(',')})`);
         params.push(...ids);
       }
 
@@ -158,7 +187,7 @@ export class FollowupDetailService {
             '' as recording_url,
             0 as call_duration,
             '' as transcription,
-            '' as uploaded_images,
+            0 as uploaded_images,
             ft.endDateTime as complete_time,
             ftd.name as task_type,
             ft.status as task_status,
@@ -198,7 +227,7 @@ export class FollowupDetailService {
         recordingUrl: row.recording_url || '',
         callDuration: parseInt(row.call_duration, 10) || 0,
         transcription: row.transcription || '',
-        uploadedImages: row.uploaded_images || '',
+        uploadedImagesCount: parseInt(row.uploaded_images || '0', 10) || 0,
         completeTime: row.complete_time,
         taskType: row.task_type || '--',
         taskStatus: row.task_status || '--',

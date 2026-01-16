@@ -13,7 +13,7 @@ export interface FollowupDetailData {
   recordingUrl: string;
   callDuration: number;
   transcription: string;
-  uploadedImages: string;
+  uploadedImagesCount: number;
   completeTime: string;
   taskType: string;
   taskStatus: string;

@@ -7,10 +7,8 @@ import { DataSource } from 'typeorm';
 export interface TrendData {
   date: string;
   taskCount: number;
+  completedCount: number;
   completionRate: number;
-  connectionRate: number;
-  workDuration: number;
-  avgDuration: number;
 }
 
 /**
@@ -22,18 +20,6 @@ export interface ComparisonData {
   previous: number;
   changeRate: number;
   changeType: 'increase' | 'decrease' | 'stable';
-}
-
-/**
- * 峰值分析数据接口
- */
-export interface PeakAnalysis {
-  peakHour: number;
-  peakDay: string;
-  peakWeek: string;
-  peakHourTasks: number;
-  peakDayTasks: number;
-  peakWeekTasks: number;
 }
 
 /**
@@ -74,20 +60,16 @@ export class TimeTrendService {
 
       switch (granularity) {
         case 'hour':
-          dateFormat = '%Y-%m-%d %H:00:00';
           groupBy = 'DATE_FORMAT(t.startDateTime, "%Y-%m-%d %H:00:00")';
           break;
         case 'week':
-          dateFormat = '%Y-%u周';
           groupBy = 'DATE_FORMAT(t.startDateTime, "%Y-%u")';
           break;
         case 'month':
-          dateFormat = '%Y-%m';
           groupBy = 'DATE_FORMAT(t.startDateTime, "%Y-%m")';
           break;
         default:
-          dateFormat = '%Y-%m-%d';
-          groupBy = 'DATE(t.startDateTime)';
+          groupBy = 'DATE_FORMAT(t.startDateTime, "%Y-%m-%d")';
       }
 
       const params: any[] = [startDate, endDate];
@@ -95,19 +77,11 @@ export class TimeTrendService {
         SELECT 
           ${groupBy} as date,
           COUNT(DISTINCT t.id) as task_count,
+          SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) as completed_count,
           CASE WHEN COUNT(DISTINCT t.id) > 0 THEN
             SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT t.id)
           ELSE 0 END as completion_rate,
-          CASE WHEN COUNT(DISTINCT tr.id) > 0 THEN
-            SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT tr.id)
-          ELSE 0 END as connection_rate,
-          SUM(CASE WHEN tr.end_status = 1 THEN tr.duration ELSE 0 END) as work_duration,
-          CASE WHEN SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) > 0 THEN
-            SUM(CASE WHEN tr.end_status = 1 THEN tr.duration ELSE 0 END) / SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END)
-          ELSE 0 END as avg_duration
         FROM Followup_Task t
-        LEFT JOIN Followup_Record fr ON t.id = fr.task_id
-        LEFT JOIN Tel_Record tr ON fr.recording_id = tr.id
         WHERE DATE(t.startDateTime) BETWEEN ? AND ?
       `;
 
@@ -137,10 +111,8 @@ export class TimeTrendService {
       return result.map((row: any) => ({
         date: row.date,
         taskCount: parseInt(row.task_count || '0', 10),
+        completedCount: parseInt(row.completed_count || '0', 10),
         completionRate: parseFloat((parseFloat(row.completion_rate || '0') || 0).toFixed(2)),
-        connectionRate: parseFloat((parseFloat(row.connection_rate || '0') || 0).toFixed(2)),
-        workDuration: parseInt(row.work_duration || '0', 10),
-        avgDuration: parseFloat((parseFloat(row.avg_duration || '0') || 0).toFixed(0)),
       }));
     } catch (error) {
       this.logger.error(
@@ -241,32 +213,6 @@ export class TimeTrendService {
             previousData.completionRate,
           ),
         },
-        {
-          period: '接通率',
-          current: currentData.connectionRate,
-          previous: previousData.connectionRate,
-          changeRate: this.calculateChangeRate(
-            currentData.connectionRate,
-            previousData.connectionRate,
-          ),
-          changeType: this.getChangeType(
-            currentData.connectionRate,
-            previousData.connectionRate,
-          ),
-        },
-        {
-          period: '工作时长',
-          current: currentData.workDuration,
-          previous: previousData.workDuration,
-          changeRate: this.calculateChangeRate(
-            currentData.workDuration,
-            previousData.workDuration,
-          ),
-          changeType: this.getChangeType(
-            currentData.workDuration,
-            previousData.workDuration,
-          ),
-        },
       ];
 
       return comparisons;
@@ -276,137 +222,6 @@ export class TimeTrendService {
         error.stack,
       );
       return [];
-    }
-  }
-
-  /**
-   * 获取峰值分析数据
-   */
-  async getPeakAnalysis(query: TrendQueryDto): Promise<PeakAnalysis> {
-    this.logger.log(`获取峰值分析数据: ${JSON.stringify(query)}`);
-
-    try {
-      const { startDate, endDate } = this.processTimeRange(query);
-      const params: any[] = [startDate, endDate];
-
-      // 1. 按小时统计
-      let hourQuery = `
-        SELECT 
-          HOUR(t.startDateTime) as hour,
-          COUNT(DISTINCT t.id) as task_count
-        FROM Followup_Task t
-        WHERE DATE(t.startDateTime) BETWEEN ? AND ?
-      `;
-
-      if (query.staffIds) {
-        const staffIdArray = query.staffIds.split(',').filter((id) => id.trim());
-        if (staffIdArray.length > 0) {
-          hourQuery += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
-          params.push(...staffIdArray);
-        }
-      }
-
-      if (query.dictIds) {
-        const dictIdArray = query.dictIds.split(',').filter((id) => id.trim());
-        if (dictIdArray.length > 0) {
-          hourQuery += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
-          params.push(...dictIdArray);
-        }
-      }
-
-      hourQuery += `
-        GROUP BY HOUR(t.startDateTime)
-        ORDER BY task_count DESC
-        LIMIT 1
-      `;
-
-      const hourResult = await this.dataSource.query(hourQuery, params);
-
-      // 2. 按日期统计
-      const dayParams = [...params];
-      let dayQuery = `
-        SELECT 
-          DATE(t.startDateTime) as day,
-          COUNT(DISTINCT t.id) as task_count
-        FROM Followup_Task t
-        WHERE DATE(t.startDateTime) BETWEEN ? AND ?
-      `;
-
-      if (query.staffIds) {
-        const staffIdArray = query.staffIds.split(',').filter((id) => id.trim());
-        if (staffIdArray.length > 0) {
-          dayQuery += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
-        }
-      }
-
-      if (query.dictIds) {
-        const dictIdArray = query.dictIds.split(',').filter((id) => id.trim());
-        if (dictIdArray.length > 0) {
-          dayQuery += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
-        }
-      }
-
-      dayQuery += `
-        GROUP BY DATE(t.startDateTime)
-        ORDER BY task_count DESC
-        LIMIT 1
-      `;
-
-      const dayResult = await this.dataSource.query(dayQuery, dayParams);
-
-      // 3. 按周统计
-      const weekParams = [...params];
-      let weekQuery = `
-        SELECT 
-          DATE_FORMAT(t.startDateTime, '%Y-%u') as week,
-          COUNT(DISTINCT t.id) as task_count
-        FROM Followup_Task t
-        WHERE DATE(t.startDateTime) BETWEEN ? AND ?
-      `;
-
-      if (query.staffIds) {
-        const staffIdArray = query.staffIds.split(',').filter((id) => id.trim());
-        if (staffIdArray.length > 0) {
-          weekQuery += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
-        }
-      }
-
-      if (query.dictIds) {
-        const dictIdArray = query.dictIds.split(',').filter((id) => id.trim());
-        if (dictIdArray.length > 0) {
-          weekQuery += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
-        }
-      }
-
-      weekQuery += `
-        GROUP BY DATE_FORMAT(t.startDateTime, '%Y-%u')
-        ORDER BY task_count DESC
-        LIMIT 1
-      `;
-
-      const weekResult = await this.dataSource.query(weekQuery, weekParams);
-
-      return {
-        peakHour: parseInt(hourResult[0]?.hour || '0', 10),
-        peakDay: dayResult[0]?.day || '',
-        peakWeek: weekResult[0]?.week || '',
-        peakHourTasks: parseInt(hourResult[0]?.task_count || '0', 10),
-        peakDayTasks: parseInt(dayResult[0]?.task_count || '0', 10),
-        peakWeekTasks: parseInt(weekResult[0]?.task_count || '0', 10),
-      };
-    } catch (error) {
-      this.logger.error(
-        `获取峰值分析数据失败: ${error.message}`,
-        error.stack,
-      );
-      return {
-        peakHour: 0,
-        peakDay: '',
-        peakWeek: '',
-        peakHourTasks: 0,
-        peakDayTasks: 0,
-        peakWeekTasks: 0,
-      };
     }
   }
 
@@ -477,16 +292,11 @@ export class TimeTrendService {
     let queryStr = `
       SELECT 
         COUNT(DISTINCT t.id) as task_count,
+        SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) as completed_count,
         CASE WHEN COUNT(DISTINCT t.id) > 0 THEN
           SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT t.id)
-        ELSE 0 END as completion_rate,
-        CASE WHEN COUNT(DISTINCT tr.id) > 0 THEN
-          SUM(CASE WHEN tr.end_status = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT tr.id)
-        ELSE 0 END as connection_rate,
-        SUM(CASE WHEN tr.end_status = 1 THEN tr.duration ELSE 0 END) as work_duration
+        ELSE 0 END as completion_rate
       FROM Followup_Task t
-      LEFT JOIN Followup_Record fr ON t.id = fr.task_id
-      LEFT JOIN Tel_Record tr ON fr.recording_id = tr.id
       WHERE DATE(t.startDateTime) BETWEEN ? AND ?
     `;
 
@@ -510,9 +320,8 @@ export class TimeTrendService {
 
     return {
       taskCount: parseInt(result[0]?.task_count || '0', 10),
+      completedCount: parseInt(result[0]?.completed_count || '0', 10),
       completionRate: parseFloat((parseFloat(result[0]?.completion_rate || '0') || 0).toFixed(2)),
-      connectionRate: parseFloat((parseFloat(result[0]?.connection_rate || '0') || 0).toFixed(2)),
-      workDuration: parseInt(result[0]?.work_duration || '0', 10),
     };
   }
 
