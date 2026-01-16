@@ -6,6 +6,7 @@ async function loadSystemConfigAuditStatus() {
         console.log(response, 'responseSystemCOnfig')
         const result = await response.json();
         __SYSTEM_CONFIG_AUDIT_STATUS = result.configValue == 'true';
+        window.scriptApprovalStatus.__SYSTEM_CONFIG_AUDIT_STATUS = __SYSTEM_CONFIG_AUDIT_STATUS;
 
     } catch (error) {
         hideSystemConfigAuditStatus();

@@ -189,7 +189,7 @@ export class ScriptAuditService {
     script: AiScriptRecord | null;
   }> {
     try {
-      // 获取话术记录
+      // 获取当前话术记录
       const script = await this.aiScriptRecordRepository.findOne({
         where: { id: scriptId },
       });
@@ -198,27 +198,55 @@ export class ScriptAuditService {
         throw new NotFoundException(`话术ID ${scriptId} 不存在`);
       }
 
-      // 获取最新审核记录
-      const latestAudit = await this.getLatestAuditByScriptId(scriptId);
+      // 查询该客户该随访类型的所有历史话术ID
+      const allScripts = await this.aiScriptRecordRepository.find({
+        where: {
+          customerId: script.customerId,
+          followupTypeId: script.followupTypeId,
+        },
+        order: { createdAt: "DESC" },
+      });
 
-      // 如果没有审核记录,状态为需重新审批
+      const allScriptIds = allScripts.map((s) => s.id);
+
+      // 查询所有这些话术的审核记录，找到最新的一条
+      let latestAudit: ScriptAuditRecord | null = null;
+      if (allScriptIds.length > 0) {
+        const audits = await this.scriptAuditRepository.find({
+          where: { scriptId: In(allScriptIds) },
+          order: { auditTime: "DESC" },
+        });
+        latestAudit = audits.length > 0 ? audits[0] : null;
+      }
+
+      // 如果该客户该随访类型从未审批过，状态为未审批
       if (!latestAudit) {
         return {
           status: "pending",
-          statusText: "需重新审批",
+          statusText: "未审批",
           latestAudit: null,
           script,
         };
       }
 
-      // 比较话术最后更新时间和最后审批时间
-      // 使用 updatedAt 而不是 createdAt，因为话术可能被修改
+      // 比较当前话术的创建时间和最后审批时间
+      // 如果当前话术是在最后一次审批之后生成的，说明需要重新审批
+      const currentScriptCreatedAt = new Date(script.createdAt).getTime();
+      const auditTime = new Date(latestAudit.auditTime).getTime();
+
+      if (currentScriptCreatedAt > auditTime) {
+        return {
+          status: "need_reaudit",
+          statusText: "需重新审批",
+          latestAudit,
+          script,
+        };
+      }
+
+      // 如果话术更新时间晚于审批时间(话术被编辑),也需要重新审批
       const scriptUpdatedAt = new Date(
         script.updatedAt || script.createdAt
       ).getTime();
-      const auditTime = new Date(latestAudit.auditTime).getTime();
-
-      // 如果话术更新时间晚于审批时间,说明需要重新审批
       if (scriptUpdatedAt > auditTime) {
         return {
           status: "need_reaudit",
