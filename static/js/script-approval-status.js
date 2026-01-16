@@ -1,3 +1,17 @@
+let __SYSTEM_CONFIG_AUDIT_STATUS = false;
+
+async function loadSystemConfigAuditStatus() {
+    try {
+        const response = await fetch('/system-config/key/followup.audit');
+        console.log(response, 'responseSystemCOnfig')
+        const result = await response.json();
+        __SYSTEM_CONFIG_AUDIT_STATUS = result.configValue == 'true';
+
+    } catch (error) {
+        hideSystemConfigAuditStatus();
+    }
+}
+
 /**
  * 话术审批状态管理
  * 用于显示和更新话术的审批状态徽章
@@ -8,6 +22,11 @@
  * @param {number} customerId - 客户ID
  */
 async function loadScriptApprovalStatus(customerId) {
+    await loadSystemConfigAuditStatus();
+    if (!__SYSTEM_CONFIG_AUDIT_STATUS) {
+        hideApprovalStatusBadge();
+        return;
+    }
     try {
         // 获取客户最新的话术记录
         const response = await fetch(`/ai-script/customer/${customerId}/scripts`);
@@ -41,6 +60,10 @@ async function loadScriptApprovalStatus(customerId) {
  * @param {object} statusData - 审批状态数据
  */
 function displayApprovalStatusBadge(statusData) {
+    if (!__SYSTEM_CONFIG_AUDIT_STATUS) {
+        hideApprovalStatusBadge();
+        return;
+    }
     console.log('🎯 [displayApprovalStatusBadge] 开始显示审批状态徽章');
     console.log('🎯 [displayApprovalStatusBadge] 状态数据:', statusData);
 
@@ -99,6 +122,10 @@ function hideApprovalStatusBadge() {
  * @param {number} scriptId - 话术ID
  */
 async function loadModalApprovalStatus(scriptId) {
+    if (!__SYSTEM_CONFIG_AUDIT_STATUS) {
+        hideModalApprovalStatus();
+        return;
+    }
     try {
         const response = await fetch(`/api/script-audit/status/${scriptId}`);
         const result = await response.json();
@@ -254,7 +281,8 @@ if (typeof window !== 'undefined') {
         load: loadScriptApprovalStatus,
         refresh: refreshApprovalStatusBadge,
         loadModal: loadModalApprovalStatus,
-        refreshModal: refreshModalApprovalStatus
+        refreshModal: refreshModalApprovalStatus,
+        __SYSTEM_CONFIG_AUDIT_STATUS
     };
 
     console.log('✅ 话术审批状态管理模块已加载');

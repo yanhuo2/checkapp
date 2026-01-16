@@ -1897,7 +1897,7 @@ async function createFloatingScript(scriptContent) {
         <!-- 编辑器容器 -->
         <div style="
             padding: 16px;
-            height: calc(100% - 95px);
+            height: calc(100% - ${window.scriptApprovalStatus.__SYSTEM_CONFIG_AUDIT_STATUS ? '95px' : '57px'});
             overflow: hidden;
             background: #fafafa;
             border-radius: 0 0 8px 8px;
@@ -1912,39 +1912,42 @@ async function createFloatingScript(scriptContent) {
         </div>
 
         <!-- 第三行：审批人信息 -->
-        <div style="
-            display: flex;
-            padding: 10px 12px;
-            background-color: #6e67c9;
-            justify-content: end;
-            align-items: center;
-            gap: 6px;
-            font-size: 11px;
-            border-radius: 0 0 8px 8px;
-        ">
-            <!-- 提交审核按钮 -->
-            <button onclick="auditAIScriptFromFloating()" style="
-                background: rgba(255, 152, 0, 0.9);
-                border: none;
-                color: white;
-                padding: 5px 12px;
-                border-radius: 4px;
-                cursor: pointer;
+        ${window.scriptApprovalStatus.__SYSTEM_CONFIG_AUDIT_STATUS ? `
+            <div style="
                 display: flex;
+                padding: 10px 12px;
+                background-color: #6e67c9;
+                justify-content: end;
                 align-items: center;
-                justify-content: center;
-                transition: all 0.2s;
+                gap: 6px;
                 font-size: 11px;
-                white-space: nowrap;
-                font-weight: 500;
-            " onmouseover="this.style.background='rgba(255, 152, 0, 1)'; this.style.transform='scale(1.05)'" onmouseout="this.style.background='rgba(255, 152, 0, 0.9)'; this.style.transform='scale(1)'" title="提交审核">
-                <i class="fas fa-clipboard-check" style="margin-right: 4px; font-size: 10px;"></i>提交审核
-            </button>
-            <div id="floating-audit-status" style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
-                <!-- 最近审批人信息将在这里动态加载 -->
-            </div>
-        </div>
-        
+                border-radius: 0 0 8px 8px;
+                ">
+            <!-- 提交审核按钮 -->
+                    <button onclick="auditAIScriptFromFloating()" style="
+                        background: rgba(255, 152, 0, 0.9);
+                        border: none;
+                        color: white;
+                        padding: 5px 12px;
+                        border-radius: 4px;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        transition: all 0.2s;
+                        font-size: 11px;
+                        white-space: nowrap;
+                        font-weight: 500;
+                    " onmouseover="this.style.background='rgba(255, 152, 0, 1)'; this.style.transform='scale(1.05)'" onmouseout="this.style.background='rgba(255, 152, 0, 0.9)'; this.style.transform='scale(1)'" title="提交审核">
+                        <i class="fas fa-clipboard-check" style="margin-right: 4px; font-size: 10px;"></i>提交审核
+                    </button>
+                    <div id="floating-audit-status" style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
+                        <!-- 最近审批人信息将在这里动态加载 -->
+                    </div>
+                </div>
+        ` : ''}
+
+
         <!-- 调整尺寸的控制点 -->
         <!-- 边缘控制点 -->
         <div class="resize-handle resize-left" style="
@@ -2026,46 +2029,46 @@ async function createFloatingScript(scriptContent) {
     // 添加动画样式
     const style = document.createElement('style');
     style.textContent = `
-        @keyframes slideInFromRight {
+    @keyframes slideInFromRight {
             from {
                 transform: translateX(100%) scale(0.9);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0) scale(1);
-                opacity: 1;
-            }
+            opacity: 0;
         }
-        
-        @keyframes slideOutToRight {
+            to {
+            transform: translateX(0) scale(1);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOutToRight {
             from {
-                transform: translateX(0) scale(1);
-                opacity: 1;
-            }
+            transform: translateX(0) scale(1);
+            opacity: 1;
+        }
             to {
                 transform: translateX(100%) scale(0.9);
-                opacity: 0;
-            }
+            opacity: 0;
         }
-        
-        /* 淡入动画（用于有保存位置的情况） */
-        @keyframes fadeIn {
+    }
+
+    /* 淡入动画（用于有保存位置的情况） */
+    @keyframes fadeIn {
             from {
-                opacity: 0;
-            }
-            to {
-                opacity: 1;
-            }
+            opacity: 0;
         }
-        
-        /* 关闭动画类 */
+            to {
+            opacity: 1;
+        }
+    }
+
+    /* 关闭动画类 */
         #floating-script.closing {
             animation: slideOutToRight 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
-        }
+    }
         
         .resize-handle:hover {
             background: rgba(102, 126, 234, 0.3) !important;
-        }
+    }
     `;
     document.head.appendChild(style);
 
@@ -2584,11 +2587,11 @@ function initializeResizeFunctionality(element) {
         .resizing {
             user-select: none;
             -webkit-user-select: none;
-        }
+    }
         .resizing * {
             pointer-events: none;
-        }
-    `;
+}
+`;
     document.head.appendChild(style);
 }
 
@@ -2942,17 +2945,17 @@ function loadPresetScripts() {
 
     const listHtml = templates.map(template => `
         <div class="card mb-2">
-            <div class="card-body p-3">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <h6 class="mb-1">${template.name}</h6>
-                        <small class="text-muted">${template.category}</small>
-                    </div>
-                    <button class="btn btn-sm btn-outline-primary" onclick="previewPresetScript('${template.id}')">
-                        <i class="fas fa-eye me-1"></i>预览
-                    </button>
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h6 class="mb-1">${template.name}</h6>
+                    <small class="text-muted">${template.category}</small>
                 </div>
+                <button class="btn btn-sm btn-outline-primary" onclick="previewPresetScript('${template.id}')">
+                    <i class="fas fa-eye me-1"></i>预览
+                </button>
             </div>
+        </div>
         </div>
     `).join('');
 
@@ -3004,7 +3007,7 @@ function previewPresetScript(templateId) {
         // 如果没有scriptGenerator，使用简单替换
         selectedPresetScript = template.content || '话术内容';
         for (const [key, value] of Object.entries(replaceData)) {
-            selectedPresetScript = selectedPresetScript.replace(new RegExp(`\\{${key}\\}`, 'g'), value);
+            selectedPresetScript = selectedPresetScript.replace(new RegExp(`\\{${key} \\ } `, 'g'), value);
         }
     }
 
@@ -4844,6 +4847,9 @@ async function loadFloatingScriptApprovalStatus(customerId) {
 
         if (!result.success || !result.data || !result.data.id) {
             console.log('❌ 没有话术记录');
+            return;
+        }
+        if (!window.scriptApprovalStatus.__SYSTEM_CONFIG_AUDIT_STATUS) {
             return;
         }
 
