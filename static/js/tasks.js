@@ -3204,9 +3204,48 @@ function clearFilters() {
         updateEndTimeMinDate();
     }
 
-    // 清空其他筛选输入
-    document.getElementById('filter-status').value = '';
-    document.getElementById('filter-task-type').value = '';
+    // 清空其他筛选输入（兼容 hidden multiple select + 自定义 multiselect UI）
+    // 重置原始 hidden <select multiple>
+    const statusSelectEl = document.getElementById('filter-status');
+    if (statusSelectEl) {
+        Array.from(statusSelectEl.options).forEach(opt => { opt.selected = false; });
+    }
+    const taskTypeSelectEl = document.getElementById('filter-task-type');
+    if (taskTypeSelectEl) {
+        Array.from(taskTypeSelectEl.options).forEach(opt => { opt.selected = false; });
+    }
+
+    // 重置自定义 multi-select 的显示（占位文本、checkbox、selected class）
+    function clearCustomMultiselect(containerId, placeholderText) {
+        const container = document.getElementById(containerId);
+        const dropdownSelector = `.custom-multiselect-dropdown[data-parent-id="${containerId}"]`;
+        let dropdown = container ? container.querySelector('.custom-multiselect-dropdown') : null;
+        if (!dropdown) {
+            // 如果下拉已被移动到 body（appendChild），通过 data-parent-id 查找
+            dropdown = document.querySelector(dropdownSelector);
+        }
+        if (container) {
+            const placeholder = container.querySelector('.custom-multiselect-placeholder');
+            if (placeholder) placeholder.textContent = placeholderText;
+        }
+        if (dropdown) {
+            Array.from(dropdown.querySelectorAll('.custom-multiselect-option')).forEach(div => {
+                div.classList.remove('selected');
+                const cb = div.querySelector('input[type="checkbox"]');
+                if (cb) cb.checked = false;
+            });
+        }
+    }
+    clearCustomMultiselect('filter-status-container', '全部状态');
+    clearCustomMultiselect('filter-task-type-container', '全部类型');
+
+    // 清除与筛选相关的本地存储（避免恢复已清空的筛选）
+    try {
+        localStorage.removeItem('followup_filter_status');
+        localStorage.removeItem('followup_filter_task_type');
+    } catch (e) {
+        console.warn('清除 localStorage 失败', e);
+    }
 
     const customerNameInput = document.getElementById('filter-customer-name');
     const customerPhoneInput = document.getElementById('filter-customer-phone');
@@ -3231,6 +3270,7 @@ function clearFilters() {
     currentFilters = {
         startDateTime: defaultRange.startDateTime,
         endDateTime: defaultRange.endDateTime,
+        // 使用空字符串以保持与 hasFilters 检查逻辑兼容（空字符串为 falsy）
         status: '',
         taskType: '',
         customerName: '',
