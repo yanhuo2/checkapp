@@ -198,29 +198,54 @@ export class ScriptAuditService {
         throw new NotFoundException(`话术ID ${scriptId} 不存在`);
       }
 
-      // 查询该客户该随访类型的所有历史话术ID
+      // 查询该客户所有话术记录（不限制followupTypeId，避免类型变化导致历史丢失）
       const allScripts = await this.aiScriptRecordRepository.find({
         where: {
           customerId: script.customerId,
-          followupTypeId: script.followupTypeId,
         },
         order: { createdAt: "DESC" },
       });
 
+      this.logger.log(
+        `客户 ${script.customerId} 共有 ${allScripts.length} 条话术记录`
+      );
+
       const allScriptIds = allScripts.map((s) => s.id);
 
-      // 查询所有这些话术的审核记录，找到最新的一条
-      let latestAudit: ScriptAuditRecord | null = null;
-      if (allScriptIds.length > 0) {
-        const audits = await this.scriptAuditRepository.find({
-          where: { scriptId: In(allScriptIds) },
-          order: { auditTime: "DESC" },
-        });
-        latestAudit = audits.length > 0 ? audits[0] : null;
+      // 查询所有这些话术的审核记录
+      const allAudits = await this.scriptAuditRepository.find({
+        where: { scriptId: In(allScriptIds) },
+        order: { auditTime: "DESC" },
+      });
+
+      this.logger.log(`找到 ${allAudits.length} 条审核记录`);
+
+      // 查找当前话术的所有审核记录（可能有多条）
+      const currentScriptAudits = allAudits.filter(
+        (audit) => Number(audit.scriptId) === Number(scriptId)
+      );
+
+      // 如果有多条，取最新的一条（已按时间DESC排序）
+      const currentScriptAudit =
+        currentScriptAudits.length > 0 ? currentScriptAudits[0] : null;
+
+      this.logger.log(
+        `当前话术(ID=${scriptId})的审核记录: ${currentScriptAudit ? `存在 ${currentScriptAudits.length} 条, 最新审核ID=${currentScriptAudit.id}, 结果=${currentScriptAudit.isApproved ? "通过" : "不通过"}, 审核时间=${new Date(currentScriptAudit.auditTime).toISOString()}` : "不存在"}`
+      );
+
+      // 找到所有审核记录中最新的一条（用于显示历史信息）
+      const latestAudit: ScriptAuditRecord | null =
+        allAudits.length > 0 ? allAudits[0] : null;
+
+      if (latestAudit) {
+        this.logger.log(
+          `最新审核记录: 审核ID=${latestAudit.id}, 话术ID=${latestAudit.scriptId}, 审核时间=${new Date(latestAudit.auditTime).toISOString()}`
+        );
       }
 
-      // 如果该客户该随访类型从未审批过，状态为未审批
+      // 如果该客户从未被审批过，状态为未审批
       if (!latestAudit) {
+        this.logger.log(`客户 ${script.customerId} 从未被审批过`);
         return {
           status: "pending",
           statusText: "未审批",
@@ -229,45 +254,68 @@ export class ScriptAuditService {
         };
       }
 
-      // 比较当前话术的创建时间和最后审批时间
-      // 如果当前话术是在最后一次审批之后生成的，说明需要重新审批
       const currentScriptCreatedAt = new Date(script.createdAt).getTime();
-      const auditTime = new Date(latestAudit.auditTime).getTime();
-
-      if (currentScriptCreatedAt > auditTime) {
-        return {
-          status: "need_reaudit",
-          statusText: "需重新审批",
-          latestAudit,
-          script,
-        };
-      }
-
-      // 如果话术更新时间晚于审批时间(话术被编辑),也需要重新审批
       const scriptUpdatedAt = new Date(
         script.updatedAt || script.createdAt
       ).getTime();
-      if (scriptUpdatedAt > auditTime) {
+      const latestAuditTime = new Date(latestAudit.auditTime).getTime();
+
+      // 判断逻辑：
+      // 1. 如果当前话术有审核记录，检查话术是否在审核后被修改
+      if (currentScriptAudit) {
+        const currentAuditTime = new Date(
+          currentScriptAudit.auditTime
+        ).getTime();
+
+        // 如果话术在审核后被修改，需要重新审批
+        if (scriptUpdatedAt > currentAuditTime) {
+          this.logger.log(
+            `当前话术已修改(更新时间: ${new Date(scriptUpdatedAt).toISOString()} > 审核时间: ${new Date(currentAuditTime).toISOString()})，需要重新审批`
+          );
+          return {
+            status: "need_reaudit",
+            statusText: "需重新审批",
+            latestAudit: currentScriptAudit,
+            script,
+          };
+        }
+
+        // 否则使用当前话术的审核结果
+        this.logger.log(
+          `当前话术已审核，结果: ${currentScriptAudit.isApproved ? "通过" : "不通过"}`
+        );
         return {
-          status: "need_reaudit",
-          statusText: "需重新审批",
-          latestAudit,
+          status: currentScriptAudit.isApproved ? "approved" : "rejected",
+          statusText: currentScriptAudit.isApproved ? "通过" : "不通过",
+          latestAudit: currentScriptAudit,
           script,
         };
       }
 
-      // 否则根据最后一次审批结果判断
-      if (latestAudit.isApproved) {
+      // 2. 如果当前话术没有审核记录，说明是新话术或从未被审核的话术
+      // 需要区分两种情况：
+      // - 如果是新生成的话术（在最后一次审核之后） → 需重新审批
+      // - 如果是旧话术从未被审核过 → 未审批
+
+      // 判断当前话术是否是新生成的（在最后一次审核之后）
+      if (currentScriptCreatedAt > latestAuditTime) {
+        this.logger.log(
+          `当前话术在最后一次审核之后生成(话术时间: ${new Date(currentScriptCreatedAt).toISOString()} > 最后审核时间: ${new Date(latestAuditTime).toISOString()})，需要重新审批`
+        );
         return {
-          status: "approved",
-          statusText: "通过",
+          status: "need_reaudit",
+          statusText: "需重新审批",
           latestAudit,
           script,
         };
       } else {
+        // 当前话术在审核之前就存在，但从未被审核过
+        this.logger.log(
+          `当前话术存在于审核之前但从未被审核(话术时间: ${new Date(currentScriptCreatedAt).toISOString()} <= 最后审核时间: ${new Date(latestAuditTime).toISOString()})，状态为未审批`
+        );
         return {
-          status: "rejected",
-          statusText: "不通过",
+          status: "pending",
+          statusText: "未审批",
           latestAudit,
           script,
         };
@@ -301,11 +349,8 @@ export class ScriptAuditService {
         throw new NotFoundException(`话术ID ${scriptId} 不存在`);
       }
 
-      // 调用新方法，按客户+随访类型查询完整历史
-      return await this.getCustomerFollowupTimeline(
-        script.customerId,
-        script.followupTypeId
-      );
+      // 调用新方法，查询客户所有话术的完整历史（不限制followupTypeId）
+      return await this.getCustomerAllScriptsTimeline(script.customerId);
     } catch (error) {
       this.logger.error(
         `获取审核历史时间线失败: ${error.message}`,
@@ -316,15 +361,11 @@ export class ScriptAuditService {
   }
 
   /**
-   * 获取客户特定随访类型的完整审核历史时间线(跨所有话术ID)
+   * 获取客户所有话术的完整审核历史时间线(跨所有话术ID和随访类型)
    * @param customerId - 客户ID
-   * @param followupTypeId - 随访类型ID
    * @returns 完整的审核历史时间线
    */
-  async getCustomerFollowupTimeline(
-    customerId: number,
-    followupTypeId: number
-  ): Promise<
+  async getCustomerAllScriptsTimeline(customerId: number): Promise<
     Array<{
       type: "generate" | "audit";
       time: Date;
@@ -332,11 +373,15 @@ export class ScriptAuditService {
     }>
   > {
     try {
-      // 1. 查询该客户该类型的所有话术记录(包括历史的)
+      // 1. 查询该客户的所有话术记录(不限制followupTypeId)
       const scripts = await this.aiScriptRecordRepository.find({
-        where: { customerId, followupTypeId },
+        where: { customerId },
         order: { createdAt: "DESC" },
       });
+
+      this.logger.log(
+        `查询客户 ${customerId} 的审核历史时间线，找到 ${scripts.length} 条话术记录`
+      );
 
       if (scripts.length === 0) {
         return [];
@@ -388,14 +433,36 @@ export class ScriptAuditService {
         (a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()
       );
 
+      this.logger.log(`时间线共有 ${timeline.length} 条记录`);
       return timeline;
     } catch (error) {
       this.logger.error(
-        `获取客户随访完整时间线失败: ${error.message}`,
+        `获取客户所有话术时间线失败: ${error.message}`,
         error.stack
       );
       throw error;
     }
+  }
+
+  /**
+   * 获取客户特定随访类型的完整审核历史时间线(跨所有话术ID)
+   * 保留此方法用于向后兼容
+   * @param customerId - 客户ID
+   * @param followupTypeId - 随访类型ID
+   * @returns 完整的审核历史时间线
+   */
+  async getCustomerFollowupTimeline(
+    customerId: number,
+    followupTypeId: number
+  ): Promise<
+    Array<{
+      type: "generate" | "audit";
+      time: Date;
+      data: any;
+    }>
+  > {
+    // 直接调用新方法，返回所有话术的时间线
+    return await this.getCustomerAllScriptsTimeline(customerId);
   }
 
   /**

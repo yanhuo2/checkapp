@@ -264,8 +264,12 @@ export class ScriptAuditController {
     @Param("scriptId", ParseIntPipe) scriptId: number
   ) {
     try {
+      this.logger.log(`🔍 查询话术审批状态, scriptId=${scriptId}`);
       const status =
         await this.scriptAuditService.getScriptApprovalStatus(scriptId);
+      this.logger.log(
+        `✅ 返回审批状态: status=${status.status}, statusText=${status.statusText}`
+      );
       return {
         success: true,
         data: status,

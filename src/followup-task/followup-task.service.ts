@@ -72,7 +72,8 @@ export class FollowupTaskService {
         fr.create_time as last_call_time,
         fr.call_duration,
         fr.contact_result,
-        fr.customer_cooperation
+        fr.customer_cooperation,
+        latest_script.updated_at as script_updated_at
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
         LEFT JOIN Orders o ON t.order_id = o.ID
@@ -118,6 +119,13 @@ export class FollowupTaskService {
             ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
           FROM Orders o2
         ) latest_order ON latest_order.Customer_ID = c.ID AND latest_order.rn = 1
+        LEFT JOIN (
+          SELECT 
+            customer_id,
+            MAX(updated_at) as updated_at
+          FROM Ai_Script_Records
+          GROUP BY customer_id
+        ) latest_script ON latest_script.customer_id = c.ID
         ORDER BY t.startDateTime DESC, t.priority DESC
     `;
 
@@ -171,6 +179,7 @@ export class FollowupTaskService {
         last_auditor_name: row.last_auditor_name,
         last_audit_time: row.last_audit_time,
         last_audit_approved: row.last_audit_approved,
+        script_updated_at: row.script_updated_at,
         order_source_id: row.order_source_id || null,
         latest_order_id: row.latest_order_id || null,
         customer: row.customer_ID
@@ -237,8 +246,8 @@ export class FollowupTaskService {
     if (filterDto.status) {
       if (Array.isArray(filterDto.status)) {
         const mappedStatuses = filterDto.status
-          .filter(s => s)
-          .map(s => (s === "in_progress" ? "processing" : s));
+          .filter((s) => s)
+          .map((s) => (s === "in_progress" ? "processing" : s));
         const uniqueStatuses = Array.from(new Set(mappedStatuses));
         if (uniqueStatuses.length > 0) {
           const placeholders = uniqueStatuses.map(() => "?").join(", ");
@@ -246,7 +255,8 @@ export class FollowupTaskService {
           queryParams.push(...uniqueStatuses);
         }
       } else {
-        const statusValue = filterDto.status === "in_progress" ? "processing" : filterDto.status;
+        const statusValue =
+          filterDto.status === "in_progress" ? "processing" : filterDto.status;
         whereConditions.push("t.status = ?");
         queryParams.push(statusValue);
       }
@@ -255,7 +265,9 @@ export class FollowupTaskService {
     // 任务类型筛选（支持单值或数组）
     if (filterDto.taskType) {
       if (Array.isArray(filterDto.taskType)) {
-        const types = filterDto.taskType.map(t => parseInt(String(t))).filter(t => !isNaN(t));
+        const types = filterDto.taskType
+          .map((t) => parseInt(String(t)))
+          .filter((t) => !isNaN(t));
         if (types.length > 0) {
           const placeholders = types.map(() => "?").join(", ");
           whereConditions.push(`t.dict_id IN (${placeholders})`);
@@ -426,7 +438,8 @@ export class FollowupTaskService {
         fr.create_time as last_call_time,
         fr.call_duration as latest_call_duration,
         fr.contact_result as latest_contact_result,
-        fr.customer_cooperation
+        fr.customer_cooperation,
+        latest_script.updated_at as script_updated_at
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
         LEFT JOIN Orders o ON t.order_id = o.ID
@@ -472,6 +485,13 @@ export class FollowupTaskService {
             ROW_NUMBER() OVER (PARTITION BY o2.Customer_ID ORDER BY o2.Order_Time DESC, o2.ID DESC) as rn
           FROM Orders o2
         ) latest_order ON latest_order.Customer_ID = c.ID AND latest_order.rn = 1
+        LEFT JOIN (
+          SELECT 
+            customer_id,
+            MAX(updated_at) as updated_at
+          FROM Ai_Script_Records
+          GROUP BY customer_id
+        ) latest_script ON latest_script.customer_id = c.ID
         ${whereClause}
         ORDER BY t.startDateTime DESC, t.priority DESC, t.id DESC
         LIMIT ? OFFSET ?
@@ -646,6 +666,7 @@ export class FollowupTaskService {
         last_auditor_name: row.last_auditor_name,
         last_audit_time: row.last_audit_time,
         last_audit_approved: row.last_audit_approved,
+        script_updated_at: row.script_updated_at,
         // 订单相关的体检类型/类别（优先主订单，其次客户最新订单）
         bizType: biz,
         subBizType: subBiz,
@@ -2103,8 +2124,8 @@ export class FollowupTaskService {
       if (filterDto.status) {
         if (Array.isArray(filterDto.status)) {
           const mappedStatuses = filterDto.status
-            .filter(s => s)
-            .map(s => (s === "in_progress" ? "processing" : s));
+            .filter((s) => s)
+            .map((s) => (s === "in_progress" ? "processing" : s));
           const uniqueStatuses = Array.from(new Set(mappedStatuses));
           if (uniqueStatuses.length > 0) {
             const placeholders = uniqueStatuses.map(() => "?").join(", ");
@@ -2112,7 +2133,10 @@ export class FollowupTaskService {
             queryParams.push(...uniqueStatuses);
           }
         } else {
-          const statusValue = filterDto.status === "in_progress" ? "processing" : filterDto.status;
+          const statusValue =
+            filterDto.status === "in_progress"
+              ? "processing"
+              : filterDto.status;
           whereConditions.push("t.status = ?");
           queryParams.push(statusValue);
         }
@@ -2121,7 +2145,9 @@ export class FollowupTaskService {
       // 任务类型筛选（支持单值或数组）
       if (filterDto.taskType) {
         if (Array.isArray(filterDto.taskType)) {
-          const types = filterDto.taskType.map(t => parseInt(String(t))).filter(t => !isNaN(t));
+          const types = filterDto.taskType
+            .map((t) => parseInt(String(t)))
+            .filter((t) => !isNaN(t));
           if (types.length > 0) {
             const placeholders = types.map(() => "?").join(", ");
             whereConditions.push(`t.dict_id IN (${placeholders})`);

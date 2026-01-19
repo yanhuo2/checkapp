@@ -120,66 +120,66 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-    // 全局工具：关闭所有自定义多选下拉（用于在点击筛选输入等时自动关闭）
-    function closeAllFilterDropdowns() {
-        const dropdowns = document.querySelectorAll('.custom-multiselect-dropdown[data-parent-id]');
-        dropdowns.forEach(dd => {
-            const parentId = dd.dataset.parentId;
-            const container = parentId ? document.getElementById(parentId) : dd.parentElement;
-            if (!container) return;
-            // move back if appended to body
-            if (dd.parentElement !== container) {
-                try {
-                    container.appendChild(dd);
-                } catch (e) {
-                    // ignore
-                }
+// 全局工具：关闭所有自定义多选下拉（用于在点击筛选输入等时自动关闭）
+function closeAllFilterDropdowns() {
+    const dropdowns = document.querySelectorAll('.custom-multiselect-dropdown[data-parent-id]');
+    dropdowns.forEach(dd => {
+        const parentId = dd.dataset.parentId;
+        const container = parentId ? document.getElementById(parentId) : dd.parentElement;
+        if (!container) return;
+        // move back if appended to body
+        if (dd.parentElement !== container) {
+            try {
+                container.appendChild(dd);
+            } catch (e) {
+                // ignore
             }
-            dd.style.position = '';
-            dd.style.left = '';
-            dd.style.top = '';
-            dd.style.width = '';
-            dd.style.display = '';
-            container.classList.remove('open');
-        });
-    }
-
-    // 绑定点击/聚焦到筛选表单输入时关闭下拉
-    document.addEventListener('DOMContentLoaded', function () {
-        try {
-            const selectors = [
-                '#filter-start-time',
-                '#filter-end-time',
-                '#filter-customer-name',
-                '#filter-customer-phone',
-                '#filter-biz-type',
-                '#filter-sub-biz-type',
-                '#filter-check-group-name',
-                '#filter-staff',
-                '#filter-task-type',
-                '#filter-status'
-            ];
-            selectors.forEach(sel => {
-                const el = document.querySelector(sel);
-                if (el) {
-                    el.addEventListener('focus', closeAllFilterDropdowns);
-                    el.addEventListener('click', closeAllFilterDropdowns);
-                }
-            });
-            // 另外对整个卡片内的输入做捕获
-            const filterCard = document.querySelector('.filter-card');
-            if (filterCard) {
-                filterCard.addEventListener('click', function (e) {
-                    const target = e.target;
-                    if (target && (target.matches('input') || target.matches('select') || target.matches('textarea'))) {
-                        closeAllFilterDropdowns();
-                    }
-                }, true);
-            }
-        } catch (e) {
-            console.warn('绑定关闭下拉事件失败', e);
         }
+        dd.style.position = '';
+        dd.style.left = '';
+        dd.style.top = '';
+        dd.style.width = '';
+        dd.style.display = '';
+        container.classList.remove('open');
     });
+}
+
+// 绑定点击/聚焦到筛选表单输入时关闭下拉
+document.addEventListener('DOMContentLoaded', function () {
+    try {
+        const selectors = [
+            '#filter-start-time',
+            '#filter-end-time',
+            '#filter-customer-name',
+            '#filter-customer-phone',
+            '#filter-biz-type',
+            '#filter-sub-biz-type',
+            '#filter-check-group-name',
+            '#filter-staff',
+            '#filter-task-type',
+            '#filter-status'
+        ];
+        selectors.forEach(sel => {
+            const el = document.querySelector(sel);
+            if (el) {
+                el.addEventListener('focus', closeAllFilterDropdowns);
+                el.addEventListener('click', closeAllFilterDropdowns);
+            }
+        });
+        // 另外对整个卡片内的输入做捕获
+        const filterCard = document.querySelector('.filter-card');
+        if (filterCard) {
+            filterCard.addEventListener('click', function (e) {
+                const target = e.target;
+                if (target && (target.matches('input') || target.matches('select') || target.matches('textarea'))) {
+                    closeAllFilterDropdowns();
+                }
+            }, true);
+        }
+    } catch (e) {
+        console.warn('绑定关闭下拉事件失败', e);
+    }
+});
 
 // ================================
 // 本地API功能
@@ -385,7 +385,7 @@ function initFilterMultiselect() {
             const input = container.querySelector('.custom-multiselect-input');
             const dropdown = container.querySelector('.custom-multiselect-dropdown');
             // 记录父容器 id，便于将 dropdown 从 body 移回容器
-            try { dropdown.dataset.parentId = cfg.containerId; } catch (e) {}
+            try { dropdown.dataset.parentId = cfg.containerId; } catch (e) { }
             const placeholderEl = container.querySelector('.custom-multiselect-placeholder');
 
             // 渲染下拉选项
@@ -2153,6 +2153,36 @@ async function refreshAllCategoryStatistics() {
 }
 
 /**
+ * 获取审核状态徽章HTML
+ * @param {Object} task - 任务对象
+ * @returns {string} 审核状态徽章HTML
+ */
+function getAuditStatusBadge(task) {
+    // 如果没有审核记录，显示未审批
+    if (task.last_audit_approved === null || task.last_audit_approved === undefined) {
+        return '<span class="badge bg-secondary"><i class="fas fa-clock me-1"></i>未审批</span>';
+    }
+
+    // 检查是否需要重新审批
+    // 逻辑：如果存在 script_updated_at 且晚于 last_audit_time，说明话术被修改了
+    if (task.script_updated_at && task.last_audit_time) {
+        const scriptUpdateTime = new Date(task.script_updated_at).getTime();
+        const auditTime = new Date(task.last_audit_time).getTime();
+
+        if (scriptUpdateTime > auditTime) {
+            return '<span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i>需重新审批</span>';
+        }
+    }
+
+    // 根据审核结果显示
+    if (task.last_audit_approved === 1 || task.last_audit_approved === true) {
+        return '<span class="badge bg-success"><i class="fas fa-check me-1"></i>通过</span>';
+    } else {
+        return '<span class="badge bg-danger"><i class="fas fa-times me-1"></i>不通过</span>';
+    }
+}
+
+/**
  * 渲染任务列表（统一函数，支持正常模式和筛选模式）
  * @param {Array} tasks - 任务数组
  * @param {Object|null} taskCategory - 任务类别信息（可选）
@@ -2330,14 +2360,7 @@ async function renderTaskList(tasks, taskCategory = null) {
                     cells.push(`<td>${auditorDisplay}</td>`);
                 }
                 if (visibleColumns.includes('lastAuditStatus')) {
-                    let statusBadge = '-';
-                    if (task.last_audit_approved !== null && task.last_audit_approved !== undefined) {
-                        if (task.last_audit_approved === 1 || task.last_audit_approved === true) {
-                            statusBadge = '<span class="badge bg-success"><i class="fas fa-check me-1"></i>通过</span>';
-                        } else {
-                            statusBadge = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i>不通过</span>';
-                        }
-                    }
+                    const statusBadge = getAuditStatusBadge(task);
                     cells.push(`<td>${statusBadge}</td>`);
                 }
                 if (visibleColumns.includes('contactResult')) {

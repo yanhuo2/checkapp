@@ -2777,6 +2777,42 @@ async function submitAIScript() {
             console.log('随访话术提交成功:', result);
             showToast('随访话术提交成功！', 'success');
 
+            // 🔥 刷新审核状态 - 等待500ms确保数据库updated_at字段已更新
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            // 检查浮动框是否存在
+            const floatingElement = document.getElementById('floating-script');
+            if (floatingElement && !floatingElement.classList.contains('closing')) {
+                console.log('🔄 话术保存成功，刷新浮动框审批状态');
+                try {
+                    await loadFloatingScriptApprovalStatus(customerId);
+                    console.log('✅ 浮动框审批状态已刷新');
+                } catch (error) {
+                    console.error('❌ 刷新浮动框审批状态失败:', error);
+                }
+            }
+
+            // 🔥 刷新外部徽章的审批状态
+            if (window.scriptApprovalStatus && window.scriptApprovalStatus.refresh) {
+                console.log('🔄 刷新外部徽章审批状态');
+                try {
+                    await window.scriptApprovalStatus.refresh(customerId);
+                    console.log('✅ 外部徽章审批状态已刷新');
+                } catch (error) {
+                    console.error('❌ 刷新外部徽章审批状态失败:', error);
+                }
+            }
+
+            // 🔥 刷新模态框中的审批状态（如果scriptId可用）
+            if (result.data && result.data.id && window.scriptApprovalStatus) {
+                try {
+                    await window.scriptApprovalStatus.refreshModal(result.data.id);
+                    console.log('✅ 模态框审批状态已刷新');
+                } catch (error) {
+                    console.error('❌ 刷新模态框审批状态失败:', error);
+                }
+            }
+
             // 提交成功后可以关闭模态框或清空表单
             console.log('准备关闭AI话术模态框');
             safeCloseModal('aiScriptModal');
