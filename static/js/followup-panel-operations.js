@@ -765,7 +765,7 @@
                 data-staff-name="${(task.staff_name || '').replace(/"/g, '&quot;')}"
             >
                 <!-- 随访任务信息 -->
-                <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}">
+                <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}" onclick="toggleTaskCard('${task.id}')">
                     <div class="task-title">
                         <i class="${isOrphan ? 'fas fa-file-medical' : 'fas fa-calendar-check'}"></i>
                         <span>${task.followup_type_name || '随访任务'}</span>
