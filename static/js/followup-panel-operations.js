@@ -145,15 +145,34 @@
         await renderTaskList(recentTasks, 'recent-tasks-list', 'recent');
         await renderTaskList(completedTasks, 'call-records-list', 'completed');
 
+        // 计算实际需要显示的待办计数（排除未来的任务）
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+        const urgentRecentCount = recentTasks.filter(task => {
+            if (!task.startDateTime) return true; // 没有开始时间的任务默认计入
+            const startDate = new Date(task.startDateTime);
+            startDate.setHours(0, 0, 0, 0);
+            // 只计算今天或之前的任务（延误+今日）
+            return startDate <= now;
+        }).length;
+
         // 更新导航计数 (recentCount, futureCount, completedCount)
         console.log('📊 [计数更新] 开始更新导航计数：');
-        console.log('📊 [计数更新] 待办任务数:', recentTasks.length);
+        console.log('📊 [计数更新] 全部待办任务数:', recentTasks.length);
+        console.log('📊 [计数更新] 紧急待办任务数（延误+今日）:', urgentRecentCount);
         console.log('📊 [计数更新] 已完成任务数:', completedTasks.length);
 
-        updateTaskNavigationCounts(recentTasks.length, completedTasks.length, 0);
+        updateTaskNavigationCounts(urgentRecentCount, completedTasks.length, 0);
 
         // 额外的直接DOM操作作为备份
         setTimeout(() => {
+            const recentEl = document.getElementById('recent-nav-count');
+            if (recentEl) {
+                console.log('📊 [备份更新] 直接设置recent-nav-count为:', urgentRecentCount);
+                recentEl.textContent = urgentRecentCount;
+                recentEl.style.display = 'inline';
+            }
+
             const completedEl = document.getElementById('completed-nav-count');
             if (completedEl && completedTasks.length > 0) {
                 console.log('📊 [备份更新] 直接设置completed-nav-count为:', completedTasks.length);
@@ -204,15 +223,24 @@
 
         // 所有任务都需要同时加载随访记录
         const tasksWithRecords = await loadTasksWithRecords(tasks);
-        // 根据 type 决定排序方向
-        const isDesc = type === 'completed';
 
+        // 排序规则:
+        // - 待办任务(recent): 按开始时间升序
+        // - 已完成任务(completed): 按完成时间降序
         const taskCardsHTML = tasksWithRecords
             .slice()                         // 避免原地修改原数组
             .sort((a, b) => {
-                const da = new Date(a.task.startDateTime);
-                const db = new Date(b.task.startDateTime);
-                return isDesc ? db - da : da - db;
+                if (type === 'completed') {
+                    // 已完成任务按完成时间降序(最新的在前)
+                    const da = new Date(a.task.completionDateTime || a.task.endDateTime);
+                    const db = new Date(b.task.completionDateTime || b.task.endDateTime);
+                    return db - da;
+                } else {
+                    // 待办任务按开始时间升序(最早的在前)
+                    const da = new Date(a.task.startDateTime);
+                    const db = new Date(b.task.startDateTime);
+                    return da - db;
+                }
             })
             .map(taskData => generateTaskWithRecordCard(taskData, type))
             .join('');
@@ -221,6 +249,8 @@
             container.innerHTML = taskCardsHTML;
             // 渲染完成后检查记录权限
             checkRecordPermissions();
+            // 初始化任务卡片的折叠状态(未来的任务默认折叠)
+            initializeTaskCollapse();
         }, 1000);
         console.log(`✅ ${type} 任务渲染完成，${tasks.length} 个任务`);
 
@@ -503,6 +533,32 @@
         const priorityText = task.priority === 'high' ? '高' :
             task.priority === 'low' ? '低' : '普通';
 
+        // 计算任务时间状态（用于待处理任务的时间提示）
+        let timeStatusHTML = '';
+        let isOverdue = false;
+        if (!isOrphan && task.status === 'pending' && task.startDateTime) {
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            const startDate = new Date(task.startDateTime);
+            startDate.setHours(0, 0, 0, 0);
+
+            const diffTime = startDate - now;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays > 0) {
+                // 未来的任务
+                timeStatusHTML = `<span class="time-status-badge future-badge">${diffDays}天后</span>`;
+            } else if (diffDays === 0) {
+                // 今天的任务
+                timeStatusHTML = `<span class="time-status-badge today-badge">今日待办</span>`;
+            } else if (diffDays < 0) {
+                // 已延误的任务
+                const overdueDays = Math.abs(diffDays);
+                timeStatusHTML = `<span class="time-status-badge overdue-badge">已延误${overdueDays}天</span>`;
+                isOverdue = true;
+            }
+        }
+
         // 生成记录部分的HTML
         let recordsHTML = '';
         if (records && records.length > 0) {
@@ -701,7 +757,7 @@
 
         return `
             <div 
-                class="task-record-card ${type}-task ${isOrphan ? 'orphan-record' : ''}"
+                class="task-record-card ${type}-task ${isOrphan ? 'orphan-record' : ''} ${isOverdue ? 'overdue-task' : ''}"
                 data-task-id="${task.id}"
                 data-task-type="${(task.followup_type_name || '随访任务').replace(/"/g, '&quot;')}"
                 data-task-status="${(task.status || '').toString()}"
@@ -709,23 +765,54 @@
                 data-staff-name="${(task.staff_name || '').replace(/"/g, '&quot;')}"
             >
                 <!-- 随访任务信息 -->
-                <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}" onclick="toggleTaskCard('${task.id}')">
-                        <div class="task-title">
-                            <i class="${isOrphan ? 'fas fa-file-medical' : 'fas fa-calendar-check'}"></i>
-                            <span>${task.followup_type_name || '随访任务'}</span>
-                            ${isOrphan ? '<span class="orphan-badge">独立记录</span>' : ''}
-                        </div>
-                        <div class="task-header-actions">
-                            <div class="task-status-badge ${isOrphan ? 'status-completed' : getTaskStatusClass(task.status).replace('badge ', '').replace('bg-', 'status-').replace('text-white', '').replace('text-dark', '').trim()}">
-                                ${isOrphan ? '记录' : getTaskStatusText(task.status)}
-                            </div>
-                            <div class="collapse-toggle">
-                                <i class="fas fa-chevron-down"></i>
-                            </div>
+                <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}">
+                    <div class="task-title">
+                        <i class="${isOrphan ? 'fas fa-file-medical' : 'fas fa-calendar-check'}"></i>
+                        <span>${task.followup_type_name || '随访任务'}</span>
+                        ${isOrphan ? '<span class="orphan-badge">独立记录</span>' : ''}
+                    </div>
+                    <div class="task-header-actions">
+                        ${timeStatusHTML}
+                        <div class="task-status-badge ${isOrphan ? 'status-completed' : getTaskStatusClass(task.status).replace('badge ', '').replace('bg-', 'status-').replace('text-white', '').replace('text-dark', '').trim()}">
+                            ${isOrphan ? '记录' : getTaskStatusText(task.status)}
                         </div>
                     </div>
+                </div>
+                
+                <!-- 折叠后展示的关键信息 -->
+                <div class="task-summary-info">
+                    <div class="summary-row">
+                        <div class="summary-item">
+                                <span class="summary-label">开始时间</span>
+                                <span class="summary-value">${startTimeStr}</span>
+                        </div>
+                        <div class="summary-item">
+                                <span class="summary-label">结束时间</span>
+                                <span class="summary-value">${endTimeStr}</span>
+                        </div>
+                    </div>
+                    <div class="summary-row">
+                        <div class="summary-item">
+                                <span class="summary-label">负责人</span>
+                                <span class="summary-value">${task.staff_name || '未分配'}</span>
+                        </div>
+                        <div class="summary-item">
+                                <span class="summary-label">优先级</span>
+                                <span class="priority-badge priority-${task.priority || 'normal'}">${priorityText}</span>
+                        </div>
+                    </div>
+                    <!-- 折叠/展开箭头按钮 -->
+                    <div class="summary-expand-btn" onclick="toggleTaskCard('${task.id}')">
+                        <div style="margin-right: 5px; font-size: 12px;">
+                            查看详情
+                        </div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
                     
-                    <div class="task-card-body collapsible-content">
+                <!-- 可折叠内容区域 -->
+                <div class="task-collapsible-content" id="task-content-${task.id}">
+                    <div class="task-card-body">
                         <table class="field-table">
                             <tr>
                                 <td>开始时间</td>
@@ -778,8 +865,8 @@
                         </button>
                     </div>
                 
-                <!-- 随访记录信息 -->
-                <div class="records-section collapsible-content">
+                    <!-- 随访记录信息 -->
+                    <div class="records-section">
                     <div class="records-header">
                         <h6><i class="fas fa-file-medical me-2"></i>随访记录 ${records.length > 0 ? `(${records.length}条)` : ''}</h6>
                     </div>
@@ -863,6 +950,12 @@
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+                
+                    <!-- 展开状态下的收起箭头按钮 -->
+                    <div class="content-collapse-btn" onclick="toggleTaskCard('${task.id}')">
+                        <i class="fas fa-chevron-up"></i>
                     </div>
                 </div>
             </div>
@@ -1274,7 +1367,72 @@
         }
     };
 
-    // 获取空任务列表HTML
+    /**
+     * 折叠/展开任务卡片
+     * @param {string} taskId - 任务ID
+     */
+    window.toggleTaskCard = function (taskId) {
+        const taskCard = document.querySelector(`[data-task-id="${taskId}"]`);
+        if (!taskCard) {
+            console.warn('未找到任务卡片:', taskId);
+            return;
+        }
+
+        // 切换折叠状态：通过CSS类控制显示/隐藏
+        const isCollapsed = taskCard.classList.contains('collapsed');
+
+        if (isCollapsed) {
+            // 展开：移除collapsed类
+            taskCard.classList.remove('collapsed');
+        } else {
+            // 收起：添加collapsed类
+            taskCard.classList.add('collapsed');
+        }
+    };
+
+    /**
+     * 初始化任务卡片的折叠状态
+     * 未来的任务和已完成的任务默认折叠
+     */
+    function initializeTaskCollapse() {
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+
+        document.querySelectorAll('.task-record-card').forEach(card => {
+            const taskId = card.dataset.taskId;
+            if (!taskId) return;
+
+            // 查找任务数据
+            const task = window.currentTaskData ?
+                window.currentTaskData.find(t => t.id == taskId) : null;
+
+            if (!task) return;
+
+            // 判断是否需要默认折叠
+            let shouldCollapse = false;
+
+            // 1. 已完成的任务默认折叠
+            if (task.status === 'completed') {
+                shouldCollapse = true;
+            }
+            // 2. 未来的任务默认折叠
+            else if (task.startDateTime) {
+                const startDate = new Date(task.startDateTime);
+                startDate.setHours(0, 0, 0, 0);
+                const isFutureTask = startDate > now;
+                if (isFutureTask) {
+                    shouldCollapse = true;
+                }
+            }
+
+            // 添加collapsed类
+            if (shouldCollapse) {
+                card.classList.add('collapsed');
+            }
+        });
+    }
+
+    // 获取空状态HTML
     function getEmptyTasksHTML(type) {
         const emptyMessages = {
             'recent': {
