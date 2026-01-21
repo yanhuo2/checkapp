@@ -1022,9 +1022,19 @@
         });
       }
       
-      // 趋势图保持“完整每天”显示：按天使用 YYYY-MM-DD，避免跨月混淆
-      const labels = allDates.map(date => {
-        return trendDimension === 'month' ? date : date;
+      // 智能日期标签：按月时显示年月，按天时不重复显示年份（仅在年份切换时显示）
+      const labels = allDates.map((date, index) => {
+        if (trendDimension === 'month') {
+          return date; // 按月直接返回 YYYY-MM
+        }
+        // 按天时，检查是否需要显示年份
+        const currentYear = moment(date).year();
+        const prevYear = index > 0 ? moment(allDates[index - 1]).year() : null;
+        // 仅在第一个日期或年份切换时显示年份
+        if (index === 0 || currentYear !== prevYear) {
+          return moment(date).format('YYYY-MM-DD'); // 显示完整日期
+        }
+        return moment(date).format('MM-DD'); // 其他只显示月日
       });
       const followupCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].followupCount) || 0) || 0);
       const reexamCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamCount) || 0) || 0);
@@ -1070,7 +1080,9 @@
         }
       };
       // 根据点数动态设置画布宽度：跨度大时支持横向滚动查看
-      const pixelsPerPoint = trendDimension === 'month' ? 90 : 28;
+      // 每个数据点的宽度：按天时至少40px（保证柱状图不会太窄），按月时90px
+      const pixelsPerPoint = trendDimension === 'month' ? 90 : 40;
+      // 容器总宽度：至少占满屏幕宽度，天数多时按比例扩展
       const targetWidth = Math.max(window.innerWidth - 80, allDates.length * pixelsPerPoint);
       if (wrap) {
         wrap.style.width = `${targetWidth}px`;

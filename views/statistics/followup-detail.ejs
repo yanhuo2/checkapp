@@ -190,7 +190,7 @@
         <form id="searchForm">
           <div class="row g-2 align-items-end">
             <div class="col-md-2">
-              <label class="form-label">时间范围</label>
+              <label for="timeRange" class="form-label">时间范围</label>
               <select id="timeRange" class="form-select">
                 <option value="today">今日</option>
                 <option value="yesterday">昨日</option>
@@ -209,34 +209,34 @@
               </select>
             </div>
             <div class="col-md-2">
-              <label class="form-label">日期区间</label>
+              <label for="dateRange" class="form-label">日期区间</label>
               <input type="text" id="dateRange" class="form-control" placeholder="选择日期区间" disabled>
             </div>
-            <div class="col-md-4">
-              <label class="form-label">
+            <div class="col-md-3">
+              <label for="staffSelect" class="form-label">
                 客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
               </label>
               <select id="staffSelect" class="form-select" multiple size="1">
                 <!-- 动态加载 -->
               </select>
             </div>
-            <div class="col-md-4">
-              <label class="form-label">
+            <div class="col-md-2">
+              <label for="taskTypeSelect" class="form-label">
                 任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
               </label>
               <select id="taskTypeSelect" class="form-select" multiple size="1">
                 <!-- 动态加载 -->
               </select>
             </div>
-          </div>
-          <div class="row mt-3">
-            <div class="col-12">
-              <button type="button" id="searchBtn" class="btn btn-primary">
-                <i class="fas fa-search me-2"></i>查询
-              </button>
-              <button type="button" id="resetBtn" class="btn btn-secondary ms-2">
-                <i class="fas fa-redo me-2"></i>重置
-              </button>
+            <div class="col-md-3">
+              <div class="d-flex gap-2">
+                <button type="button" id="searchBtn" class="btn btn-primary flex-fill">
+                  <i class="fas fa-search me-2"></i>查询
+                </button>
+                <button type="button" id="resetBtn" class="btn btn-outline-secondary" title="重置筛选条件">
+                  <i class="fas fa-redo-alt"></i>
+                </button>
+              </div>
             </div>
           </div>
         </form>
@@ -668,66 +668,163 @@
         .replace(/'/g, '&#39;');
     }
 
-    // 转录文本：以类似微信对话的样式渲染（简单按行拆分并识别“客服/客户”前缀）
-    function renderTranscriptionAsChat(transcription) {
-      const text = String(transcription || '').trim();
-      if (!text) {
-        return '<div class="text-muted text-center py-4">暂无转录文本</div>';
+    /**
+     * 解析转录文本为消息数组（完全复制自客户健康档案页面 followup-panel-operations.js）
+     * @param {string} transcription - 转录文本
+     * @param {number} acceptTimestamp - 接听时间戳（秒），此处传null即可
+     * @returns {Array} 消息数组
+     */
+    function parseTranscription(transcription, acceptTimestamp) {
+      if (!transcription) {
+        return [];
       }
-      // 1) 尝试解析为JSON数组（兼容某些转录服务返回结构化片段）
-      if ((text.startsWith('[') && text.endsWith(']')) || (text.startsWith('{') && text.endsWith('}'))) {
-        try {
-          const parsed = JSON.parse(text);
-          if (Array.isArray(parsed)) {
-            return parsed.map((seg) => {
-              const role = String(seg.role || seg.speaker || seg.type || '').toLowerCase();
-              const isAgent = role.includes('agent') || role.includes('staff') || role.includes('doctor') || role.includes('客服');
-              const roleClass = isAgent ? 'agent' : 'customer';
-              const avatarText = isAgent ? '服' : '客';
-              const content = seg.text || seg.content || seg.utterance || '';
-              if (!content) {
-                return '';
-              }
-              return `
-                <div class="chat-message ${roleClass}">
-                  <div class="chat-avatar">${avatarText}</div>
-                  <div class="chat-content">
-                    <div class="chat-bubble">${escapeHtml(content)}</div>
-                  </div>
-                </div>
-              `;
-            }).join('');
+      const messages = [];
+      const lines = transcription.split('\n');
+      let currentMessage = null;
+
+      for (const line of lines) {
+        const trimmedLine = line.trim();
+        if (!trimmedLine) continue;
+
+        // 匹配角色行: [客服] (00:13.380 - 00:17.568) 或 [客户] (00:15.220 - 00:16.820)
+        const roleMatch = trimmedLine.match(/^\[(客服|客户)\]\s*\(([^)]+)\)/);
+        
+        if (roleMatch) {
+          // 如果有上一条消息，保存它
+          if (currentMessage && currentMessage.text) {
+            messages.push(currentMessage);
           }
-        } catch (e) {
-          // ignore
+          
+          var timeRange = roleMatch[2] || '';
+          var offsetSeconds = 0;
+          var endOffsetSeconds = 0;
+          var absoluteTime = '';
+
+          if (timeRange) {
+            var rangeMatch = timeRange.match(/(\d{2}:\d{2}(?:\.\d{3})?)\s*-\s*(\d{2}:\d{2}(?:\.\d{3})?)/);
+            if (rangeMatch) {
+              offsetSeconds = parseTimeToSeconds(rangeMatch[1]);
+              endOffsetSeconds = parseTimeToSeconds(rangeMatch[2]);
+            } else {
+              var startTimeMatch = timeRange.match(/(\d{2}:\d{2}(?:\.\d{3})?)/);
+              if (startTimeMatch) {
+                offsetSeconds = parseTimeToSeconds(startTimeMatch[1]);
+                endOffsetSeconds = offsetSeconds;
+              }
+            }
+          }
+
+          if (acceptTimestamp && offsetSeconds >= 0) {
+            absoluteTime = formatAbsoluteTime(acceptTimestamp, offsetSeconds);
+          }
+
+          // 创建新消息
+          currentMessage = {
+            role: roleMatch[1] === '客服' ? 'agent' : 'customer',
+            roleLabel: roleMatch[1],
+            timeRange: timeRange,
+            offsetSeconds: offsetSeconds,
+            endOffsetSeconds: endOffsetSeconds,
+            absoluteTime: absoluteTime,
+            text: ''
+          };
+        } else if (currentMessage) {
+          // 累积消息文本
+          if (currentMessage.text) {
+            currentMessage.text += ' ';
+          }
+          currentMessage.text += trimmedLine;
         }
       }
 
-      // 2) 按行解析（更强前缀识别：医生/客服/坐席/Agent/A/甲 等）
-      const lines = text.split(/\\r?\\n/).map((l) => l.trim()).filter(Boolean);
-      const items = lines.length > 0 ? lines : [text];
-      return items.map((line) => {
-        const agentPrefix = /^((客服|医生|随访员|坐席|健管师|顾问|Agent|agent|A|甲)[:：\\]])/;
-        const customerPrefix = /^((客户|用户|受检者|Patient|patient|B|乙)[:：\\]])/;
-        const isAgent = agentPrefix.test(line) && !customerPrefix.test(line);
-        const roleClass = isAgent ? 'agent' : 'customer';
-        const avatarText = isAgent ? '服' : '客';
-        const cleaned = line.replace(/^\\s*[\\[【]?(客服|医生|随访员|坐席|健管师|顾问|客户|用户|受检者|Agent|agent|Patient|patient|A|B|甲|乙)[\\]】]?[:：]\\s*/, '');
-        return `
-          <div class="chat-message ${roleClass}">
-            <div class="chat-avatar">${avatarText}</div>
-            <div class="chat-content">
-              <div class="chat-bubble">${escapeHtml(cleaned)}</div>
-            </div>
-          </div>
-        `;
-      }).join('');
+      // 添加最后一条消息
+      if (currentMessage && currentMessage.text) {
+        messages.push(currentMessage);
+      }
+
+      return messages;
+    }
+
+    /**
+     * 将时间字符串（MM:SS.mmm）转换为秒
+     */
+    function parseTimeToSeconds(timeStr) {
+      if (!timeStr) return 0;
+      var match = timeStr.match(/^(\d{2}):(\d{2})(?:\.(\d{3}))?$/);
+      if (!match) return 0;
+      var minutes = parseInt(match[1], 10) || 0;
+      var seconds = parseInt(match[2], 10) || 0;
+      var millis = match[3] ? parseInt(match[3], 10) || 0 : 0;
+      return minutes * 60 + seconds + millis / 1000;
+    }
+
+    /**
+     * 根据接听时间戳和偏移秒数，计算绝对时间（YYYY-MM-DD HH:mm:ss）
+     */
+    function formatAbsoluteTime(baseTimestamp, offsetSeconds) {
+      if (!baseTimestamp) return '';
+      var baseMs = baseTimestamp * 1000;
+      var messageDate = new Date(baseMs + Math.round((offsetSeconds || 0) * 1000));
+      var year = messageDate.getFullYear();
+      var month = String(messageDate.getMonth() + 1).padStart(2, '0');
+      var day = String(messageDate.getDate()).padStart(2, '0');
+      var hours = String(messageDate.getHours()).padStart(2, '0');
+      var minutes = String(messageDate.getMinutes()).padStart(2, '0');
+      var seconds = String(messageDate.getSeconds()).padStart(2, '0');
+      return year + '-' + month + '-' + day + ' ' + hours + ':' + minutes + ':' + seconds;
+    }
+
+    /**
+     * 创建聊天消息HTML
+     */
+    function createChatMessage(message) {
+      const avatarText = message.roleLabel || '';
+      const timestampText = message.absoluteTime || message.timeRange || '';
+      
+      return ''
+        + '<div class="chat-message ' + message.role + '">'
+        + '  <div class="chat-avatar">' + escapeHtml(avatarText) + '</div>'
+        + '  <div class="chat-content">'
+        + '    <div class="chat-bubble">' + escapeHtml(message.text) + '</div>'
+        + '    <div class="chat-timestamp">' + escapeHtml(timestampText) + '</div>'
+        + '  </div>'
+        + '</div>';
+    }
+
+    /**
+     * HTML转义
+     */
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
     }
 
     function showTranscriptionDetail(recordId) {
       const row = (currentData || []).find((r) => r.recordId === recordId);
       const transcription = row ? row.transcription : '';
-      $('#transcriptionChat').html(renderTranscriptionAsChat(transcription));
+      
+      // 使用与客户健康档案一致的解析逻辑
+      const messages = parseTranscription(transcription, null);
+      if (messages.length > 0) {
+        $('#transcriptionChat').html(messages.map(msg => createChatMessage(msg)).join(''));
+      } else {
+        // 解析失败或无内容时，显示原始文本或提示
+        if (transcription && transcription.trim()) {
+          $('#transcriptionChat').html(
+            '<div class="alert alert-warning mb-0">' +
+            '  <i class="fas fa-exclamation-triangle me-1"></i>' +
+            '  转录内容格式暂不支持为对话气泡展示，已按原始文本显示。' +
+            '</div>' +
+            '<pre style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; background:#f8f9fa; padding:12px; border-radius:6px; margin-top:12px;">' +
+            escapeHtml(transcription) +
+            '</pre>'
+          );
+        } else {
+          $('#transcriptionChat').html('<div class="text-muted text-center py-4">暂无转录内容</div>');
+        }
+      }
+      
       const modal = new bootstrap.Modal(document.getElementById('transcriptionModal'));
       modal.show();
     }
