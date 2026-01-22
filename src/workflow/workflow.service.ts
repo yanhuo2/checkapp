@@ -71,7 +71,7 @@ export class WorkflowService {
       const workflowInputs = await this.buildWorkflowInputs(params, healthRecordData);
 
       // 4. 调用统一工作流
-      const workflowResponse = await this.callUnifiedWorkflow(workflowInputs);
+      const workflowResponse = await this.callUnifiedWorkflow(workflowInputs, params.modelType);
 
       // 5. 处理工作流结果
       const processResult = await this.processWorkflowResults(
@@ -164,7 +164,7 @@ export class WorkflowService {
     params: UnifiedWorkflowParams,
     healthRecordData: any
   ): Promise<Record<string, any>> {
-    const unifiedApiKey = this.getUnifiedApiKey();
+    const unifiedApiKey = this.getUnifiedApiKey(params.modelType);
 
     // 上传整合后的健康记录数据文件（包含体检对比数据）
     const healthRecordFileId = await this.difyApiService.uploadFile(
@@ -242,8 +242,8 @@ export class WorkflowService {
   /**
    * 调用统一工作流
    */
-  private async callUnifiedWorkflow(inputs: Record<string, any>): Promise<WorkflowResponse> {
-    const unifiedApiKey = this.getUnifiedApiKey();
+  private async callUnifiedWorkflow(inputs: Record<string, any>, modelType?: string): Promise<WorkflowResponse> {
+    const unifiedApiKey = this.getUnifiedApiKey(modelType);
 
     this.logger.log(`调用统一工作流，API Key: ${unifiedApiKey}`);
 
@@ -381,20 +381,7 @@ export class WorkflowService {
     return order.userId; // Order实体中的Customer_ID字段映射为userId
   }
 
-  /**
-   * 获取统一工作流API Key
-   */
-  private getUnifiedApiKey(): string {
-    const apiKey = this.configService.get<string>('DIFY_UNIFIED_WORKFLOW_API_KEY');
 
-    if (!apiKey) {
-      throw new Error(
-        '统一工作流API Key未配置，请在环境变量中设置 DIFY_UNIFIED_WORKFLOW_API_KEY'
-      );
-    }
-
-    return apiKey;
-  }
 
   /**
    * 处理一建转诊结果
@@ -595,6 +582,23 @@ export class WorkflowService {
       this.logger.error(`AB类异常检测处理失败: ${error.message}`, error.stack);
       throw error;
     }
+  }
+
+  /**
+   * 获取统一工作流API Key
+   */
+  private getUnifiedApiKey(modelType?: string): string {
+    if (modelType === 'baichuan') {
+      const apiKey = this.configService.get<string>('DIFY_UNIFIED_WORKFLOW_API_KEY_baichuan');
+      if (apiKey) return apiKey;
+      this.logger.warn('未配置百川模型API Key (DIFY_UNIFIED_WORKFLOW_API_KEY_baichuan)，将使用默认Key');
+    }
+
+    const apiKey = this.configService.get<string>('DIFY_UNIFIED_WORKFLOW_API_KEY');
+    if (!apiKey) {
+      throw new Error('未配置 DIFY_UNIFIED_WORKFLOW_API_KEY 环境变量');
+    }
+    return apiKey;
   }
 
   /**
