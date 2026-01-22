@@ -158,6 +158,21 @@ export class UserService {
     });
   }
 
+  /**
+   * 根据用户ID更新用户的座席ID
+   * @param id 用户ID
+   * @param tcccUserId 座席ID
+   * @returns 更新后的用户
+   */
+  async updateTcccUserIdByUserId(id: number, tcccUserId: string): Promise<User> {
+    const user = await this.userRepository.findOne({ where: { ID: id } });
+    if (!user) {
+      throw new Error('User not found');
+    }
+    user.tcccUserId = tcccUserId;
+    return this.userRepository.save(user);
+  }
+
   async update(id: number, updateUserDto: UpdateUserDto): Promise<User> {
     const user = await this.userRepository.findOne({ where: { ID: id } });
     if (!user) {

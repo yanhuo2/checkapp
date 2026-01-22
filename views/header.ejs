@@ -1,6 +1,8 @@
 <div id="session-data" 
   data-position-id="<%= session && session.positionId ? session.positionId : '' %>"
   data-user-id="<%= session && session.userId ? session.userId : '' %>"
+  data-has-seat-selected="<%= session && session.hasSeatSelected ? 'true' : 'false' %>"
+  data-selected-seat-id="<%= session && session.selectedSeatId ? session.selectedSeatId : '' %>"
   style="display:none"
   data-current-path="<%= typeof path === 'string' ? path : '' %>"></div>
 
@@ -23,3 +25,24 @@
 <script src="/public/js/update-navigation.js"></script>
 <script src="/public/js/update-system-config.js"></script>
 <script src="/public/js/nav-icon-fixer.js"></script>
+<script src="/public/js/common-seat-selection.js"></script>
+<script>
+// 只对健管师初始化座席选择模块
+document.addEventListener('DOMContentLoaded', function() {
+    const sessionData = document.getElementById('session-data');
+    const positionId = sessionData ? sessionData.getAttribute('data-position-id') : '';
+    
+    console.log('Header初始化检查用户类型:', { positionId });
+    
+    // 只有健管师（positionId=3）才初始化座席选择模块
+    if (positionId === '3') {
+        console.log('用户是健管师，初始化座席选择模块');
+        if (window.CommonSeatSelection) {
+            window.commonSeatSelection = new CommonSeatSelection();
+            window.commonSeatSelection.initialize();
+        }
+    } else {
+        console.log('用户不是健管师，跳过座席选择模块初始化');
+    }
+});
+</script>

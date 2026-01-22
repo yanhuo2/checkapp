@@ -281,19 +281,6 @@
             <div class="col-md-3 col-sm-6 mb-3">
                 <div class="stats-card">
                     <div class="d-flex align-items-center">
-                        <div class="stat-icon occupied me-3">
-                            <i class="fas fa-phone-alt"></i>
-                        </div>
-                        <div class="flex-grow-1">
-                            <div class="stat-label">占用中</div>
-                            <div class="stat-value" id="stat-occupied">0</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 col-sm-6 mb-3">
-                <div class="stats-card">
-                    <div class="d-flex align-items-center">
                         <div class="stat-icon inactive me-3">
                             <i class="fas fa-ban"></i>
                         </div>
@@ -311,9 +298,6 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="fas fa-list me-2"></i>座席列表</span>
                 <div>
-                    <button class="btn btn-warning btn-sm me-2" onclick="cleanupSeats()">
-                        <i class="fas fa-broom me-1"></i>清理长时间占用
-                    </button>
                     <button class="btn btn-primary btn-sm" id="add-seat-button">
                         <i class="fas fa-plus me-1"></i>添加座席
                     </button>
@@ -328,8 +312,7 @@
                                 <th>座席ID</th>
                                 <th>座席名称</th>
                                 <th>状态</th>
-                                <th>占用情况</th>
-                                <th>使用次数</th>
+                                <th>最后使用用户</th>
                                 <th>最后使用时间</th>
                                 <th>备注</th>
                                 <th width="200">操作</th>
@@ -361,12 +344,14 @@
                         <div class="mb-3">
                             <label for="add-seat-id" class="form-label">座席ID <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="add-seat-id" placeholder="例如: agent001@qq.com" required>
-                            <small class="text-muted">请输入呼叫系统的座席邮箱</small>
+                            <div class="invalid-feedback">请输入有效的座席ID</div>
+                            <small class="text-muted">请输入呼叫系统的座席邮箱，必须为邮箱格式</small>
                         </div>
                         <div class="mb-3">
-                            <label for="add-seat-name" class="form-label">座席名称</label>
-                            <input type="text" class="form-control" id="add-seat-name" placeholder="例如: 座席001">
-                            <small class="text-muted">便于识别的名称</small>
+                            <label for="add-seat-name" class="form-label">座席名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="add-seat-name" placeholder="例如: 座席001" required>
+                            <div class="invalid-feedback">请输入座席名称</div>
+                            <small class="text-muted">便于识别的名称，2-50个字符</small>
                         </div>
                         <div class="mb-3">
                             <label for="add-seat-notes" class="form-label">备注</label>
@@ -400,15 +385,19 @@
                             <input type="text" class="form-control" id="edit-seat-id-display" readonly>
                         </div>
                         <div class="mb-3">
-                            <label for="edit-seat-name" class="form-label">座席名称</label>
-                            <input type="text" class="form-control" id="edit-seat-name" placeholder="例如: 座席001">
+                            <label for="edit-seat-name" class="form-label">座席名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit-seat-name" placeholder="例如: 座席001" required>
+                            <div class="invalid-feedback">请输入座席名称</div>
+                            <small class="text-muted">便于识别的名称，2-50个字符</small>
                         </div>
                         <div class="mb-3">
-                            <label for="edit-seat-status" class="form-label">状态</label>
-                            <select class="form-select" id="edit-seat-status">
-                                <option value="true">启用</option>
-                                <option value="false">停用</option>
-                            </select>
+                            <label class="form-label">状态</label>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="edit-seat-status" checked>
+                                <label class="form-check-label" for="edit-seat-status">
+                                    <span id="edit-seat-status-text">启用</span>
+                                </label>
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label for="edit-seat-notes" class="form-label">备注</label>
@@ -528,14 +517,13 @@
         // 加载统计数据
         async function loadStatistics() {
             try {
-                const response = await fetch('/api/tccc/seat-pool/statistics');
+                const response = await fetch('/api/tccc/seat-pool/stats/summary');
                 const result = await response.json();
                 
                 if (result.success) {
                     const stats = result.data;
                     $('#stat-total').text(stats.total);
-                    $('#stat-available').text(stats.available);
-                    $('#stat-occupied').text(stats.occupied);
+                    $('#stat-available').text(stats.active);
                     $('#stat-inactive').text(stats.total - stats.active);
                 }
             } catch (error) {
@@ -546,7 +534,7 @@
         // 加载座席列表
         async function loadSeats() {
             try {
-                const response = await fetch('/api/tccc/seat-pool');
+                const response = await fetch('/api/tccc/seat-pool/list');
                 const result = await response.json();
                 
                 if (result.success) {
@@ -576,9 +564,9 @@
                     ? '<span class="badge badge-success">启用</span>' 
                     : '<span class="badge badge-secondary">停用</span>';
                 
-                const occupiedBadge = seat.isOccupied 
-                    ? `<span class="badge badge-danger">占用中 (${seat.occupiedByUserName || '用户' + seat.occupiedByUserId})</span>` 
-                    : '<span class="badge badge-success">空闲</span>';
+                const lastUsedUserName = seat.lastUsedUserName 
+                    ? seat.lastUsedUserName 
+                    : '-';
                 
                 const lastUsedAt = seat.lastUsedAt 
                     ? new Date(seat.lastUsedAt).toLocaleString('zh-CN') 
@@ -590,8 +578,7 @@
                         <td><code>${seat.seatId}</code></td>
                         <td>${seat.seatName || '-'}</td>
                         <td>${statusBadge}</td>
-                        <td>${occupiedBadge}</td>
-                        <td><span class="badge badge-primary">${seat.usageCount}</span></td>
+                        <td>${lastUsedUserName}</td>
                         <td>${lastUsedAt}</td>
                         <td><small>${seat.notes || '-'}</small></td>
                         <td>
@@ -599,13 +586,7 @@
                                 <button class="btn btn-success btn-sm" onclick="editSeat(${seat.id})" title="编辑">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                ${seat.isOccupied ? `
-                                    <button class="btn btn-warning btn-sm" onclick="releaseSeat(${seat.id})" title="释放">
-                                        <i class="fas fa-unlock"></i>
-                                    </button>
-                                ` : ''}
-                                <button class="btn btn-danger btn-sm" onclick="deleteSeat(${seat.id})" 
-                                        ${seat.isOccupied ? 'disabled title="占用中无法删除"' : 'title="删除"'}>
+                                <button class="btn btn-danger btn-sm" onclick="deleteSeat(${seat.id})" title="删除">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </div>
@@ -616,19 +597,66 @@
             });
         }
 
+        // 表单验证函数
+        function validateSeatForm(seatId, seatName, isEdit = false) {
+            let isValid = true;
+            
+            // 验证座席ID（仅新增时验证）
+            if (!isEdit) {
+                const seatIdInput = document.getElementById('add-seat-id');
+                if (!seatId || seatId.length < 3) {
+                    seatIdInput.classList.add('is-invalid');
+                    isValid = false;
+                } else if (!seatId.includes('@') || !seatId.includes('.')) {
+                    seatIdInput.classList.add('is-invalid');
+                    seatIdInput.nextElementSibling.textContent = '座席ID必须为邮箱格式';
+                    isValid = false;
+                } else {
+                    seatIdInput.classList.remove('is-invalid');
+                    seatIdInput.classList.add('is-valid');
+                }
+            }
+            
+            // 验证座席名称
+            const seatNameInput = document.getElementById(isEdit ? 'edit-seat-name' : 'add-seat-name');
+            if (!seatName || seatName.length < 2 || seatName.length > 50) {
+                seatNameInput.classList.add('is-invalid');
+                if (!seatName) {
+                    seatNameInput.nextElementSibling.textContent = '请输入座席名称';
+                } else {
+                    seatNameInput.nextElementSibling.textContent = '座席名称长度应为2-50个字符';
+                }
+                isValid = false;
+            } else {
+                seatNameInput.classList.remove('is-invalid');
+                seatNameInput.classList.add('is-valid');
+            }
+            
+            return isValid;
+        }
+        
+        // 清除表单验证状态
+        function clearFormValidation(isEdit = false) {
+            const prefix = isEdit ? 'edit' : 'add';
+            const inputs = document.querySelectorAll(`#${prefix}-seat-form .form-control`);
+            inputs.forEach(input => {
+                input.classList.remove('is-valid', 'is-invalid');
+            });
+        }
+
         // 提交添加座席
         async function submitAddSeat() {
             const seatId = $('#add-seat-id').val().trim();
             const seatName = $('#add-seat-name').val().trim();
             const notes = $('#add-seat-notes').val().trim();
 
-            if (!seatId) {
-                showMessage({ type: 'warning', message: '请输入座席ID' });
+            // 表单验证
+            if (!validateSeatForm(seatId, seatName, false)) {
                 return;
             }
 
             try {
-                const response = await fetch('/api/tccc/seat-pool', {
+                const response = await fetch('/api/tccc/seat-pool/create', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ seatId, seatName, notes })
@@ -666,23 +694,39 @@
             $('#edit-seat-id-hidden').val(seat.id);
             $('#edit-seat-id-display').val(seat.seatId);
             $('#edit-seat-name').val(seat.seatName || '');
-            $('#edit-seat-status').val(seat.isActive.toString());
+            
+            // 设置checkbox状态
+            const statusCheckbox = document.getElementById('edit-seat-status');
+            const statusText = document.getElementById('edit-seat-status-text');
+            statusCheckbox.checked = seat.isActive;
+            statusText.textContent = seat.isActive ? '启用' : '停用';
+            
             $('#edit-seat-notes').val(seat.notes || '');
 
             const modalElement = document.getElementById('editSeatModal');
             const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
             modal.show();
+            
+            // 添加checkbox状态切换监听器
+            statusCheckbox.addEventListener('change', function() {
+                statusText.textContent = this.checked ? '启用' : '停用';
+            });
         }
 
         // 提交编辑座席
         async function submitEditSeat() {
             const id = $('#edit-seat-id-hidden').val();
             const seatName = $('#edit-seat-name').val().trim();
-            const isActive = $('#edit-seat-status').val() === 'true';
+            const isActive = document.getElementById('edit-seat-status').checked;
             const notes = $('#edit-seat-notes').val().trim();
 
+            // 表单验证
+            if (!validateSeatForm('', seatName, true)) {
+                return;
+            }
+
             try {
-                const response = await fetch(`/api/tccc/seat-pool/${id}`, {
+                const response = await fetch(`/api/tccc/seat-pool/update/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ seatName, isActive, notes })
@@ -706,36 +750,13 @@
             }
         }
 
-        // 释放座席
-        async function releaseSeat(id) {
-            if (!confirm('确定要释放该座席吗？')) return;
-
-            try {
-                const response = await fetch(`/api/tccc/seat-pool/release/${id}`, {
-                    method: 'POST'
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    showMessage({ type: 'success', message: '座席释放成功' });
-                    loadStatistics();
-                    loadSeats();
-                } else {
-                    showMessage({ type: 'warning', message: result.message || '释放失败' });
-                }
-            } catch (error) {
-                console.error('释放座席失败:', error);
-                showMessage({ type: 'error', message: '释放座席失败' });
-            }
-        }
 
         // 删除座席
         async function deleteSeat(id) {
             if (!confirm('确定要删除该座席吗？此操作无法撤销！')) return;
 
             try {
-                const response = await fetch(`/api/tccc/seat-pool/${id}`, {
+                const response = await fetch(`/api/tccc/seat-pool/delete/${id}`, {
                     method: 'DELETE'
                 });
 
@@ -754,29 +775,6 @@
             }
         }
 
-        // 清理长时间占用的座席
-        async function cleanupSeats() {
-            if (!confirm('确定要清理所有长时间占用的座席吗？')) return;
-
-            try {
-                const response = await fetch('/api/tccc/seat-pool/cleanup', {
-                    method: 'POST'
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    showMessage({ type: 'success', message: '清理任务执行成功' });
-                    loadStatistics();
-                    loadSeats();
-                } else {
-                    showMessage({ type: 'error', message: result.message || '清理失败' });
-                }
-            } catch (error) {
-                console.error('清理座席失败:', error);
-                showMessage({ type: 'error', message: '清理座席失败' });
-            }
-        }
     </script>
 </body>
 </html>

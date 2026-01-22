@@ -8,8 +8,7 @@ import {
 } from 'typeorm';
 
 /**
- * TCCC座席ID池实体
- * 管理有限的座席ID资源
+ * TCCC座席池实体
  */
 @Entity('tccc_seat_pool')
 export class TcccSeatPool {
@@ -29,7 +28,7 @@ export class TcccSeatPool {
     name: 'seat_name', 
     length: 100,
     nullable: true,
-    comment: '座席名称（便于识别）' 
+    comment: '座席名称' 
   })
   seatName: string;
 
@@ -52,7 +51,7 @@ export class TcccSeatPool {
 
   @Column({ 
     name: 'last_used_user_name', 
-    length: 255,
+    length: 100,
     nullable: true,
     comment: '最后使用用户名称' 
   })

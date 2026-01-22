@@ -1327,7 +1327,7 @@ export class OrderService {
         if (summary.rechecks && Array.isArray(summary.rechecks)) {
           for (const recheck of summary.rechecks) {
             //const isAiGenerated = recheck.id.toLowerCase().includes("ai");
-            const isNaN = Number.isNaN(Number.parseInt(recheck.id));
+            const isNaN = !/^\d+$/.test((recheck.id ?? "").trim());
 
             if (isNaN) {
               //检查months及union_name字段

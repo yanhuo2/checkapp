@@ -8,7 +8,6 @@
 const TASK_STATUS_MAP = {
     'pending': { text: '待处理', class: 'status-pending', bgClass: 'bg-warning' },
     'processing': { text: '处理中', class: 'status-processing', bgClass: 'bg-info' },
-    'in_progress': { text: '进行中', class: 'status-processing', bgClass: 'bg-info' },
     'completed': { text: '已完成', class: 'status-completed', bgClass: 'bg-success' },
     'cancelled': { text: '已取消', class: 'status-cancelled', bgClass: 'bg-secondary' }
 };
@@ -110,6 +109,78 @@ function getTaskDateKey(task) {
     }
 }
 
+// 在 DOM 完成加载后确保多选下拉被初始化（作为兜底）
+document.addEventListener('DOMContentLoaded', function () {
+    try {
+        if (typeof initFilterMultiselect === 'function') {
+            initFilterMultiselect();
+        }
+    } catch (e) {
+        console.warn('initFilterMultiselect 初始化失败（兜底）', e);
+    }
+});
+
+// 全局工具：关闭所有自定义多选下拉（用于在点击筛选输入等时自动关闭）
+function closeAllFilterDropdowns() {
+    const dropdowns = document.querySelectorAll('.custom-multiselect-dropdown[data-parent-id]');
+    dropdowns.forEach(dd => {
+        const parentId = dd.dataset.parentId;
+        const container = parentId ? document.getElementById(parentId) : dd.parentElement;
+        if (!container) return;
+        // move back if appended to body
+        if (dd.parentElement !== container) {
+            try {
+                container.appendChild(dd);
+            } catch (e) {
+                // ignore
+            }
+        }
+        dd.style.position = '';
+        dd.style.left = '';
+        dd.style.top = '';
+        dd.style.width = '';
+        dd.style.display = '';
+        container.classList.remove('open');
+    });
+}
+
+// 绑定点击/聚焦到筛选表单输入时关闭下拉
+document.addEventListener('DOMContentLoaded', function () {
+    try {
+        const selectors = [
+            '#filter-start-time',
+            '#filter-end-time',
+            '#filter-customer-name',
+            '#filter-customer-phone',
+            '#filter-biz-type',
+            '#filter-sub-biz-type',
+            '#filter-check-group-name',
+            '#filter-staff',
+            '#filter-task-type',
+            '#filter-status'
+        ];
+        selectors.forEach(sel => {
+            const el = document.querySelector(sel);
+            if (el) {
+                el.addEventListener('focus', closeAllFilterDropdowns);
+                el.addEventListener('click', closeAllFilterDropdowns);
+            }
+        });
+        // 另外对整个卡片内的输入做捕获
+        const filterCard = document.querySelector('.filter-card');
+        if (filterCard) {
+            filterCard.addEventListener('click', function (e) {
+                const target = e.target;
+                if (target && (target.matches('input') || target.matches('select') || target.matches('textarea'))) {
+                    closeAllFilterDropdowns();
+                }
+            }, true);
+        }
+    } catch (e) {
+        console.warn('绑定关闭下拉事件失败', e);
+    }
+});
+
 // ================================
 // 本地API功能
 // ================================
@@ -139,8 +210,8 @@ function savePageState() {
             filters: {
                 startDateTime: currentFilters.startDateTime ? (currentFilters.startDateTime instanceof Date ? currentFilters.startDateTime.toISOString() : currentFilters.startDateTime) : null,
                 endDateTime: currentFilters.endDateTime ? (currentFilters.endDateTime instanceof Date ? currentFilters.endDateTime.toISOString() : currentFilters.endDateTime) : null,
-                status: currentFilters.status || '',
-                taskType: currentFilters.taskType || '',
+                status: Array.isArray(currentFilters.status) ? currentFilters.status : (currentFilters.status ? [currentFilters.status] : []),
+                taskType: Array.isArray(currentFilters.taskType) ? currentFilters.taskType : (currentFilters.taskType ? [currentFilters.taskType] : []),
                 customerName: currentFilters.customerName || '',
                 customerPhone: currentFilters.customerPhone || '',
                 staffId: currentFilters.staffId || '',
@@ -294,6 +365,298 @@ function getDefaultDateRange() {
 }
 
 /**
+ * 初始化头部筛选的自定义多选下拉（任务状态和任务类型）
+ * - 基于页面上隐藏的 <select multiple> 渲染复选下拉
+ * - 勾选会同步到隐藏 select，并保存到 localStorage
+ * - 恢复优先使用 sessionStorage 中的页面状态，其次使用 localStorage
+ */
+function initFilterMultiselect() {
+    try {
+        const multiselects = [
+            { selectId: 'filter-status', containerId: 'filter-status-container', storageKey: 'followup_filter_status', placeholder: '全部状态', allLabel: '全部状态' },
+            { selectId: 'filter-task-type', containerId: 'filter-task-type-container', storageKey: 'followup_filter_task_type', placeholder: '全部类型', allLabel: '全部类型' }
+        ];
+
+        multiselects.forEach(cfg => {
+            const selectEl = document.getElementById(cfg.selectId);
+            const container = document.getElementById(cfg.containerId);
+            if (!selectEl || !container) return;
+
+            const input = container.querySelector('.custom-multiselect-input');
+            const dropdown = container.querySelector('.custom-multiselect-dropdown');
+            // 记录父容器 id，便于将 dropdown 从 body 移回容器
+            try { dropdown.dataset.parentId = cfg.containerId; } catch (e) { }
+            const placeholderEl = container.querySelector('.custom-multiselect-placeholder');
+
+            // 渲染下拉选项
+            function renderOptions() {
+                dropdown.innerHTML = '';
+                // Render "全部" placeholder first if exists
+                const optionsArray = Array.from(selectEl.options);
+                const placeholderOpt = optionsArray.find(o => o.value === '');
+                if (placeholderOpt) {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'custom-multiselect-option select-all';
+                    optionDiv.dataset.value = placeholderOpt.value;
+                    optionDiv.dataset.name = placeholderOpt.textContent || '';
+                    optionDiv.innerHTML = `
+                        <label style="display:flex;align-items:center;gap:8px;margin:6px 10px;">
+                            <input type="checkbox" style="margin:0; pointer-events:none;" ${placeholderOpt.selected ? 'checked' : ''}>
+                            <span style="flex:1">${placeholderOpt.textContent}</span>
+                        </label>
+                    `;
+                    if (placeholderOpt.selected) optionDiv.classList.add('selected');
+                    dropdown.appendChild(optionDiv);
+                }
+                // Render other options
+                optionsArray.filter(o => o.value !== '').forEach(opt => {
+                    const value = opt.value;
+                    const name = opt.textContent || opt.label || value;
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'custom-multiselect-option';
+                    optionDiv.dataset.value = value;
+                    optionDiv.dataset.name = name;
+                    optionDiv.innerHTML = `
+                        <label style="display:flex;align-items:center;gap:8px;margin:6px 10px;">
+                            <input type="checkbox" style="margin:0; pointer-events:none;" ${opt.selected ? 'checked' : ''}>
+                            <span style="flex:1">${name}</span>
+                        </label>
+                    `;
+                    if (opt.selected) optionDiv.classList.add('selected');
+                    // add click handler on the whole optionDiv/label so clicking anywhere toggles
+                    dropdown.appendChild(optionDiv);
+                    // 点击由下方的委托处理，不在此单独绑定 label 事件（避免重复触发）
+                });
+            }
+
+            function updateDisplayText() {
+                const allOptionDivs = Array.from(dropdown.querySelectorAll('.custom-multiselect-option')).filter(d => d.dataset.value !== '');
+                const selectedOptionDivs = allOptionDivs.filter(d => d.classList.contains('selected'));
+                const selectedNames = selectedOptionDivs.map(o => o.dataset.name).filter(Boolean);
+                if (selectedNames.length === 0) {
+                    placeholderEl.textContent = cfg.placeholder;
+                } else if (selectedNames.length === allOptionDivs.length) {
+                    // all selected -> show placeholder text (全部)
+                    placeholderEl.textContent = cfg.placeholder;
+                } else if (selectedNames.length > 3) {
+                    placeholderEl.textContent = `已选择 ${selectedNames.length} 项`;
+                } else {
+                    placeholderEl.textContent = selectedNames.join('、');
+                }
+            }
+
+            function syncSelectionToSelectAndStorage(arrValues) {
+                // 过滤掉占位的空值（value === ''），只保留真实选项
+                const rawValues = Array.isArray(arrValues)
+                    ? arrValues
+                    : Array.from(dropdown.querySelectorAll('.custom-multiselect-option.selected')).map(o => o.dataset.value);
+                const selectedValues = rawValues.filter(v => v !== '' && v !== null && v !== undefined);
+
+                // 更新原始 select 的选中状态
+                Array.from(selectEl.options).forEach(opt => {
+                    opt.selected = selectedValues.includes(opt.value);
+                });
+
+                // 更新全局 currentFilters
+                if (cfg.selectId === 'filter-status') {
+                    currentFilters.status = selectedValues;
+                } else if (cfg.selectId === 'filter-task-type') {
+                    currentFilters.taskType = selectedValues;
+                }
+
+                // 保存到 localStorage
+                try {
+                    localStorage.setItem(cfg.storageKey, JSON.stringify(selectedValues));
+                } catch (e) {
+                    console.warn('保存筛选到 localStorage 失败', e);
+                }
+            }
+
+            // 下拉定位与打开/关闭（将 dropdown 临时放到 body 以避免被父容器裁剪）
+            let isDropdownAppendedToBody = false;
+            function repositionDropdown() {
+                try {
+                    const rect = container.getBoundingClientRect();
+                    dropdown.style.left = rect.left + 'px';
+                    dropdown.style.top = (rect.bottom + 6) + 'px';
+                    dropdown.style.width = Math.max(rect.width, 240) + 'px';
+                } catch (e) {
+                    // ignore
+                }
+            }
+
+            function openDropdown() {
+                container.classList.add('open');
+                // append to body to avoid clipping
+                if (!isDropdownAppendedToBody) {
+                    document.body.appendChild(dropdown);
+                    dropdown.style.position = 'absolute';
+                    // ensure dropdown is above other UI elements and accepts pointer events
+                    dropdown.style.zIndex = '9999';
+                    dropdown.style.pointerEvents = 'auto';
+                    dropdown.style.display = 'block';
+                    isDropdownAppendedToBody = true;
+                    repositionDropdown();
+                    window.addEventListener('resize', repositionDropdown);
+                    window.addEventListener('scroll', repositionDropdown, true);
+                }
+            }
+
+            function closeDropdown() {
+                container.classList.remove('open');
+                if (isDropdownAppendedToBody) {
+                    // move back into container to keep DOM stable
+                    container.appendChild(dropdown);
+                    dropdown.style.position = '';
+                    dropdown.style.left = '';
+                    dropdown.style.top = '';
+                    dropdown.style.width = '';
+                    dropdown.style.display = '';
+                    // reset zIndex and pointer events we set when appended to body
+                    dropdown.style.zIndex = '';
+                    dropdown.style.pointerEvents = '';
+                    isDropdownAppendedToBody = false;
+                    window.removeEventListener('resize', repositionDropdown);
+                    window.removeEventListener('scroll', repositionDropdown, true);
+                }
+            }
+
+            // 点击输入框切换下拉（使用 open/close 以处理定位）
+            input.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (container.classList.contains('open')) {
+                    closeDropdown();
+                } else {
+                    openDropdown();
+                }
+            });
+
+            // 事件委托：选项点击（忽略直接点击 input，由 change 事件处理）
+            // 使用捕获阶段监听，确保在页面中其他可能阻止冒泡的处理之前响应点击
+            dropdown.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const optDiv = e.target.closest('.custom-multiselect-option');
+                if (!optDiv) return;
+                const checkbox = optDiv.querySelector('input[type="checkbox"]');
+                // 切换 checkbox（触发原生 change）
+                checkbox.checked = !checkbox.checked;
+                // 手动触发 change 事件以便统一处理
+                const evt = new Event('change', { bubbles: true });
+                checkbox.dispatchEvent(evt);
+            }, true);
+
+            // 监听复选框 change 事件，统一处理选中状态
+            dropdown.addEventListener('change', function (e) {
+                if (e.target.tagName !== 'INPUT' || e.target.type !== 'checkbox') return;
+                const checkbox = e.target;
+                const optDiv = checkbox.closest('.custom-multiselect-option');
+                if (!optDiv) return;
+                const value = optDiv.dataset.value;
+                const isChecked = checkbox.checked;
+                // 如果是占位的“全部”项，执行全选/全不选逻辑（但不将空值发送给后端）
+                if (value === '') {
+                    // select / deselect all real options
+                    Array.from(dropdown.querySelectorAll('.custom-multiselect-option')).forEach(div => {
+                        const cb = div.querySelector('input[type="checkbox"]');
+                        if (!cb) return;
+                        // for placeholder itself, set its checked state already set
+                        if (div.dataset.value === '') {
+                            div.classList.toggle('selected', isChecked);
+                            cb.checked = isChecked;
+                        } else {
+                            div.classList.toggle('selected', isChecked);
+                            cb.checked = isChecked;
+                        }
+                    });
+                    updateDisplayText();
+                    syncSelectionToSelectAndStorage();
+                } else {
+                    // 普通选项切换
+                    optDiv.classList.toggle('selected', isChecked);
+                    // 如果取消了任意非空选项，则取消“全部”项的选中
+                    if (!isChecked) {
+                        const allDiv = dropdown.querySelector('.custom-multiselect-option.select-all');
+                        if (allDiv) {
+                            const allCb = allDiv.querySelector('input[type="checkbox"]');
+                            if (allCb && allCb.checked) {
+                                allCb.checked = false;
+                                allDiv.classList.remove('selected');
+                            }
+                        }
+                    } else {
+                        // 如果所有非空选项都被选中，则自动选中“全部”
+                        const nonEmpty = Array.from(dropdown.querySelectorAll('.custom-multiselect-option')).filter(d => d.dataset.value !== '');
+                        const allChecked = nonEmpty.length > 0 && nonEmpty.every(d => (d.querySelector('input[type="checkbox"]') || {}).checked);
+                        const allDiv = dropdown.querySelector('.custom-multiselect-option.select-all');
+                        if (allDiv) {
+                            const allCb = allDiv.querySelector('input[type="checkbox"]');
+                            if (allCb) {
+                                allCb.checked = allChecked;
+                                allDiv.classList.toggle('selected', allChecked);
+                            }
+                        }
+                    }
+                    updateDisplayText();
+                    syncSelectionToSelectAndStorage();
+                }
+            }, true);
+
+            // 点击外部关闭下拉（考虑 dropdown 可能被移动到 body）
+            document.addEventListener('click', function (e) {
+                try {
+                    // 当 dropdown 被移动到 body 时，点击 dropdown 本身也应视为内部点击
+                    if (!(container.contains(e.target) || dropdown.contains(e.target))) {
+                        closeDropdown();
+                    }
+                } catch (ignore) {
+                    closeDropdown();
+                }
+            });
+
+            // 恢复历史选择：优先使用 session 保存的页面状态，其次使用 localStorage
+            try {
+                let restored = null;
+                try {
+                    const pageState = restorePageState();
+                    if (pageState && pageState.filters) {
+                        const arr = cfg.selectId === 'filter-status' ? pageState.filters.status : pageState.filters.taskType;
+                        if (Array.isArray(arr) && arr.length > 0) {
+                            // 过滤空值
+                            restored = arr.filter(v => v !== '' && v !== null && v !== undefined);
+                        }
+                    }
+                } catch (e) {
+                    // ignore
+                }
+
+                if (!restored) {
+                    const saved = localStorage.getItem(cfg.storageKey);
+                    if (saved) {
+                        const arr = JSON.parse(saved);
+                        if (Array.isArray(arr)) restored = arr.filter(v => v !== '' && v !== null && v !== undefined);
+                    }
+                }
+
+                if (Array.isArray(restored)) {
+                    // 标记原始 select 的选中状态
+                    Array.from(selectEl.options).forEach(opt => {
+                        opt.selected = restored.includes(opt.value);
+                    });
+                }
+            } catch (e) {
+                console.warn('读取本地筛选历史失败', e);
+            }
+
+            // 渲染并更新显示文本（第一次）
+            renderOptions();
+            updateDisplayText();
+        });
+    } catch (err) {
+        console.error('初始化自定义多选下拉失败:', err);
+    }
+}
+
+/**
  * 切换数据源
  */
 async function switchDataSource(useLocalAPI = true) {
@@ -305,22 +668,58 @@ async function switchDataSource(useLocalAPI = true) {
         const savedState = restorePageState();
 
         if (savedState && savedState.filters) {
-            // 恢复筛选条件
+            // 恢复筛选条件（兼容字符串或数组）
             const restoredStartDateTime = savedState.filters.startDateTime ? new Date(savedState.filters.startDateTime) : null;
-            let restoredEndDateTime = savedState.filters.endDateTime ? new Date(savedState.filters.endDateTime) : null;
+            const restoredEndDateTime = savedState.filters.endDateTime ? new Date(savedState.filters.endDateTime) : null;
+
+            let restoredStatus = savedState.filters.status || [];
+            if (!Array.isArray(restoredStatus)) {
+                restoredStatus = restoredStatus ? [restoredStatus] : [];
+            }
+
+            let restoredTaskType = savedState.filters.taskType || [];
+            if (!Array.isArray(restoredTaskType)) {
+                restoredTaskType = restoredTaskType ? [restoredTaskType] : [];
+            }
 
             currentFilters = {
                 startDateTime: restoredStartDateTime,
                 endDateTime: restoredEndDateTime,
-                status: savedState.filters.status || '',
-                taskType: savedState.filters.taskType || '',
+                status: restoredStatus,
+                taskType: restoredTaskType,
                 customerName: savedState.filters.customerName || '',
                 customerPhone: savedState.filters.customerPhone || '',
                 staffId: savedState.filters.staffId || '',
                 bizType: savedState.filters.bizType || '',
                 subBizType: savedState.filters.subBizType || '',
-                groupId: savedState.filters.groupId || ''
+                groupId: savedState.filters.groupId || '',
+                groupName: savedState.filters.groupName || '',
+                tag: savedState.filters.tag || ''
             };
+            // 同步到表单输入（如果元素已存在）
+            try {
+                const startInput = document.getElementById('filter-start-time');
+                const endInput = document.getElementById('filter-end-time');
+                if (startInput && restoredStartDateTime) startInput.value = restoredStartDateTime.toISOString().slice(0, 16);
+                if (endInput && restoredEndDateTime) endInput.value = restoredEndDateTime.toISOString().slice(0, 16);
+
+                // 如果自定义多选下拉函数存在，调用以渲染并恢复 UI（该函数会优先使用 session 状态）
+                if (typeof initFilterMultiselect === 'function') {
+                    initFilterMultiselect();
+                } else {
+                    // 否则手动标记原始 select 的选中状态（以保证后续查询使用）
+                    const statusSelect = document.getElementById('filter-status');
+                    const taskTypeSelect = document.getElementById('filter-task-type');
+                    if (statusSelect && Array.isArray(restoredStatus)) {
+                        Array.from(statusSelect.options).forEach(opt => { opt.selected = restoredStatus.includes(opt.value); });
+                    }
+                    if (taskTypeSelect && Array.isArray(restoredTaskType)) {
+                        Array.from(taskTypeSelect.options).forEach(opt => { opt.selected = restoredTaskType.includes(opt.value); });
+                    }
+                }
+            } catch (e) {
+                console.warn('恢复表单值失败', e);
+            }
 
             // 恢复卡片筛选条件
             if (savedState.categoryFilters) {
@@ -361,7 +760,9 @@ async function switchDataSource(useLocalAPI = true) {
                 staffId: '',
                 bizType: '',
                 subBizType: '',
-                groupId: ''
+                groupId: '',
+                groupName: '',
+                tag: ''
             };
         }
 
@@ -809,14 +1210,30 @@ function buildQueryParams(options = {}) {
         params.append('endDateTime', endDate.toISOString());
     }
 
-    // 添加任务状态
+    // 添加任务状态（支持数组或单值）
     if (options.status) {
-        params.append('status', options.status);
+        if (Array.isArray(options.status)) {
+            options.status.forEach(s => {
+                if (s !== '' && s !== null && s !== undefined) {
+                    params.append('status', s);
+                }
+            });
+        } else {
+            params.append('status', options.status);
+        }
     }
 
-    // 添加任务类型
+    // 添加任务类型（支持数组或单值）
     if (options.taskType) {
-        params.append('taskType', options.taskType.toString());
+        if (Array.isArray(options.taskType)) {
+            options.taskType.forEach(tt => {
+                if (tt !== '' && tt !== null && tt !== undefined) {
+                    params.append('taskType', tt.toString());
+                }
+            });
+        } else {
+            params.append('taskType', options.taskType.toString());
+        }
     }
 
     // 添加客户姓名
@@ -852,6 +1269,11 @@ function buildQueryParams(options = {}) {
     // 添加团检单位名称（模糊搜索）
     if (options.groupName) {
         params.append('groupName', options.groupName);
+    }
+
+    // 🔧 添加标签筛选参数（模糊搜索）
+    if (options.tag) {
+        params.append('tag', options.tag);
     }
 
     // 添加分页参数
@@ -908,6 +1330,7 @@ async function fetchTaskList(options = {}) {
             subBizType: currentFilters.subBizType,
             groupId: currentFilters.groupId,
             groupName: currentFilters.groupName,
+            tag: currentFilters.tag,  // 🔧 添加标签筛选参数
             ...options  // 传入的 options 会覆盖上面的默认值
         };
 
@@ -953,6 +1376,7 @@ function buildStatisticsQueryParams(filters = {}) {
         customerPhone: filters.customerPhone,
         bizType: filters.bizType,
         subBizType: filters.subBizType,
+        tag: filters.tag,  // 🔧 添加标签筛选参数
         useDefaultDateRange: true  // 统计接口需要默认日期范围
     });
     console.log('🔧 buildStatisticsQueryParams 输出:', queryString);
@@ -1729,6 +2153,36 @@ async function refreshAllCategoryStatistics() {
 }
 
 /**
+ * 获取审核状态徽章HTML
+ * @param {Object} task - 任务对象
+ * @returns {string} 审核状态徽章HTML
+ */
+function getAuditStatusBadge(task) {
+    // 如果没有审核记录，显示未审批
+    if (task.last_audit_approved === null || task.last_audit_approved === undefined) {
+        return '<span class="badge bg-secondary"><i class="fas fa-clock me-1"></i>未审批</span>';
+    }
+
+    // 检查是否需要重新审批
+    // 逻辑：如果存在 script_updated_at 且晚于 last_audit_time，说明话术被修改了
+    if (task.script_updated_at && task.last_audit_time) {
+        const scriptUpdateTime = new Date(task.script_updated_at).getTime();
+        const auditTime = new Date(task.last_audit_time).getTime();
+
+        if (scriptUpdateTime > auditTime) {
+            return '<span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle me-1"></i>需重新审批</span>';
+        }
+    }
+
+    // 根据审核结果显示
+    if (task.last_audit_approved === 1 || task.last_audit_approved === true) {
+        return '<span class="badge bg-success"><i class="fas fa-check me-1"></i>通过</span>';
+    } else {
+        return '<span class="badge bg-danger"><i class="fas fa-times me-1"></i>不通过</span>';
+    }
+}
+
+/**
  * 渲染任务列表（统一函数，支持正常模式和筛选模式）
  * @param {Array} tasks - 任务数组
  * @param {Object|null} taskCategory - 任务类别信息（可选）
@@ -1819,9 +2273,12 @@ async function renderTaskList(tasks, taskCategory = null) {
             'phone',
             // bizType / subBizType 默认不显示（用户可选）
             'status',
+            'tags',
             'lastCallTime',
             'callDuration',
             'staff',
+            'lastAuditor',
+            'lastAuditStatus',
             'contactResult',
             'cooperation',
             'actions'
@@ -1880,6 +2337,12 @@ async function renderTaskList(tasks, taskCategory = null) {
                 if (visibleColumns.includes('status')) {
                     cells.push(`<td><span class="status-badge ${status.class}"><i class="fas fa-circle"></i> ${status.text}</span></td>`);
                 }
+                if (visibleColumns.includes('tags')) {
+                    const tagsHtml = task.tags && Array.isArray(task.tags) && task.tags.length > 0
+                        ? task.tags.map(tag => `<span class="task-tag-badge">${tag}</span>`).join('')
+                        : '<span class="text-muted small">无标签</span>';
+                    cells.push(`<td class="task-tags-cell"><div class="task-tags-container">${tagsHtml}</div></td>`);
+                }
                 if (visibleColumns.includes('lastCallTime')) {
                     cells.push(`<td>${formatDateTime(task.last_call_time)}</td>`);
                 }
@@ -1888,6 +2351,17 @@ async function renderTaskList(tasks, taskCategory = null) {
                 }
                 if (visibleColumns.includes('staff')) {
                     cells.push(`<td>${task.staff_name || '未分配'}</td>`);
+                }
+                if (visibleColumns.includes('lastAuditor')) {
+                    let auditorDisplay = '-';
+                    if (task.last_auditor_name) {
+                        auditorDisplay = `<span class="fw-bold">${task.last_auditor_name}</span>`;
+                    }
+                    cells.push(`<td>${auditorDisplay}</td>`);
+                }
+                if (visibleColumns.includes('lastAuditStatus')) {
+                    const statusBadge = getAuditStatusBadge(task);
+                    cells.push(`<td>${statusBadge}</td>`);
                 }
                 if (visibleColumns.includes('contactResult')) {
                     const contactHtml = task.latest_contact_result ? `<span class="call-status ${getCallStatusClass(task.latest_contact_result)}">${task.latest_contact_result}</span>` : '未记录';
@@ -1922,9 +2396,12 @@ async function renderTaskList(tasks, taskCategory = null) {
             bizType: '体检类型',
             subBizType: '体检类别',
             status: '任务状态',
+            tags: '标签',
             lastCallTime: '上次拨打时间',
             callDuration: '通话时长',
             staff: '健管师',
+            lastAuditor: '最后审批人',
+            lastAuditStatus: '最后审批状态',
             contactResult: '上次接入状态',
             cooperation: '客户配合度',
             actions: '操作'
@@ -2306,11 +2783,12 @@ function smoothUpdateContent(container, newContent) {
  */
 
 // 全局筛选条件（头部筛选框设置）
+// status 和 taskType 使用数组以支持多选
 let currentFilters = {
     startDateTime: null,
     endDateTime: null,
-    status: '',
-    taskType: '',
+    status: [],
+    taskType: [],
     customerName: '',
     customerPhone: '',
     staffId: '',
@@ -2361,6 +2839,14 @@ async function loadTaskTypeFilterOptions() {
     if (typeof loadCheckGroupOptions === 'function') {
         loadCheckGroupOptions();
     }
+    // 初始化多选下拉（如果定义）
+    try {
+        if (typeof initFilterMultiselect === 'function') {
+            initFilterMultiselect();
+        }
+    } catch (e) {
+        console.warn('调用 initFilterMultiselect 失败', e);
+    }
 }
 
 /**
@@ -2406,7 +2892,7 @@ async function loadSubBizTypeOptions(bizType) {
             throw new Error(`加载体检类别失败: ${response.status}`);
         }
         const subBizTypes = await response.json();
-    console.log('loadSubBizTypeOptions for', bizType, 'returned:', subBizTypes);
+        console.log('loadSubBizTypeOptions for', bizType, 'returned:', subBizTypes);
         const datalist = document.getElementById('datalist-sub-biz-type');
         const input = document.getElementById('filter-sub-biz-type');
         if (datalist) {
@@ -2657,19 +3143,26 @@ async function applyFilters() {
         showMessage('开始时间不能超过结束时间，已自动调整', 'warning');
     }
 
-    // 更新全局筛选条件
+    // 更新全局筛选条件（任务状态与任务类型支持多选）
+    const statusValues = statusSelect
+        ? Array.from(statusSelect.selectedOptions).map(o => o.value).filter(v => v !== '' && v !== null && v !== undefined)
+        : [];
+    const taskTypeValues = taskTypeSelect
+        ? Array.from(taskTypeSelect.selectedOptions).map(o => o.value).filter(v => v !== '' && v !== null && v !== undefined)
+        : [];
+
     currentFilters = {
         startDateTime: startDateTime,
         endDateTime: endDateTime,
-        status: statusSelect.value,
-        taskType: taskTypeSelect.value,
+        status: statusValues,
+        taskType: taskTypeValues,
         customerName: customerNameInput ? customerNameInput.value.trim() : '',
         customerPhone: customerPhoneInput ? customerPhoneInput.value.trim() : '',
         staffId: staffSelect ? staffSelect.value : '',
         bizType: bizTypeInput ? bizTypeInput.value.trim() : '',
         subBizType: subBizTypeInput ? subBizTypeInput.value.trim() : '',
-            groupId: currentFilters.groupId || '',
-            groupName: checkGroupInput ? checkGroupInput.value.trim() : ''
+        groupId: currentFilters.groupId || '',
+        groupName: checkGroupInput ? checkGroupInput.value.trim() : ''
     };
 
     console.log('✅ 全局筛选条件:', currentFilters);
@@ -2734,9 +3227,48 @@ function clearFilters() {
         updateEndTimeMinDate();
     }
 
-    // 清空其他筛选输入
-    document.getElementById('filter-status').value = '';
-    document.getElementById('filter-task-type').value = '';
+    // 清空其他筛选输入（兼容 hidden multiple select + 自定义 multiselect UI）
+    // 重置原始 hidden <select multiple>
+    const statusSelectEl = document.getElementById('filter-status');
+    if (statusSelectEl) {
+        Array.from(statusSelectEl.options).forEach(opt => { opt.selected = false; });
+    }
+    const taskTypeSelectEl = document.getElementById('filter-task-type');
+    if (taskTypeSelectEl) {
+        Array.from(taskTypeSelectEl.options).forEach(opt => { opt.selected = false; });
+    }
+
+    // 重置自定义 multi-select 的显示（占位文本、checkbox、selected class）
+    function clearCustomMultiselect(containerId, placeholderText) {
+        const container = document.getElementById(containerId);
+        const dropdownSelector = `.custom-multiselect-dropdown[data-parent-id="${containerId}"]`;
+        let dropdown = container ? container.querySelector('.custom-multiselect-dropdown') : null;
+        if (!dropdown) {
+            // 如果下拉已被移动到 body（appendChild），通过 data-parent-id 查找
+            dropdown = document.querySelector(dropdownSelector);
+        }
+        if (container) {
+            const placeholder = container.querySelector('.custom-multiselect-placeholder');
+            if (placeholder) placeholder.textContent = placeholderText;
+        }
+        if (dropdown) {
+            Array.from(dropdown.querySelectorAll('.custom-multiselect-option')).forEach(div => {
+                div.classList.remove('selected');
+                const cb = div.querySelector('input[type="checkbox"]');
+                if (cb) cb.checked = false;
+            });
+        }
+    }
+    clearCustomMultiselect('filter-status-container', '全部状态');
+    clearCustomMultiselect('filter-task-type-container', '全部类型');
+
+    // 清除与筛选相关的本地存储（避免恢复已清空的筛选）
+    try {
+        localStorage.removeItem('followup_filter_status');
+        localStorage.removeItem('followup_filter_task_type');
+    } catch (e) {
+        console.warn('清除 localStorage 失败', e);
+    }
 
     const customerNameInput = document.getElementById('filter-customer-name');
     const customerPhoneInput = document.getElementById('filter-customer-phone');
@@ -2761,6 +3293,7 @@ function clearFilters() {
     currentFilters = {
         startDateTime: defaultRange.startDateTime,
         endDateTime: defaultRange.endDateTime,
+        // 使用空字符串以保持与 hasFilters 检查逻辑兼容（空字符串为 falsy）
         status: '',
         taskType: '',
         customerName: '',
@@ -2769,7 +3302,8 @@ function clearFilters() {
         bizType: '',
         subBizType: '',
         groupId: '',
-        groupName: ''
+        groupName: '',
+        tag: ''
     };
 
     // 清除卡片筛选条件
@@ -2951,15 +3485,27 @@ function getFilterInfo() {
     }
 
     if (currentFilters.status) {
-        const statusText = TASK_STATUS_MAP[currentFilters.status]?.text || currentFilters.status;
-        filterParts.push(`状态: ${statusText}`);
+        const statuses = Array.isArray(currentFilters.status) ? currentFilters.status : [currentFilters.status];
+        const statusNames = statuses.map(s => TASK_STATUS_MAP[s]?.text || s).filter(Boolean);
+        filterParts.push(`状态: ${statusNames.join('、')}`);
     }
 
     if (currentFilters.taskType) {
+        const types = Array.isArray(currentFilters.taskType) ? currentFilters.taskType : [currentFilters.taskType];
         const taskTypeSelect = document.getElementById('filter-task-type');
-        const selectedOption = taskTypeSelect ? taskTypeSelect.options[taskTypeSelect.selectedIndex] : null;
-        const taskTypeName = selectedOption ? selectedOption.textContent : currentFilters.taskType;
-        filterParts.push(`类型: ${taskTypeName}`);
+        const names = types.map(t => {
+            if (taskTypeSelect) {
+                for (let option of taskTypeSelect.options) {
+                    if (option.value === String(t)) return option.textContent;
+                }
+            }
+            return String(t);
+        }).filter(Boolean);
+        if (names.length > 3) {
+            filterParts.push(`类型: 已选择 ${names.length} 项`);
+        } else {
+            filterParts.push(`类型: ${names.join('、')}`);
+        }
     }
 
     if (filterParts.length > 0) {
@@ -3076,88 +3622,30 @@ async function updateTaskCategoriesWithStatistics(statisticsResult, taskDicts, p
             taskDictMap[dict.id] = dict;
         });
 
-        // 处理统计结果
-        const isFilterMode = window.originalTaskCategories !== undefined && window.originalTaskCategories !== null;
-        if (isFilterMode) {
-            // 在筛选模式下，二次确认每个分类在当前筛选条件下是否有实际任务（避免后端统计未包含所有筛选时显示空分类）
-            const checks = statisticsResult.categories.map(async (category) => {
-                const dict = taskDictMap[category.dictId];
-                if (!dict) return null;
-                const dateKey = category.date;
-                const uniqueId = `${dateKey}_${category.dictId}`;
-                if (!category.startDateTime || !category.endDateTime) {
-                    console.warn('⚠️ [updateTaskCategoriesWithStatistics] 卡片缺少日期范围:', {
-                        uniqueId,
-                        name: category.dictName,
-                        startDateTime: category.startDateTime,
-                        endDateTime: category.endDateTime,
-                        原始分类数据: category
-                    });
-                    return null;
-                }
-                try {
-                    const sample = await fetchTaskList({
-                        startDateTime: category.startDateTime,
-                        endDateTime: category.endDateTime,
-                        taskType: category.dictId,
-                        page: 1,
-                        pageSize: 1
-                    });
-                    const actualTotal = sample && sample.total ? sample.total : 0;
-                    if (actualTotal > 0) {
-                        return { category, uniqueId };
-                    }
-                } catch (err) {
-                    console.warn('⚠️ [updateTaskCategoriesWithStatistics] 二次确认分类失败，跳过该分类:', uniqueId, err);
-                }
-                return null;
-            });
-            const checkResults = await Promise.all(checks);
-            checkResults.forEach(item => {
-                if (!item) return;
-                const { category, uniqueId } = item;
-                const dateKey = category.date;
-                taskCategories[uniqueId] = {
-                    id: uniqueId,
-                    name: category.dictName,
-                    code: category.dictCode,
-                    category: category.dictCategory,
-                    icon: category.dictIcon,
-                    color: category.dictColor,
-                    sortOrder: category.dictSortOrder,
-                    totalCount: category.totalCount,
-                    completedCount: category.completedCount,
-                    completionPercentage: category.completionPercentage,
-                    dateKey: dateKey,
-                    dictId: category.dictId,
-                    startDateTime: category.startDateTime,
-                    endDateTime: category.endDateTime
-                };
-            });
-        } else {
-            statisticsResult.categories.forEach(category => {
-                const dict = taskDictMap[category.dictId];
-                if (!dict) return;
-                const dateKey = category.date; // YYYY-MM-DD格式
-                const uniqueId = `${dateKey}_${category.dictId}`;
-                taskCategories[uniqueId] = {
-                    id: uniqueId,
-                    name: category.dictName,
-                    code: category.dictCode,
-                    category: category.dictCategory,
-                    icon: category.dictIcon,
-                    color: category.dictColor,
-                    sortOrder: category.dictSortOrder,
-                    totalCount: category.totalCount,
-                    completedCount: category.completedCount,
-                    completionPercentage: category.completionPercentage,
-                    dateKey: dateKey,
-                    dictId: category.dictId,
-                    startDateTime: category.startDateTime,  // 用于查询
-                    endDateTime: category.endDateTime      // 用于查询
-                };
-            });
-        }
+        // 🎯 直接使用后端统计结果构建任务分类
+        // 后端统计API已经应用了所有筛选条件（包括tag、status、customerName等），无需二次验证
+        statisticsResult.categories.forEach(category => {
+            const dict = taskDictMap[category.dictId];
+            if (!dict) return;
+            const dateKey = category.date; // YYYY-MM-DD格式
+            const uniqueId = `${dateKey}_${category.dictId}`;
+            taskCategories[uniqueId] = {
+                id: uniqueId,
+                name: category.dictName,
+                code: category.dictCode,
+                category: category.dictCategory,
+                icon: category.dictIcon,
+                color: category.dictColor,
+                sortOrder: category.dictSortOrder,
+                totalCount: category.totalCount,
+                completedCount: category.completedCount,
+                completionPercentage: category.completionPercentage,
+                dateKey: dateKey,
+                dictId: category.dictId,
+                startDateTime: category.startDateTime,  // 用于查询
+                endDateTime: category.endDateTime      // 用于查询
+            };
+        });
 
         console.log('✅ [updateTaskCategoriesWithStatistics] 筛选后的任务分类处理完成:', Object.keys(taskCategories).length, '个分类');
 
@@ -3314,11 +3802,10 @@ async function loadFilteredTasksByCategory(dictId) {
         console.log('🌐 [loadFilteredTasksByCategory] 当前全局筛选条件:', currentFilters);
 
         // 使用统一的接口函数获取任务列表
-        // fetchTaskList 会自动应用 currentFilters 中的全局筛选条件
-        // 这里传递卡片的局部筛选条件（日期范围和任务类型）
-        // 注意：只覆盖那些卡片提供的字段，保留全局筛选条件中的其他字段（如 status, customerName 等）
+        // 🔧 修复：合并全局筛选条件（tag、status、customerName等）和卡片的局部筛选条件（日期范围和任务类型）
         const fetchOptions = {
-            startDateTime: taskCategory.startDateTime,
+            ...currentFilters,  // 包含所有全局筛选条件（tag、status、customerName等）
+            startDateTime: taskCategory.startDateTime,  // 覆盖为该分类的时间范围
             endDateTime: taskCategory.endDateTime,
             taskType: taskCategory.dictId,
             page: taskCurrentPage,
@@ -3717,12 +4204,49 @@ function initializeTaskUpdateListener() {
     console.log('✅ 任务更新事件监听器初始化完成');
 }
 
+/**
+ * 加载历史标签到datalist
+ */
+async function loadHistoricalTagsToDatalist() {
+    try {
+        const response = await fetch('/followup-task/tags/historical');
+        if (!response.ok) {
+            console.error('获取历史标签失败');
+            return;
+        }
+
+        const tags = await response.json();
+        const datalist = document.getElementById('datalist-tags');
+
+        if (!datalist) return;
+
+        // 清空现有选项
+        datalist.innerHTML = '';
+
+        // 添加历史标签选项
+        tags.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.tag;
+            option.textContent = `${item.tag} (已使用 ${item.count} 次)`;
+            datalist.appendChild(option);
+        });
+
+        console.log(`✅ 已加载 ${tags.length} 个历史标签到筛选列表`);
+    } catch (error) {
+        console.error('加载历史标签失败:', error);
+    }
+}
+
 // 页面加载完成后自动初始化事件监听器
 if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeTaskUpdateListener);
+        document.addEventListener('DOMContentLoaded', function () {
+            initializeTaskUpdateListener();
+            loadHistoricalTagsToDatalist();
+        });
     } else {
         // DOM 已经加载完成，直接初始化
         initializeTaskUpdateListener();
+        loadHistoricalTagsToDatalist();
     }
 }

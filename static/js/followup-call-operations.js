@@ -13,7 +13,7 @@ let currentCallSession = {
   calleePhoneNumber: null,
   callerPhoneNumber: null,
   serverType: null,
-  remark: null
+  remark: null,
 };
 
 /**
@@ -22,51 +22,55 @@ let currentCallSession = {
  */
 async function executePhoneFollowup(task) {
   try {
-    console.log('开始执行电话随访:', task);
+    console.log("开始执行电话随访:", task);
 
     // 获取客户ID
     const urlParams = new URLSearchParams(window.location.search);
-    const customerId = parseInt(urlParams.get('customerId'));
+    const customerId = parseInt(urlParams.get("customerId"));
 
     if (!customerId) {
-      showMessage('无法获取客户ID', 'error');
+      showMessage("无法获取客户ID", "error");
       return;
     }
 
     // 获取客户所有手机号码
-    const phonesResponse = await fetch(`/api/customer-phone/customer/${customerId}`);
+    const phonesResponse = await fetch(
+      `/api/customer-phone/customer/${customerId}`,
+    );
     if (!phonesResponse.ok) {
-      throw new Error('获取客户手机号码失败');
+      throw new Error("获取客户手机号码失败");
     }
 
     const phonesResult = await phonesResponse.json();
     const customerPhones = phonesResult.data || [];
 
     if (!customerPhones || customerPhones.length === 0) {
-      showMessage('未找到客户手机号码，无法发起呼叫', 'warning');
+      showMessage("未找到客户手机号码，无法发起呼叫", "warning");
       return;
     }
 
     // 如果客户有多个手机号码，让用户选择拨打哪个
     let phoneNumber = null;
-    let phoneLabel = '';
-    
+    let phoneLabel = "";
+
     if (customerPhones.length === 1) {
       // 只有一个号码，直接使用
       phoneNumber = customerPhones[0].phone;
-      phoneLabel = customerPhones[0].label || '本人';
+      phoneLabel = customerPhones[0].label || "本人";
     } else {
       // 多个号码，弹出选择对话框
       // 获取上次选择的号码（从 localStorage）
-      const lastSelectedPhone = localStorage.getItem(`lastSelectedPhone_${customerId}`);
-      
-      const phoneOptions = customerPhones.map(p => {
+      const lastSelectedPhone = localStorage.getItem(
+        `lastSelectedPhone_${customerId}`,
+      );
+
+      const phoneOptions = customerPhones.map((p) => {
         const isPrimary = p.isPrimary === 1;
-        const label = p.label || '本人';
+        const label = p.label || "本人";
         return {
           value: p.phone,
-          text: `${p.phone} (${label})${isPrimary ? ' [主要]' : ''}`,
-          isLast: p.phone === lastSelectedPhone
+          text: `${p.phone} (${label})${isPrimary ? " [主要]" : ""}`,
+          isLast: p.phone === lastSelectedPhone,
         };
       });
 
@@ -79,9 +83,12 @@ async function executePhoneFollowup(task) {
         });
       }
 
-      const optionsHtml = phoneOptions.map(opt => 
-        `<option value="${opt.value}" ${opt.isLast ? 'selected' : ''}>${opt.text}${opt.isLast ? ' [上次选择]' : ''}</option>`
-      ).join('');
+      const optionsHtml = phoneOptions
+        .map(
+          (opt) =>
+            `<option value="${opt.value}" ${opt.isLast ? "selected" : ""}>${opt.text}${opt.isLast ? " [上次选择]" : ""}</option>`,
+        )
+        .join("");
 
       // 使用 Promise 创建选择对话框
       const selectedPhone = await new Promise((resolve) => {
@@ -113,28 +120,30 @@ async function executePhoneFollowup(task) {
             </div>
           </div>
         `;
-        
+
         // 添加到页面
-        document.body.insertAdjacentHTML('beforeend', modalHtml);
-        
-        const modalElement = document.getElementById('phoneSelectModal');
+        document.body.insertAdjacentHTML("beforeend", modalHtml);
+
+        const modalElement = document.getElementById("phoneSelectModal");
         const modal = new bootstrap.Modal(modalElement);
-        
+
         // 确认按钮点击事件
-        document.getElementById('confirm-call-btn').addEventListener('click', () => {
-          const select = document.getElementById('phone-select-dropdown');
-          resolve(select.value);
-          modal.hide();
-        });
-        
+        document
+          .getElementById("confirm-call-btn")
+          .addEventListener("click", () => {
+            const select = document.getElementById("phone-select-dropdown");
+            resolve(select.value);
+            modal.hide();
+          });
+
         // 模态框关闭后清理
-        modalElement.addEventListener('hidden.bs.modal', () => {
+        modalElement.addEventListener("hidden.bs.modal", () => {
           modalElement.remove();
-          if (!document.getElementById('phone-select-dropdown')) {
+          if (!document.getElementById("phone-select-dropdown")) {
             resolve(null);
           }
         });
-        
+
         modal.show();
       });
 
@@ -143,9 +152,11 @@ async function executePhoneFollowup(task) {
       }
 
       phoneNumber = selectedPhone;
-      const selectedPhoneObj = customerPhones.find(p => p.phone === selectedPhone);
-      phoneLabel = selectedPhoneObj ? (selectedPhoneObj.label || '本人') : '';
-      
+      const selectedPhoneObj = customerPhones.find(
+        (p) => p.phone === selectedPhone,
+      );
+      phoneLabel = selectedPhoneObj ? selectedPhoneObj.label || "本人" : "";
+
       // 保存用户选择的号码到 localStorage
       localStorage.setItem(`lastSelectedPhone_${customerId}`, selectedPhone);
     }
@@ -156,17 +167,25 @@ async function executePhoneFollowup(task) {
     window.currentExecutingTask = task;
 
     // 初始化TCCC
-    showMessage('正在初始化呼叫中心系统...', 'info');
+    showMessage("正在初始化呼叫中心系统...", "info");
     const initSuccess = await initializeTCCC();
 
     if (!initSuccess) {
-      showMessage('呼叫系统初始化失败', 'error');
+      showMessage("呼叫系统初始化失败", "error");
       return;
+    }
+
+    // 更新座席最后使用时间
+    try {
+      await updateSeatLastUsedTime();
+    } catch (error) {
+      console.warn("更新座席最后使用时间失败:", error);
+      // 不阻断呼叫流程，只记录警告
     }
 
     // 发起外呼
     const callResponse = await startOutboundCall(phoneNumber);
-    console.log('外呼响应:', callResponse);
+    console.log("外呼响应:", callResponse);
 
     // 保存会话信息
     currentCallSession = {
@@ -178,15 +197,14 @@ async function executePhoneFollowup(task) {
       calleePhoneNumber: callResponse.calleePhoneNumber,
       callerPhoneNumber: callResponse.callerPhoneNumber,
       serverType: callResponse.serverType,
-      remark: callResponse.remark
+      remark: callResponse.remark,
     };
 
     // 监听通话结束事件
-    window.tcccIntegration.on('sessionEnd', handleSessionEnd);
-
+    window.tcccIntegration.on("sessionEnd", handleSessionEnd);
   } catch (error) {
-    console.error('执行电话随访失败:', error);
-    showMessage('执行电话随访失败: ' + error.message, 'error');
+    console.error("执行电话随访失败:", error);
+    showMessage("执行电话随访失败: " + error.message, "error");
   }
 }
 
@@ -196,25 +214,24 @@ async function executePhoneFollowup(task) {
  */
 async function handleSessionEnd(event) {
   try {
-    console.log('通话结束事件:', event);
+    console.log("通话结束事件:", event);
 
     // 更新会话结束时间
     currentCallSession.endTime = new Date();
 
     // 计算通话时长（秒）
     currentCallSession.duration = Math.floor(
-      (currentCallSession.endTime - currentCallSession.startTime) / 1000
+      (currentCallSession.endTime - currentCallSession.startTime) / 1000,
     );
 
     // 移除事件监听
-    window.tcccIntegration.off('sessionEnd', handleSessionEnd);
+    window.tcccIntegration.off("sessionEnd", handleSessionEnd);
 
     // 显示创建随访记录弹框
     await showCreateFollowupRecordModal(window.currentExecutingTask);
-
   } catch (error) {
-    console.error('处理通话结束事件失败:', error);
-    showMessage('处理通话结束事件失败: ' + error.message, 'error');
+    console.error("处理通话结束事件失败:", error);
+    showMessage("处理通话结束事件失败: " + error.message, "error");
   }
 }
 
@@ -228,23 +245,27 @@ async function showCreateFollowupRecordModal(task) {
     const currentUser = await getCurrentUser();
 
     // 初始化弹框数据
-    document.getElementById('record-related-task').value = task.id;
-    document.getElementById('record-staff').value = currentUser.id;
-    document.getElementById('record-call-duration').value = currentCallSession.duration || 0;
+    document.getElementById("record-related-task").value = task.id;
+    document.getElementById("record-staff").value = currentUser.id;
+    document.getElementById("record-call-duration").value =
+      currentCallSession.duration || 0;
 
     // 设置联系方式为电话
-    const phoneRadio = document.querySelector('input[name="contact-method"][value="phone"]');
+    const phoneRadio = document.querySelector(
+      'input[name="contact-method"][value="phone"]',
+    );
     if (phoneRadio) {
       phoneRadio.checked = true;
     }
 
     // 显示弹框
-    const modal = new bootstrap.Modal(document.getElementById('createFollowupRecordModal'));
+    const modal = new bootstrap.Modal(
+      document.getElementById("createFollowupRecordModal"),
+    );
     modal.show();
-
   } catch (error) {
-    console.error('显示创建随访记录弹框失败:', error);
-    showMessage('显示创建随访记录弹框失败: ' + error.message, 'error');
+    console.error("显示创建随访记录弹框失败:", error);
+    showMessage("显示创建随访记录弹框失败: " + error.message, "error");
   }
 }
 
@@ -253,12 +274,49 @@ async function showCreateFollowupRecordModal(task) {
  * @returns {Promise<Object>} 用户信息
  */
 async function getCurrentUser() {
-  const response = await fetch('/api/current-user');
+  const response = await fetch("/api/current-user");
   if (!response.ok) {
-    throw new Error('获取当前用户信息失败');
+    throw new Error("获取当前用户信息失败");
   }
   return await response.json();
 }
 
+/**
+ * 更新座席最后使用时间
+ * 在拨打电话时调用此方法，更新座席的最后使用时间
+ */
+async function updateSeatLastUsedTime() {
+  try {
+    console.log("正在更新座席最后使用时间...");
+
+    const response = await fetch(
+      "/api/tccc/seat-pool/action/update-last-used",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`更新座席最后使用时间请求失败: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (result.success && result.updated) {
+      console.log("座席最后使用时间更新成功");
+    } else {
+      console.warn("座席最后使用时间更新失败:", result.message);
+    }
+
+    return result.success;
+  } catch (error) {
+    console.error("更新座席最后使用时间时发生错误:", error);
+    throw error;
+  }
+}
+
 // 导出需要的函数
-window.executePhoneFollowup = executePhoneFollowup; 
+window.executePhoneFollowup = executePhoneFollowup;

@@ -27,8 +27,6 @@ import { FollowupTaskStatisticsDto } from "./dto/followup-task-statistics.dto";
 import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { AuthGuard } from "../auth/auth.guard";
-import { SeriousReminderService } from "./services/serious-reminder.service";
-import { YearlyReminderService } from "./services/yearly-reminder.service";
 import { FollowupTaskGeneratorService } from "./services/followup-task-generator.service";
 
 @ApiTags("随访任务管理")
@@ -37,8 +35,6 @@ import { FollowupTaskGeneratorService } from "./services/followup-task-generator
 export class FollowupTaskController {
   constructor(
     private readonly FollowupTaskService: FollowupTaskService,
-    private readonly seriousReminderService: SeriousReminderService,
-    private readonly yearlyReminderService: YearlyReminderService,
     private readonly followupTaskGeneratorService: FollowupTaskGeneratorService
   ) {}
 
@@ -243,11 +239,12 @@ export class FollowupTaskController {
       const positionId = req.session?.positionId;
       const userRole = req.session?.userRole;
       const userId = req.session?.userId;
-      
-      const isAdmin = positionId === 1 || userId === 1 || userRole?.includes('管理员');
-      
+
+      const isAdmin =
+        positionId === 1 || userId === 1 || userRole?.includes("管理员");
+
       if (!isAdmin) {
-        throw new ForbiddenException('只有管理员可以编辑随访任务');
+        throw new ForbiddenException("只有管理员可以编辑随访任务");
       }
 
       const updatedTask = await this.FollowupTaskService.update(
@@ -285,7 +282,11 @@ export class FollowupTaskController {
   @ApiOperation({ summary: "更新指定ID的随访任务状态" })
   @ApiParam({ name: "id", description: "任务ID" })
   @ApiQuery({ name: "status", description: "状态", required: true })
-  @ApiQuery({ name: "sessionId", description: "通话会话ID（可选）", required: false })
+  @ApiQuery({
+    name: "sessionId",
+    description: "通话会话ID（可选）",
+    required: false,
+  })
   @ApiResponse({ status: 200, description: "更新成功", type: FollowupTask })
   @ApiResponse({ status: 404, description: "任务不存在" })
   async updateStatus(
@@ -296,7 +297,12 @@ export class FollowupTaskController {
   ): Promise<FollowupTask> {
     // 从会话中获取当前用户ID
     const currentUserId = req.session?.userId;
-    return this.FollowupTaskService.updateStatus(+id, status, currentUserId, sessionId);
+    return this.FollowupTaskService.updateStatus(
+      +id,
+      status,
+      currentUserId,
+      sessionId
+    );
   }
 
   @Delete(":id")
@@ -310,11 +316,12 @@ export class FollowupTaskController {
     const positionId = req.session?.positionId;
     const userRole = req.session?.userRole;
     const userId = req.session?.userId;
-    
-    const isAdmin = positionId === 1 || userId === 1 || userRole?.includes('管理员');
-    
+
+    const isAdmin =
+      positionId === 1 || userId === 1 || userRole?.includes("管理员");
+
     if (!isAdmin) {
-      throw new ForbiddenException('只有管理员可以删除随访任务');
+      throw new ForbiddenException("只有管理员可以删除随访任务");
     }
 
     return this.FollowupTaskService.remove(+id);
@@ -401,41 +408,5 @@ export class FollowupTaskController {
   @ApiResponse({ status: 200, description: "生成成功" })
   async generateFollowupTask(@Body() body: { orderId: number }) {
     return this.followupTaskGeneratorService.generateFollowupTask(body.orderId);
-  }
-
-  @Post("generate-serious-reminder")
-  @ApiOperation({ summary: "生成重要异常复查提醒任务（定时任务）" })
-  @ApiResponse({ status: 200, description: "生成成功" })
-  async generateSeriousReminder(@Body() body?: { username?: string }): Promise<{
-    success: boolean;
-    count: number;
-    message: string;
-  }> {
-    const username = body?.username || "admin";
-    const count =
-      await this.seriousReminderService.generateSeriousReminderTasks(username);
-    return {
-      success: true,
-      count,
-      message: `成功生成${count}个重要异常复查提醒任务`,
-    };
-  }
-
-  @Post("generate-yearly-reminder")
-  @ApiOperation({ summary: "生成年度复查提醒任务（定时任务）" })
-  @ApiResponse({ status: 200, description: "生成成功" })
-  async generateYearlyReminder(@Body() body?: { username?: string }): Promise<{
-    success: boolean;
-    count: number;
-    message: string;
-  }> {
-    const username = body?.username || "admin";
-    const count =
-      await this.yearlyReminderService.generateYearlyReminderTasks(username);
-    return {
-      success: true,
-      count,
-      message: `成功生成${count}个年度复查提醒任务`,
-    };
   }
 }

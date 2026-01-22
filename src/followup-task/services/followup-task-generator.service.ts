@@ -15,9 +15,6 @@ import {
   IFollowupTaskHandler,
   TaskGenerateLogParams,
 } from "../types/followup-task-generator.types";
-import { SeriousAbnormalFollowupHandler } from "./handlers/serious-abnormal-followup.handler";
-import { VipFollowupHandler } from "./handlers/vip-followup.handler";
-import { NormalFollowupHandler } from "./handlers/normal-followup.handler";
 import { SystemConfigService } from "src/system-config/system-config.service";
 import { RuleExecutorService } from "../../followup-task-rule/services/rule-executor.service";
 
@@ -53,26 +50,10 @@ export class FollowupTaskGeneratorService {
     @InjectRepository(OrderExam)
     private readonly orderExamRepository: Repository<OrderExam>,
     // 保留Handler依赖注入以便回退（已废弃）
-    private readonly seriousAbnormalHandler: SeriousAbnormalFollowupHandler,
-    private readonly vipHandler: VipFollowupHandler,
-    private readonly normalHandler: NormalFollowupHandler,
     private readonly systemConfigService: SystemConfigService,
     // 规则执行引擎（新模式）
     private readonly ruleExecutor: RuleExecutorService
   ) {
-    // ========== 传统Handler初始化（已废弃，保留以便回退） ==========
-    /*
-    this.handlers = [
-      this.seriousAbnormalHandler,
-      this.vipHandler,
-      this.normalHandler,
-    ].sort((a, b) => a.sort - b.sort);
-
-    this.logger.log(
-      `随访任务Handler已初始化，顺序: ${this.handlers.map((h) => `${h.name}(Sort=${h.sort})`).join(" -> ")}`
-    );
-    */
-
     // 规则引擎模式初始化
     this.handlers = []; // 空数组，不再使用Handler
     this.logger.log("随访任务生成器已启用规则引擎模式");
@@ -116,142 +97,6 @@ export class FollowupTaskGeneratorService {
 
       this.logger.log(`订单${orderId}未匹配任何规则，跳过任务生成`);
       return false;
-
-      /* ========== 传统Handler模式（已废弃，改用规则引擎） ==========
-       * 如需临时回退到传统模式，可以取消下方注释
-       *
-       * 迁移说明：
-       * 1. 重大阳性随访 (SeriousAbnormalFollowupHandler) -> 创建对应的ORDER_SYNC规则
-       * 2. VIP随访 (VipFollowupHandler) -> 创建对应的ORDER_SYNC规则
-       * 3. 普通随访 (NormalFollowupHandler) -> 创建对应的ORDER_SYNC规则
-       *
-       * 规则配置路径: /followup-task-rules
-       */
-
-      /*
-      // 加载订单信息
-      const order = await this.loadOrderWithRelations(orderId);
-      if (!order) {
-        this.logger.warn(`订单${orderId}不存在，跳过任务生成`);
-        return false;
-      }
-
-      // 加载客户信息
-      const customer = await this.customerRepository.findOne({
-        where: { ID: order.userId },
-      });
-      if (!customer) {
-        this.logger.warn(`订单${orderId}的客户不存在，跳过任务生成`);
-        return false;
-      }
-
-      const HospitalConfig =
-        await this.systemConfigService.findByKey("org.hospital_name");
-
-      // 检查当天是否已为该客户生成过随访任务
-      const today = new Date();
-      const dayStart = new Date(today);
-      dayStart.setHours(0, 0, 0, 0);
-      const dayEnd = new Date(today);
-      dayEnd.setHours(23, 59, 59, 999);
-
-      const existingTodayTask = await this.followupTaskRepository
-        .createQueryBuilder("task")
-        .leftJoin("task.dict", "dict")
-        .where("task.customer_id = :customerId", { customerId: customer.ID })
-        .andWhere(
-          "task.create_time >= :dayStart AND task.create_time <= :dayEnd",
-          {
-            dayStart,
-            dayEnd,
-          }
-        )
-        .andWhere("dict.code IN (:...taskCodes)", {
-          taskCodes: ["after_check_critical", "after_check_vip", "after_check_normal"],
-        })
-        .getOne();
-
-      if (existingTask) {
-        this.logger.log(
-          `订单${orderId}已存在随访任务[ID:${existingTask.id}]，跳过任务生成`
-        );
-        return false;
-      }
-
-      // 加载小结信息（阳性发现）
-      const summaries = await this.loadOrderSummaries(orderId);
-
-      // 查询检查项目数量
-      const examCount = await this.orderExamRepository.count({
-        where: { orderId: orderId },
-      });
-
-      // 创建Handler上下文
-      const context: FollowupHandlerContext = {
-        order,
-        customer,
-        summaries,
-        examCount,
-        handled: false,
-        hospitalConfig: HospitalConfig,
-      };
-
-      // 责任链模式：依次执行Handler，直到某个Handler处理成功并创建任务
-      for (const handler of this.handlers) {
-        try {
-          // 判断是否可以处理
-          const canHandle = await handler.canHandle(context);
-          if (canHandle) {
-            this.logger.log(
-              `Handler[${handler.name}]开始处理订单${orderId}的随访任务生成`
-            );
-            await handler.process(context);
-
-            // 如果Handler成功处理了任务，立即创建任务并返回
-            if (context.handled && context.taskTypeCode) {
-              this.logger.log(
-                `Handler[${handler.name}]成功处理订单${orderId}，任务类型：${context.taskTypeCode}`
-              );
-
-              const success = await this.createTask(
-                order,
-                customer,
-                context.taskTypeCode,
-                context.priority || "normal",
-                context.notes || "",
-                username
-              );
-
-              if (success) {
-                this.logger.log(
-                  `Handler[${handler.name}]成功为订单${orderId}创建随访任务，不再执行其他Handler`
-                );
-                return true;
-              } else {
-                this.logger.warn(
-                  `Handler[${handler.name}]处理成功但任务创建失败，继续尝试其他Handler`
-                );
-                // 重置handled状态，允许其他Handler继续处理
-                context.handled = false;
-                context.taskTypeCode = undefined;
-                context.priority = undefined;
-                context.notes = undefined;
-              }
-            }
-          }
-        } catch (error) {
-          this.logger.error(
-            `Handler[${handler.name}]处理订单${orderId}时发生错误: ${error.message}`,
-            error.stack
-          );
-          // 单个Handler失败不影响其他Handler
-          continue;
-        }
-      }
-      this.logger.log("不满足随访任务生成条件，跳过");
-
-      return false;
-      */
     } catch (error) {
       this.logger.error(
         `生成订单${orderId}的随访任务时发生错误: ${error.message}`,

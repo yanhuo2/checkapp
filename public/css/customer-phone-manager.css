@@ -120,9 +120,9 @@
 /* SweetAlert2自定义样式 */
 .swal2-input,
 .form-control {
-    width: 100% !important;
+    /* width: 100% !important;
     max-width: 100% !important;
-    margin: 0.5rem 0 !important;
+    margin: 0.5rem 0 !important; */
 }
 
 .form-label {
