@@ -11,4 +11,4 @@ export class CreateOrderCustomPromptTable1718000000000 implements MigrationInter
     public async down(queryRunner: QueryRunner): Promise<void> {
         throw new Error("InitialBaseline cannot be rolled back");
     }
-} 
+}

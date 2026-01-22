@@ -1,43 +1,46 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= title %></title>
+    <title>
+        <%= title %>
+    </title>
     <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
 
     <!-- 基础样式库 -->
     <link href="/static/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/vendor/font-awesome/css/all.min.css">
     <link href="/static/css/fonts.css" rel="stylesheet">
-    
+
     <!-- 体检对比页面专用样式 -->
     <link rel="stylesheet" href="/static/css/exam-comparison.css">
 
     <!-- 0. 首先引入 jQuery（必需） -->
-<script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/jquery.min.js"></script>
 
-<!-- 1. 然后引入 TinyMCE 富文本编辑器（必需） -->
-<script src="/static/vendor/tinymce/tinymce.min.js"></script>
+    <!-- 1. 然后引入 TinyMCE 富文本编辑器（必需） -->
+    <script src="/static/vendor/tinymce/tinymce.min.js"></script>
 
-<!-- 移除在本页未使用且不存在的脚本以避免404 -->
+    <!-- 移除在本页未使用且不存在的脚本以避免404 -->
 
-<!-- 6. 最后引入原有的随访话术脚本 -->
-<script src="/static/js/followwup-scirpt.js"></script>
-    
+    <!-- 6. 最后引入原有的随访话术脚本 -->
+    <script src="/static/js/followup-script.js"></script>
+
     <style>
         body {
             background-color: #f5f7fa;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
         }
-        
+
         .comparison-container {
             height: 100vh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
-        
+
         .comparison-header {
             background: white;
             border-bottom: 1px solid #dee2e6;
@@ -46,15 +49,15 @@
             position: sticky;
             top: 0;
             z-index: 100;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
         }
-        
+
         .comparison-content {
             flex: 1;
             display: flex;
             overflow: hidden;
         }
-        
+
         .comparison-columns {
             display: flex;
             width: 100%;
@@ -63,17 +66,17 @@
             padding: 1rem 0.5rem;
             gap: 1rem;
         }
-        
+
         .exam-column {
             flex: 0 0 380px;
             background: white;
             border-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
-        
+
         .column-header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -81,31 +84,31 @@
             text-align: center;
             position: relative;
         }
-        
+
         .column-title {
             font-size: 1.1rem;
             font-weight: 600;
             margin-bottom: 0.5rem;
         }
-        
+
         .column-subtitle {
             font-size: 0.9rem;
             opacity: 0.9;
         }
-        
+
         .column-navigation {
             background: #f8f9fa;
             border-bottom: 1px solid #dee2e6;
             padding: 0.75rem 1rem;
             flex-shrink: 0;
         }
-        
+
         .nav-menu {
             display: flex;
             flex-wrap: wrap;
             gap: 0.5rem;
         }
-        
+
         .nav-item {
             background: #e9ecef;
             color: #495057;
@@ -116,25 +119,25 @@
             transition: all 0.2s ease;
             text-decoration: none;
         }
-        
+
         .nav-item:hover {
             background: #007bff;
             color: white;
             text-decoration: none;
         }
-        
+
         .column-content {
             flex: 1;
             overflow-y: auto;
             padding: 1rem;
         }
-        
+
         .section {
             margin-bottom: 1.5rem;
             border-radius: 8px;
             overflow: hidden;
         }
-        
+
         .section-header {
             background: #f8f9fa;
             padding: 0.75rem 1rem;
@@ -176,44 +179,44 @@
             background: #6c757d;
             cursor: not-allowed;
         }
-        
+
         .section-content {
             background: white;
             border: 1px solid #dee2e6;
             border-top: none;
         }
-        
+
         .package-info {
             padding: 1rem;
         }
-        
+
         .package-name {
             font-weight: 600;
             color: #2c3e50;
             margin-bottom: 0.5rem;
         }
-        
+
         .package-details {
             display: grid;
             grid-template-columns: auto 1fr;
             gap: 0.5rem 1rem;
             font-size: 0.9rem;
         }
-        
+
         .detail-label {
             color: #6c757d;
             white-space: nowrap;
         }
-        
+
         .detail-value {
             color: #495057;
             font-weight: 500;
         }
-        
+
         .positive-indicators {
             padding: 1rem;
         }
-        
+
         .indicator-item {
             background: #fff3cd;
             border: 1px solid #ffeaa7;
@@ -221,30 +224,30 @@
             padding: 0.75rem;
             margin-bottom: 0.75rem;
         }
-        
+
         .indicator-item:last-child {
             margin-bottom: 0;
         }
-        
+
         .indicator-name {
             font-weight: 600;
             color: #856404;
             margin-bottom: 0.5rem;
         }
-        
+
         .indicator-interpretation {
             font-size: 0.9rem;
             color: #6c757d;
             line-height: 1.4;
         }
-        
+
         .measurements-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
             gap: 0.75rem;
             padding: 1rem;
         }
-        
+
         .measurement-item {
             background: #f8f9fa;
             padding: 0.75rem;
@@ -252,40 +255,40 @@
             text-align: center;
             border: 1px solid #e9ecef;
         }
-        
+
         .measurement-label {
             font-size: 0.75rem;
             color: #6c757d;
             margin-bottom: 0.25rem;
         }
-        
+
         .measurement-value {
             font-size: 1rem;
             font-weight: 600;
             color: #212529;
         }
-        
+
         .measurement-value .unit {
             font-size: 0.75rem;
             color: #6c757d;
             font-weight: 400;
         }
-        
+
         .department-sections {
             padding: 1rem;
         }
-        
+
         .department-section {
             border: 1px solid #e9ecef;
             border-radius: 6px;
             margin-bottom: 1rem;
             overflow: hidden;
         }
-        
+
         .department-section:last-child {
             margin-bottom: 0;
         }
-        
+
         .department-header {
             background: #f8f9fa;
             padding: 0.75rem 1rem;
@@ -293,11 +296,11 @@
             color: #495057;
             border-bottom: 1px solid #e9ecef;
         }
-        
+
         .department-items {
             padding: 0.75rem;
         }
-        
+
         .department-item {
             display: grid;
             grid-template-columns: 2fr 1fr 1fr;
@@ -307,33 +310,33 @@
             border-bottom: 1px solid #f8f9fa;
             font-size: 0.9rem;
         }
-        
+
         .department-item:last-child {
             border-bottom: none;
         }
-        
+
         .item-name {
             color: #495057;
         }
-        
+
         .item-value {
             font-weight: 500;
             text-align: center;
         }
-        
+
         .item-status {
             text-align: center;
         }
-        
+
         .status-normal {
             color: #28a745;
         }
-        
+
         .status-abnormal {
             color: #dc3545;
             font-weight: 600;
         }
-        
+
         .loading-state {
             display: flex;
             align-items: center;
@@ -341,14 +344,14 @@
             height: 200px;
             color: #6c757d;
         }
-        
+
         .no-data {
             text-align: center;
             padding: 2rem;
             color: #6c757d;
             font-style: italic;
         }
-        
+
         .back-button {
             background: #6c757d;
             color: white;
@@ -361,46 +364,46 @@
             gap: 0.5rem;
             transition: background-color 0.2s ease;
         }
-        
+
         .back-button:hover {
             background: #5a6268;
             color: white;
             text-decoration: none;
         }
-        
+
         /* 滚动条样式 */
         .comparison-columns::-webkit-scrollbar {
             height: 8px;
         }
-        
+
         .comparison-columns::-webkit-scrollbar-track {
             background: #f1f1f1;
             border-radius: 4px;
         }
-        
+
         .comparison-columns::-webkit-scrollbar-thumb {
             background: #c1c1c1;
             border-radius: 4px;
         }
-        
+
         .comparison-columns::-webkit-scrollbar-thumb:hover {
             background: #a8a8a8;
         }
-        
+
         .column-content::-webkit-scrollbar {
             width: 6px;
         }
-        
+
         .column-content::-webkit-scrollbar-track {
             background: #f1f1f1;
             border-radius: 3px;
         }
-        
+
         .column-content::-webkit-scrollbar-thumb {
             background: #c1c1c1;
             border-radius: 3px;
         }
-        
+
         .column-content::-webkit-scrollbar-thumb:hover {
             background: #a8a8a8;
         }
@@ -716,7 +719,7 @@
             font-size: 0.85rem;
             background: white;
             transition: all 0.3s ease;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
         }
 
         .search-input:focus {
@@ -835,10 +838,12 @@
                 transform: scale(1);
                 box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7);
             }
+
             70% {
                 transform: scale(1.02);
                 box-shadow: 0 0 0 10px rgba(255, 193, 7, 0);
             }
+
             100% {
                 transform: scale(1);
                 box-shadow: 0 0 0 0 rgba(255, 193, 7, 0);
@@ -846,9 +851,12 @@
         }
 
         @keyframes borderGlow {
-            0%, 100% {
+
+            0%,
+            100% {
                 opacity: 0;
             }
+
             50% {
                 opacity: 1;
             }
@@ -988,10 +996,12 @@
                 transform: scale(1);
                 box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.7);
             }
+
             70% {
                 transform: scale(1.02);
                 box-shadow: 0 0 0 10px rgba(33, 150, 243, 0);
             }
+
             100% {
                 transform: scale(1);
                 box-shadow: 0 0 0 0 rgba(33, 150, 243, 0);
@@ -999,9 +1009,12 @@
         }
 
         @keyframes quickJumpBorderGlow {
-            0%, 100% {
+
+            0%,
+            100% {
                 opacity: 0;
             }
+
             50% {
                 opacity: 1;
             }
@@ -1027,9 +1040,10 @@
             }
         }
     </style>
- </head>
- <body>
-     <div class="comparison-container">
+</head>
+
+<body>
+    <div class="comparison-container">
         <!-- 页面头部 -->
         <div class="comparison-header">
             <div class="header-main">
@@ -1039,16 +1053,13 @@
                     </h2>
                     <p class="text-muted mb-0">历次体检数据对比，便于趋势分析和健康评估</p>
                 </div>
-                
+
                 <!-- 搜索框区域 -->
                 <div class="search-container">
                     <div class="search-input-wrapper">
                         <i class="fas fa-search search-icon"></i>
-                        <input type="text" 
-                               class="search-input" 
-                               id="exam-search-input" 
-                               placeholder="搜索检查项目..."
-                               autocomplete="off">
+                        <input type="text" class="search-input" id="exam-search-input" placeholder="搜索检查项目..."
+                            autocomplete="off">
                         <button class="search-clear-btn" id="search-clear-btn" title="清除搜索">
                             <i class="fas fa-times"></i>
                         </button>
@@ -1057,7 +1068,7 @@
                         <i class="fas fa-search"></i>
                     </button>
                 </div>
-                
+
                 <div class="header-right">
                     <a href="/customer-health?customerId=<%= customerId %>" class="back-button">
                         <i class="fas fa-arrow-left"></i>
@@ -1065,7 +1076,7 @@
                     </a>
                 </div>
             </div>
-            
+
             <!-- 搜索结果信息 -->
             <div class="search-results-info" id="search-results-info" style="display: none;">
                 <span class="results-count"></span>
@@ -1074,7 +1085,7 @@
                 </button>
             </div>
         </div>
-        
+
         <!-- 对比内容区域 -->
         <div class="comparison-content">
             <div class="comparison-columns" id="comparison-columns">
@@ -1107,17 +1118,17 @@
     <!-- JavaScript库 -->
     <script src="/static/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/utils.js"></script>
-    
+
     <!-- 体检对比页面专用脚本 -->
     <script src="/static/js/exam-comparison.js"></script>
-    
+
     <script>
         // 页面初始化
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             // 确保导航栏没有选中任何项
             const navLinks = document.querySelectorAll('.nav-pill');
             navLinks.forEach(link => link.classList.remove('active'));
-            
+
             // 初始化体检对比功能
             if (typeof ExamComparison !== 'undefined') {
                 window.examComparison = new ExamComparison();
@@ -1126,4 +1137,5 @@
         });
     </script>
 </body>
+
 </html>

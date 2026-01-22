@@ -239,11 +239,12 @@ export class FollowupTaskController {
       const positionId = req.session?.positionId;
       const userRole = req.session?.userRole;
       const userId = req.session?.userId;
-      
-      const isAdmin = positionId === 1 || userId === 1 || userRole?.includes('管理员');
-      
+
+      const isAdmin =
+        positionId === 1 || userId === 1 || userRole?.includes("管理员");
+
       if (!isAdmin) {
-        throw new ForbiddenException('只有管理员可以编辑随访任务');
+        throw new ForbiddenException("只有管理员可以编辑随访任务");
       }
 
       const updatedTask = await this.FollowupTaskService.update(
@@ -281,7 +282,11 @@ export class FollowupTaskController {
   @ApiOperation({ summary: "更新指定ID的随访任务状态" })
   @ApiParam({ name: "id", description: "任务ID" })
   @ApiQuery({ name: "status", description: "状态", required: true })
-  @ApiQuery({ name: "sessionId", description: "通话会话ID（可选）", required: false })
+  @ApiQuery({
+    name: "sessionId",
+    description: "通话会话ID（可选）",
+    required: false,
+  })
   @ApiResponse({ status: 200, description: "更新成功", type: FollowupTask })
   @ApiResponse({ status: 404, description: "任务不存在" })
   async updateStatus(
@@ -292,7 +297,12 @@ export class FollowupTaskController {
   ): Promise<FollowupTask> {
     // 从会话中获取当前用户ID
     const currentUserId = req.session?.userId;
-    return this.FollowupTaskService.updateStatus(+id, status, currentUserId, sessionId);
+    return this.FollowupTaskService.updateStatus(
+      +id,
+      status,
+      currentUserId,
+      sessionId
+    );
   }
 
   @Delete(":id")
@@ -306,11 +316,12 @@ export class FollowupTaskController {
     const positionId = req.session?.positionId;
     const userRole = req.session?.userRole;
     const userId = req.session?.userId;
-    
-    const isAdmin = positionId === 1 || userId === 1 || userRole?.includes('管理员');
-    
+
+    const isAdmin =
+      positionId === 1 || userId === 1 || userRole?.includes("管理员");
+
     if (!isAdmin) {
-      throw new ForbiddenException('只有管理员可以删除随访任务');
+      throw new ForbiddenException("只有管理员可以删除随访任务");
     }
 
     return this.FollowupTaskService.remove(+id);

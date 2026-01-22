@@ -4,6 +4,7 @@ import { NestExpressApplication } from "@nestjs/platform-express";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { BullModule } from "@nestjs/bullmq";
+import { ScheduleModule } from "@nestjs/schedule";
 import { WinstonModule } from "nest-winston";
 import { createLoggerConfig } from "./common/logger/logger.config";
 import { createQueueConfig } from "./common/queue/queue.config";
@@ -106,6 +107,7 @@ import { HealthCheckModule } from "./gzh";
       isGlobal: true,
       envFilePath: [".env", ".env.local"],
     }),
+    ScheduleModule.forRoot(),
     WinstonModule.forRoot(createLoggerConfig()),
     BullModule.forRootAsync({
       imports: [ConfigModule],
