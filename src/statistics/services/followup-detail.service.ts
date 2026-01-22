@@ -145,7 +145,7 @@ export class FollowupDetailService {
             U.Name as staff_name,
             c.id as customer_id,
             c.name as customer_name,
-            IFNULL(cp.Phone, '--') as customer_phone,
+            IFNULL(tr.callee, IFNULL(cp.Phone, '--')) as customer_phone,
             fr.contact_result,
             IFNULL(fr.customer_cooperation, 0) as customer_cooperation,
             IFNULL(o.Charge, 0) as order_amount,
@@ -173,7 +173,8 @@ export class FollowupDetailService {
               session_id,
               MAX(record_url) as record_url,
               MAX(duration) as duration,
-              MAX(transcription) as transcription
+              MAX(transcription) as transcription,
+              MAX(callee) as callee
             FROM Tel_Record
             WHERE end_status = 1
             GROUP BY session_id

@@ -394,7 +394,6 @@
                 <th>完成率</th>
                 <th>接通率</th>
                 <th>配合度</th>
-                <th>录音完整率</th>
               </tr>
             </thead>
             <tbody id="performanceTableBody">
@@ -440,28 +439,25 @@
             <tbody>
               <tr>
                 <td><strong>工作量得分</strong></td>
-                <td><span class="badge bg-primary">30分</span></td>
+                <td><span class="badge bg-primary">50分</span></td>
                 <td>
-                  <div>任务数贡献：15分（每50个任务得满分）</div>
-                  <div>通话数贡献：15分（每100通电话得满分）</div>
+                  <div>任务数贡献：30分（每80个任务得满分）</div>
+                  <div>通话数贡献：20分（每150通电话得满分）</div>
                 </td>
               </tr>
               <tr>
                 <td><strong>效率得分</strong></td>
-                <td><span class="badge bg-success">40分</span></td>
+                <td><span class="badge bg-success">30分</span></td>
                 <td>
-                  <div>任务完成率：20分（完成率 × 20%）</div>
+                  <div>任务完成率：15分（完成率 × 15%）</div>
                   <div>电话接通率：15分（接通率 × 15%）</div>
-                  <div>通话时长：5分（平均300秒得满分）</div>
                 </td>
               </tr>
               <tr>
                 <td><strong>质量得分</strong></td>
-                <td><span class="badge bg-warning">30分</span></td>
+                <td><span class="badge bg-warning">20分</span></td>
                 <td>
-                  <div>客户配合度：10分（配合度比例 × 10%）</div>
-                  <div>录音完整率：10分（有录音比例 × 10%）</div>
-                  <div>内容质量：10分（根据随访内容字数评分）</div>
+                  <div>客户配合度：20分（配合度比例 × 20%）</div>
                 </td>
               </tr>
             </tbody>
@@ -505,22 +501,7 @@
               <tr>
                 <td><strong>配合度</strong></td>
                 <td>配合记录数 / 总记录数 × 100%</td>
-                <td>Followup_Record.cooperation_degree IN ('配合', '非常配合')</td>
-              </tr>
-              <tr>
-                <td><strong>录音完整率</strong></td>
-                <td>有录音数 / 总记录数 × 100%</td>
-                <td>Tel_Record.recording_url IS NOT NULL AND != ''</td>
-              </tr>
-              <tr>
-                <td><strong>内容质量分</strong></td>
-                <td>根据随访内容长度评分</td>
-                <td>
-                  &gt;100字: 10分<br>
-                  50-100字: 7分<br>
-                  20-50字: 5分<br>
-                  &lt;20字: 3分
-                </td>
+                <td>Followup_Record.customer_cooperation >= 4</td>
               </tr>
             </tbody>
           </table>
@@ -903,7 +884,6 @@
         const completionClass = item.completionRate >= 80 ? 'metric-high' : (item.completionRate >= 60 ? 'metric-medium' : 'metric-low');
         const connectionClass = item.connectionRate >= 80 ? 'metric-high' : (item.connectionRate >= 60 ? 'metric-medium' : 'metric-low');
         const cooperationClass = item.cooperationRate >= 80 ? 'metric-high' : (item.cooperationRate >= 60 ? 'metric-medium' : 'metric-low');
-        const recordingClass = item.recordingIntegrityRate >= 80 ? 'metric-high' : (item.recordingIntegrityRate >= 60 ? 'metric-medium' : 'metric-low');
 
         tbody.append(`
           <tr>
@@ -918,7 +898,6 @@
             <td><span class="metric-badge ${completionClass}">${item.completionRate}%</span></td>
             <td><span class="metric-badge ${connectionClass}">${item.connectionRate}%</span></td>
             <td><span class="metric-badge ${cooperationClass}">${item.cooperationRate}%</span></td>
-            <td><span class="metric-badge ${recordingClass}">${item.recordingIntegrityRate}%</span></td>
           </tr>
         `);
       });
@@ -1033,8 +1012,7 @@
         '通话数': item.callCount,
         '完成率': item.completionRate + '%',
         '接通率': item.connectionRate + '%',
-        '配合度': item.cooperationRate + '%',
-        '录音完整率': item.recordingIntegrityRate + '%'
+        '配合度': item.cooperationRate + '%'
       }));
 
       const ws = XLSX.utils.json_to_sheet(exportData);

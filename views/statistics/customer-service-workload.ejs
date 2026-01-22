@@ -409,6 +409,21 @@
                 </td>
               </tr>
             </tbody>
+            <tfoot>
+              <tr id="totalRow" style="font-weight: bold; background-color: #f8f9fa; border-top: 2px solid #dee2e6;">
+                <td colspan="2" class="text-end" style="padding: 12px;">合计</td>
+                <td id="tableAssignedTasks" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableCompletedTasks" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableCompletionRate" class="text-end" style="padding: 12px;">0.00%</td>
+                <td id="tableCalls" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableConnectedCalls" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableConnectionRate" class="text-end" style="padding: 12px;">0.00%</td>
+                <td id="tableCallDuration" class="text-end" style="padding: 12px;">0分钟</td>
+                <td id="tableAvgCallDuration" class="text-end" style="padding: 12px;">0分钟</td>
+                <td id="tableAvgDailyTasks" class="text-end" style="padding: 12px;">0.00</td>
+                <td id="tableAvgDailyCalls" class="text-end" style="padding: 12px;">0.00</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
@@ -859,8 +874,28 @@
             </td>
           </tr>
         `);
+        // 清空合计行
+        $('#tableAssignedTasks').text('0');
+        $('#tableCompletedTasks').text('0');
+        $('#tableCompletionRate').text('0.00%');
+        $('#tableCalls').text('0');
+        $('#tableConnectedCalls').text('0');
+        $('#tableConnectionRate').text('0.00%');
+        $('#tableCallDuration').text('0分钟');
+        $('#tableAvgCallDuration').text('0分钟');
+        $('#tableAvgDailyTasks').text('0.00');
+        $('#tableAvgDailyCalls').text('0.00');
         return;
       }
+
+      // 初始化合计变量
+      let sumAssignedTasks = 0;
+      let sumCompletedTasks = 0;
+      let sumCalls = 0;
+      let sumConnectedCalls = 0;
+      let sumTotalDuration = 0;
+      let sumAvgDailyTasks = 0;
+      let sumAvgDailyCalls = 0;
 
       data.forEach(function(item, index) {
         const rank = index + 1;
@@ -883,19 +918,47 @@
           <tr>
             <td><span class="rank-badge ${rankBadgeClass}">${rank}</span></td>
             <td><strong>${item.staffName}</strong></td>
-            <td>${item.assignedTasks}</td>
-            <td>${item.completedTasks}</td>
+            <td class="text-end">${item.assignedTasks}</td>
+            <td class="text-end">${item.completedTasks}</td>
             <td><span class="rate-badge ${completionClass}">${item.completionRate}</span></td>
-            <td>${item.totalCalls}</td>
-            <td>${item.connectedCalls}</td>
+            <td class="text-end">${item.totalCalls}</td>
+            <td class="text-end">${item.connectedCalls}</td>
             <td><span class="rate-badge ${connectionClass}">${item.connectionRate}</span></td>
-            <td>${Math.floor(item.totalDuration / 60)}分${item.totalDuration % 60}秒</td>
-            <td>${item.avgDuration}</td>
-            <td>${item.avgDailyTasks}</td>
-            <td>${item.avgDailyCalls}</td>
+            <td class="text-end">${Math.floor(item.totalDuration / 60)}分${item.totalDuration % 60}秒</td>
+            <td class="text-end">${item.avgDuration}</td>
+            <td class="text-end">${item.avgDailyTasks}</td>
+            <td class="text-end">${item.avgDailyCalls}</td>
           </tr>
         `);
+
+        // 累加合计值
+        sumAssignedTasks += parseInt(item.assignedTasks) || 0;
+        sumCompletedTasks += parseInt(item.completedTasks) || 0;
+        sumCalls += parseInt(item.totalCalls) || 0;
+        sumConnectedCalls += parseInt(item.connectedCalls) || 0;
+        sumTotalDuration += parseInt(item.totalDuration) || 0;
+        sumAvgDailyTasks += parseFloat(item.avgDailyTasks) || 0;
+        sumAvgDailyCalls += parseFloat(item.avgDailyCalls) || 0;
       });
+
+      // 计算平均值和百分比
+      const totalCompletionRate = sumAssignedTasks > 0 ? (sumCompletedTasks / sumAssignedTasks * 100).toFixed(2) : '0.00';
+      const totalConnectionRate = sumCalls > 0 ? (sumConnectedCalls / sumCalls * 100).toFixed(2) : '0.00';
+      const totalAvgCallDuration = sumConnectedCalls > 0 ? Math.floor(sumTotalDuration / sumConnectedCalls / 60) : 0;
+      const avgDailyTasks = data.length > 0 ? (sumAvgDailyTasks / data.length).toFixed(2) : '0.00';
+      const avgDailyCalls = data.length > 0 ? (sumAvgDailyCalls / data.length).toFixed(2) : '0.00';
+
+      // 更新合计行
+      $('#tableAssignedTasks').text(sumAssignedTasks);
+      $('#tableCompletedTasks').text(sumCompletedTasks);
+      $('#tableCompletionRate').text(totalCompletionRate + '%');
+      $('#tableCalls').text(sumCalls);
+      $('#tableConnectedCalls').text(sumConnectedCalls);
+      $('#tableConnectionRate').text(totalConnectionRate + '%');
+      $('#tableCallDuration').text(Math.floor(sumTotalDuration / 60) + '分钟');
+      $('#tableAvgCallDuration').text(totalAvgCallDuration + '分钟');
+      $('#tableAvgDailyTasks').text(avgDailyTasks);
+      $('#tableAvgDailyCalls').text(avgDailyCalls);
     }
 
     // 渲染图表

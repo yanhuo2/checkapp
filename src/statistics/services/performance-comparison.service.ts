@@ -19,8 +19,6 @@ export interface PerformanceData {
   connectionRate: number;
   avgCallDuration: number;
   cooperationRate: number;
-  recordingIntegrityRate: number;
-  contentQualityScore: number;
 }
 
 /**
@@ -284,17 +282,9 @@ export class PerformanceComparisonService {
       let qualityQuery = `
         SELECT 
           COUNT(DISTINCT fr.id) as total_records,
-          SUM(CASE WHEN fr.customer_cooperation >= 4 THEN 1 ELSE 0 END) as cooperative_records,
-          SUM(CASE WHEN tr.record_url IS NOT NULL AND tr.record_url != '' THEN 1 ELSE 0 END) as has_recording,
-          AVG(CASE 
-            WHEN LENGTH(TRIM(COALESCE(fr.content, ''))) > 100 THEN 10
-            WHEN LENGTH(TRIM(COALESCE(fr.content, ''))) > 50 THEN 7
-            WHEN LENGTH(TRIM(COALESCE(fr.content, ''))) > 20 THEN 5
-            ELSE 3
-          END) as content_quality
+          SUM(CASE WHEN fr.customer_cooperation >= 4 THEN 1 ELSE 0 END) as cooperative_records
         FROM Followup_Record fr
         INNER JOIN Followup_Task t ON fr.task_id = t.id
-        LEFT JOIN Tel_Record tr ON fr.session_id = tr.session_id AND tr.end_status = 1
         WHERE t.staff_id = ?
         AND DATE(fr.create_time) BETWEEN ? AND ?
       `;
@@ -319,34 +309,25 @@ export class PerformanceComparisonService {
         qualityResult[0]?.cooperative_records || '0',
         10,
       );
-      const hasRecording = parseInt(qualityResult[0]?.has_recording || '0', 10);
-      const contentQualityScore = parseFloat(
-        qualityResult[0]?.content_quality || '0',
-      );
 
       const cooperationRate =
         totalRecords > 0 ? (cooperativeRecords / totalRecords) * 100 : 0;
-      const recordingIntegrityRate =
-        totalRecords > 0 ? (hasRecording / totalRecords) * 100 : 0;
 
       // 4. 计算综合评分
-      // 工作量得分 (30分): 基于任务数和通话数
+      // 工作量得分 (50分): 基于任务数和通话数
+      // 任务数满分标准：80任务，通话数满分标准：150通话
       const workloadScore = Math.min(
-        30,
-        (taskCount / 50) * 15 + (callCount / 100) * 15,
+        50,
+        (taskCount / 80) * 30 + (callCount / 150) * 20,
       );
 
-      // 效率得分 (40分): 完成率20分 + 接通率15分 + 通话时长5分
+      // 效率得分 (30分): 完成率15分 + 接通率15分
       const efficiencyScore =
-        (completionRate / 100) * 20 +
-        (connectionRate / 100) * 15 +
-        Math.min(5, (avgCallDuration / 300) * 5);
+        (completionRate / 100) * 15 +
+        (connectionRate / 100) * 15;
 
-      // 质量得分 (30分): 配合度10分 + 录音完整率10分 + 内容质量10分
-      const qualityScore =
-        (cooperationRate / 100) * 10 +
-        (recordingIntegrityRate / 100) * 10 +
-        contentQualityScore;
+      // 质量得分 (20分): 仅考虑客户配合度
+      const qualityScore = (cooperationRate / 100) * 20;
 
       // 综合得分
       const totalScore = parseFloat(
@@ -368,8 +349,6 @@ export class PerformanceComparisonService {
         connectionRate: parseFloat(connectionRate.toFixed(2)),
         avgCallDuration: parseFloat(avgCallDuration.toFixed(0)),
         cooperationRate: parseFloat(cooperationRate.toFixed(2)),
-        recordingIntegrityRate: parseFloat(recordingIntegrityRate.toFixed(2)),
-        contentQualityScore: parseFloat(contentQualityScore.toFixed(2)),
       };
     } catch (error) {
       this.logger.error(
@@ -391,8 +370,6 @@ export class PerformanceComparisonService {
         connectionRate: 0,
         avgCallDuration: 0,
         cooperationRate: 0,
-        recordingIntegrityRate: 0,
-        contentQualityScore: 0,
       };
     }
   }

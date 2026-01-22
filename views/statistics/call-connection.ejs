@@ -383,6 +383,18 @@
                 </td>
               </tr>
             </tbody>
+            <tfoot>
+              <tr style="font-weight: bold; background-color: #f8f9fa; border-top: 2px solid #dee2e6;">
+                <td class="text-end" style="padding: 12px;">合计</td>
+                <td id="tableTotalCalls" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableConnectedCalls" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableNoAnswerCalls" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableBusyCalls" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableFailedCalls" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableConnectionRate" class="text-end" style="padding: 12px;">0.00%</td>
+                <td id="tableAvgCallsPerTask" class="text-end" style="padding: 12px;">-</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
@@ -789,8 +801,23 @@
             </td>
           </tr>
         `);
+        // 清空合计行
+        $('#tableTotalCalls').text('0');
+        $('#tableConnectedCalls').text('0');
+        $('#tableNoAnswerCalls').text('0');
+        $('#tableBusyCalls').text('0');
+        $('#tableFailedCalls').text('0');
+        $('#tableConnectionRate').text('0.00%');
+        $('#tableAvgCallsPerTask').text('-');
         return;
       }
+
+      // 初始化合计变量
+      let sumTotalCalls = 0;
+      let sumConnectedCalls = 0;
+      let sumNoAnswerCalls = 0;
+      let sumBusyCalls = 0;
+      let sumFailedCalls = 0;
 
       data.forEach(function(item) {
         const connectionRate = parseFloat(item.connectionRate);
@@ -801,16 +828,35 @@
         tbody.append(`
           <tr>
             <td>${item.timePeriod}</td>
-            <td>${item.totalCalls}</td>
-            <td>${item.connectedCalls}</td>
-            <td>${item.noAnswerCalls}</td>
-            <td>${item.busyCalls}</td>
-            <td>${item.failedCalls}</td>
+            <td class="text-end">${item.totalCalls}</td>
+            <td class="text-end">${item.connectedCalls}</td>
+            <td class="text-end">${item.noAnswerCalls}</td>
+            <td class="text-end">${item.busyCalls}</td>
+            <td class="text-end">${item.failedCalls}</td>
             <td><span class="rate-badge ${rateClass}">${item.connectionRate}</span></td>
-            <td>${item.avgCallsPerTask}</td>
+            <td class="text-end">${item.avgCallsPerTask}</td>
           </tr>
         `);
+
+        // 累加合计值
+        sumTotalCalls += parseInt(item.totalCalls) || 0;
+        sumConnectedCalls += parseInt(item.connectedCalls) || 0;
+        sumNoAnswerCalls += parseInt(item.noAnswerCalls) || 0;
+        sumBusyCalls += parseInt(item.busyCalls) || 0;
+        sumFailedCalls += parseInt(item.failedCalls) || 0;
       });
+
+      // 计算合计接通率
+      const totalConnectionRate = sumTotalCalls > 0 ? (sumConnectedCalls / sumTotalCalls * 100).toFixed(2) : '0.00';
+
+      // 更新合计行
+      $('#tableTotalCalls').text(sumTotalCalls);
+      $('#tableConnectedCalls').text(sumConnectedCalls);
+      $('#tableNoAnswerCalls').text(sumNoAnswerCalls);
+      $('#tableBusyCalls').text(sumBusyCalls);
+      $('#tableFailedCalls').text(sumFailedCalls);
+      $('#tableConnectionRate').text(totalConnectionRate + '%');
+      $('#tableAvgCallsPerTask').text('-');
     }
 
     function renderCharts(data) {

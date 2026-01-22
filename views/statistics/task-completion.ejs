@@ -477,6 +477,20 @@
                 </td>
               </tr>
             </tbody>
+            <tfoot>
+              <tr id="totalRow" style="font-weight: bold; background-color: #f8f9fa; border-top: 2px solid #dee2e6;">
+                <td colspan="2" class="text-end" style="padding: 12px;">合计</td>
+                <td id="tableAssignedTasks" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableCompletedTasks" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableProcessingTasks" class="text-end" style="padding: 12px;">0</td>
+                <td id="tablePendingTasks" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableCancelledTasks" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableCompletionRate" class="text-end" style="padding: 12px;">0.00%</td>
+                <td id="tableAvgCompletionDuration" class="text-end" style="padding: 12px;">0分钟</td>
+                <td id="tableOverdueTasks" class="text-end" style="padding: 12px;">0</td>
+                <td id="tableOnTimeCompletionRate" class="text-end" style="padding: 12px;">0.00%</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
@@ -906,8 +920,28 @@
             </td>
           </tr>
         `);
+        // 清空合计行
+        $('#tableAssignedTasks').text('0');
+        $('#tableCompletedTasks').text('0');
+        $('#tableProcessingTasks').text('0');
+        $('#tablePendingTasks').text('0');
+        $('#tableCancelledTasks').text('0');
+        $('#tableCompletionRate').text('0.00%');
+        $('#tableAvgCompletionDuration').text('0分钟');
+        $('#tableOverdueTasks').text('0');
+        $('#tableOnTimeCompletionRate').text('0.00%');
         return;
       }
+
+      // 初始化合计变量
+      let sumTotalTasks = 0;
+      let sumCompletedTasks = 0;
+      let sumProcessingTasks = 0;
+      let sumPendingTasks = 0;
+      let sumCancelledTasks = 0;
+      let sumAvgCompletionTime = 0;
+      let sumOverdueTasks = 0;
+      let validAvgTimeCount = 0;
 
       data.forEach(function(item, index) {
         const rank = index + 1;
@@ -947,18 +981,65 @@
           <tr>
             <td><span class="rank-badge ${rankBadgeClass}">${rank}</span></td>
             <td><strong>${item.dictName}</strong></td>
-            <td>${item.totalTasks}</td>
-            <td>${item.completedTasks}</td>
-            <td>${item.processingTasks}</td>
-            <td>${item.pendingTasks}</td>
-            <td>${item.cancelledTasks}</td>
+            <td class="text-end">${item.totalTasks}</td>
+            <td class="text-end">${item.completedTasks}</td>
+            <td class="text-end">${item.processingTasks}</td>
+            <td class="text-end">${item.pendingTasks}</td>
+            <td class="text-end">${item.cancelledTasks}</td>
             <td><span class="rate-badge ${completionClass}">${item.completionRate}</span></td>
-            <td>${avgTimeDisplay}</td>
-            <td>${item.overdueTasks}</td>
+            <td class="text-end">${avgTimeDisplay}</td>
+            <td class="text-end">${item.overdueTasks}</td>
             <td><span class="rate-badge ${ontimeClass}">${item.ontimeRate}</span></td>
           </tr>
         `);
+
+        // 累加合计值
+        sumTotalTasks += parseInt(item.totalTasks) || 0;
+        sumCompletedTasks += parseInt(item.completedTasks) || 0;
+        sumProcessingTasks += parseInt(item.processingTasks) || 0;
+        sumPendingTasks += parseInt(item.pendingTasks) || 0;
+        sumCancelledTasks += parseInt(item.cancelledTasks) || 0;
+        sumOverdueTasks += parseInt(item.overdueTasks) || 0;
+        
+        // 只累加有效的平均完成时长（非负数）
+        if (minutes >= 0) {
+          sumAvgCompletionTime += minutes;
+          validAvgTimeCount++;
+        }
       });
+
+      // 计算平均值和百分比
+      const totalCompletionRate = sumTotalTasks > 0 ? (sumCompletedTasks / sumTotalTasks * 100).toFixed(2) : '0.00';
+      const avgCompletionMinutes = validAvgTimeCount > 0 ? Math.floor(sumAvgCompletionTime / validAvgTimeCount) : 0;
+      
+      // 格式化平均完成时长
+      let avgTimeDisplay = '';
+      if (avgCompletionMinutes < 60) {
+        avgTimeDisplay = `${avgCompletionMinutes}分钟`;
+      } else if (avgCompletionMinutes < 1440) {
+        const hours = Math.floor(avgCompletionMinutes / 60);
+        const mins = avgCompletionMinutes % 60;
+        avgTimeDisplay = mins > 0 ? `${hours}小时${mins}分` : `${hours}小时`;
+      } else {
+        const days = Math.floor(avgCompletionMinutes / 1440);
+        const hours = Math.floor((avgCompletionMinutes % 1440) / 60);
+        avgTimeDisplay = hours > 0 ? `${days}天${hours}小时` : `${days}天`;
+      }
+      
+      // 计算准时完成率（完成任务 - 超时任务）/ 完成任务
+      const onTimeCompletionRate = sumCompletedTasks > 0 ? 
+        ((sumCompletedTasks - sumOverdueTasks) / sumCompletedTasks * 100).toFixed(2) : '0.00';
+
+      // 更新合计行
+      $('#tableAssignedTasks').text(sumTotalTasks);
+      $('#tableCompletedTasks').text(sumCompletedTasks);
+      $('#tableProcessingTasks').text(sumProcessingTasks);
+      $('#tablePendingTasks').text(sumPendingTasks);
+      $('#tableCancelledTasks').text(sumCancelledTasks);
+      $('#tableCompletionRate').text(totalCompletionRate + '%');
+      $('#tableAvgCompletionDuration').text(avgTimeDisplay);
+      $('#tableOverdueTasks').text(sumOverdueTasks);
+      $('#tableOnTimeCompletionRate').text(onTimeCompletionRate + '%');
     }
 
     // 渲染图表

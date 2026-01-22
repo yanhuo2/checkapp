@@ -1056,10 +1056,14 @@
         afterDatasetsDraw(chart) {
           const { ctx } = chart;
           ctx.save();
-          ctx.font = '12px sans-serif';
+          ctx.font = '11px sans-serif';
           ctx.fillStyle = '#2d3748';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
+          
+          // 收集所有标签位置以检测重叠
+          const labelPositions = [];
+          
           chart.data.datasets.forEach((dataset, datasetIndex) => {
             const meta = chart.getDatasetMeta(datasetIndex);
             if (meta.hidden) {
@@ -1073,15 +1077,29 @@
               }
               const isRate = dataset.label && dataset.label.indexOf('复查率') > -1;
               const labelText = isRate ? `${value.toFixed(2)}%` : `${value}`;
-              ctx.fillText(labelText, element.x, element.y - 4);
+              
+              // 计算标签位置，根据数据集索引交错显示
+              let yOffset = -5;
+              if (datasetIndex === 1) {
+                yOffset = -18; // 第二个数据集（复查次数）标签上移
+              } else if (datasetIndex === 2) {
+                yOffset = -31; // 第三个数据集（复查率）标签再上移
+              }
+              
+              const x = element.x;
+              const y = element.y + yOffset;
+              
+              // 绘制标签
+              ctx.fillText(labelText, x, y);
+              labelPositions.push({ x, y, text: labelText });
             });
           });
           ctx.restore();
         }
       };
       // 根据点数动态设置画布宽度：跨度大时支持横向滚动查看
-      // 每个数据点的宽度：按天时至少40px（保证柱状图不会太窄），按月时90px
-      const pixelsPerPoint = trendDimension === 'month' ? 90 : 40;
+      // 每个数据点的宽度：按天时至少60px（保证柱状图间距足够），按月时120px
+      const pixelsPerPoint = trendDimension === 'month' ? 120 : 60;
       // 容器总宽度：至少占满屏幕宽度，天数多时按比例扩展
       const targetWidth = Math.max(window.innerWidth - 80, allDates.length * pixelsPerPoint);
       if (wrap) {
@@ -1133,6 +1151,8 @@
               borderColor: '#4299e1',
               borderWidth: 1,
               yAxisID: 'y',
+              barPercentage: 0.7,
+              categoryPercentage: 0.8,
             },
             {
               type: 'bar',
@@ -1142,6 +1162,8 @@
               borderColor: '#48bb78',
               borderWidth: 1,
               yAxisID: 'y',
+              barPercentage: 0.7,
+              categoryPercentage: 0.8,
             },
             {
               type: 'bar',
@@ -1151,6 +1173,8 @@
               borderColor: '#ed8936',
               borderWidth: 1,
               yAxisID: 'y1',
+              barPercentage: 0.7,
+              categoryPercentage: 0.8,
             }
           ]
         },
