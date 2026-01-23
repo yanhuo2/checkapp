@@ -260,38 +260,48 @@
       </button>
     </div>
 
-    <!-- 汇总统计 -->
-    <div class="stats-summary" id="summaryCard" style="display: none;">
+    <!-- 汇总统计（10个核心指标） -->
+    <div class="stats-summary" id="statsCard" style="display: none;">
       <div class="stats-grid">
         <div class="stat-item">
-          <div class="stat-value" id="totalStaff">0</div>
-          <div class="stat-label">客服人数</div>
-        </div>
-        <div class="stat-item">
           <div class="stat-value" id="totalTasks">0</div>
-          <div class="stat-label">总任务数</div>
+          <div class="stat-label">总分配任务</div>
         </div>
         <div class="stat-item">
           <div class="stat-value" id="completedTasks">0</div>
-          <div class="stat-label">已完成</div>
+          <div class="stat-label">总完成任务</div>
         </div>
         <div class="stat-item">
-          <div class="stat-value" id="avgRate">0%</div>
-          <div class="stat-label">平均完成率</div>
+          <div class="stat-value" id="completionRate">0%</div>
+          <div class="stat-label">完成率</div>
         </div>
-      </div>
-      <div class="stats-grid-3">
+        <div class="stat-item">
+          <div class="stat-value" id="totalDuration">0</div>
+          <div class="stat-label">总通话时长</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="avgDuration">0</div>
+          <div class="stat-label">平均通话时长</div>
+        </div>
         <div class="stat-item">
           <div class="stat-value" id="totalCalls">0</div>
-          <div class="stat-label">总通话</div>
+          <div class="stat-label">总拨打次数</div>
         </div>
         <div class="stat-item">
           <div class="stat-value" id="connectedCalls">0</div>
-          <div class="stat-label">接通数</div>
+          <div class="stat-label">接通次数</div>
         </div>
         <div class="stat-item">
-          <div class="stat-value" id="avgDuration">0秒</div>
-          <div class="stat-label">平均时长</div>
+          <div class="stat-value" id="connectionRate">0%</div>
+          <div class="stat-label">接通率</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="validFollowups">0</div>
+          <div class="stat-label">有效随访数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="avgCooperation">0</div>
+          <div class="stat-label">平均配合度</div>
         </div>
       </div>
     </div>

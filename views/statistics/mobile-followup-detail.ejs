@@ -67,6 +67,15 @@
       font-weight: 600;
       color: #666;
       margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-label-hint {
+      font-size: 11px;
+      font-weight: normal;
+      color: #999;
     }
 
     .filter-select {
@@ -76,6 +85,22 @@
       border-radius: 8px;
       font-size: 14px;
       margin-bottom: 12px;
+      background: white;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="%23666" d="M8 11L3 6h10z"/></svg>');
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 12px;
+      padding-right: 30px;
+    }
+
+    .filter-select[multiple] {
+      background-image: none;
+      padding-right: 12px;
+      height: auto;
+      min-height: 44px;
     }
 
     .btn-search {
@@ -88,6 +113,19 @@
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .btn-reset {
+      width: 100%;
+      padding: 12px;
+      background: white;
+      color: #667eea;
+      border: 2px solid #667eea;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
     }
 
     .detail-card {
@@ -275,17 +313,44 @@
 
   <div class="content">
     <div class="filter-card">
-      <div class="filter-label">时间范围</div>
+      <div class="filter-label">
+        <span>时间范围</span>
+      </div>
       <select class="filter-select" id="timeRange">
         <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
         <option value="thisWeek">本周</option>
+        <option value="lastWeek">上周</option>
         <option value="thisMonth" selected>本月</option>
         <option value="lastMonth">上月</option>
         <option value="last7Days">最近7天</option>
         <option value="last30Days">最近30天</option>
+        <option value="last90Days">最近90天</option>
+        <option value="thisYear">本年度</option>
+        <option value="lastYear">去年</option>
       </select>
+
+      <div class="filter-label">
+        <span>客服人员</span>
+        <span class="filter-label-hint" id="staffSelectLabel">全选</span>
+      </div>
+      <select id="staffSelect" class="filter-select" multiple size="5">
+        <option value="">加载中...</option>
+      </select>
+
+      <div class="filter-label">
+        <span>任务类型</span>
+        <span class="filter-label-hint" id="taskTypeSelectLabel">全选</span>
+      </div>
+      <select id="taskTypeSelect" class="filter-select" multiple size="5">
+        <option value="">加载中...</option>
+      </select>
+
       <button class="btn-search" onclick="loadData()">
         <i class="fas fa-search me-2"></i>查询
+      </button>
+      <button class="btn-reset" onclick="resetFilters()">
+        <i class="fas fa-redo me-2"></i>重置
       </button>
     </div>
 
@@ -305,9 +370,93 @@
   </div>
 
   <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
   <script>
     let currentPage = 1;
     let totalPages = 1;
+
+    // 页面加载时初始化
+    $(function() {
+      loadStaffList();
+      loadTaskTypes();
+      loadData();
+    });
+
+    // 加载客服列表
+    function loadStaffList() {
+      $.get('/statistics/followup-detail/staff-list')
+        .done(function(response) {
+          if (response.code === 200 && response.data) {
+            const $select = $('#staffSelect');
+            $select.empty();
+            response.data.forEach(function(staff) {
+              $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+            });
+            // 默认全选
+            $select.find('option').prop('selected', true);
+            updateStaffLabel();
+          }
+        })
+        .fail(function() {
+          $('#staffSelect').html('<option value="">加载失败</option>');
+        });
+    }
+
+    // 加载任务类型列表
+    function loadTaskTypes() {
+      $.get('/statistics/followup-detail/task-types')
+        .done(function(response) {
+          if (response.code === 200 && response.data) {
+            const $select = $('#taskTypeSelect');
+            $select.empty();
+            response.data.forEach(function(type) {
+              $select.append(`<option value="${type.id}">${type.name}</option>`);
+            });
+            // 默认全选
+            $select.find('option').prop('selected', true);
+            updateTaskTypeLabel();
+          }
+        })
+        .fail(function() {
+          $('#taskTypeSelect').html('<option value="">加载失败</option>');
+        });
+    }
+
+    // 更新客服选择提示
+    function updateStaffLabel() {
+      const selected = $('#staffSelect').val() || [];
+      const total = $('#staffSelect option').length;
+      if (selected.length === 0 || selected.length === total) {
+        $('#staffSelectLabel').text('全选');
+      } else {
+        $('#staffSelectLabel').text(`已选${selected.length}个`);
+      }
+    }
+
+    // 更新任务类型选择提示
+    function updateTaskTypeLabel() {
+      const selected = $('#taskTypeSelect').val() || [];
+      const total = $('#taskTypeSelect option').length;
+      if (selected.length === 0 || selected.length === total) {
+        $('#taskTypeSelectLabel').text('全选');
+      } else {
+        $('#taskTypeSelectLabel').text(`已选${selected.length}个`);
+      }
+    }
+
+    // 监听选择变化
+    $('#staffSelect').on('change', updateStaffLabel);
+    $('#taskTypeSelect').on('change', updateTaskTypeLabel);
+
+    // 重置筛选条件
+    function resetFilters() {
+      $('#timeRange').val('thisMonth');
+      $('#staffSelect option').prop('selected', true);
+      $('#taskTypeSelect option').prop('selected', true);
+      updateStaffLabel();
+      updateTaskTypeLabel();
+      loadData();
+    }
 
     function loadData() {
       loadPage(1);
@@ -315,9 +464,28 @@
 
     function loadPage(page) {
       const timeRange = $('#timeRange').val();
+      const staffIds = $('#staffSelect').val() || [];
+      const taskTypeIds = $('#taskTypeSelect').val() || [];
+      
       $('#loadingOverlay').css('display', 'flex');
 
-      $.get('/statistics/followup-detail/data', { timeRange, page, pageSize: 10 })
+      const params = { 
+        timeRange: timeRange,
+        page: page,
+        pageSize: 10
+      };
+
+      // 添加客服筛选（如果不是全选）
+      if (staffIds.length > 0 && staffIds.length < $('#staffSelect option').length) {
+        params.staffIds = staffIds.join(',');
+      }
+
+      // 添加任务类型筛选（如果不是全选）
+      if (taskTypeIds.length > 0 && taskTypeIds.length < $('#taskTypeSelect option').length) {
+        params.taskTypeIds = taskTypeIds.join(',');
+      }
+
+      $.get('/statistics/followup-detail/data', params)
         .done(function(response) {
           if (response.code === 200 && response.data) {
             currentPage = response.data.page;
@@ -348,6 +516,13 @@
         const coopLevel = item.customerCooperation || 0;
         const hasRecording = item.recordingUrl && item.recordingUrl !== '--';
         
+        // 任务状态
+        const statusText = item.taskStatus === 'completed' ? '已完成' : 
+                          item.taskStatus === 'processing' ? '进行中' : 
+                          item.taskStatus === 'pending' ? '待处理' : '未知';
+        const statusClass = item.taskStatus === 'completed' ? 'status-completed' : 
+                           item.taskStatus === 'processing' ? 'status-processing' : 'status-pending';
+        
         html += `
           <div class="detail-card">
             <div class="detail-header">
@@ -359,8 +534,18 @@
               <div class="detail-value">${item.staffName || '--'}</div>
             </div>
             <div class="detail-row">
+              <div class="detail-label">电话：</div>
+              <div class="detail-value">${item.customerPhone || '--'}</div>
+            </div>
+            <div class="detail-row">
               <div class="detail-label">联系结果：</div>
               <div class="detail-value">${item.contactResult || '--'}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">状态：</div>
+              <div class="detail-value">
+                <span class="task-status ${statusClass}">${statusText}</span>
+              </div>
             </div>
             <div class="detail-row">
               <div class="detail-label">配合度：</div>

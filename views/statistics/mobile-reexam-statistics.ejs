@@ -99,6 +99,14 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
 
+    .summary-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
     .summary-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -107,21 +115,27 @@
 
     .summary-item {
       text-align: center;
-      padding: 12px;
-      background: #f8f9fa;
-      border-radius: 8px;
+      padding: 16px 12px;
+      background: linear-gradient(135deg, #f6f8fb 0%, #ffffff 100%);
+      border-radius: 12px;
+      border: 1px solid #e9ecef;
     }
 
     .summary-value {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 700;
-      color: #30cfd0;
-      margin-bottom: 4px;
+      color: #667eea;
+      margin-bottom: 6px;
     }
 
     .summary-label {
       font-size: 12px;
-      color: #999;
+      color: #666;
+      font-weight: 500;
+    }
+
+    .summary-item.highlight .summary-value {
+      color: #10b981;
     }
 
     .reexam-list {
@@ -223,15 +237,42 @@
       <div class="filter-label">时间范围</div>
       <select class="filter-select" id="timeRange">
         <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
         <option value="thisWeek">本周</option>
+        <option value="lastWeek">上周</option>
         <option value="thisMonth" selected>本月</option>
         <option value="lastMonth">上月</option>
         <option value="last7Days">最近7天</option>
         <option value="last30Days">最近30天</option>
+        <option value="last90Days">最近90天</option>
+        <option value="thisYear">本年度</option>
+        <option value="lastYear">去年</option>
       </select>
       <button class="btn-search" onclick="loadData()">
         <i class="fas fa-search me-2"></i>查询
       </button>
+    </div>
+
+    <!-- 汇总指标卡片（4个核心指标） -->
+    <div class="summary-card" id="summaryCard" style="display: none;">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-value" id="totalFollowups">0</div>
+          <div class="summary-label">总随访数</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="totalReexams">0</div>
+          <div class="summary-label">复查数</div>
+        </div>
+        <div class="summary-item highlight">
+          <div class="summary-value" id="reexamRate">0%</div>
+          <div class="summary-label">复查率</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="avgDays">0天</div>
+          <div class="summary-label">平均间隔</div>
+        </div>
+      </div>
     </div>
 
     <div class="summary-card" id="summaryCard" style="display: none;">
