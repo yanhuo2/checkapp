@@ -235,8 +235,7 @@
           统计客户在随访后的复查情况，判定规则：随访后产生新订单视为有效复查
         </p>
       </div>
-      <div class="d-flex gap-2">
-        <button id="exportBtn" class="btn btn-success">
+      <button id="exportBtn" class="btn btn-success">
           <i class="fas fa-file-excel me-2"></i>导出Excel
         </button>
       </div>
@@ -1312,6 +1311,34 @@
     function hideLoading() {
       $('#loadingOverlay').hide();
     }
+  </script>
+
+  <!-- 移动端二维码模态框 -->
+  <div class="modal fade" id="mobileQRModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-mobile-alt me-2"></i>移动端扫码查看</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <div id="qrcodeContainer"></div>
+          <p class="mt-3 text-muted">使用手机扫描二维码访问移动端报表</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    $('#mobileQRModal').on('show.bs.modal', function() {
+      const container = document.getElementById('qrcodeContainer');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: window.location.origin + '/statistics/mobile/reexam-statistics',
+        width: 256,
+        height: 256,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    });
   </script>
 </body>
 </html>

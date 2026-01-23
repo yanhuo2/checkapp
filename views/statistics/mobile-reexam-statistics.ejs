@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>复查情况统计表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <script src="/static/js/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+      background: #f5f7fa;
+      min-height: 100vh;
+      padding-bottom: 20px;
+    }
+
+    .mobile-header {
+      position: sticky;
+      top: 0;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      padding: 0;
+      margin-right: 12px;
+      cursor: pointer;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .content {
+      padding: 12px;
+    }
+
+    .filter-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .filter-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .filter-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .btn-search {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .summary-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .summary-item {
+      text-align: center;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .summary-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #30cfd0;
+      margin-bottom: 4px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .reexam-list {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .list-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 12px;
+    }
+
+    .reexam-item {
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .reexam-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .task-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .rate-badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .rate-high { background: #d1fae5; color: #047857; }
+    .rate-medium { background: #fef3c7; color: #b45309; }
+    .rate-low { background: #fee2e2; color: #b91c1c; }
+
+    .reexam-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #999;
+    }
+
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="back-btn" onclick="window.history.back()">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">复查情况统计表</div>
+  </div>
+
+  <div class="content">
+    <div class="filter-card">
+      <div class="filter-label">时间范围</div>
+      <select class="filter-select" id="timeRange">
+        <option value="today">今天</option>
+        <option value="thisWeek">本周</option>
+        <option value="thisMonth" selected>本月</option>
+        <option value="lastMonth">上月</option>
+        <option value="last7Days">最近7天</option>
+        <option value="last30Days">最近30天</option>
+      </select>
+      <button class="btn-search" onclick="loadData()">
+        <i class="fas fa-search me-2"></i>查询
+      </button>
+    </div>
+
+    <div class="summary-card" id="summaryCard" style="display: none;">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-value" id="totalFollowups">0</div>
+          <div class="summary-label">总随访数</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="reexamCount">0</div>
+          <div class="summary-label">复查数</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="reexamRate">0%</div>
+          <div class="summary-label">复查率</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="avgDays">0</div>
+          <div class="summary-label">平均间隔(天)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reexam-list" style="margin-bottom: 12px;">
+      <div class="list-title">复查率对比图</div>
+      <canvas id="reexamChart" style="height: 220px; max-height: 220px;"></canvas>
+    </div>
+
+    <div class="reexam-list">
+      <div class="list-title">任务类型复查统计</div>
+      <div id="reexamList">
+        <div class="empty-state">点击查询按钮加载数据</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script>
+    let reexamChart = null;
+
+    function loadData() {
+      const timeRange = $('#timeRange').val();
+      $('#loadingOverlay').css('display', 'flex');
+
+      Promise.all([
+        $.get('/statistics/reexam-statistics/data', { timeRange }),
+        $.get('/statistics/reexam-statistics/summary', { timeRange })
+      ]).then(([dataResp, summaryResp]) => {
+        if (dataResp.code === 200) {
+          renderReexamList(dataResp.data);
+        }
+        if (summaryResp.code === 200) {
+          renderSummary(summaryResp.data);
+        }
+      }).catch(() => {
+        showError('数据加载失败');
+      }).finally(() => {
+        $('#loadingOverlay').hide();
+      });
+    }
+
+    function renderSummary(data) {
+      $('#totalFollowups').text(data.totalFollowups);
+      $('#reexamCount').text(data.reexamCount);
+      $('#reexamRate').text(data.reexamRate);
+      $('#avgDays').text(data.avgDaysToReexam || 0);
+      $('#summaryCard').show();
+    }
+
+    function renderReexamList(data) {
+      if (!data || data.length === 0) {
+        $('#reexamList').html('<div class="empty-state">暂无数据</div>');
+        return;
+      }
+
+      // 渲染图表
+      const ctx = document.getElementById('reexamChart');
+      if (ctx) {
+        if (reexamChart) reexamChart.destroy();
+        
+        reexamChart = new Chart(ctx.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: data.map(item => item.staffName || '未知'),
+            datasets: [{
+              label: '复查率(%)',
+              data: data.map(item => parseFloat(item.reexamRate || '0')),
+              backgroundColor: 'rgba(102, 126, 234, 0.8)'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            aspectRatio: 2,
+            scales: {
+              y: { beginAtZero: true, max: 100 }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+
+      let html = '';
+      data.forEach(item => {
+        const rate = parseFloat(item.reexamRate || '0');
+        const rateClass = rate >= 30 ? 'rate-high' : (rate >= 15 ? 'rate-medium' : 'rate-low');
+        
+        html += `
+          <div class="reexam-item">
+            <div class="reexam-header">
+              <div class="task-name">${item.staffName || '未知客服'}</div>
+              <div class="rate-badge ${rateClass}">${item.reexamRate}%</div>
+            </div>
+            <div class="reexam-stats">
+              <div>随访：${item.totalFollowups || 0}</div>
+              <div>复查：${item.reexamCount || 0}</div>
+              <div>平均${Math.round(item.avgDaysToReexam || 0)}天</div>
+            </div>
+          </div>
+        `;
+      });
+      $('#reexamList').html(html);
+    }
+
+    function showError(msg) {
+      $('#reexamList').html(`<div class="empty-state"><i class="fas fa-exclamation-circle"></i><div>${msg}</div></div>`);
+    }
+
+    $(function() {
+      $('#loadingOverlay').hide();
+    });
+
+    window.addEventListener('pageshow', function() {
+      $('#loadingOverlay').hide();
+    });
+  </script>
+</body>
+</html>

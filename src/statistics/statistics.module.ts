@@ -22,7 +22,6 @@ import { TimeTrendService } from './services/time-trend.service';
 import { ReexamStatisticsService } from './services/reexam-statistics.service';
 import { ReexamDetailService } from './services/reexam-detail.service';
 import { FollowupDetailService } from './services/followup-detail.service';
-import { MobileReportService } from './services/mobile-report.service';
 
 @Module({
   controllers: [
@@ -51,7 +50,6 @@ import { MobileReportService } from './services/mobile-report.service';
     ReexamStatisticsService,
     ReexamDetailService,
     FollowupDetailService,
-    MobileReportService,
   ],
   exports: [
     StatisticsService,

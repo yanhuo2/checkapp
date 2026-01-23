@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>任务完成情况统计报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <script src="/static/js/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+      background: #f5f7fa;
+      min-height: 100vh;
+      padding-bottom: 20px;
+    }
+
+    .mobile-header {
+      position: sticky;
+      top: 0;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      padding: 0;
+      margin-right: 12px;
+      cursor: pointer;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .content {
+      padding: 12px;
+    }
+
+    .filter-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .filter-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .filter-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .btn-search {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .summary-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .summary-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .summary-item {
+      text-align: center;
+      padding: 12px 8px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .summary-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #f5576c;
+      margin-bottom: 4px;
+    }
+
+    .summary-label {
+      font-size: 11px;
+      color: #999;
+    }
+
+    .task-list {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .list-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 12px;
+    }
+
+    .task-item {
+      padding: 12px;
+      border-radius: 8px;
+      background: #f8f9fa;
+      margin-bottom: 8px;
+    }
+
+    .task-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .task-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .task-progress {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .task-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+      transition: width 0.3s ease;
+    }
+
+    .task-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #999;
+    }
+
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="back-btn" onclick="window.history.back()">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">任务完成情况统计报表</div>
+  </div>
+
+  <div class="content">
+    <div class="filter-card">
+      <div class="filter-label">时间范围</div>
+      <select class="filter-select" id="timeRange">
+        <option value="today">今天</option>
+        <option value="thisWeek">本周</option>
+        <option value="thisMonth" selected>本月</option>
+        <option value="lastMonth">上月</option>
+        <option value="last7Days">最近7天</option>
+        <option value="last30Days">最近30天</option>
+      </select>
+      <button class="btn-search" onclick="loadData()">
+        <i class="fas fa-search me-2"></i>查询
+      </button>
+    </div>
+
+    <div class="summary-card" id="summaryCard" style="display: none;">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-value" id="totalTasks">0</div>
+          <div class="summary-label">总任务</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="completedTasks">0</div>
+          <div class="summary-label">已完成</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="completionRate">0%</div>
+          <div class="summary-label">完成率</div>
+        </div>
+      </div>
+      <div class="summary-grid-4">
+        <div class="summary-item">
+          <div class="summary-value" id="processingTasks">0</div>
+          <div class="summary-label">进行中</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="pendingTasks">0</div>
+          <div class="summary-label">待处理</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="overdueTasks">0</div>
+          <div class="summary-label">超时任务</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="avgCompletionTime">0</div>
+          <div class="summary-label">平均时长(分)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="task-list" style="margin-bottom: 12px;">
+      <div class="list-title">完成情况图表</div>
+      <canvas id="completionChart" style="height: 220px; max-height: 220px;"></canvas>
+    </div>
+
+    <div class="task-list">
+      <div class="list-title">任务类型完成情况</div>
+      <div id="taskList">
+        <div class="empty-state">点击查询按钮加载数据</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script>
+    let completionChart = null;
+
+    function loadData() {
+      const timeRange = $('#timeRange').val();
+      $('#loadingOverlay').css('display', 'flex');
+
+      Promise.all([
+        $.get('/statistics/task-completion/data', { timeRange }),
+        $.get('/statistics/task-completion/summary', { timeRange })
+      ]).then(([dataResp, summaryResp]) => {
+        if (dataResp.code === 200) {
+          renderTaskList(dataResp.data);
+        }
+        if (summaryResp.code === 200) {
+          renderSummary(summaryResp.data);
+        }
+      }).catch(() => {
+        showError('数据加载失败');
+      }).finally(() => {
+        $('#loadingOverlay').hide();
+      });
+    }
+
+    function renderSummary(data) {
+      $('#totalTasks').text(data.totalTasks);
+      $('#completedTasks').text(data.completedTasks);
+      $('#processingTasks').text(data.processingTasks || 0);
+      $('#pendingTasks').text(data.pendingTasks || 0);
+      $('#overdueTasks').text(data.overdueTasks || 0);
+      $('#avgCompletionTime').text(Math.round(data.avgCompletionTime || 0));
+      const rate = data.totalTasks > 0 ? ((data.completedTasks / data.totalTasks) * 100).toFixed(1) : '0.0';
+      $('#completionRate').text(rate + '%');
+      $('#summaryCard').show();
+    }
+
+    function renderTaskList(data) {
+      if (!data || data.length === 0) {
+        $('#taskList').html('<div class="empty-state"><i class="fas fa-inbox"></i><div>暂无数据</div></div>');
+        return;
+      }
+
+      // 渲染图表
+      const ctx = document.getElementById('completionChart');
+      if (ctx) {
+        if (completionChart) completionChart.destroy();
+        
+        completionChart = new Chart(ctx.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: data.map(item => item.dictName),
+            datasets: [{
+              data: data.map(item => item.totalTasks),
+              backgroundColor: [
+                'rgba(102, 126, 234, 0.8)',
+                'rgba(240, 147, 251, 0.8)',
+                'rgba(79, 172, 254, 0.8)',
+                'rgba(67, 233, 123, 0.8)',
+                'rgba(250, 112, 154, 0.8)',
+                'rgba(48, 207, 208, 0.8)'
+              ]
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            aspectRatio: 1.5,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      let html = '';
+      data.forEach(item => {
+        const rate = parseFloat(item.completionRate || '0');
+        html += `
+          <div class="task-item">
+            <div class="task-name">${item.dictName}</div>
+            <div class="task-progress">
+              <div class="task-progress-bar" style="width: ${rate}%"></div>
+            </div>
+            <div class="task-stats">
+              <span>总数：${item.totalTasks}</span>
+              <span>已完成：${item.completedTasks}</span>
+              <span>完成率：${item.completionRate}</span>
+            </div>
+          </div>
+        `;
+      });
+      $('#taskList').html(html);
+    }
+
+    function showError(msg) {
+      $('#taskList').html(`<div class="empty-state"><i class="fas fa-exclamation-circle"></i><div>${msg}</div></div>`);
+    }
+
+    $(function() {
+      $('#loadingOverlay').hide();
+    });
+
+    window.addEventListener('pageshow', function() {
+      $('#loadingOverlay').hide();
+    });
+  </script>
+</body>
+</html>

@@ -7,80 +7,99 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { MobileReportService } from '../services/mobile-report.service';
+import { CustomerServiceWorkloadService } from '../services/customer-service-workload.service';
+import { TaskCompletionService } from '../services/task-completion.service';
+import { CallConnectionService } from '../services/call-connection.service';
+import { FollowupQualityService } from '../services/followup-quality.service';
+import { FollowupDetailService } from '../services/followup-detail.service';
+import { ReexamStatisticsService } from '../services/reexam-statistics.service';
 
 /**
  * 移动端统计控制器
  * 负责处理移动端统计报表相关功能
  */
 @ApiTags('statistics-mobile')
-@Controller('statistics')
+@Controller('statistics/mobile')
 export class MobileStatisticsController {
   private readonly logger = new Logger(MobileStatisticsController.name);
-  constructor(private readonly mobileReportService: MobileReportService) {}
+
+  constructor(
+    private readonly workloadService: CustomerServiceWorkloadService,
+    private readonly taskCompletionService: TaskCompletionService,
+    private readonly callConnectionService: CallConnectionService,
+    private readonly followupQualityService: FollowupQualityService,
+    private readonly followupDetailService: FollowupDetailService,
+    private readonly reexamStatisticsService: ReexamStatisticsService,
+  ) {}
 
   /**
    * 渲染移动端统计报表入口页面
    */
   @Get('index')
-  @Render('statistics/mobile-statistics-index')
-  async renderStatisticsIndexPage(@Req() req) {
-    this.logger.log('Rendering statistics index page');
+  @Render('statistics/mobile-index')
+  async renderMobileIndexPage(@Req() req) {
+    this.logger.log('Rendering mobile statistics index page');
     return { session: req.session };
   }
 
   /**
-   * 渲染移动端随访统计页面
+   * 渲染移动端客服工作量汇总表
    */
-  @Get('mobile-followup-statistics')
-  @Render('statistics/mobile-followup-statistics')
-  async renderMobileFollowupStatisticsPage(@Req() req) {
-    this.logger.log('Rendering mobile-followup-statistics page');
+  @Get('workload')
+  @Render('statistics/mobile-workload')
+  async renderMobileWorkloadPage(@Req() req) {
+    this.logger.log('Rendering mobile workload page');
     return { session: req.session };
   }
 
   /**
-   * 移动端随访统计数据
+   * 渲染移动端任务完成情况统计报表
    */
-  @Get('mobile-followup-statistics/data')
-  async getMobileFollowupStatisticsData(
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
-    @Query('timeRange') timeRange?: string,
-  ) {
-    const data = await this.mobileReportService.getMobileFollowupSummary({
-      startDate,
-      endDate,
-      timeRange,
-    });
-    return { code: 200, message: '获取成功', data };
-  }
-
-  /**
-   * 渲染移动端电话记录报表页面
-   */
-  @Get('mobile-tel-records')
-  @Render('statistics/mobile-tel-records')
-  async renderMobileTelRecordsPage(@Req() req) {
-    this.logger.log('Rendering mobile-tel-records page');
+  @Get('task-completion')
+  @Render('statistics/mobile-task-completion')
+  async renderMobileTaskCompletionPage(@Req() req) {
+    this.logger.log('Rendering mobile task completion page');
     return { session: req.session };
   }
 
   /**
-   * 移动端电话记录统计数据
+   * 渲染移动端电话接通率分析报表
    */
-  @Get('mobile-tel-records/data')
-  async getMobileTelRecordsData(
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
-    @Query('timeRange') timeRange?: string,
-  ) {
-    const data = await this.mobileReportService.getMobileTelRecordSummary({
-      startDate,
-      endDate,
-      timeRange,
-    });
-    return { code: 200, message: '获取成功', data };
+  @Get('call-connection')
+  @Render('statistics/mobile-call-connection')
+  async renderMobileCallConnectionPage(@Req() req) {
+    this.logger.log('Rendering mobile call connection page');
+    return { session: req.session };
+  }
+
+  /**
+   * 渲染移动端随访质量评估报表
+   */
+  @Get('followup-quality')
+  @Render('statistics/mobile-followup-quality')
+  async renderMobileFollowupQualityPage(@Req() req) {
+    this.logger.log('Rendering mobile followup quality page');
+    return { session: req.session };
+  }
+
+  /**
+   * 渲染移动端随访明细表
+   */
+  @Get('followup-detail')
+  @Render('statistics/mobile-followup-detail')
+  async renderMobileFollowupDetailPage(@Req() req) {
+    this.logger.log('Rendering mobile followup detail page');
+    return { session: req.session };
+  }
+
+  /**
+   * 渲染移动端复查情况统计表
+   */
+  @Get('reexam-statistics')
+  @Render('statistics/mobile-reexam-statistics')
+  async renderMobileReexamStatisticsPage(@Req() req) {
+    this.logger.log('Rendering mobile reexam statistics page');
+    return { session: req.session };
   }
 }
 

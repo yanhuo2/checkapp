@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>统计报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+      overflow-x: hidden;
+      padding: 0;
+      margin: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部导航栏 */
+    .mobile-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      z-index: 1000;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+    }
+
+    .header-title {
+      color: white;
+      font-size: 18px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* 主内容区域 */
+    .mobile-content {
+      padding: 72px 16px 24px;
+      min-height: 100vh;
+    }
+
+    /* 欢迎卡片 */
+    .welcome-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .welcome-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .welcome-subtitle {
+      font-size: 14px;
+      color: #666;
+      line-height: 1.5;
+    }
+
+    /* 报表卡片网格 */
+    .report-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .report-card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .report-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+
+    .report-card:active {
+      transform: scale(0.98);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .report-card:active::before {
+      transform: scaleX(1);
+    }
+
+    .report-card-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .report-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: white;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    .report-icon.workload { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .report-icon.task { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+    .report-icon.call { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+    .report-icon.quality { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+    .report-icon.detail { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+    .report-icon.reexam { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+
+    .report-info {
+      flex: 1;
+    }
+
+    .report-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    .report-subtitle {
+      font-size: 13px;
+      color: #999;
+    }
+
+    .report-arrow {
+      color: #ccc;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* 加载动画 */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .loading-spinner {
+      text-align: center;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      color: white;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    /* 页面加载动画 */
+    .report-card {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.5s ease forwards;
+    }
+
+    .report-card:nth-child(1) { animation-delay: 0.1s; }
+    .report-card:nth-child(2) { animation-delay: 0.2s; }
+    .report-card:nth-child(3) { animation-delay: 0.3s; }
+    .report-card:nth-child(4) { animation-delay: 0.4s; }
+    .report-card:nth-child(5) { animation-delay: 0.5s; }
+    .report-card:nth-child(6) { animation-delay: 0.6s; }
+
+    @keyframes fadeInUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 响应式 - 平板及以上 */
+    @media (min-width: 768px) {
+      .report-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .mobile-content {
+        max-width: 800px;
+        margin: 0 auto;
+      }
+    }
+
+    /* 响应式 - 大屏 */
+    @media (min-width: 1200px) {
+      .report-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      
+      .mobile-content {
+        max-width: 1200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <div class="mobile-header">
+    <div class="header-title">
+      <i class="fas fa-chart-line me-2"></i>统计报表
+    </div>
+    <button class="btn btn-sm btn-light" onclick="showQRCode()" style="margin-left: auto; border: none;">
+      <i class="fas fa-qrcode"></i>
+    </button>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="mobile-content">
+    <!-- 欢迎卡片 -->
+    <div class="welcome-card">
+      <div class="welcome-title">数据统计中心</div>
+      <div class="welcome-subtitle">查看详细的随访数据和业务统计分析</div>
+    </div>
+
+    <!-- 报表列表 -->
+    <div class="report-grid">
+      <!-- 客服工作量汇总表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/workload')">
+        <div class="report-card-header">
+          <div class="report-icon workload">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">客服工作量汇总表</div>
+            <div class="report-subtitle">查看客服工作统计</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 任务完成情况统计报表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/task-completion')">
+        <div class="report-card-header">
+          <div class="report-icon task">
+            <i class="fas fa-tasks"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">任务完成情况统计报表</div>
+            <div class="report-subtitle">查看任务完成统计</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 电话接通率分析报表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/call-connection')">
+        <div class="report-card-header">
+          <div class="report-icon call">
+            <i class="fas fa-phone-alt"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">电话接通率分析报表</div>
+            <div class="report-subtitle">查看通话接通分析</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 随访质量评估报表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/followup-quality')">
+        <div class="report-card-header">
+          <div class="report-icon quality">
+            <i class="fas fa-star"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">随访质量评估报表</div>
+            <div class="report-subtitle">查看随访质量评估</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 随访明细表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/followup-detail')">
+        <div class="report-card-header">
+          <div class="report-icon detail">
+            <i class="fas fa-list-alt"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">随访明细表</div>
+            <div class="report-subtitle">查看随访详细记录</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 复查情况统计表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/reexam-statistics')">
+        <div class="report-card-header">
+          <div class="report-icon reexam">
+            <i class="fas fa-redo-alt"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">复查情况统计表</div>
+            <div class="report-subtitle">查看复查转化统计</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载动画 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <div class="loading-text">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script>
+    // 页面加载完成后隐藏loading
+    $(function() {
+      hideLoading();
+    });
+
+    // 监听页面显示事件（包括后退返回）
+    window.addEventListener('pageshow', function(event) {
+      hideLoading();
+    });
+
+    // 导航到指定页面
+    function navigateTo(url) {
+      showLoading();
+      window.location.href = url;
+    }
+
+    // 显示加载动画
+    function showLoading() {
+      $('#loadingOverlay').css('display', 'flex');
+    }
+
+    // 隐藏加载动画
+    function hideLoading() {
+      $('#loadingOverlay').hide();
+    }
+
+    // 防止双击缩放
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', function (event) {
+      const now = (new Date()).getTime();
+      if (now - lastTouchEnd <= 300) {
+        event.preventDefault();
+      }
+      lastTouchEnd = now;
+    }, false);
+
+    // 显示二维码
+    function showQRCode() {
+      $('#qrModal').modal('show');
+      const container = document.getElementById('qrcodeContainer');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: window.location.href,
+        width: 256,
+        height: 256,
+        colorDark: '#000000',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+  </script>
+
+  <!-- 二维码模态框 -->
+  <div class="modal fade" id="qrModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-qrcode me-2"></i>扫码访问</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <div id="qrcodeContainer"></div>
+          <p class="mt-3 text-muted">扫描二维码快速访问移动端报表</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+</body>
+</html>

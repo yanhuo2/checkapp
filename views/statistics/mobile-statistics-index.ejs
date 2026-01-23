@@ -482,18 +482,15 @@
       }
     }
 
-    // 导航到随访统计报表
-    function navigateToFollowupStats() {
-      showLoading();
-      // 使用replace代替延迟跳转，避免后退时loading卡住
-      window.location.href = '/statistics/mobile-followup-statistics';
+    // 导航到新的移动端报表主页
+    function navigateToMobileIndex() {
+      window.location.href = '/statistics/mobile/index';
     }
 
-    // 导航到电话记录报表
-    function navigateToTelRecords() {
-      showLoading();
-      // 使用replace代替延迟跳转，避免后退时loading卡住
-      window.location.href = '/statistics/mobile-tel-records';
+    // 自动跳转到新的移动端主页（兼容旧链接）
+    if (window.location.pathname === '/statistics/index' || 
+        window.location.pathname === '/statistics/mobile-statistics-index') {
+      navigateToMobileIndex();
     }
 
     // 显示加载动画

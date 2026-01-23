@@ -83,4 +83,31 @@ export class FollowupDetailController {
       return { code: 500, message: '获取失败', error: error.message };
     }
   }
+
+  /**
+   * 获取录音转录
+   */
+  @Get('transcription')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取录音转录' })
+  async getTranscription(@Query('recordId') recordId: string) {
+    try {
+      // TODO: 对接实际的转录服务
+      this.logger.log(`获取录音转录，recordId: ${recordId}`);
+      return {
+        code: 200,
+        message: '获取成功',
+        data: {
+          transcription: '【转录功能】此功能需要对接录音转录服务。请联系技术团队配置转录API。',
+        },
+      };
+    } catch (error) {
+      this.logger.error(`获取转录失败: ${error.message}`, error.stack);
+      return {
+        code: 500,
+        message: '获取转录失败',
+        data: null,
+      };
+    }
+  }
 }

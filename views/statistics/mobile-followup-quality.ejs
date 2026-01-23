@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>随访质量评估报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <script src="/static/js/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+      background: #f5f7fa;
+      min-height: 100vh;
+      padding-bottom: 20px;
+    }
+
+    .mobile-header {
+      position: sticky;
+      top: 0;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      padding: 0;
+      margin-right: 12px;
+      cursor: pointer;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .content {
+      padding: 12px;
+    }
+
+    .filter-card, .summary-card, .quality-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .filter-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .filter-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .btn-search {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .summary-item {
+      text-align: center;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .summary-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #38f9d7;
+      margin-bottom: 4px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .quality-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 12px;
+    }
+
+    .quality-item {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .quality-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    .coop-5 { background: #10b981; color: white; }
+    .coop-4 { background: #3b82f6; color: white; }
+    .coop-3 { background: #f59e0b; color: white; }
+    .coop-2 { background: #ef4444; color: white; }
+    .coop-1 { background: #991b1b; color: white; }
+
+    .quality-info {
+      flex: 1;
+    }
+
+    .quality-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    .quality-stats {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #999;
+    }
+
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="back-btn" onclick="window.history.back()">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">随访质量评估报表</div>
+  </div>
+
+  <div class="content">
+    <div class="filter-card">
+      <div class="filter-label">时间范围</div>
+      <select class="filter-select" id="timeRange">
+        <option value="today">今天</option>
+        <option value="thisWeek">本周</option>
+        <option value="thisMonth" selected>本月</option>
+        <option value="lastMonth">上月</option>
+        <option value="last7Days">最近7天</option>
+        <option value="last30Days">最近30天</option>
+      </select>
+      <button class="btn-search" onclick="loadData()">
+        <i class="fas fa-search me-2"></i>查询
+      </button>
+    </div>
+
+    <div class="summary-card" id="summaryCard" style="display: none;">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-value" id="totalFollowups">0</div>
+          <div class="summary-label">有效随访</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="avgCooperation">0</div>
+          <div class="summary-label">平均配合度</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="avgCallDuration">0</div>
+          <div class="summary-label">平均时长(秒)</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="recordingRate">0%</div>
+          <div class="summary-label">录音率</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quality-card" style="margin-bottom: 12px;">
+      <div class="quality-title">配合度分布图</div>
+      <canvas id="cooperationChart" style="height: 220px; max-height: 220px;"></canvas>
+    </div>
+
+    <div class="quality-card">
+      <div class="quality-title">配合度明细</div>
+      <div id="cooperationList">
+        <div class="empty-state">点击查询按钮加载数据</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script>
+    let cooperationChart = null;
+
+    function loadData() {
+      const timeRange = $('#timeRange').val();
+      $('#loadingOverlay').css('display', 'flex');
+
+      Promise.all([
+        $.get('/statistics/followup-quality/summary', { timeRange }),
+        $.get('/statistics/followup-quality/cooperation-distribution', { timeRange })
+      ]).then(([summaryResp, distResp]) => {
+        if (summaryResp.code === 200) {
+          renderSummary(summaryResp.data);
+        }
+        if (distResp.code === 200) {
+          renderCooperation(distResp.data);
+        }
+      }).catch(() => {
+        showError('数据加载失败');
+      }).finally(() => {
+        $('#loadingOverlay').hide();
+      });
+    }
+
+    function renderSummary(data) {
+      $('#totalFollowups').text(data.totalValidFollowups);
+      $('#avgCooperation').text(data.avgCooperation);
+      $('#avgCallDuration').text(data.avgCallDuration);
+      $('#recordingRate').text(data.recordingRate);
+      $('#summaryCard').show();
+    }
+
+    function renderCooperation(data) {
+      if (!data || data.length === 0) {
+        $('#cooperationList').html('<div class="empty-state">暂无数据</div>');
+        return;
+      }
+
+      const labels = ['差', '较差', '一般', '良好', '优秀'];
+      
+      // 渲染图表
+      const ctx = document.getElementById('cooperationChart');
+      if (ctx) {
+        if (cooperationChart) cooperationChart.destroy();
+        
+        cooperationChart = new Chart(ctx.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: data.map(item => labels[item.level - 1] || '未评'),
+            datasets: [{
+              label: '数量',
+              data: data.map(item => item.count),
+              backgroundColor: [
+                'rgba(153, 27, 27, 0.8)',
+                'rgba(239, 68, 68, 0.8)',
+                'rgba(245, 158, 11, 0.8)',
+                'rgba(59, 130, 246, 0.8)',
+                'rgba(16, 185, 129, 0.8)'
+              ]
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            aspectRatio: 2,
+            scales: {
+              y: { beginAtZero: true }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+
+      let html = '';
+      data.forEach(item => {
+        const level = item.level;
+        html += `
+          <div class="quality-item">
+            <div class="quality-icon coop-${level}">
+              <i class="fas fa-star"></i>
+            </div>
+            <div class="quality-info">
+              <div class="quality-name">${labels[level - 1] || '未评'}（${level}分）</div>
+              <div class="quality-stats">数量：${item.count} 占比：${item.percentage}</div>
+            </div>
+          </div>
+        `;
+      });
+      $('#cooperationList').html(html);
+    }
+
+    function showError(msg) {
+      $('#cooperationList').html(`<div class="empty-state"><i class="fas fa-exclamation-circle"></i><div>${msg}</div></div>`);
+    }
+
+    $(function() {
+      $('#loadingOverlay').hide();
+    });
+
+    window.addEventListener('pageshow', function() {
+      $('#loadingOverlay').hide();
+    });
+  </script>
+</body>
+</html>
