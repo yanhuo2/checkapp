@@ -430,9 +430,9 @@
         if (typeof QRCode !== 'undefined') {
           new QRCode(container, {
             text: window.location.href,
-            width: 256,
-            height: 256,
-            colorDark: '#2d3748',
+            width: 240,
+            height: 240,
+            colorDark: '#667eea',
             colorLight: '#ffffff',
             correctLevel: QRCode.CorrectLevel.H
           });
@@ -493,29 +493,41 @@
         
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        const hospitalName = '<%= (session && session.hospital && session.hospital.hospitalName) || "XXX医院" %>';
+        const hospitalName = '<%= hospitalName || "XXX医院" %>';
         
-        // 设置画布尺寸（包含文字空间）
-        canvas.width = 296;
-        canvas.height = 350;
+        // 设置画布尺寸（包含文字和边框空间）
+        canvas.width = 320;
+        canvas.height = 380;
         
-        // 绘制白色背景
-        ctx.fillStyle = '#ffffff';
+        // 绘制渐变背景
+        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        gradient.addColorStop(0, '#f6f9fc');
+        gradient.addColorStop(1, '#ffffff');
+        ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
+        // 绘制边框
+        ctx.strokeStyle = '#667eea';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
+        
+        // 绘制白色内圈（二维码背景）
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(32, 32, 256, 256);
+        
         // 绘制二维码
-        ctx.drawImage(qrImg, 20, 20, 256, 256);
+        ctx.drawImage(qrImg, 40, 40, 240, 240);
         
         // 绘制医院名称
-        ctx.fillStyle = '#333333';
-        ctx.font = 'bold 18px Arial, sans-serif';
+        ctx.fillStyle = '#667eea';
+        ctx.font = 'bold 20px Arial, "PingFang SC", "Microsoft YaHei", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(hospitalName, canvas.width / 2, 295);
+        ctx.fillText(hospitalName, canvas.width / 2, 315);
         
         // 绘制副标题
-        ctx.fillStyle = '#666666';
-        ctx.font = '14px Arial, sans-serif';
-        ctx.fillText('健康管理系统数据分析移动端', canvas.width / 2, 320);
+        ctx.fillStyle = '#718096';
+        ctx.font = '15px Arial, "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('健康管理系统数据分析移动端', canvas.width / 2, 345);
         
         // 下载
         const link = document.createElement('a');
@@ -540,12 +552,12 @@
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body text-center" style="padding: 30px 20px;">
-          <div id="qrcodeWrapper" style="display: inline-block; position: relative; padding: 20px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
-            <div id="qrcodeContainer" style="margin-bottom: 12px;"></div>
-            <div style="font-size: 14px; font-weight: 600; color: #333; margin-bottom: 8px;">
-              <%= (session && session.hospital && session.hospital.hospitalName) || 'XXX医院' %>
+          <div id="qrcodeWrapper" style="display: inline-block; position: relative; padding: 24px; background: linear-gradient(135deg, #f6f9fc 0%, #ffffff 100%); border-radius: 16px; box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15); border: 3px solid #667eea;">
+            <div id="qrcodeContainer" style="margin-bottom: 12px; padding: 8px; background: white; border-radius: 8px;"></div>
+            <div style="font-size: 16px; font-weight: 700; color: #667eea; margin-bottom: 6px; text-align: center;">
+              <%= hospitalName || 'XXX医院' %>
             </div>
-            <div style="font-size: 12px; color: #666;">健康管理系统数据分析移动端</div>
+            <div style="font-size: 13px; color: #718096; text-align: center;">健康管理系统数据分析移动端</div>
           </div>
           <p class="mt-4 mb-3" style="color: #718096; font-size: 14px;">扫描二维码快速访问移动端报表</p>
           <button class="btn btn-primary" onclick="downloadQRCode()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 10px 30px; border-radius: 8px; font-weight: 600;">

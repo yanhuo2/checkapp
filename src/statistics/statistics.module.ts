@@ -22,8 +22,10 @@ import { TimeTrendService } from './services/time-trend.service';
 import { ReexamStatisticsService } from './services/reexam-statistics.service';
 import { ReexamDetailService } from './services/reexam-detail.service';
 import { FollowupDetailService } from './services/followup-detail.service';
+import { SystemConfigModule } from '../system-config/system-config.module';
 
 @Module({
+  imports: [SystemConfigModule],
   controllers: [
     StatisticsController,
     CheckinStatisticsController,

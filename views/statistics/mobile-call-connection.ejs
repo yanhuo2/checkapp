@@ -113,12 +113,6 @@
       border-radius: 8px;
     }
 
-    .summary-value {
-      font-size: 20px;
-      font-weight: 700;
-      color: #00f2fe;
-      margin-bottom: 4px;
-    }
 
     .summary-label {
       font-size: 12px;
@@ -308,7 +302,7 @@
               $select.append(`<option value="${staff.id}">${staff.name}</option>`);
             });
             $select.find('option').prop('selected', true);
-            updateStaffLabel();
+            initMobileSelect('staffSelect', '选择客服人员');
           } else {
             $('#staffSelect').html('<option value="">加载失败</option>');
           }
@@ -318,16 +312,10 @@
         });
     }
 
-    function updateStaffLabel() {
-      const selected = $('#staffSelect').val() || [];
-      const total = $('#staffSelect option').length;
-      $('#staffSelectLabel').text(selected.length === 0 || selected.length === total ? '全选' : `已选${selected.length}个`);
-    }
-
     function resetFilters() {
       $('#timeRange').val('thisMonth');
       $('#staffSelect option').prop('selected', true);
-      updateStaffLabel();
+      initMobileSelect('staffSelect', '选择客服人员');
       loadData();
     }
 

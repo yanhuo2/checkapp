@@ -253,19 +253,13 @@
         <option value="custom">自定义</option>
       </select>
 
-      <div class="filter-label" style="margin-top: 12px;">
-        <span>客服人员</span>
-        <span class="filter-label-hint" id="staffSelectLabel">全选</span>
-      </div>
-      <select id="staffSelect" class="filter-select" multiple size="5">
+      <div class="filter-label" style="margin-top: 12px;">客服人员</div>
+      <select id="staffSelect" class="filter-select" multiple>
         <option value="">加载中...</option>
       </select>
 
-      <div class="filter-label" style="margin-top: 12px;">
-        <span>任务类型</span>
-        <span class="filter-label-hint" id="taskTypeSelectLabel">全选</span>
-      </div>
-      <select id="taskTypeSelect" class="filter-select" multiple size="5">
+      <div class="filter-label" style="margin-top: 12px;">任务类型</div>
+      <select id="taskTypeSelect" class="filter-select" multiple>
         <option value="">加载中...</option>
       </select>
 
@@ -367,7 +361,7 @@
               $select.append(`<option value="${staff.id}">${staff.name}</option>`);
             });
             $select.find('option').prop('selected', true);
-            updateStaffLabel();
+            initMobileSelect('staffSelect', '选择客服人员');
           } else {
             $('#staffSelect').html('<option value="">加载失败</option>');
           }
@@ -387,7 +381,7 @@
               $select.append(`<option value="${type.id}">${type.name}</option>`);
             });
             $select.find('option').prop('selected', true);
-            updateTaskTypeLabel();
+            initMobileSelect('taskTypeSelect', '选择任务类型');
           } else {
             $('#taskTypeSelect').html('<option value="">加载失败</option>');
           }
@@ -397,25 +391,13 @@
         });
     }
 
-    function updateStaffLabel() {
-      const selected = $('#staffSelect').val() || [];
-      const total = $('#staffSelect option').length;
-      $('#staffSelectLabel').text(selected.length === 0 || selected.length === total ? '全选' : `已选${selected.length}个`);
-    }
-
-    function updateTaskTypeLabel() {
-      const selected = $('#taskTypeSelect').val() || [];
-      const total = $('#taskTypeSelect option').length;
-      $('#taskTypeSelectLabel').text(selected.length === 0 || selected.length === total ? '全选' : `已选${selected.length}个`);
-    }
-
     function resetFilters() {
       $('#timeRange').val('thisMonth');
       $('#staffSelect option').prop('selected', true);
       $('#taskTypeSelect option').prop('selected', true);
       $('#trendDimension').val('none');
-      updateStaffLabel();
-      updateTaskTypeLabel();
+      initMobileSelect('staffSelect', '选择客服人员');
+      initMobileSelect('taskTypeSelect', '选择任务类型');
       loadData();
     }
 

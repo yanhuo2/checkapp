@@ -51,15 +51,16 @@
         <table id="detailTable" style="width: 100%; min-width: 800px; border-collapse: collapse; font-size: 13px; display: none;">
           <thead style="position: sticky; top: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; z-index: 10;">
             <tr>
-              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); width: 60px;">序号</th>
-              <th style="padding: 10px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); width: 100px;">客户姓名</th>
-              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); width: 120px;">联系方式</th>
-              <th style="padding: 10px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); width: 100px;">任务类型</th>
-              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); width: 120px;">随访时间</th>
-              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); width: 100px;">配合度</th>
-              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); width: 100px;">复查状态</th>
-              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); width: 120px;">复查时间</th>
-              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); width: 80px;">间隔天数</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); min-width: 60px;">序号</th>
+              <th style="padding: 12px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); min-width: 100px;">客户姓名</th>
+              <th style="padding: 12px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); min-width: 100px;">任务类型</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); min-width: 130px;">随访时间</th>
+              <th style="padding: 12px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); min-width: 200px;">随访内容</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); min-width: 80px;">配合度</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); min-width: 90px;">复查状态</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); min-width: 130px;">复查时间</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); min-width: 90px;">间隔天数</th>
+              <th style="padding: 12px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); min-width: 150px;">复查项目</th>
             </tr>
           </thead>
           <tbody id="detailTableBody"></tbody>
@@ -208,33 +209,45 @@
       
       data.forEach((item, index) => {
         const hasReexam = item.hasReexam;
-        const reexamDays = item.daysToReexam ? Math.round(item.daysToReexam) : '--';
+        const reexamDays = item.daysToReexam ? Math.round(item.daysToReexam) : 0;
         const rowBg = index % 2 === 0 ? '#f7fafc' : '#ffffff';
         
-        // 配合度颜色
+        // 配合度颜色和徽章
         const coopScore = item.customerCooperation || 0;
-        let coopColor = '#718096';
-        if (coopScore >= 8) coopColor = '#48bb78';
-        else if (coopScore >= 6) coopColor = '#ed8936';
-        else if (coopScore > 0) coopColor = '#f56565';
+        let coopBadgeClass = '';
+        if (coopScore >= 8) coopBadgeClass = 'background: #c6f6d5; color: #22543d;';
+        else if (coopScore >= 6) coopBadgeClass = 'background: #feebc8; color: #7c2d12;';
+        else if (coopScore > 0) coopBadgeClass = 'background: #fed7d7; color: #742a2a;';
+        else coopBadgeClass = 'background: #e2e8f0; color: #718096;';
+        
+        // 随访内容截取
+        const followupContent = item.followupContent || '--';
+        const contentPreview = followupContent.length > 50 ? followupContent.substring(0, 50) + '...' : followupContent;
+        
+        // 复查项目
+        const reexamItems = item.reexamOrderItems || item.reexamItems || '--';
+        const reexamPreview = reexamItems.length > 30 ? reexamItems.substring(0, 30) + '...' : reexamItems;
         
         html += `
           <tr style="background: ${rowBg};">
-            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0; font-weight: 600;">${startIndex + index + 1}</td>
-            <td style="padding: 10px 8px; text-align: left; border: 1px solid #e2e8f0; font-weight: 500;">${item.customerName || '未知'}</td>
-            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${item.customerPhone || '--'}</td>
-            <td style="padding: 10px 8px; text-align: left; border: 1px solid #e2e8f0;">${item.taskType || '--'}</td>
-            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${formatDateTime(item.followupDate)}</td>
-            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">
-              <span style="color: ${coopColor}; font-weight: 600;">${coopScore}分</span>
+            <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0; font-weight: 600; color: #667eea;">${startIndex + index + 1}</td>
+            <td style="padding: 12px 8px; text-align: left; border: 1px solid #e2e8f0; font-weight: 600;">${item.customerName || '未知'}</td>
+            <td style="padding: 12px 8px; text-align: left; border: 1px solid #e2e8f0; font-size: 12px;">${item.taskType || '--'}</td>
+            <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0; font-size: 12px;">${formatDateTime(item.followupDate)}</td>
+            <td style="padding: 12px 8px; text-align: left; border: 1px solid #e2e8f0; font-size: 12px; max-width: 200px; overflow: hidden; text-overflow: ellipsis;" title="${followupContent}">${contentPreview}</td>
+            <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">
+              <span style="display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; ${coopBadgeClass}">
+                ${coopScore}分
+              </span>
             </td>
-            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">
+            <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">
               <span style="display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; ${hasReexam ? 'background: #c6f6d5; color: #22543d;' : 'background: #fed7d7; color: #742a2a;'}">
                 ${hasReexam ? '已复查' : '未复查'}
               </span>
             </td>
-            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${hasReexam ? formatDateTime(item.reexamDate) : '--'}</td>
-            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0; ${hasReexam ? 'color: #48bb78; font-weight: 600;' : ''}">${hasReexam ? reexamDays + '天' : '--'}</td>
+            <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0; font-size: 12px;">${hasReexam ? formatDateTime(item.reexamDate) : '--'}</td>
+            <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0; ${hasReexam ? 'color: #48bb78; font-weight: 600;' : 'color: #a0aec0;'}">${hasReexam ? reexamDays + '天' : '--'}</td>
+            <td style="padding: 12px 8px; text-align: left; border: 1px solid #e2e8f0; font-size: 12px; max-width: 150px; overflow: hidden; text-overflow: ellipsis;" title="${reexamItems}">${hasReexam ? reexamPreview : '--'}</td>
           </tr>
         `;
       });

@@ -13,6 +13,7 @@ import { CallConnectionService } from '../services/call-connection.service';
 import { FollowupQualityService } from '../services/followup-quality.service';
 import { FollowupDetailService } from '../services/followup-detail.service';
 import { ReexamStatisticsService } from '../services/reexam-statistics.service';
+import { SystemConfigService } from '../../system-config/system-config.service';
 
 /**
  * 移动端统计控制器
@@ -30,6 +31,7 @@ export class MobileStatisticsController {
     private readonly followupQualityService: FollowupQualityService,
     private readonly followupDetailService: FollowupDetailService,
     private readonly reexamStatisticsService: ReexamStatisticsService,
+    private readonly systemConfigService: SystemConfigService,
   ) {}
 
   /**
@@ -39,7 +41,22 @@ export class MobileStatisticsController {
   @Render('statistics/mobile-index')
   async renderMobileIndexPage(@Req() req) {
     this.logger.log('Rendering mobile statistics index page');
-    return { session: req.session };
+    
+    // 从数据库获取医院名称
+    let hospitalName = 'XXX医院';
+    try {
+      const hospitalConfig = await this.systemConfigService.getConfigValue('hospital_name');
+      if (hospitalConfig) {
+        hospitalName = hospitalConfig;
+      }
+    } catch (error) {
+      this.logger.warn('获取医院名称失败，使用默认值', error);
+    }
+    
+    return { 
+      session: req.session,
+      hospitalName: hospitalName
+    };
   }
 
   /**

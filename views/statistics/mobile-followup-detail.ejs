@@ -584,14 +584,14 @@
             ${hasRecording ? `
               <div class="transcription-section" style="margin-top: 12px;">
                 <div style="font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 8px;">
-                  <i class="fas fa-microphone me-1"></i>录音文件
+                  <i class="fas fa-microphone me-1"></i>录音
                 </div>
-                <audio controls preload="metadata" class="audio-player">
+                <audio controls preload="metadata" class="audio-player" data-record-id="${item.id || item.recordId}" onplay="handleAudioPlay(this)">
                   <source src="${item.recordingUrl}" type="audio/mpeg">
                   您的浏览器不支持音频播放
                 </audio>
                 ${item.transcription ? `
-                  <button class="transcription-toggle" onclick="toggleTranscript('transcript-${item.id || item.recordId}')">
+                  <button class="transcription-toggle" onclick="toggleTranscript('transcript-${item.id || item.recordId}'); return false;">
                     <i class="fas fa-comments me-1"></i>查看转录对话
                   </button>
                   <div id="transcript-${item.id || item.recordId}" class="transcription-content" style="display: none;">
@@ -627,7 +627,25 @@
       return messages.map(msg => createChatMessage(msg)).join('');
     }
     
-    // parseTranscription, createChatMessage, escapeHtml 函数已在 mobile-common.js 中定义
+    /**
+     * 渲染转录文本为对话形式
+     */
+    function renderTranscription(transcription) {
+      if (!transcription) {
+        return '<div style="text-align: center; padding: 20px; color: #a0aec0;">暂无转录内容</div>';
+      }
+      
+      // 解析转录文本
+      const messages = parseTranscription(transcription);
+      
+      if (messages.length === 0) {
+        // 如果解析失败，显示原文
+        return `<div style="white-space: pre-wrap; font-size: 13px; color: #4a5568; line-height: 1.6;">${escapeHtml(transcription)}</div>`;
+      }
+      
+      // 生成对话气泡
+      return messages.map(msg => createChatMessage(msg)).join('');
+    }
     
     /**
      * 切换转录内容显示/隐藏
@@ -635,6 +653,18 @@
     function toggleTranscript(id) {
       const $content = $('#' + id);
       $content.slideToggle(200);
+    }
+    
+    /**
+     * 处理录音播放，自动暂停其他录音
+     */
+    function handleAudioPlay(currentAudio) {
+      const allAudios = document.querySelectorAll('audio.audio-player');
+      allAudios.forEach(audio => {
+        if (audio !== currentAudio && !audio.paused) {
+          audio.pause();
+        }
+      });
     }
 
     function updatePagination() {

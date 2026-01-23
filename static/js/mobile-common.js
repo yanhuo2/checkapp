@@ -322,3 +322,181 @@ function goBack() {
     window.location.href = '/statistics/mobile';
   }
 }
+
+/**
+ * 初始化移动端多选组件
+ * @param {string} selectId - 原生select元素的ID
+ * @param {string} title - 选择器标题
+ */
+function initMobileSelect(selectId, title) {
+  const $select = $('#' + selectId);
+  if ($select.length === 0 || !$select.attr('multiple')) return;
+  
+  // 创建包装器
+  const wrapperId = selectId + '_wrapper';
+  const displayId = selectId + '_display';
+  const dropdownId = selectId + '_dropdown';
+  const overlayId = selectId + '_overlay';
+  
+  // 如果已经初始化过，先移除
+  $('#' + wrapperId).remove();
+  $('#' + dropdownId).remove();
+  $('#' + overlayId).remove();
+  
+  // 创建显示框
+  const $wrapper = $('<div>', {
+    id: wrapperId,
+    class: 'mobile-select-wrapper'
+  });
+  
+  const $display = $('<div>', {
+    id: displayId,
+    class: 'mobile-select-display',
+    html: '<span class="select-placeholder">请选择</span>'
+  });
+  
+  // 创建下拉面板
+  const $dropdown = $('<div>', {
+    id: dropdownId,
+    class: 'mobile-select-dropdown'
+  });
+  
+  const $header = $('<div>', { class: 'mobile-select-header' });
+  $header.append($('<div>', { class: 'mobile-select-title', text: title || '请选择' }));
+  
+  const $actions = $('<div>', { class: 'mobile-select-actions' });
+  const $selectAllBtn = $('<button>', {
+    class: 'mobile-select-action-btn select-all',
+    text: '全选',
+    click: function(e) {
+      e.stopPropagation();
+      const allChecked = $optionsContainer.find('input[type="checkbox"]:checked').length === $select.find('option').length;
+      $optionsContainer.find('input[type="checkbox"]').prop('checked', !allChecked);
+      updateSelectDisplay();
+      $(this).text(allChecked ? '全选' : '取消全选');
+    }
+  });
+  const $closeBtn = $('<button>', {
+    class: 'mobile-select-action-btn close',
+    text: '完成',
+    click: function(e) {
+      e.stopPropagation();
+      closeDropdown();
+    }
+  });
+  $actions.append($selectAllBtn, $closeBtn);
+  $header.append($actions);
+  
+  const $optionsContainer = $('<div>', { class: 'mobile-select-options' });
+  
+  // 创建选项
+  $select.find('option').each(function() {
+    const value = $(this).val();
+    const text = $(this).text();
+    const selected = $(this).prop('selected');
+    
+    const $option = $('<div>', {
+      class: 'mobile-select-option' + (selected ? ' selected' : ''),
+      click: function(e) {
+        if (e.target.tagName !== 'INPUT') {
+          const $checkbox = $(this).find('input[type="checkbox"]');
+          $checkbox.prop('checked', !$checkbox.prop('checked'));
+          updateSelectDisplay();
+        }
+      }
+    });
+    
+    const $checkbox = $('<input>', {
+      type: 'checkbox',
+      value: value,
+      checked: selected,
+      change: function() {
+        updateSelectDisplay();
+      }
+    });
+    
+    const $label = $('<label>', { text: text });
+    
+    $option.append($checkbox, $label);
+    $optionsContainer.append($option);
+  });
+  
+  $dropdown.append($header, $optionsContainer);
+  
+  // 创建遮罩层
+  const $overlay = $('<div>', {
+    id: overlayId,
+    class: 'mobile-select-overlay',
+    click: closeDropdown
+  });
+  
+  // 插入DOM
+  $select.after($wrapper);
+  $wrapper.append($display);
+  $('body').append($overlay, $dropdown);
+  
+  // 更新显示
+  function updateSelectDisplay() {
+    const checkedCount = $optionsContainer.find('input[type="checkbox"]:checked').length;
+    const totalCount = $select.find('option').length;
+    
+    // 更新原生select
+    $optionsContainer.find('input[type="checkbox"]').each(function() {
+      const value = $(this).val();
+      $select.find('option[value="' + value + '"]').prop('selected', $(this).prop('checked'));
+    });
+    
+    // 更新选项样式
+    $optionsContainer.find('.mobile-select-option').each(function() {
+      const $checkbox = $(this).find('input[type="checkbox"]');
+      $(this).toggleClass('selected', $checkbox.prop('checked'));
+    });
+    
+    // 更新显示框
+    if (checkedCount === 0) {
+      $display.html('<span class="select-placeholder">请选择</span>');
+    } else if (checkedCount === totalCount) {
+      $display.html('<span class="select-count">全选 (' + totalCount + ')</span>');
+    } else {
+      $display.html('<span class="select-count">已选 ' + checkedCount + ' 项</span>');
+    }
+    
+    // 更新全选按钮文字
+    $selectAllBtn.text(checkedCount === totalCount ? '取消全选' : '全选');
+    
+    // 触发change事件
+    $select.trigger('change');
+  }
+  
+  // 打开下拉
+  function openDropdown() {
+    $overlay.addClass('show');
+    $dropdown.addClass('show');
+    $display.addClass('open');
+    $('body').css('overflow', 'hidden');
+  }
+  
+  // 关闭下拉
+  function closeDropdown() {
+    $overlay.removeClass('show');
+    $dropdown.removeClass('show');
+    $display.removeClass('open');
+    $('body').css('overflow', '');
+  }
+  
+  // 点击显示框打开下拉
+  $display.on('click', function(e) {
+    e.stopPropagation();
+    openDropdown();
+  });
+  
+  // 初始化显示
+  updateSelectDisplay();
+  
+  // 返回控制方法
+  return {
+    updateDisplay: updateSelectDisplay,
+    open: openDropdown,
+    close: closeDropdown
+  };
+}
