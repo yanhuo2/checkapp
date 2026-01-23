@@ -1,0 +1,281 @@
+/**
+ * 随访明细表 - 移动端 JavaScript
+ */
+
+let currentPage = 1;
+let totalPages = 1;
+
+// 页面加载时初始化
+$(function() {
+  loadStaffList();
+  loadTaskTypes();
+  loadData();
+});
+
+// 加载客服列表
+function loadStaffList() {
+  $.get('/statistics/followup-detail/staff-list')
+    .done(function(response) {
+      if (response.code === 200 && response.data) {
+        const $select = $('#staffSelect');
+        $select.empty();
+        response.data.forEach(function(staff) {
+          $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+        });
+        // 默认全选
+        $select.find('option').prop('selected', true);
+        initMobileSelect('staffSelect', '选择客服人员');
+      }
+    })
+    .fail(function() {
+      $('#staffSelect').html('<option value="">加载失败</option>');
+    });
+}
+
+// 加载任务类型列表
+function loadTaskTypes() {
+  $.get('/statistics/followup-detail/task-types')
+    .done(function(response) {
+      if (response.code === 200 && response.data) {
+        const $select = $('#taskTypeSelect');
+        $select.empty();
+        response.data.forEach(function(type) {
+          $select.append(`<option value="${type.id}">${type.name}</option>`);
+        });
+        // 默认全选
+        $select.find('option').prop('selected', true);
+        initMobileSelect('taskTypeSelect', '选择任务类型');
+      }
+    })
+    .fail(function() {
+      $('#taskTypeSelect').html('<option value="">加载失败</option>');
+    });
+}
+
+// 重置筛选条件
+function resetFilters() {
+  $('#timeRange').val('thisMonth');
+  $('#staffSelect option').prop('selected', true);
+  $('#taskTypeSelect option').prop('selected', true);
+  $('#hasRecording').val('');
+  initMobileSelect('staffSelect', '选择客服人员');
+  initMobileSelect('taskTypeSelect', '选择任务类型');
+  loadData();
+}
+
+function loadData() {
+  loadPage(1);
+}
+
+function loadPage(page) {
+  const timeRange = $('#timeRange').val();
+  const staffIds = $('#staffSelect').val() || [];
+  const taskTypeIds = $('#taskTypeSelect').val() || [];
+  
+  $('#loadingOverlay').css('display', 'flex');
+
+  const params = { 
+    timeRange: timeRange,
+    page: page,
+    pageSize: 10
+  };
+
+  // 添加客服筛选（如果不是全选）
+  if (staffIds.length > 0 && staffIds.length < $('#staffSelect option').length) {
+    params.staffIds = staffIds.join(',');
+  }
+
+  // 添加任务类型筛选（如果不是全选）
+  if (taskTypeIds.length > 0 && taskTypeIds.length < $('#taskTypeSelect option').length) {
+    params.taskTypeIds = taskTypeIds.join(',');
+  }
+
+  // 添加录音筛选
+  const hasRecording = $('#hasRecording').val();
+  if (hasRecording) {
+    params.hasRecording = hasRecording;
+  }
+
+  $.get('/statistics/followup-detail/data', params)
+    .done(function(response) {
+      if (response.code === 200 && response.data) {
+        currentPage = response.data.page;
+        totalPages = response.data.totalPages;
+        renderDetails(response.data.data);
+        updatePagination();
+      } else {
+        showError('数据加载失败');
+      }
+    })
+    .fail(function() {
+      showError('网络请求失败');
+    })
+    .always(function() {
+      $('#loadingOverlay').hide();
+    });
+}
+
+function renderDetails(data) {
+  if (!data || data.length === 0) {
+    $('#detailList').html('<div class="empty-state">暂无数据</div>');
+    $('#pagination').hide();
+    return;
+  }
+
+  let html = '';
+  data.forEach(item => {
+    const coopLevel = item.customerCooperation || 0;
+    const hasRecording = item.recordingUrl && item.recordingUrl !== '--';
+    
+    // 任务状态
+    const statusText = item.taskStatus === 'completed' ? '已完成' : 
+                      item.taskStatus === 'processing' ? '进行中' : 
+                      item.taskStatus === 'pending' ? '待处理' : '未知';
+    const statusClass = item.taskStatus === 'completed' ? 'status-completed' : 
+                       item.taskStatus === 'processing' ? 'status-processing' : 'status-pending';
+    
+    html += `
+      <div class="detail-card">
+        <div class="detail-header">
+          <div class="customer-name">${item.customerName || '未知'}</div>
+          <div class="task-type">${item.taskType || '未分类'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">客服：</div>
+          <div class="detail-value">${item.staffName || '--'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">电话：</div>
+          <div class="detail-value">${item.customerPhone || '--'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">联系结果：</div>
+          <div class="detail-value">${item.contactResult || '--'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">状态：</div>
+          <div class="detail-value">
+            <span class="task-status ${statusClass}">${statusText}</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">配合度：</div>
+          <div class="detail-value">
+            <span class="cooperation-badge coop-${coopLevel}">${coopLevel}</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">通话时长：</div>
+          <div class="detail-value">${item.callDuration || 0}秒</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">完成时间：</div>
+          <div class="detail-value">${formatDateTime(item.completeTime)}</div>
+        </div>
+        ${item.orderAmount ? `
+          <div class="detail-row">
+            <div class="detail-label">订单金额：</div>
+            <div class="detail-value">¥${parseFloat(item.orderAmount).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+          </div>
+        ` : ''}
+        ${item.followupContent ? `
+          <div class="detail-row">
+            <div class="detail-label">随访内容：</div>
+            <div class="detail-value">${item.followupContent}</div>
+          </div>
+        ` : ''}
+        ${item.uploadedImagesCount > 0 ? `
+          <div class="detail-row">
+            <div class="detail-label">上传图片：</div>
+            <div class="detail-value">${item.uploadedImagesCount}张</div>
+          </div>
+        ` : ''}
+        ${hasRecording ? `
+          <div class="transcription-section" style="margin-top: 12px;">
+            <div style="font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 8px;">
+              <i class="fas fa-microphone me-1"></i>录音
+            </div>
+            <audio controls preload="metadata" class="audio-player" data-record-id="${item.id || item.recordId}" onplay="handleAudioPlay(this)">
+              <source src="${item.recordingUrl}" type="audio/mpeg">
+              您的浏览器不支持音频播放
+            </audio>
+            ${item.transcription ? `
+              <button class="transcription-toggle" onclick="toggleTranscript('transcript-${item.id || item.recordId}'); return false;">
+                <i class="fas fa-comments me-1"></i>查看转录对话
+              </button>
+              <div id="transcript-${item.id || item.recordId}" class="transcription-content" style="display: none;">
+                ${renderTranscription(item.transcription)}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  });
+  $('#detailList').html(html);
+  $('#pagination').show();
+}
+
+/**
+ * 渲染转录文本为对话形式（使用微信气泡样式）
+ */
+function renderTranscription(transcription) {
+  if (!transcription) {
+    return '<div style="text-align: center; padding: 20px; color: #a0aec0;">暂无转录内容</div>';
+  }
+  
+  // 解析转录文本
+  const messages = parseTranscription(transcription);
+  
+  if (messages.length === 0) {
+    // 如果解析失败，显示原文
+    return `<div style="white-space: pre-wrap; font-size: 13px; color: #4a5568; line-height: 1.6;">${escapeHtml(transcription)}</div>`;
+  }
+  
+  // 生成对话气泡
+  return messages.map(msg => createChatMessage(msg)).join('');
+}
+
+/**
+ * 切换转录内容显示/隐藏
+ */
+function toggleTranscript(id) {
+  const $content = $('#' + id);
+  $content.slideToggle(200);
+}
+
+/**
+ * 处理录音播放，自动暂停其他录音
+ */
+function handleAudioPlay(currentAudio) {
+  const allAudios = document.querySelectorAll('audio.audio-player');
+  allAudios.forEach(audio => {
+    if (audio !== currentAudio && !audio.paused) {
+      audio.pause();
+    }
+  });
+}
+
+function updatePagination() {
+  $('#pageInfo').text(`${currentPage}/${totalPages}`);
+  $('#prevBtn').prop('disabled', currentPage <= 1);
+  $('#nextBtn').prop('disabled', currentPage >= totalPages);
+}
+
+function formatDateTime(datetime) {
+  if (!datetime) return '--';
+  return datetime.replace('T', ' ').substring(0, 16);
+}
+
+function showError(msg) {
+  $('#detailList').html(`<div class="empty-state"><i class="fas fa-exclamation-circle"></i><div>${msg}</div></div>`);
+  $('#pagination').hide();
+}
+
+$(function() {
+  $('#loadingOverlay').hide();
+});
+
+window.addEventListener('pageshow', function() {
+  $('#loadingOverlay').hide();
+});

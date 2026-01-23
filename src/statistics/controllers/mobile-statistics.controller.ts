@@ -45,7 +45,7 @@ export class MobileStatisticsController {
     // 从数据库获取医院名称
     let hospitalName = 'XXX医院';
     try {
-      const hospitalConfig = await this.systemConfigService.getConfigValue('hospital_name');
+      const hospitalConfig = await this.systemConfigService.getConfigValue('org.hospital_name');
       if (hospitalConfig) {
         hospitalName = hospitalConfig;
       }
