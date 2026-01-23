@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>随访统计 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <style>
+    body { background: #f6f7fb; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .mobile-header { position: sticky; top: 0; z-index: 10; background: #4a6af2; color: #fff; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+    .back-button { background: transparent; border: 0; color: #fff; font-size: 18px; padding: 6px 8px; }
+    .page-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .container { padding: 12px; }
+    .card { border: 0; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 12px; }
+    .metric { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; }
+    .metric .label { color: #6b7280; font-size: 12px; }
+    .metric .value { font-weight: 800; font-size: 18px; color: #111827; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 12px; font-weight: 600; }
+    .table { margin: 0; font-size: 12px; }
+    .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.85); z-index: 9999; justify-content: center; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="back-button" onclick="goBack()" aria-label="返回"><i class="fas fa-arrow-left"></i></button>
+    <div>
+      <div class="page-title">随访统计</div>
+      <div style="font-size:12px; opacity:0.9;">移动端简版（默认近7天）</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="p-3 d-flex justify-content-between align-items-center">
+        <div class="chip"><i class="fas fa-calendar-alt"></i><span id="dateText">--</span></div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-primary" onclick="loadData('thisYear')">本年</button>
+          <button class="btn btn-sm btn-outline-primary" onclick="loadData('lastYear')">去年</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="metric">
+        <div class="label">总任务数</div>
+        <div class="value" id="totalTasks">0</div>
+      </div>
+      <div class="metric">
+        <div class="label">已完成任务数</div>
+        <div class="value" id="completedTasks">0</div>
+      </div>
+      <div class="metric">
+        <div class="label">完成率</div>
+        <div class="value" id="completionRate">0%</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="p-3 d-flex justify-content-between align-items-center">
+        <div style="font-weight:700;">按任务类型</div>
+        <div class="text-muted" style="font-size:12px;">Top 20</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped">
+          <thead>
+            <tr>
+              <th>任务类型</th>
+              <th class="text-end">任务数</th>
+              <th class="text-end">完成数</th>
+              <th class="text-end">完成率</th>
+            </tr>
+          </thead>
+          <tbody id="byTypeBody">
+            <tr><td colspan="4" class="text-center text-muted py-3">加载中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="text-center">
+      <div class="spinner-border text-primary" role="status"></div>
+      <div class="mt-2 text-primary fw-bold">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script>
+    function goBack() {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = '/statistics/index';
+      }
+    }
+
+    function showLoading() { $('#loadingOverlay').css('display', 'flex'); }
+    function hideLoading() { $('#loadingOverlay').hide(); }
+
+    function renderData(payload) {
+      const data = payload || {};
+      $('#totalTasks').text(data.totalTasks || 0);
+      $('#completedTasks').text(data.completedTasks || 0);
+      $('#completionRate').text(((data.completionRate || 0).toFixed ? data.completionRate.toFixed(2) : data.completionRate) + '%');
+      const rows = (data.byTaskType || []).slice(0, 20);
+      const $body = $('#byTypeBody');
+      $body.empty();
+      if (rows.length === 0) {
+        $body.append('<tr><td colspan="4" class="text-center text-muted py-3">暂无数据</td></tr>');
+        return;
+      }
+      rows.forEach((r) => {
+        $body.append(
+          '<tr>' +
+            '<td>' + (r.dictName || '--') + '</td>' +
+            '<td class="text-end">' + (r.taskCount || 0) + '</td>' +
+            '<td class="text-end">' + (r.completedCount || 0) + '</td>' +
+            '<td class="text-end">' + (Number(r.completionRate || 0).toFixed(2)) + '%</td>' +
+          '</tr>'
+        );
+      });
+    }
+
+    function loadData(timeRange) {
+      showLoading();
+      const params = timeRange ? { timeRange: timeRange } : {};
+      $.get('/statistics/mobile-followup-statistics/data', params).done(function(resp) {
+        if (resp && resp.code === 200) {
+          renderData(resp.data);
+          $('#dateText').text(timeRange === 'lastYear' ? '去年' : (timeRange === 'thisYear' ? '本年' : '近7天'));
+        } else {
+          renderData(null);
+        }
+      }).fail(function() {
+        renderData(null);
+      }).always(function() {
+        hideLoading();
+      });
+    }
+
+    window.addEventListener('pageshow', function() {
+      hideLoading();
+    });
+
+    $(function() {
+      hideLoading();
+      loadData();
+    });
+  </script>
+</body>
+</html>
+

@@ -342,26 +342,29 @@
 
     <!-- 图表区域 -->
     <div class="row mb-3">
-      <div class="col-md-6">
+      <div class="col-md-12">
         <div class="card">
           <div class="card-header">
-            <i class="fas fa-chart-radar me-2"></i>综合评分雷达图
+            <i class="fas fa-chart-bar me-2"></i>绩效得分构成分析（Top 10）
           </div>
           <div class="card-body">
             <div class="chart-container">
-              <canvas id="radarChart"></canvas>
+              <canvas id="scoreCompositionChart"></canvas>
             </div>
           </div>
         </div>
       </div>
-      <div class="col-md-6">
+    </div>
+    
+    <div class="row mb-3">
+      <div class="col-md-12">
         <div class="card">
           <div class="card-header">
-            <i class="fas fa-chart-scatter me-2"></i>工作量 vs 质量 散点图
+            <i class="fas fa-chart-line me-2"></i>关键指标对比分析（Top 10）
           </div>
           <div class="card-body">
             <div class="chart-container">
-              <canvas id="scatterChart"></canvas>
+              <canvas id="keyMetricsChart"></canvas>
             </div>
           </div>
         </div>
@@ -383,22 +386,24 @@
           <table class="table table-hover mb-0">
             <thead>
               <tr>
-                <th>排名</th>
+                <th class="text-center">排名</th>
                 <th>客服姓名</th>
-                <th>综合得分</th>
-                <th>工作量得分</th>
-                <th>效率得分</th>
-                <th>质量得分</th>
-                <th>任务数</th>
-                <th>通话数</th>
-                <th>完成率</th>
-                <th>接通率</th>
-                <th>配合度</th>
+                <th class="text-end">综合得分</th>
+                <th class="text-end">工作量得分</th>
+                <th class="text-end">效率得分</th>
+                <th class="text-end">质量得分</th>
+                <th class="text-end">任务数</th>
+                <th class="text-end">通话数</th>
+                <th class="text-end">完成率</th>
+                <th class="text-end">接通率</th>
+                <th class="text-end">配合度</th>
+                <th class="text-end">复查次数</th>
+                <th class="text-end">复查率</th>
               </tr>
             </thead>
             <tbody id="performanceTableBody">
               <tr>
-                <td colspan="12" class="empty-state">
+                <td colspan="13" class="empty-state">
                   <i class="fas fa-inbox"></i>
                   <p>暂无数据，请点击查询按钮获取数据</p>
                 </td>
@@ -523,8 +528,8 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   
   <script>
-    let radarChart = null;
-    let scatterChart = null;
+    let scoreCompositionChart = null;
+    let keyMetricsChart = null;
     let currentData = [];
     let currentMetric = 'totalScore';
     const toggleAllValue = '__toggle_all__';
@@ -885,19 +890,23 @@
         const connectionClass = item.connectionRate >= 80 ? 'metric-high' : (item.connectionRate >= 60 ? 'metric-medium' : 'metric-low');
         const cooperationClass = item.cooperationRate >= 80 ? 'metric-high' : (item.cooperationRate >= 60 ? 'metric-medium' : 'metric-low');
 
+        const reexamClass = item.reexamRate >= 30 ? 'metric-high' : (item.reexamRate >= 15 ? 'metric-medium' : 'metric-low');
+        
         tbody.append(`
           <tr>
-            <td><span class="rank-badge ${rankBadgeClass}">${item.rank}</span></td>
+            <td class="text-center"><span class="rank-badge ${rankBadgeClass}">${item.rank}</span></td>
             <td><strong>${item.staffName}</strong></td>
-            <td><strong style="color: #667eea;">${item.totalScore}</strong></td>
-            <td>${item.workloadScore}</td>
-            <td>${item.efficiencyScore}</td>
-            <td>${item.qualityScore}</td>
-            <td>${item.taskCount}</td>
-            <td>${item.callCount}</td>
-            <td><span class="metric-badge ${completionClass}">${item.completionRate}%</span></td>
-            <td><span class="metric-badge ${connectionClass}">${item.connectionRate}%</span></td>
-            <td><span class="metric-badge ${cooperationClass}">${item.cooperationRate}%</span></td>
+            <td class="text-end"><strong style="color: #667eea;">${item.totalScore}</strong></td>
+            <td class="text-end">${item.workloadScore}</td>
+            <td class="text-end">${item.efficiencyScore}</td>
+            <td class="text-end">${item.qualityScore}</td>
+            <td class="text-end">${item.taskCount}</td>
+            <td class="text-end">${item.callCount}</td>
+            <td class="text-end"><span class="metric-badge ${completionClass}">${item.completionRate}%</span></td>
+            <td class="text-end"><span class="metric-badge ${connectionClass}">${item.connectionRate}%</span></td>
+            <td class="text-end"><span class="metric-badge ${cooperationClass}">${item.cooperationRate}%</span></td>
+            <td class="text-end">${item.reexamCount || 0}</td>
+            <td class="text-end"><span class="metric-badge ${reexamClass}">${(item.reexamRate || 0).toFixed(2)}%</span></td>
           </tr>
         `);
       });
@@ -907,87 +916,146 @@
     function renderCharts(data) {
       if (data.length === 0) return;
 
-      // 雷达图 - 前5名客服的综合表现
-      const top5 = data.slice(0, 5);
-      const radarCtx = document.getElementById('radarChart').getContext('2d');
-      if (radarChart) radarChart.destroy();
+      // 取Top 10
+      const top10 = data.slice(0, 10);
+      
+      // 图表1：堆叠柱状图 - 绩效得分构成
+      const scoreCtx = document.getElementById('scoreCompositionChart').getContext('2d');
+      if (scoreCompositionChart) scoreCompositionChart.destroy();
 
-      radarChart = new Chart(radarCtx, {
-        type: 'radar',
+      scoreCompositionChart = new Chart(scoreCtx, {
+        type: 'bar',
         data: {
-          labels: ['工作量得分', '效率得分', '质量得分', '完成率', '接通率'],
-          datasets: top5.map((item, index) => ({
-            label: item.staffName,
-            data: [
-              item.workloadScore,
-              item.efficiencyScore,
-              item.qualityScore,
-              item.completionRate,
-              item.connectionRate
-            ],
-            backgroundColor: `rgba(${[102, 126, 234, 0.2][index % 4]})`,
-            borderColor: `rgba(${[102, 126, 234, 1][index % 4]})`,
-            pointBackgroundColor: `rgba(${[102, 126, 234, 1][index % 4]})`,
-          }))
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            r: {
-              beginAtZero: true,
-              max: 100
+          labels: top10.map(item => item.staffName),
+          datasets: [
+            {
+              label: '工作量得分（满分50）',
+              data: top10.map(item => item.workloadScore),
+              backgroundColor: '#667eea',
+              stack: 'stack1'
+            },
+            {
+              label: '效率得分（满分30）',
+              data: top10.map(item => item.efficiencyScore),
+              backgroundColor: '#48bb78',
+              stack: 'stack1'
+            },
+            {
+              label: '质量得分（满分20）',
+              data: top10.map(item => item.qualityScore),
+              backgroundColor: '#ed8936',
+              stack: 'stack1'
             }
-          }
-        }
-      });
-
-      // 散点图 - 工作量 vs 质量
-      const scatterCtx = document.getElementById('scatterChart').getContext('2d');
-      if (scatterChart) scatterChart.destroy();
-
-      scatterChart = new Chart(scatterCtx, {
-        type: 'scatter',
-        data: {
-          datasets: [{
-            label: '客服表现',
-            data: data.map(item => ({
-              x: item.taskCount,
-              y: item.qualityScore,
-              staffName: item.staffName
-            })),
-            backgroundColor: 'rgba(102, 126, 234, 0.6)',
-            borderColor: 'rgba(102, 126, 234, 1)',
-            pointRadius: 6,
-            pointHoverRadius: 8
-          }]
+          ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
+            legend: {
+              display: true,
+              position: 'top'
+            },
             tooltip: {
               callbacks: {
                 label: function(context) {
-                  return context.raw.staffName + ': 任务' + context.raw.x + ', 质量分' + context.raw.y;
+                  return context.dataset.label + ': ' + context.parsed.y.toFixed(2);
                 }
               }
             }
           },
           scales: {
             x: {
-              title: {
-                display: true,
-                text: '任务数量'
+              stacked: true,
+              ticks: {
+                autoSkip: false,
+                maxRotation: 45,
+                minRotation: 45
               }
             },
             y: {
+              stacked: true,
+              beginAtZero: true,
+              max: 100,
               title: {
                 display: true,
-                text: '质量得分'
-              },
+                text: '得分'
+              }
+            }
+          }
+        }
+      });
+
+      // 图表2：分组柱状图 - 关键指标对比
+      const metricsCtx = document.getElementById('keyMetricsChart').getContext('2d');
+      if (keyMetricsChart) keyMetricsChart.destroy();
+
+      keyMetricsChart = new Chart(metricsCtx, {
+        type: 'bar',
+        data: {
+          labels: top10.map(item => item.staffName),
+          datasets: [
+            {
+              label: '完成率（%）',
+              data: top10.map(item => Math.min(item.completionRate, 100)),
+              backgroundColor: '#667eea',
+              borderColor: '#667eea',
+              borderWidth: 1
+            },
+            {
+              label: '接通率（%）',
+              data: top10.map(item => Math.min(item.connectionRate, 100)),
+              backgroundColor: '#48bb78',
+              borderColor: '#48bb78',
+              borderWidth: 1
+            },
+            {
+              label: '配合度（%）',
+              data: top10.map(item => item.cooperationRate),
+              backgroundColor: '#ed8936',
+              borderColor: '#ed8936',
+              borderWidth: 1
+            },
+            {
+              label: '复查率（%）',
+              data: top10.map(item => item.reexamRate),
+              backgroundColor: '#9f7aea',
+              borderColor: '#9f7aea',
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top'
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + '%';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                autoSkip: false,
+                maxRotation: 45,
+                minRotation: 45
+              }
+            },
+            y: {
               beginAtZero: true,
-              max: 30
+              max: 100,
+              title: {
+                display: true,
+                text: '百分比（%）'
+              }
             }
           }
         }
@@ -1012,7 +1080,9 @@
         '通话数': item.callCount,
         '完成率': item.completionRate + '%',
         '接通率': item.connectionRate + '%',
-        '配合度': item.cooperationRate + '%'
+        '配合度': item.cooperationRate + '%',
+        '复查次数': item.reexamCount || 0,
+        '复查率': (item.reexamRate || 0).toFixed(2) + '%'
       }));
 
       const ws = XLSX.utils.json_to_sheet(exportData);

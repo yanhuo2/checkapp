@@ -659,6 +659,12 @@
       return numberValue.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
+    function formatPhoneNumber(phone) {
+      if (!phone || phone === '--') return '--';
+      // 去除0086前缀
+      return phone.replace(/^0086/, '');
+    }
+
     function escapeHtml(value) {
       return String(value || '')
         .replace(/&/g, '&amp;')
@@ -881,7 +887,7 @@
                 ${item.customerName}
               </a>
             </td>
-            <td>${item.customerPhone}</td>
+            <td>${formatPhoneNumber(item.customerPhone)}</td>
             <td>${item.contactResult}</td>
             <td>${cooperationBadge}</td>
             <td>¥${formatMoney(item.orderAmount)}</td>
@@ -965,7 +971,7 @@
         '序号': (currentPage - 1) * pageSize + index + 1,
         '客服姓名': item.staffName,
         '客户姓名': item.customerName,
-        '联系方式': item.customerPhone,
+        '联系方式': formatPhoneNumber(item.customerPhone),
         '联系结果': item.contactResult,
         '客户配合度': item.customerCooperation || '--',
         '订单金额': '¥' + formatMoney(item.orderAmount),

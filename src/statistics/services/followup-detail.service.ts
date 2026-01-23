@@ -145,7 +145,7 @@ export class FollowupDetailService {
             U.Name as staff_name,
             c.id as customer_id,
             c.name as customer_name,
-            IFNULL(tr.callee, IFNULL(cp.Phone, '--')) as customer_phone,
+            IFNULL(tr.callee, '--') as customer_phone,
             fr.contact_result,
             IFNULL(fr.customer_cooperation, 0) as customer_cooperation,
             IFNULL(o.Charge, 0) as order_amount,

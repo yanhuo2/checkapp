@@ -447,7 +447,7 @@
         <div>
           <i class="fas fa-table me-2"></i>任务完成情况明细
         </div>
-        <button id="showMetricsInfo" class="btn btn-sm btn-light">
+        <button id="showMetricsInfo" class="btn btn-sm btn-outline-secondary">
           <i class="fas fa-question-circle me-1"></i>指标说明
         </button>
       </div>
@@ -456,17 +456,17 @@
           <table class="table table-hover mb-0">
             <thead>
               <tr>
-                <th>排名</th>
+                <th class="text-center">排名</th>
                 <th>任务类型</th>
-                <th>任务总数</th>
-                <th>已完成</th>
-                <th>进行中</th>
-                <th>待处理</th>
-                <th>已取消</th>
-                <th>完成率</th>
-                <th>平均完成时长</th>
-                <th>超时任务</th>
-                <th>准时完成率</th>
+                <th class="text-end">任务总数</th>
+                <th class="text-end">已完成</th>
+                <th class="text-end">进行中</th>
+                <th class="text-end">待处理</th>
+                <th class="text-end">已取消</th>
+                <th class="text-end">完成率</th>
+                <th class="text-end">平均完成时长</th>
+                <th class="text-end">超时任务</th>
+                <th class="text-end">准时完成率</th>
               </tr>
             </thead>
             <tbody id="taskCompletionTableBody">
@@ -979,17 +979,17 @@
 
         tbody.append(`
           <tr>
-            <td><span class="rank-badge ${rankBadgeClass}">${rank}</span></td>
+            <td class="text-center"><span class="rank-badge ${rankBadgeClass}">${rank}</span></td>
             <td><strong>${item.dictName}</strong></td>
             <td class="text-end">${item.totalTasks}</td>
             <td class="text-end">${item.completedTasks}</td>
             <td class="text-end">${item.processingTasks}</td>
             <td class="text-end">${item.pendingTasks}</td>
             <td class="text-end">${item.cancelledTasks}</td>
-            <td><span class="rate-badge ${completionClass}">${item.completionRate}</span></td>
+            <td class="text-end"><span class="rate-badge ${completionClass}">${item.completionRate}</span></td>
             <td class="text-end">${avgTimeDisplay}</td>
             <td class="text-end">${item.overdueTasks}</td>
-            <td><span class="rate-badge ${ontimeClass}">${item.ontimeRate}</span></td>
+            <td class="text-end"><span class="rate-badge ${ontimeClass}">${item.ontimeRate}</span></td>
           </tr>
         `);
 

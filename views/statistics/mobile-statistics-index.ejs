@@ -447,6 +447,9 @@
   <script>
     // 页面加载完成后的初始化
     $(function() {
+      // 确保页面加载时隐藏loading
+      hideLoading();
+      
       // 添加页面加载动画
       setTimeout(function() {
         $('.report-card').each(function(index) {
@@ -463,6 +466,12 @@
       }, 100);
     });
 
+    // 监听页面显示事件（包括后退返回）
+    window.addEventListener('pageshow', function(event) {
+      // 当页面从缓存中恢复时（如后退按钮），确保隐藏loading
+      hideLoading();
+    });
+
     // 返回上一页
     function goBack() {
       if (window.history.length > 1) {
@@ -476,17 +485,15 @@
     // 导航到随访统计报表
     function navigateToFollowupStats() {
       showLoading();
-      setTimeout(function() {
-        window.location.href = '/statistics/mobile-followup-statistics';
-      }, 300);
+      // 使用replace代替延迟跳转，避免后退时loading卡住
+      window.location.href = '/statistics/mobile-followup-statistics';
     }
 
     // 导航到电话记录报表
     function navigateToTelRecords() {
       showLoading();
-      setTimeout(function() {
-        window.location.href = '/statistics/mobile-tel-records';
-      }, 300);
+      // 使用replace代替延迟跳转，避免后退时loading卡住
+      window.location.href = '/statistics/mobile-tel-records';
     }
 
     // 显示加载动画

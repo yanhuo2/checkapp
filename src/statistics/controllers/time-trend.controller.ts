@@ -164,6 +164,48 @@ export class TimeTrendController {
   }
 
   /**
+   * 获取任务分布统计（用于饼图）
+   */
+  @Get('time-trend/task-distribution')
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: '获取任务分布统计' })
+  async getTaskDistribution(
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('staffIds') staffIds?: string,
+    @Query('dictIds') dictIds?: string,
+    @Query('timeRange') timeRange?: string,
+  ) {
+    this.logger.log('获取任务分布统计');
+
+    try {
+      const data = await this.timeTrendService.getTaskDistribution({
+        startDate,
+        endDate,
+        staffIds,
+        dictIds,
+        timeRange,
+      });
+
+      return {
+        code: 200,
+        message: '获取成功',
+        data,
+      };
+    } catch (error) {
+      this.logger.error(
+        `获取任务分布统计失败: ${error.message}`,
+        error.stack,
+      );
+      return {
+        code: 500,
+        message: '获取失败',
+        error: error.message,
+      };
+    }
+  }
+
+  /**
    * 获取日历热力图数据
    */
   @Get('time-trend/calendar-heatmap')

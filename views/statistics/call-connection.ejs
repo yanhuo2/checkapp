@@ -356,7 +356,7 @@
         <div>
           <i class="fas fa-table me-2"></i>电话接通率明细
         </div>
-        <button id="showMetricsInfo" class="btn btn-sm btn-light">
+        <button id="showMetricsInfo" class="btn btn-sm btn-outline-secondary">
           <i class="fas fa-question-circle me-1"></i>指标说明
         </button>
       </div>
@@ -366,13 +366,13 @@
             <thead>
               <tr>
                 <th>时间段</th>
-                <th>拨打总次数</th>
-                <th>接通次数</th>
-                <th>未接听</th>
-                <th>占线</th>
-                <th>呼叫失败</th>
-                <th>接通率</th>
-                <th>平均拨打次数/任务</th>
+                <th class="text-end">拨打总次数</th>
+                <th class="text-end">接通次数</th>
+                <th class="text-end">未接听</th>
+                <th class="text-end">占线</th>
+                <th class="text-end">呼叫失败</th>
+                <th class="text-end">接通率</th>
+                <th class="text-end">平均拨打次数/任务</th>
               </tr>
             </thead>
             <tbody id="dataTableBody">
@@ -833,7 +833,7 @@
             <td class="text-end">${item.noAnswerCalls}</td>
             <td class="text-end">${item.busyCalls}</td>
             <td class="text-end">${item.failedCalls}</td>
-            <td><span class="rate-badge ${rateClass}">${item.connectionRate}</span></td>
+            <td class="text-end"><span class="rate-badge ${rateClass}">${item.connectionRate}</span></td>
             <td class="text-end">${item.avgCallsPerTask}</td>
           </tr>
         `);

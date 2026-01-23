@@ -303,14 +303,58 @@
       </div>
     </div>
 
+    <!-- 新增图表区域 - 多系列柱状图和饼图 -->
+    <div class="row mb-3">
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-bar me-2"></i>各任务类型数量对比
+          </div>
+          <div class="card-body">
+            <div class="chart-container-large">
+              <canvas id="multiSeriesBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-pie me-2"></i>任务类型分布
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="taskDistributionPieChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 完成率趋势图 -->
+    <div class="row mb-3">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <i class="fas fa-chart-area me-2"></i>各任务类型完成率趋势
+          </div>
+          <div class="card-body">
+            <div class="chart-container-large">
+              <canvas id="completionRateChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 图表区域 - 趋势折线图 -->
     <div class="row mb-3">
       <div class="col-12">
         <div class="card">
           <div class="card-header d-flex justify-content-between align-items-center">
-            <span><i class="fas fa-chart-line me-2"></i>任务数量与完成情况趋势</span>
+            <span><i class="fas fa-chart-line me-2"></i>任务数量与完成情况趋势（汇总）</span>
             <div class="d-flex gap-2 align-items-center">
-              <button id="showMetricsInfo" class="btn btn-sm btn-light">
+              <button id="showMetricsInfo" class="btn btn-sm btn-outline-secondary">
                 <i class="fas fa-question-circle me-1"></i>指标说明
               </button>
               <div class="btn-group btn-group-sm" role="group">
@@ -477,6 +521,10 @@
     let trendChart = null;
     let barChart = null;
     let dailyDistributionChart = null;
+    let multiSeriesBarChart = null;
+    let taskDistributionPieChart = null;
+    let completionRateChart = null;
+    let currentTrendPayload = null;
     let currentData = [];
     let currentChartView = 'all';
     const toggleAllValue = '__toggle_all__';
@@ -734,7 +782,31 @@
         params.staffIds = selectedStaff.join(',');
       }
 
+      const selectedTaskTypeRaw = $('#taskTypeSelect').val() || [];
+      const selectedTaskType = selectedTaskTypeRaw.filter((v) => v !== toggleAllValue);
+      const totalTaskType = $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).length;
+      if (selectedTaskType && selectedTaskType.length > 0 && selectedTaskType.length < totalTaskType) {
+        params.dictIds = selectedTaskType.join(',');
+      }
+
       return params;
+    }
+
+    // 将后端新的趋势数据结构转换为“汇总曲线”序列，兼容旧图表/导出逻辑
+    function normalizeTrendSeries(trendPayload) {
+      if (!trendPayload) {
+        return [];
+      }
+      if (Array.isArray(trendPayload)) {
+        return trendPayload;
+      }
+      const timeSeries = trendPayload.timeSeriesData || [];
+      return timeSeries.map((item) => ({
+        date: item.date,
+        taskCount: Number(item.totalTaskCount) || 0,
+        completedCount: Number(item.totalCompletedCount) || 0,
+        completionRate: Number(item.totalCompletionRate) || 0,
+      }));
     }
 
     // 加载趋势数据
@@ -746,15 +818,22 @@
       Promise.all([
         $.get('/statistics/time-trend/data', params),
         $.get('/statistics/time-trend/comparison', params),
+        $.get('/statistics/time-trend/task-distribution', params),
         $.get('/statistics/time-trend/calendar-heatmap', params)
-      ]).then(([trendResp, compResp, heatmapResp]) => {
+      ]).then(([trendResp, compResp, distResp, heatmapResp]) => {
         if (trendResp.code === 200) {
-          currentData = trendResp.data;
-          renderTrendChart(trendResp.data);
-          renderBarChart(trendResp.data);
+          currentTrendPayload = trendResp.data;
+          currentData = normalizeTrendSeries(trendResp.data);
+          renderMultiSeriesBarChart(currentTrendPayload);
+          renderCompletionRateChart(currentTrendPayload);
+          renderTrendChart(currentData);
+          renderBarChart(currentData);
         }
         if (compResp.code === 200) {
           renderComparison(compResp.data);
+        }
+        if (distResp.code === 200) {
+          renderTaskDistributionPieChart(distResp.data);
         }
         if (heatmapResp.code === 200) {
           renderCalendarHeatmap(heatmapResp.data);
@@ -769,7 +848,8 @@
 
     // 渲染趋势折线图
     function renderTrendChart(data) {
-      if (!data || data.length === 0) {
+      const series = normalizeTrendSeries(data);
+      if (!series || series.length === 0) {
         const container = document.getElementById('trendChart');
         if (trendChart) trendChart.destroy();
         if (container && container.parentElement) {
@@ -786,7 +866,7 @@
       if (currentChartView === 'all' || currentChartView === 'task') {
         datasets.push({
           label: '任务数',
-          data: data.map(item => item.taskCount),
+          data: series.map(item => item.taskCount),
           borderColor: 'rgba(102, 126, 234, 1)',
           backgroundColor: 'rgba(102, 126, 234, 0.1)',
           yAxisID: 'y',
@@ -797,7 +877,7 @@
       if (currentChartView === 'all' || currentChartView === 'rate') {
         datasets.push({
           label: '完成任务数',
-          data: data.map(item => {
+          data: series.map(item => {
             if (typeof item.completedCount !== 'undefined' && item.completedCount !== null) {
               return Number(item.completedCount) || 0;
             }
@@ -812,7 +892,7 @@
         });
         datasets.push({
           label: '完成率(%)',
-          data: data.map(item => item.completionRate),
+          data: series.map(item => item.completionRate),
           borderColor: 'rgba(72, 187, 120, 1)',
           backgroundColor: 'rgba(72, 187, 120, 0.1)',
           yAxisID: 'y1',
@@ -823,7 +903,7 @@
       trendChart = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: data.map(item => item.date),
+          labels: series.map(item => item.date),
           datasets: datasets
         },
         options: {
@@ -868,7 +948,8 @@
 
     // 渲染柱状图
     function renderBarChart(data) {
-      if (!data || data.length === 0) {
+      const series = normalizeTrendSeries(data);
+      if (!series || series.length === 0) {
         return;
       }
 
@@ -878,16 +959,16 @@
       barChart = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: data.map(item => item.date),
+          labels: series.map(item => item.date),
           datasets: [
             {
               label: '任务数',
-              data: data.map(item => item.taskCount),
+              data: series.map(item => item.taskCount),
               backgroundColor: 'rgba(102, 126, 234, 0.8)',
             },
             {
               label: '完成任务数',
-              data: data.map(item => {
+              data: series.map(item => {
                 if (typeof item.completedCount !== 'undefined' && item.completedCount !== null) {
                   return Number(item.completedCount) || 0;
                 }
@@ -945,6 +1026,287 @@
     }
 
     // 峰值分析已移除
+
+    // 渲染多系列柱状图（各任务类型对比）
+    function renderMultiSeriesBarChart(data) {
+      if (!data || !data.timeSeriesData || data.timeSeriesData.length === 0) {
+        const container = document.getElementById('multiSeriesBarChart');
+        if (multiSeriesBarChart) multiSeriesBarChart.destroy();
+        if (container && container.parentElement) {
+          container.parentElement.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>暂无数据</p></div>';
+        }
+        return;
+      }
+
+      const ctx = document.getElementById('multiSeriesBarChart').getContext('2d');
+      if (multiSeriesBarChart) multiSeriesBarChart.destroy();
+
+      // 生成颜色数组
+      const colors = [
+        'rgba(102, 126, 234, 0.8)', 'rgba(72, 187, 120, 0.8)', 'rgba(245, 158, 11, 0.8)',
+        'rgba(239, 68, 68, 0.8)', 'rgba(139, 92, 246, 0.8)', 'rgba(6, 182, 212, 0.8)',
+        'rgba(236, 72, 153, 0.8)', 'rgba(251, 146, 60, 0.8)', 'rgba(34, 197, 94, 0.8)',
+        'rgba(168, 85, 247, 0.8)', 'rgba(59, 130, 246, 0.8)', 'rgba(249, 115, 22, 0.8)',
+        'rgba(244, 63, 94, 0.8)', 'rgba(14, 165, 233, 0.8)', 'rgba(99, 102, 241, 0.8)'
+      ];
+
+      const datasets = [];
+      
+      // 为每个任务类型创建数据集（任务数）
+      data.taskTypes.forEach((taskType, index) => {
+        datasets.push({
+          label: taskType.name + ' - 任务数',
+          data: data.timeSeriesData.map(item => {
+            const typeData = item.byTaskType[taskType.id];
+            return typeData ? typeData.taskCount : 0;
+          }),
+          backgroundColor: colors[index % colors.length],
+          stack: 'task'
+        });
+      });
+
+      // 为每个任务类型创建数据集（完成数）
+      data.taskTypes.forEach((taskType, index) => {
+        datasets.push({
+          label: taskType.name + ' - 完成数',
+          data: data.timeSeriesData.map(item => {
+            const typeData = item.byTaskType[taskType.id];
+            return typeData ? typeData.completedCount : 0;
+          }),
+          backgroundColor: colors[index % colors.length].replace('0.8', '0.5'),
+          stack: 'completed'
+        });
+      });
+
+      multiSeriesBarChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: data.timeSeriesData.map(item => item.date),
+          datasets: datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          scales: {
+            x: {
+              stacked: true,
+              title: {
+                display: true,
+                text: '时间'
+              }
+            },
+            y: {
+              stacked: true,
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: '数量'
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              labels: {
+                boxWidth: 12,
+                padding: 10,
+                font: {
+                  size: 10
+                }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return context.dataset.label + ': ' + context.parsed.y;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 渲染任务分布饼图
+    function renderTaskDistributionPieChart(data) {
+      if (!data || data.length === 0) {
+        const container = document.getElementById('taskDistributionPieChart');
+        if (taskDistributionPieChart) taskDistributionPieChart.destroy();
+        if (container && container.parentElement) {
+          container.parentElement.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>暂无数据</p></div>';
+        }
+        return;
+      }
+
+      const ctx = document.getElementById('taskDistributionPieChart').getContext('2d');
+      if (taskDistributionPieChart) taskDistributionPieChart.destroy();
+
+      // 生成颜色数组
+      const colors = [
+        'rgba(102, 126, 234, 0.8)', 'rgba(72, 187, 120, 0.8)', 'rgba(245, 158, 11, 0.8)',
+        'rgba(239, 68, 68, 0.8)', 'rgba(139, 92, 246, 0.8)', 'rgba(6, 182, 212, 0.8)',
+        'rgba(236, 72, 153, 0.8)', 'rgba(251, 146, 60, 0.8)', 'rgba(34, 197, 94, 0.8)',
+        'rgba(168, 85, 247, 0.8)', 'rgba(59, 130, 246, 0.8)', 'rgba(249, 115, 22, 0.8)',
+        'rgba(244, 63, 94, 0.8)', 'rgba(14, 165, 233, 0.8)', 'rgba(99, 102, 241, 0.8)'
+      ];
+
+      taskDistributionPieChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: data.map(item => item.dictName),
+          datasets: [{
+            data: data.map(item => item.taskCount),
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: '#fff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'right',
+              labels: {
+                padding: 10,
+                font: {
+                  size: 11
+                },
+                generateLabels: function(chart) {
+                  const data = chart.data;
+                  if (data.labels.length && data.datasets.length) {
+                    return data.labels.map((label, i) => {
+                      const value = data.datasets[0].data[i];
+                      const total = data.datasets[0].data.reduce((a, b) => a + b, 0);
+                      const percentage = ((value / total) * 100).toFixed(1);
+                      return {
+                        text: `${label}: ${value} (${percentage}%)`,
+                        fillStyle: data.datasets[0].backgroundColor[i],
+                        hidden: false,
+                        index: i
+                      };
+                    });
+                  }
+                  return [];
+                }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const label = context.label || '';
+                  const value = context.parsed;
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = ((value / total) * 100).toFixed(1);
+                  return `${label}: ${value} (${percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 渲染完成率趋势图
+    function renderCompletionRateChart(data) {
+      if (!data || !data.timeSeriesData || data.timeSeriesData.length === 0) {
+        const container = document.getElementById('completionRateChart');
+        if (completionRateChart) completionRateChart.destroy();
+        if (container && container.parentElement) {
+          container.parentElement.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>暂无数据</p></div>';
+        }
+        return;
+      }
+
+      const ctx = document.getElementById('completionRateChart').getContext('2d');
+      if (completionRateChart) completionRateChart.destroy();
+
+      // 生成颜色数组
+      const colors = [
+        'rgba(102, 126, 234, 1)', 'rgba(72, 187, 120, 1)', 'rgba(245, 158, 11, 1)',
+        'rgba(239, 68, 68, 1)', 'rgba(139, 92, 246, 1)', 'rgba(6, 182, 212, 1)',
+        'rgba(236, 72, 153, 1)', 'rgba(251, 146, 60, 1)', 'rgba(34, 197, 94, 1)',
+        'rgba(168, 85, 247, 1)', 'rgba(59, 130, 246, 1)', 'rgba(249, 115, 22, 1)',
+        'rgba(244, 63, 94, 1)', 'rgba(14, 165, 233, 1)', 'rgba(99, 102, 241, 1)'
+      ];
+
+      const datasets = [];
+      
+      // 为每个任务类型创建完成率趋势线
+      data.taskTypes.forEach((taskType, index) => {
+        datasets.push({
+          label: taskType.name,
+          data: data.timeSeriesData.map(item => {
+            const typeData = item.byTaskType[taskType.id];
+            return typeData ? typeData.completionRate : null;
+          }),
+          borderColor: colors[index % colors.length],
+          backgroundColor: colors[index % colors.length].replace('1)', '0.1)'),
+          fill: false,
+          tension: 0.4,
+          pointRadius: 3,
+          pointHoverRadius: 5
+        });
+      });
+
+      completionRateChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: data.timeSeriesData.map(item => item.date),
+          datasets: datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              title: {
+                display: true,
+                text: '完成率 (%)'
+              }
+            },
+            x: {
+              title: {
+                display: true,
+                text: '时间'
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              labels: {
+                boxWidth: 12,
+                padding: 10,
+                font: {
+                  size: 10
+                }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + '%';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
 
     // 渲染每日业务量分布折线图
     function renderCalendarHeatmap(data) {

@@ -331,7 +331,7 @@
         <div>
           <i class="fas fa-table me-2"></i>客服随访质量明细
         </div>
-        <button class="btn btn-sm btn-outline-secondary" id="showMetricsInfo">
+        <button id="showMetricsInfo" class="btn btn-sm btn-outline-secondary">
           <i class="fas fa-question-circle me-1"></i>指标说明
         </button>
       </div>
@@ -341,14 +341,14 @@
             <thead>
               <tr>
                 <th>客服姓名</th>
-                <th>有效随访数</th>
-                <th>平均通话时长</th>
-                <th>配合度均值</th>
-                <th>高配合度比例</th>
-                <th>低配合度比例</th>
-                <th>有录音比例</th>
-                <th>内容完整率</th>
-                <th>二次随访率</th>
+                <th class="text-end">有效随访数</th>
+                <th class="text-end">平均通话时长</th>
+                <th class="text-end">配合度均值</th>
+                <th class="text-end">高配合度比例</th>
+                <th class="text-end">低配合度比例</th>
+                <th class="text-end">有录音比例</th>
+                <th class="text-end">内容完整率</th>
+                <th class="text-end">二次随访率</th>
               </tr>
             </thead>
             <tbody id="dataTableBody">
@@ -778,14 +778,14 @@
         tbody.append(`
           <tr>
             <td><strong>${item.staffName}</strong></td>
-            <td>${item.validFollowups}</td>
-            <td>${item.avgCallDuration}秒</td>
-            <td><span class="rate-badge ${cooperationClass}">${item.avgCooperation}</span></td>
-            <td>${item.highCooperationRate}</td>
-            <td>${item.lowCooperationRate}</td>
-            <td>${item.recordingRate}</td>
-            <td>${item.contentCompleteRate}</td>
-            <td>${item.secondFollowupRate}</td>
+            <td class="text-end">${item.validFollowups}</td>
+            <td class="text-end">${item.avgCallDuration}秒</td>
+            <td class="text-end"><span class="rate-badge ${cooperationClass}">${item.avgCooperation}</span></td>
+            <td class="text-end">${item.highCooperationRate}</td>
+            <td class="text-end">${item.lowCooperationRate}</td>
+            <td class="text-end">${item.recordingRate}</td>
+            <td class="text-end">${item.contentCompleteRate}</td>
+            <td class="text-end">${item.secondFollowupRate}</td>
           </tr>
         `);
       });

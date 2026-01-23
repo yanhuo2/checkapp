@@ -40,7 +40,10 @@ export interface WorkloadQueryDto {
     | 'lastMonth'
     | 'last7Days'
     | 'last30Days'
+    | 'last90Days'
     | 'thisQuarter'
+    | 'lastQuarter'
+    | 'lastYear'
     | 'thisYear';
 }
 
@@ -222,10 +225,32 @@ export class CustomerServiceWorkloadService {
         break;
       }
 
+      case 'lastQuarter': {
+        const currentMonth = now.getMonth();
+        const lastQuarterStartMonth = Math.floor((currentMonth - 3) / 3) * 3;
+        const lastQuarterYear =
+          lastQuarterStartMonth < 0 ? now.getFullYear() - 1 : now.getFullYear();
+        const adjustedStartMonth =
+          lastQuarterStartMonth < 0 ? lastQuarterStartMonth + 12 : lastQuarterStartMonth;
+        const firstDayOfLastQuarter = new Date(lastQuarterYear, adjustedStartMonth, 1);
+        const lastDayOfLastQuarter = new Date(lastQuarterYear, adjustedStartMonth + 3, 0);
+        startDate = formatLocalDate(firstDayOfLastQuarter);
+        endDate = formatLocalDate(lastDayOfLastQuarter);
+        break;
+      }
+
       case 'thisYear': {
         const firstDayOfYear = new Date(now.getFullYear(), 0, 1);
         startDate = formatLocalDate(firstDayOfYear);
         endDate = formatLocalDate(now);
+        break;
+      }
+
+      case 'lastYear': {
+        const firstDayOfLastYear = new Date(now.getFullYear() - 1, 0, 1);
+        const lastDayOfLastYear = new Date(now.getFullYear() - 1, 11, 31);
+        startDate = formatLocalDate(firstDayOfLastYear);
+        endDate = formatLocalDate(lastDayOfLastYear);
         break;
       }
 

@@ -19,6 +19,8 @@ export interface PerformanceData {
   connectionRate: number;
   avgCallDuration: number;
   cooperationRate: number;
+  reexamCount: number;
+  reexamRate: number;
 }
 
 /**
@@ -313,7 +315,74 @@ export class PerformanceComparisonService {
       const cooperationRate =
         totalRecords > 0 ? (cooperativeRecords / totalRecords) * 100 : 0;
 
-      // 4. 计算综合评分
+      // 4. 查询复查情况 (参考 reexam-statistics.service.ts 逻辑)
+      const reexamParams: any[] = [staffId, startDate, endDate, staffId, startDate, endDate];
+      let reexamQuery = `
+        SELECT 
+          COUNT(DISTINCT followup_id) as total_followups,
+          COUNT(DISTINCT CASE WHEN has_reexam = 1 THEN followup_id END) as reexam_count
+        FROM (
+          -- 有随访记录的任务
+          SELECT 
+            fr.id as followup_id,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > fr.create_time
+              AND o2.ID != o1.ID
+            ) THEN 1 ELSE 0 END as has_reexam
+          FROM Followup_Record fr
+          INNER JOIN Followup_Task ft ON fr.task_id = ft.id
+          LEFT JOIN orders o1 ON ft.order_id = o1.ID
+          WHERE ft.staff_id = ?
+          AND DATE(fr.create_time) BETWEEN ? AND ?
+          
+          UNION ALL
+          
+          -- 已完成但无随访记录的任务
+          SELECT 
+            ft.id as followup_id,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM orders o2
+              WHERE o2.Customer_ID = o1.Customer_ID
+              AND o2.Order_Time > ft.startDateTime
+              AND o2.ID != o1.ID
+            ) THEN 1 ELSE 0 END as has_reexam
+          FROM Followup_Task ft
+          LEFT JOIN orders o1 ON ft.order_id = o1.ID
+          WHERE ft.staff_id = ?
+          AND ft.status = 'completed'
+          AND NOT EXISTS (SELECT 1 FROM Followup_Record fr_inner WHERE fr_inner.task_id = ft.id)
+          AND DATE(ft.startDateTime) BETWEEN ? AND ?
+        ) combined
+      `;
+
+      if (dictIds) {
+        const dictIdArray = dictIds.split(',').filter((id) => id.trim());
+        if (dictIdArray.length > 0) {
+          const dictIdPlaceholders = dictIdArray.map(() => '?').join(',');
+          // 为第一个查询（有随访记录）添加过滤
+          reexamQuery = reexamQuery.replace(
+            'WHERE ft.staff_id = ?',
+            `WHERE ft.staff_id = ? AND ft.dict_id IN (${dictIdPlaceholders})`
+          );
+          // 为第二个查询（已完成但无随访记录）添加过滤
+          reexamQuery = reexamQuery.replace(
+            'WHERE ft.staff_id = ?\n          AND ft.status',
+            `WHERE ft.staff_id = ? AND ft.dict_id IN (${dictIdPlaceholders})\n          AND ft.status`
+          );
+          // 插入dictIds参数（需要两次，每个查询一次）
+          reexamParams.splice(3, 0, ...dictIdArray); // 第一个查询后面
+          reexamParams.splice(7 + dictIdArray.length, 0, ...dictIdArray); // 第二个查询后面
+        }
+      }
+
+      const reexamResult = await this.dataSource.query(reexamQuery, reexamParams);
+      const totalFollowupsWithReexam = parseInt(reexamResult[0]?.total_followups || '0', 10);
+      const reexamCount = parseInt(reexamResult[0]?.reexam_count || '0', 10);
+      const reexamRate = totalFollowupsWithReexam > 0 ? (reexamCount / totalFollowupsWithReexam) * 100 : 0;
+
+      // 5. 计算综合评分
       // 工作量得分 (50分): 基于任务数和通话数
       // 任务数满分标准：80任务，通话数满分标准：150通话
       const workloadScore = Math.min(
@@ -326,8 +395,8 @@ export class PerformanceComparisonService {
         (completionRate / 100) * 15 +
         (connectionRate / 100) * 15;
 
-      // 质量得分 (20分): 仅考虑客户配合度
-      const qualityScore = (cooperationRate / 100) * 20;
+      // 质量得分 (20分): 配合度15分 + 复查率5分
+      const qualityScore = (cooperationRate / 100) * 15 + (reexamRate / 100) * 5;
 
       // 综合得分
       const totalScore = parseFloat(
@@ -349,6 +418,8 @@ export class PerformanceComparisonService {
         connectionRate: parseFloat(connectionRate.toFixed(2)),
         avgCallDuration: parseFloat(avgCallDuration.toFixed(0)),
         cooperationRate: parseFloat(cooperationRate.toFixed(2)),
+        reexamCount: reexamCount,
+        reexamRate: parseFloat(reexamRate.toFixed(2)),
       };
     } catch (error) {
       this.logger.error(
@@ -370,6 +441,8 @@ export class PerformanceComparisonService {
         connectionRate: 0,
         avgCallDuration: 0,
         cooperationRate: 0,
+        reexamCount: 0,
+        reexamRate: 0,
       };
     }
   }
@@ -404,6 +477,13 @@ export class PerformanceComparisonService {
         startDate = formatLocalDate(now);
         endDate = startDate;
         break;
+      case 'yesterday': {
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        startDate = formatLocalDate(yesterday);
+        endDate = startDate;
+        break;
+      }
       case 'thisWeek':
         const dayOfWeek = now.getDay();
         const monday = new Date(now);
@@ -411,6 +491,18 @@ export class PerformanceComparisonService {
         startDate = formatLocalDate(monday);
         endDate = formatLocalDate(now);
         break;
+      case 'lastWeek': {
+        const dayOfWeek = now.getDay();
+        const lastMonday = new Date(now);
+        lastMonday.setDate(
+          now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1) - 7,
+        );
+        const lastSunday = new Date(lastMonday);
+        lastSunday.setDate(lastMonday.getDate() + 6);
+        startDate = formatLocalDate(lastMonday);
+        endDate = formatLocalDate(lastSunday);
+        break;
+      }
       case 'thisMonth':
         const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
         startDate = formatLocalDate(firstDay);
@@ -426,6 +518,27 @@ export class PerformanceComparisonService {
         startDate = formatLocalDate(firstDayLastMonth);
         endDate = formatLocalDate(lastDayLastMonth);
         break;
+      case 'last7Days': {
+        const sevenDaysAgo = new Date(now);
+        sevenDaysAgo.setDate(now.getDate() - 6);
+        startDate = formatLocalDate(sevenDaysAgo);
+        endDate = formatLocalDate(now);
+        break;
+      }
+      case 'last30Days': {
+        const thirtyDaysAgo = new Date(now);
+        thirtyDaysAgo.setDate(now.getDate() - 29);
+        startDate = formatLocalDate(thirtyDaysAgo);
+        endDate = formatLocalDate(now);
+        break;
+      }
+      case 'last90Days': {
+        const ninetyDaysAgo = new Date(now);
+        ninetyDaysAgo.setDate(now.getDate() - 89);
+        startDate = formatLocalDate(ninetyDaysAgo);
+        endDate = formatLocalDate(now);
+        break;
+      }
       case 'thisQuarter':
         const currentMonth = now.getMonth();
         const quarterStartMonth = Math.floor(currentMonth / 3) * 3;
@@ -437,11 +550,31 @@ export class PerformanceComparisonService {
         startDate = formatLocalDate(firstDayOfQuarter);
         endDate = formatLocalDate(now);
         break;
+      case 'lastQuarter': {
+        const currentMonth = now.getMonth();
+        const lastQuarterStartMonth = Math.floor((currentMonth - 3) / 3) * 3;
+        const lastQuarterYear =
+          lastQuarterStartMonth < 0 ? now.getFullYear() - 1 : now.getFullYear();
+        const adjustedStartMonth =
+          lastQuarterStartMonth < 0 ? lastQuarterStartMonth + 12 : lastQuarterStartMonth;
+        const firstDayOfLastQuarter = new Date(lastQuarterYear, adjustedStartMonth, 1);
+        const lastDayOfLastQuarter = new Date(lastQuarterYear, adjustedStartMonth + 3, 0);
+        startDate = formatLocalDate(firstDayOfLastQuarter);
+        endDate = formatLocalDate(lastDayOfLastQuarter);
+        break;
+      }
       case 'thisYear':
         const firstDayOfYear = new Date(now.getFullYear(), 0, 1);
         startDate = formatLocalDate(firstDayOfYear);
         endDate = formatLocalDate(now);
         break;
+      case 'lastYear': {
+        const firstDayOfLastYear = new Date(now.getFullYear() - 1, 0, 1);
+        const lastDayOfLastYear = new Date(now.getFullYear() - 1, 11, 31);
+        startDate = formatLocalDate(firstDayOfLastYear);
+        endDate = formatLocalDate(lastDayOfLastYear);
+        break;
+      }
       default:
         const defaultFirstDay = new Date(now.getFullYear(), now.getMonth(), 1);
         startDate = formatLocalDate(defaultFirstDay);

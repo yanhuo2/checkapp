@@ -46,16 +46,15 @@ export class TimeTrendService {
   constructor(private dataSource: DataSource) {}
 
   /**
-   * 获取时间趋势数据
+   * 获取时间趋势数据（按任务类型分组）
    */
-  async getTimeTrend(query: TrendQueryDto): Promise<TrendData[]> {
+  async getTimeTrend(query: TrendQueryDto): Promise<any> {
     this.logger.log(`获取时间趋势数据: ${JSON.stringify(query)}`);
 
     try {
       const { startDate, endDate } = this.processTimeRange(query);
       const granularity = query.granularity || 'day';
 
-      let dateFormat: string;
       let groupBy: string;
 
       switch (granularity) {
@@ -76,12 +75,15 @@ export class TimeTrendService {
       let queryStr = `
         SELECT 
           ${groupBy} as date,
+          ftd.id as dict_id,
+          ftd.name as dict_name,
           COUNT(DISTINCT t.id) as task_count,
           SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) as completed_count,
           CASE WHEN COUNT(DISTINCT t.id) > 0 THEN
             SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT t.id)
-          ELSE 0 END as completion_rate,
+          ELSE 0 END as completion_rate
         FROM Followup_Task t
+        INNER JOIN Followup_Task_Dict ftd ON t.dict_id = ftd.id
         WHERE DATE(t.startDateTime) BETWEEN ? AND ?
       `;
 
@@ -102,24 +104,65 @@ export class TimeTrendService {
       }
 
       queryStr += `
-        GROUP BY ${groupBy}
-        ORDER BY date
+        GROUP BY ${groupBy}, ftd.id, ftd.name
+        ORDER BY date, ftd.sort_order, ftd.id
       `;
 
       const result = await this.dataSource.query(queryStr, params);
 
-      return result.map((row: any) => ({
-        date: row.date,
-        taskCount: parseInt(row.task_count || '0', 10),
-        completedCount: parseInt(row.completed_count || '0', 10),
-        completionRate: parseFloat((parseFloat(row.completion_rate || '0') || 0).toFixed(2)),
-      }));
+      // 重组数据：按日期分组，每个日期包含各任务类型的数据
+      const dataByDate = new Map<string, any>();
+      const taskTypes = new Set<string>();
+
+      result.forEach((row: any) => {
+        const date = row.date;
+        const dictId = parseInt(row.dict_id, 10);
+        const dictName = row.dict_name;
+        
+        taskTypes.add(JSON.stringify({ id: dictId, name: dictName }));
+
+        if (!dataByDate.has(date)) {
+          dataByDate.set(date, {
+            date,
+            byTaskType: {},
+            totalTaskCount: 0,
+            totalCompletedCount: 0,
+          });
+        }
+
+        const dateData = dataByDate.get(date);
+        dateData.byTaskType[dictId] = {
+          dictId,
+          dictName,
+          taskCount: parseInt(row.task_count || '0', 10),
+          completedCount: parseInt(row.completed_count || '0', 10),
+          completionRate: parseFloat((parseFloat(row.completion_rate || '0') || 0).toFixed(2)),
+        };
+        dateData.totalTaskCount += parseInt(row.task_count || '0', 10);
+        dateData.totalCompletedCount += parseInt(row.completed_count || '0', 10);
+      });
+
+      // 计算总完成率
+      dataByDate.forEach((dateData) => {
+        dateData.totalCompletionRate = dateData.totalTaskCount > 0
+          ? parseFloat(((dateData.totalCompletedCount / dateData.totalTaskCount) * 100).toFixed(2))
+          : 0;
+      });
+
+      // 转换为数组并返回
+      const timeSeriesData = Array.from(dataByDate.values());
+      const taskTypeList = Array.from(taskTypes).map(str => JSON.parse(str));
+
+      return {
+        timeSeriesData,
+        taskTypes: taskTypeList,
+      };
     } catch (error) {
       this.logger.error(
         `获取时间趋势数据失败: ${error.message}`,
         error.stack,
       );
-      return [];
+      return { timeSeriesData: [], taskTypes: [] };
     }
   }
 
@@ -219,6 +262,69 @@ export class TimeTrendService {
     } catch (error) {
       this.logger.error(
         `获取同比环比数据失败: ${error.message}`,
+        error.stack,
+      );
+      return [];
+    }
+  }
+
+  /**
+   * 获取任务分布统计（用于饼图）
+   */
+  async getTaskDistribution(query: TrendQueryDto): Promise<any[]> {
+    this.logger.log(`获取任务分布统计: ${JSON.stringify(query)}`);
+
+    try {
+      const { startDate, endDate } = this.processTimeRange(query);
+      const params: any[] = [startDate, endDate];
+
+      let queryStr = `
+        SELECT 
+          ftd.id as dict_id,
+          ftd.name as dict_name,
+          COUNT(DISTINCT t.id) as task_count,
+          SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) as completed_count,
+          CASE WHEN COUNT(DISTINCT t.id) > 0 THEN
+            SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) * 100.0 / COUNT(DISTINCT t.id)
+          ELSE 0 END as completion_rate
+        FROM Followup_Task t
+        INNER JOIN Followup_Task_Dict ftd ON t.dict_id = ftd.id
+        WHERE DATE(t.startDateTime) BETWEEN ? AND ?
+      `;
+
+      if (query.staffIds) {
+        const staffIdArray = query.staffIds.split(',').filter((id) => id.trim());
+        if (staffIdArray.length > 0) {
+          queryStr += ` AND t.staff_id IN (${staffIdArray.map(() => '?').join(',')})`;
+          params.push(...staffIdArray);
+        }
+      }
+
+      if (query.dictIds) {
+        const dictIdArray = query.dictIds.split(',').filter((id) => id.trim());
+        if (dictIdArray.length > 0) {
+          queryStr += ` AND t.dict_id IN (${dictIdArray.map(() => '?').join(',')})`;
+          params.push(...dictIdArray);
+        }
+      }
+
+      queryStr += `
+        GROUP BY ftd.id, ftd.name
+        ORDER BY task_count DESC, ftd.sort_order, ftd.id
+      `;
+
+      const result = await this.dataSource.query(queryStr, params);
+
+      return result.map((row: any) => ({
+        dictId: parseInt(row.dict_id, 10),
+        dictName: row.dict_name,
+        taskCount: parseInt(row.task_count || '0', 10),
+        completedCount: parseInt(row.completed_count || '0', 10),
+        completionRate: parseFloat((parseFloat(row.completion_rate || '0') || 0).toFixed(2)),
+      }));
+    } catch (error) {
+      this.logger.error(
+        `获取任务分布统计失败: ${error.message}`,
         error.stack,
       );
       return [];
@@ -379,6 +485,13 @@ export class TimeTrendService {
         startDate = formatLocalDate(now);
         endDate = startDate;
         break;
+      case 'yesterday': {
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        startDate = formatLocalDate(yesterday);
+        endDate = startDate;
+        break;
+      }
       case 'thisWeek':
         const dayOfWeek = now.getDay();
         const monday = new Date(now);
@@ -386,6 +499,18 @@ export class TimeTrendService {
         startDate = formatLocalDate(monday);
         endDate = formatLocalDate(now);
         break;
+      case 'lastWeek': {
+        const dayOfWeek = now.getDay();
+        const lastMonday = new Date(now);
+        lastMonday.setDate(
+          now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1) - 7,
+        );
+        const lastSunday = new Date(lastMonday);
+        lastSunday.setDate(lastMonday.getDate() + 6);
+        startDate = formatLocalDate(lastMonday);
+        endDate = formatLocalDate(lastSunday);
+        break;
+      }
       case 'thisMonth':
         const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
         startDate = formatLocalDate(firstDay);
@@ -401,12 +526,26 @@ export class TimeTrendService {
         startDate = formatLocalDate(firstDayLastMonth);
         endDate = formatLocalDate(lastDayLastMonth);
         break;
+      case 'last7Days': {
+        const sevenDaysAgo = new Date(now);
+        sevenDaysAgo.setDate(now.getDate() - 6);
+        startDate = formatLocalDate(sevenDaysAgo);
+        endDate = formatLocalDate(now);
+        break;
+      }
       case 'last30Days':
         const thirtyDaysAgo = new Date(now);
         thirtyDaysAgo.setDate(now.getDate() - 29);
         startDate = formatLocalDate(thirtyDaysAgo);
         endDate = formatLocalDate(now);
         break;
+      case 'last90Days': {
+        const ninetyDaysAgo = new Date(now);
+        ninetyDaysAgo.setDate(now.getDate() - 89);
+        startDate = formatLocalDate(ninetyDaysAgo);
+        endDate = formatLocalDate(now);
+        break;
+      }
       case 'thisQuarter':
         const currentMonth = now.getMonth();
         const quarterStartMonth = Math.floor(currentMonth / 3) * 3;
@@ -418,11 +557,31 @@ export class TimeTrendService {
         startDate = formatLocalDate(firstDayOfQuarter);
         endDate = formatLocalDate(now);
         break;
+      case 'lastQuarter': {
+        const currentMonth = now.getMonth();
+        const lastQuarterStartMonth = Math.floor((currentMonth - 3) / 3) * 3;
+        const lastQuarterYear =
+          lastQuarterStartMonth < 0 ? now.getFullYear() - 1 : now.getFullYear();
+        const adjustedStartMonth =
+          lastQuarterStartMonth < 0 ? lastQuarterStartMonth + 12 : lastQuarterStartMonth;
+        const firstDayOfLastQuarter = new Date(lastQuarterYear, adjustedStartMonth, 1);
+        const lastDayOfLastQuarter = new Date(lastQuarterYear, adjustedStartMonth + 3, 0);
+        startDate = formatLocalDate(firstDayOfLastQuarter);
+        endDate = formatLocalDate(lastDayOfLastQuarter);
+        break;
+      }
       case 'thisYear':
         const firstDayOfYear = new Date(now.getFullYear(), 0, 1);
         startDate = formatLocalDate(firstDayOfYear);
         endDate = formatLocalDate(now);
         break;
+      case 'lastYear': {
+        const firstDayOfLastYear = new Date(now.getFullYear() - 1, 0, 1);
+        const lastDayOfLastYear = new Date(now.getFullYear() - 1, 11, 31);
+        startDate = formatLocalDate(firstDayOfLastYear);
+        endDate = formatLocalDate(lastDayOfLastYear);
+        break;
+      }
       default:
         const defaultFirstDay = new Date(now.getFullYear(), now.getMonth(), 1);
         startDate = formatLocalDate(defaultFirstDay);
