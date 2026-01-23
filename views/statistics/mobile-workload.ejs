@@ -7,132 +7,25 @@
   <title>客服工作量汇总表 - 健康管理系统</title>
   <link href="/static/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
   <script src="/static/js/chart.js"></script>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
-      background: #f5f7fa;
-      min-height: 100vh;
-      padding-bottom: 20px;
-    }
-
-    .mobile-header {
-      position: sticky;
-      top: 0;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      z-index: 100;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .back-btn {
-      background: none;
-      border: none;
-      color: white;
-      font-size: 24px;
-      padding: 0;
-      margin-right: 12px;
-      cursor: pointer;
-    }
-
-    .header-title {
-      font-size: 18px;
-      font-weight: 600;
-      flex: 1;
-    }
-
-    .content {
-      padding: 12px;
-    }
-
-    .filter-card {
-      background: white;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    }
-
-    .filter-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: #666;
-      margin-bottom: 8px;
-    }
-
-    .filter-select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      font-size: 14px;
-      margin-bottom: 12px;
-    }
-
-    .btn-search {
-      width: 100%;
-      padding: 12px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-search:active {
-      opacity: 0.8;
-    }
-
-    .stats-summary {
-      background: white;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    }
-
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
     }
-
-    .stats-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 12px;
+    
+    @media (min-width: 640px) {
+      .stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
     }
-
-    .stat-item {
-      text-align: center;
-      padding: 12px;
-      background: #f8f9fa;
-      border-radius: 8px;
-    }
-
-    .stat-value {
-      font-size: 24px;
-      font-weight: 700;
-      color: #667eea;
-      margin-bottom: 4px;
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: #999;
+    
+    @media (min-width: 768px) {
+      .stats-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
     }
 
     .data-list {
@@ -140,6 +33,7 @@
       border-radius: 12px;
       padding: 16px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 12px;
     }
 
     .list-header {
@@ -149,89 +43,6 @@
       margin-bottom: 12px;
       padding-bottom: 12px;
       border-bottom: 2px solid #f0f0f0;
-    }
-
-    .list-item {
-      padding: 12px;
-      border-bottom: 1px solid #f0f0f0;
-    }
-
-    .list-item:last-child {
-      border-bottom: none;
-    }
-
-    .item-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .item-name {
-      font-size: 15px;
-      font-weight: 600;
-      color: #333;
-    }
-
-    .item-rank {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 2px 8px;
-      border-radius: 12px;
-      font-size: 12px;
-    }
-
-    .item-stats {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      font-size: 13px;
-    }
-
-    .item-stat {
-      color: #666;
-    }
-
-    .item-stat-label {
-      color: #999;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 40px 20px;
-      color: #999;
-    }
-
-    .empty-icon {
-      font-size: 48px;
-      margin-bottom: 12px;
-      opacity: 0.5;
-    }
-
-    .loading-overlay {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0,0,0,0.5);
-      z-index: 9999;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .spinner {
-      width: 50px;
-      height: 50px;
-      border: 4px solid rgba(255,255,255,0.3);
-      border-top-color: white;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
     }
   </style>
 </head>
@@ -249,14 +60,34 @@
       <div class="filter-label">时间范围</div>
       <select class="filter-select" id="timeRange">
         <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
         <option value="thisWeek">本周</option>
+        <option value="lastWeek">上周</option>
         <option value="thisMonth" selected>本月</option>
         <option value="lastMonth">上月</option>
         <option value="last7Days">最近7天</option>
         <option value="last30Days">最近30天</option>
+        <option value="last90Days">最近90天</option>
+        <option value="thisQuarter">本季度</option>
+        <option value="lastQuarter">上季度</option>
+        <option value="thisYear">本年度</option>
+        <option value="lastYear">去年</option>
+        <option value="custom">自定义</option>
       </select>
+      
+      <div class="filter-label" style="margin-top: 12px;">
+        <span>客服人员</span>
+        <span class="filter-label-hint" id="staffSelectLabel">全选</span>
+      </div>
+      <select id="staffSelect" class="filter-select" multiple size="5">
+        <option value="">加载中...</option>
+      </select>
+      
       <button class="btn-search" onclick="loadData()">
         <i class="fas fa-search me-2"></i>查询
+      </button>
+      <button class="btn-reset" onclick="resetFilters()">
+        <i class="fas fa-redo me-2"></i>重置
       </button>
     </div>
 
@@ -312,13 +143,15 @@
       <canvas id="taskChart" style="height: 220px; max-height: 220px;"></canvas>
     </div>
 
-    <!-- 数据列表 -->
+    <!-- 数据表格 -->
     <div class="data-list">
       <div class="list-header">客服工作量排行</div>
-      <div id="dataList">
-        <div class="empty-state">
-          <div class="empty-icon"><i class="fas fa-inbox"></i></div>
-          <div>点击查询按钮加载数据</div>
+      <div id="dataTableWrapper" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+        <div id="dataList">
+          <div class="empty-state">
+            <div class="empty-icon"><i class="fas fa-inbox"></i></div>
+            <div>点击查询按钮加载数据</div>
+          </div>
         </div>
       </div>
     </div>
@@ -329,14 +162,63 @@
   </div>
 
   <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/mobile-common.js"></script>
   <script>
     let taskChart = null;
 
+    $(document).ready(function() {
+      loadStaffList();
+      $('#staffSelect').on('change', updateStaffLabel);
+    });
+
+    function loadStaffList() {
+      $.get('/statistics/followup-detail/staff-list')
+        .done(function(response) {
+          if (response.code === 200 && response.data) {
+            const $select = $('#staffSelect');
+            $select.empty();
+            response.data.forEach(staff => {
+              $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+            });
+            $select.find('option').prop('selected', true);
+            updateStaffLabel();
+          } else {
+            $('#staffSelect').html('<option value="">加载失败</option>');
+          }
+        })
+        .fail(function() {
+          $('#staffSelect').html('<option value="">加载失败</option>');
+        });
+    }
+
+    function updateStaffLabel() {
+      const selected = $('#staffSelect').val() || [];
+      const total = $('#staffSelect option').length;
+      if (selected.length === 0 || selected.length === total) {
+        $('#staffSelectLabel').text('全选');
+      } else {
+        $('#staffSelectLabel').text(`已选${selected.length}个`);
+      }
+    }
+
+    function resetFilters() {
+      $('#timeRange').val('thisMonth');
+      $('#staffSelect option').prop('selected', true);
+      updateStaffLabel();
+      loadData();
+    }
+
     function loadData() {
       const timeRange = $('#timeRange').val();
+      const staffIds = $('#staffSelect').val() || [];
       $('#loadingOverlay').css('display', 'flex');
 
-      $.get('/statistics/customer-service-workload/data', { timeRange })
+      const params = { timeRange };
+      if (staffIds.length > 0 && staffIds.length < $('#staffSelect option').length) {
+        params.staffIds = staffIds.join(',');
+      }
+
+      $.get('/statistics/customer-service-workload/data', params)
         .done(function(response) {
           if (response.code === 200 && response.data) {
             renderData(response.data);
@@ -393,68 +275,107 @@
     function renderData(data) {
       if (!data || data.length === 0) {
         $('#dataList').html('<div class="empty-state"><div class="empty-icon"><i class="fas fa-inbox"></i></div><div>暂无数据</div></div>');
-        $('#summaryCard').hide();
+        $('#statsCard').hide();
         return;
       }
 
       // 计算汇总数据
-      const totalStaff = data.length;
       const totalTasks = data.reduce((sum, item) => sum + item.assignedTasks, 0);
       const completedTasks = data.reduce((sum, item) => sum + item.completedTasks, 0);
       const totalCalls = data.reduce((sum, item) => sum + item.totalCalls, 0);
       const connectedCalls = data.reduce((sum, item) => sum + item.connectedCalls, 0);
       const totalDuration = data.reduce((sum, item) => sum + (item.totalDuration || 0), 0);
-      const avgRate = (data.reduce((sum, item) => sum + parseFloat(item.completionRate || '0'), 0) / totalStaff).toFixed(1);
+      const validFollowups = data.reduce((sum, item) => sum + (item.validFollowups || 0), 0);
+      const totalCooperation = data.reduce((sum, item) => sum + parseFloat(item.avgCooperation || '0'), 0);
+      const completionRate = totalTasks > 0 ? ((completedTasks / totalTasks) * 100).toFixed(1) : '0.0';
+      const connectionRate = totalCalls > 0 ? ((connectedCalls / totalCalls) * 100).toFixed(1) : '0.0';
       const avgDuration = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
+      const avgCooperation = data.length > 0 ? (totalCooperation / data.length).toFixed(1) : '0.0';
 
-      $('#totalStaff').text(totalStaff);
       $('#totalTasks').text(totalTasks);
       $('#completedTasks').text(completedTasks);
-      $('#avgRate').text(avgRate + '%');
+      $('#completionRate').text(completionRate + '%');
+      $('#totalDuration').text(formatDuration(totalDuration));
+      $('#avgDuration').text(formatDuration(avgDuration));
       $('#totalCalls').text(totalCalls);
       $('#connectedCalls').text(connectedCalls);
-      $('#avgDuration').text(avgDuration);
-      $('#summaryCard').show();
+      $('#connectionRate').text(connectionRate + '%');
+      $('#validFollowups').text(validFollowups);
+      $('#avgCooperation').text(avgCooperation);
+      $('#statsCard').show();
 
-      // 渲染列表
-      let html = '';
+      // 渲染表格
+      let html = `
+        <table style="width: 100%; min-width: 800px; border-collapse: collapse; font-size: 13px;">
+          <thead style="position: sticky; top: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; z-index: 10;">
+            <tr>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">排名</th>
+              <th style="padding: 12px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2);">客服人员</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">分配任务</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">完成任务</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">完成率</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">拨打次数</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">接通次数</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">接通率</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">总时长</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">平均时长</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">有效随访</th>
+              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">平均配合度</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      
       data.forEach((item, index) => {
+        const rowBg = index % 2 === 0 ? '#f7fafc' : '#ffffff';
         html += `
-          <div class="list-item">
-            <div class="item-header">
-              <div class="item-name">${item.staffName}</div>
-              <div class="item-rank">第${index + 1}名</div>
-            </div>
-            <div class="item-stats">
-              <div class="item-stat">
-                <span class="item-stat-label">任务数：</span>${item.assignedTasks}
-              </div>
-              <div class="item-stat">
-                <span class="item-stat-label">完成数：</span>${item.completedTasks}
-              </div>
-              <div class="item-stat">
-                <span class="item-stat-label">完成率：</span>${item.completionRate}
-              </div>
-              <div class="item-stat">
-                <span class="item-stat-label">通话数：</span>${item.totalCalls}
-              </div>
-              <div class="item-stat">
-                <span class="item-stat-label">接通数：</span>${item.connectedCalls}
-              </div>
-              <div class="item-stat">
-                <span class="item-stat-label">接通率：</span>${item.connectionRate}
-              </div>
-              <div class="item-stat">
-                <span class="item-stat-label">总时长：</span>${item.totalDuration}秒
-              </div>
-              <div class="item-stat">
-                <span class="item-stat-label">平均时长：</span>${item.avgDuration}
-              </div>
-            </div>
-          </div>
+          <tr style="background: ${rowBg};">
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0; font-weight: 600; color: #667eea;">${index + 1}</td>
+            <td style="padding: 10px 8px; text-align: left; border: 1px solid #e2e8f0; font-weight: 600;">${item.staffName || '-'}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${item.assignedTasks || 0}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${item.completedTasks || 0}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0; color: ${parseFloat(item.completionRate) >= 80 ? '#48bb78' : parseFloat(item.completionRate) >= 60 ? '#ed8936' : '#f56565'}; font-weight: 600;">${item.completionRate || '0%'}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${item.totalCalls || 0}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${item.connectedCalls || 0}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0; color: ${parseFloat(item.connectionRate) >= 70 ? '#48bb78' : parseFloat(item.connectionRate) >= 50 ? '#ed8936' : '#f56565'}; font-weight: 600;">${item.connectionRate || '0%'}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${formatDuration(item.totalDuration)}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${formatDuration(item.avgDuration)}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${item.validFollowups || 0}</td>
+            <td style="padding: 10px 8px; text-align: center; border: 1px solid #e2e8f0;">${item.avgCooperation || '-'}</td>
+          </tr>
         `;
       });
+      
+      html += `
+          </tbody>
+          <tfoot style="position: sticky; bottom: 0; background: #f7fafc; font-weight: 600; border-top: 2px solid #667eea;">
+            <tr>
+              <td colspan="2" style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">合计</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${totalTasks}</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${completedTasks}</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${completionRate}%</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${totalCalls}</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${connectedCalls}</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${connectionRate}%</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${formatDuration(totalDuration)}</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${formatDuration(avgDuration)}</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${validFollowups}</td>
+              <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">${avgCooperation}</td>
+            </tr>
+          </tfoot>
+        </table>
+      `;
       $('#dataList').html(html);
+    }
+
+    function formatDuration(seconds) {
+      if (!seconds || seconds === 0) return '0秒';
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      if (mins > 0) {
+        return secs > 0 ? `${mins}分${secs}秒` : `${mins}分`;
+      }
+      return `${secs}秒`;
     }
 
     function showError(msg) {

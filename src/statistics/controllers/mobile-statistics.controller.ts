@@ -101,5 +101,15 @@ export class MobileStatisticsController {
     this.logger.log('Rendering mobile reexam statistics page');
     return { session: req.session };
   }
+
+  /**
+   * 渲染移动端复查明细页面
+   */
+  @Get('reexam-detail')
+  @Render('statistics/mobile-reexam-detail')
+  async renderMobileReexamDetailPage(@Req() req) {
+    this.logger.log('Rendering mobile reexam detail page');
+    return { session: req.session };
+  }
 }
 

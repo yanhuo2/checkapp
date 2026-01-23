@@ -7,6 +7,7 @@
   <title>随访质量评估报表 - 健康管理系统</title>
   <link href="/static/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
   <script src="/static/js/chart.js"></script>
   <style>
     * {
@@ -230,14 +231,34 @@
       <div class="filter-label">时间范围</div>
       <select class="filter-select" id="timeRange">
         <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
         <option value="thisWeek">本周</option>
+        <option value="lastWeek">上周</option>
         <option value="thisMonth" selected>本月</option>
         <option value="lastMonth">上月</option>
         <option value="last7Days">最近7天</option>
         <option value="last30Days">最近30天</option>
+        <option value="last90Days">最近90天</option>
+        <option value="thisQuarter">本季度</option>
+        <option value="lastQuarter">上季度</option>
+        <option value="thisYear">本年度</option>
+        <option value="lastYear">去年</option>
+        <option value="custom">自定义</option>
       </select>
+      
+      <div class="filter-label" style="margin-top: 12px;">
+        <span>客服人员</span>
+        <span class="filter-label-hint" id="staffSelectLabel">全选</span>
+      </div>
+      <select id="staffSelect" class="filter-select" multiple size="5">
+        <option value="">加载中...</option>
+      </select>
+      
       <button class="btn-search" onclick="loadData()">
         <i class="fas fa-search me-2"></i>查询
+      </button>
+      <button class="btn-reset" onclick="resetFilters()">
+        <i class="fas fa-redo me-2"></i>重置
       </button>
     </div>
 
@@ -308,14 +329,58 @@
   <script>
     let cooperationChart = null;
 
+    $(document).ready(function() {
+      loadStaffList();
+      $('#staffSelect').on('change', updateStaffLabel);
+    });
+
+    function loadStaffList() {
+      $.get('/statistics/followup-detail/staff-list')
+        .done(function(response) {
+          if (response.code === 200 && response.data) {
+            const $select = $('#staffSelect');
+            $select.empty();
+            response.data.forEach(staff => {
+              $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+            });
+            $select.find('option').prop('selected', true);
+            updateStaffLabel();
+          } else {
+            $('#staffSelect').html('<option value="">加载失败</option>');
+          }
+        })
+        .fail(function() {
+          $('#staffSelect').html('<option value="">加载失败</option>');
+        });
+    }
+
+    function updateStaffLabel() {
+      const selected = $('#staffSelect').val() || [];
+      const total = $('#staffSelect option').length;
+      $('#staffSelectLabel').text(selected.length === 0 || selected.length === total ? '全选' : `已选${selected.length}个`);
+    }
+
+    function resetFilters() {
+      $('#timeRange').val('thisMonth');
+      $('#staffSelect option').prop('selected', true);
+      updateStaffLabel();
+      loadData();
+    }
+
     function loadData() {
       const timeRange = $('#timeRange').val();
+      const staffIds = $('#staffSelect').val() || [];
       $('#loadingOverlay').css('display', 'flex');
 
+      const params = { timeRange };
+      if (staffIds.length > 0 && staffIds.length < $('#staffSelect option').length) {
+        params.staffIds = staffIds.join(',');
+      }
+
       Promise.all([
-        $.get('/statistics/followup-quality/summary', { timeRange }),
-        $.get('/statistics/followup-quality/cooperation-distribution', { timeRange }),
-        $.get('/statistics/followup-quality/data', { timeRange })
+        $.get('/statistics/followup-quality/summary', params),
+        $.get('/statistics/followup-quality/cooperation-distribution', params),
+        $.get('/statistics/followup-quality/data', params)
       ]).then(([summaryResp, distResp, staffResp]) => {
         if (summaryResp.code === 200) {
           renderSummary(summaryResp.data);

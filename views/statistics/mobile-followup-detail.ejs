@@ -7,6 +7,7 @@
   <title>随访明细表 - 健康管理系统</title>
   <link href="/static/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
   <style>
     * {
       margin: 0;
@@ -371,6 +372,7 @@
 
   <script src="/static/js/jquery.min.js"></script>
   <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/mobile-common.js"></script>
   <script>
     let currentPage = 1;
     let totalPages = 1;
@@ -561,27 +563,41 @@
               <div class="detail-label">完成时间：</div>
               <div class="detail-value">${formatDateTime(item.completeTime)}</div>
             </div>
-            ${hasRecording ? `
+            ${item.orderAmount ? `
               <div class="detail-row">
-                <div class="detail-label">录音：</div>
-                <div class="detail-value">
-                  <div class="audio-player">
-                    <audio controls preload="metadata">
-                      <source src="${item.recordingUrl}" type="audio/mpeg">
-                      您的浏览器不支持音频播放
-                    </audio>
-                  </div>
-                  ${item.transcription ? `
-                    <div class="transcript-section">
-                      <div class="transcript-title"><i class="fas fa-file-alt me-1"></i>转录文本</div>
-                      <div class="transcript-text">${item.transcription}</div>
-                    </div>
-                  ` : `
-                    <button class="btn-load-transcript" onclick="loadTranscript('${item.id}', this)">
-                      <i class="fas fa-sync-alt me-1"></i>加载转录
-                    </button>
-                  `}
+                <div class="detail-label">订单金额：</div>
+                <div class="detail-value">¥${item.orderAmount}</div>
+              </div>
+            ` : ''}
+            ${item.followupContent ? `
+              <div class="detail-row">
+                <div class="detail-label">随访内容：</div>
+                <div class="detail-value">${item.followupContent}</div>
+              </div>
+            ` : ''}
+            ${item.uploadedImagesCount > 0 ? `
+              <div class="detail-row">
+                <div class="detail-label">上传图片：</div>
+                <div class="detail-value">${item.uploadedImagesCount}张</div>
+              </div>
+            ` : ''}
+            ${hasRecording ? `
+              <div class="transcription-section" style="margin-top: 12px;">
+                <div style="font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 8px;">
+                  <i class="fas fa-microphone me-1"></i>录音文件
                 </div>
+                <audio controls preload="metadata" class="audio-player">
+                  <source src="${item.recordingUrl}" type="audio/mpeg">
+                  您的浏览器不支持音频播放
+                </audio>
+                ${item.transcription ? `
+                  <button class="transcription-toggle" onclick="toggleTranscript('transcript-${item.id || item.recordId}')">
+                    <i class="fas fa-comments me-1"></i>查看转录对话
+                  </button>
+                  <div id="transcript-${item.id || item.recordId}" class="transcription-content" style="display: none;">
+                    ${renderTranscription(item.transcription)}
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
           </div>
@@ -591,29 +607,34 @@
       $('#pagination').show();
     }
 
-    function loadTranscript(recordId, btn) {
-      const $btn = $(btn);
-      $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>加载中...');
+    /**
+     * 渲染转录文本为对话形式
+     */
+    function renderTranscription(transcription) {
+      if (!transcription) {
+        return '<div class="text-muted text-center py-3">暂无转录内容</div>';
+      }
       
-      $.get('/statistics/followup-detail/transcription', { recordId })
-        .done(function(response) {
-          if (response.code === 200 && response.data) {
-            const transcriptHtml = `
-              <div class="transcript-section">
-                <div class="transcript-title"><i class="fas fa-file-alt me-1"></i>转录文本</div>
-                <div class="transcript-text">${response.data.transcription || '暂无转录内容'}</div>
-              </div>
-            `;
-            $btn.replaceWith(transcriptHtml);
-          } else {
-            alert('加载转录失败');
-            $btn.prop('disabled', false).html('<i class="fas fa-sync-alt me-1"></i>加载转录');
-          }
-        })
-        .fail(function() {
-          alert('网络请求失败');
-          $btn.prop('disabled', false).html('<i class="fas fa-sync-alt me-1"></i>加载转录');
-        });
+      // 解析转录文本
+      const messages = parseTranscription(transcription);
+      
+      if (messages.length === 0) {
+        // 如果解析失败，显示原文
+        return `<div class="transcription-raw">${escapeHtml(transcription)}</div>`;
+      }
+      
+      // 生成对话气泡
+      return messages.map(msg => createChatMessage(msg)).join('');
+    }
+    
+    // parseTranscription, createChatMessage, escapeHtml 函数已在 mobile-common.js 中定义
+    
+    /**
+     * 切换转录内容显示/隐藏
+     */
+    function toggleTranscript(id) {
+      const $content = $('#' + id);
+      $content.slideToggle(200);
     }
 
     function updatePagination() {

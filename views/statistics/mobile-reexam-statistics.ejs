@@ -7,6 +7,7 @@
   <title>复查情况统计表 - 健康管理系统</title>
   <link href="/static/css/bootstrap.min.css" rel="stylesheet">
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
   <script src="/static/js/chart.js"></script>
   <style>
     * {
@@ -245,11 +246,42 @@
         <option value="last7Days">最近7天</option>
         <option value="last30Days">最近30天</option>
         <option value="last90Days">最近90天</option>
+        <option value="thisQuarter">本季度</option>
+        <option value="lastQuarter">上季度</option>
         <option value="thisYear">本年度</option>
         <option value="lastYear">去年</option>
+        <option value="custom">自定义</option>
       </select>
+
+      <div class="filter-label" style="margin-top: 12px;">
+        <span>客服人员</span>
+        <span class="filter-label-hint" id="staffSelectLabel">全选</span>
+      </div>
+      <select id="staffSelect" class="filter-select" multiple size="5">
+        <option value="">加载中...</option>
+      </select>
+
+      <div class="filter-label" style="margin-top: 12px;">
+        <span>任务类型</span>
+        <span class="filter-label-hint" id="taskTypeSelectLabel">全选</span>
+      </div>
+      <select id="taskTypeSelect" class="filter-select" multiple size="5">
+        <option value="">加载中...</option>
+      </select>
+
+      <div class="filter-label" style="margin-top: 12px;">趋势维度</div>
+      <select class="filter-select" id="trendDimension">
+        <option value="none" selected>不显示趋势</option>
+        <option value="day">按日</option>
+        <option value="week">按周</option>
+        <option value="month">按月</option>
+      </select>
+
       <button class="btn-search" onclick="loadData()">
         <i class="fas fa-search me-2"></i>查询
+      </button>
+      <button class="btn-reset" onclick="resetFilters()">
+        <i class="fas fa-redo me-2"></i>重置
       </button>
     </div>
 
@@ -314,16 +346,100 @@
   </div>
 
   <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/mobile-common.js"></script>
   <script>
     let reexamChart = null;
 
+    $(document).ready(function() {
+      loadStaffList();
+      loadTaskTypes();
+      $('#staffSelect').on('change', updateStaffLabel);
+      $('#taskTypeSelect').on('change', updateTaskTypeLabel);
+    });
+
+    function loadStaffList() {
+      $.get('/statistics/followup-detail/staff-list')
+        .done(function(response) {
+          if (response.code === 200 && response.data) {
+            const $select = $('#staffSelect');
+            $select.empty();
+            response.data.forEach(staff => {
+              $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+            });
+            $select.find('option').prop('selected', true);
+            updateStaffLabel();
+          } else {
+            $('#staffSelect').html('<option value="">加载失败</option>');
+          }
+        })
+        .fail(function() {
+          $('#staffSelect').html('<option value="">加载失败</option>');
+        });
+    }
+
+    function loadTaskTypes() {
+      $.get('/statistics/followup-detail/task-types')
+        .done(function(response) {
+          if (response.code === 200 && response.data) {
+            const $select = $('#taskTypeSelect');
+            $select.empty();
+            response.data.forEach(type => {
+              $select.append(`<option value="${type.id}">${type.name}</option>`);
+            });
+            $select.find('option').prop('selected', true);
+            updateTaskTypeLabel();
+          } else {
+            $('#taskTypeSelect').html('<option value="">加载失败</option>');
+          }
+        })
+        .fail(function() {
+          $('#taskTypeSelect').html('<option value="">加载失败</option>');
+        });
+    }
+
+    function updateStaffLabel() {
+      const selected = $('#staffSelect').val() || [];
+      const total = $('#staffSelect option').length;
+      $('#staffSelectLabel').text(selected.length === 0 || selected.length === total ? '全选' : `已选${selected.length}个`);
+    }
+
+    function updateTaskTypeLabel() {
+      const selected = $('#taskTypeSelect').val() || [];
+      const total = $('#taskTypeSelect option').length;
+      $('#taskTypeSelectLabel').text(selected.length === 0 || selected.length === total ? '全选' : `已选${selected.length}个`);
+    }
+
+    function resetFilters() {
+      $('#timeRange').val('thisMonth');
+      $('#staffSelect option').prop('selected', true);
+      $('#taskTypeSelect option').prop('selected', true);
+      $('#trendDimension').val('none');
+      updateStaffLabel();
+      updateTaskTypeLabel();
+      loadData();
+    }
+
     function loadData() {
       const timeRange = $('#timeRange').val();
+      const staffIds = $('#staffSelect').val() || [];
+      const taskTypeIds = $('#taskTypeSelect').val() || [];
+      const trendDimension = $('#trendDimension').val();
       $('#loadingOverlay').css('display', 'flex');
 
+      const params = { timeRange };
+      if (staffIds.length > 0 && staffIds.length < $('#staffSelect option').length) {
+        params.staffIds = staffIds.join(',');
+      }
+      if (taskTypeIds.length > 0 && taskTypeIds.length < $('#taskTypeSelect option').length) {
+        params.taskTypeIds = taskTypeIds.join(',');
+      }
+      if (trendDimension && trendDimension !== 'none') {
+        params.trendDimension = trendDimension;
+      }
+
       Promise.all([
-        $.get('/statistics/reexam-statistics/data', { timeRange }),
-        $.get('/statistics/reexam-statistics/summary', { timeRange })
+        $.get('/statistics/reexam-statistics/data', params),
+        $.get('/statistics/reexam-statistics/summary', params)
       ]).then(([dataResp, summaryResp]) => {
         if (dataResp.code === 200) {
           renderReexamList(dataResp.data);
@@ -385,17 +501,29 @@
       data.forEach(item => {
         const rate = parseFloat(item.reexamRate || '0');
         const rateClass = rate >= 30 ? 'rate-high' : (rate >= 15 ? 'rate-medium' : 'rate-low');
+        const evalText = rate >= 30 ? '优秀' : (rate >= 15 ? '良好' : '一般');
+        const evalClass = rate >= 30 ? 'excellent' : (rate >= 15 ? 'good' : 'average');
+        
+        // 构建详情页面URL
+        const timeRange = $('#timeRange').val();
+        const detailUrl = `/statistics/mobile/reexam-detail?staffId=${item.staffId}&staffName=${encodeURIComponent(item.staffName)}&timeRange=${timeRange}`;
         
         html += `
-          <div class="reexam-item">
+          <div class="reexam-item" onclick="window.location.href='${detailUrl}'" style="cursor: pointer; transition: all 0.2s;">
             <div class="reexam-header">
               <div class="task-name">${item.staffName || '未知客服'}</div>
-              <div class="rate-badge ${rateClass}">${item.reexamRate}%</div>
+              <div>
+                <span class="rate-badge ${rateClass}">${item.reexamRate}%</span>
+                <span class="eval-badge ${evalClass}">${evalText}</span>
+              </div>
             </div>
             <div class="reexam-stats">
               <div>随访：${item.totalFollowups || 0}</div>
               <div>复查：${item.reexamCount || 0}</div>
               <div>平均${Math.round(item.avgDaysToReexam || 0)}天</div>
+            </div>
+            <div style="text-align: right; margin-top: 4px; padding-right: 4px;">
+              <i class="fas fa-chevron-right" style="color: #a0aec0; font-size: 12px;"></i>
             </div>
           </div>
         `;
