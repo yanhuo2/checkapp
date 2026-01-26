@@ -98,8 +98,8 @@ function loadData() {
 
 function renderSummary(data) {
   $('#totalFollowups').text(data.totalFollowups);
-  $('#reexamCount').text(data.reexamCount);
-  $('#reexamRate').text(data.reexamRate);
+  $('#reexamCount').text(data.totalReexams);
+  $('#reexamRate').text((Number(data.reexamRate || 0) || 0).toFixed(2) + '%');
   $('#avgDays').text(data.avgDaysToReexam || 0);
   $('#summaryCard').show();
 }
@@ -150,7 +150,7 @@ function renderReexamList(data) {
     const timeRange = $('#timeRange').val();
     const detailUrl = `/statistics/mobile/reexam-detail?staffId=${item.staffId}&staffName=${encodeURIComponent(item.staffName)}&timeRange=${timeRange}`;
     
-    const totalRevenue = (item.totalRevenue || 0).toFixed(0);
+    const totalRevenue = formatMoney(item.totalRevenue);
     html += `
       <div class="reexam-item" onclick="window.location.href='${detailUrl}'" style="cursor: pointer;">
         <div class="reexam-content">
@@ -165,7 +165,7 @@ function renderReexamList(data) {
             <div>随访：${item.totalFollowups || 0}</div>
             <div>复查：${item.reexamCount || 0}</div>
             <div>平均${Math.round(item.avgDaysToReexam || 0)}天</div>
-            <div>收入：¥${totalRevenue}</div>
+            <div>收入：${totalRevenue}</div>
           </div>
         </div>
         <div class="reexam-arrow">
@@ -175,6 +175,12 @@ function renderReexamList(data) {
     `;
   });
   $('#reexamList').html(html);
+}
+
+function formatMoney(amount) {
+  const value = typeof amount === 'number' ? amount : parseFloat(String(amount || '0'));
+  const safeValue = Number.isFinite(value) ? value : 0;
+  return '¥' + safeValue.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 function showError(msg) {

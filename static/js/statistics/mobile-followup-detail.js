@@ -237,6 +237,108 @@ function renderTranscription(transcription) {
 }
 
 /**
+ * HTML转义，避免注入
+ */
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * 解析转录文本为结构化消息列表
+ * 输入示例：
+ * [客服] (00:12.280 - 00:18.920)\n内容...\n\n[客户] (..)\n内容...
+ */
+function parseTranscription(transcription) {
+  const content = String(transcription || '').replace(/\r\n/g, '\n').trim();
+  if (!content) {
+    return [];
+  }
+  const lines = content.split('\n');
+  const messages = [];
+  let current = null;
+  lines.forEach((line) => {
+    const headerMatch = line.match(/^\s*\[([^\]]+)\]\s*\(([^)]+)\)\s*$/);
+    if (headerMatch) {
+      if (current && current.textLines.length > 0) {
+        messages.push({
+          role: current.role,
+          speaker: current.speaker,
+          timestamp: current.timestamp,
+          text: current.textLines.join('\n').trim(),
+        });
+      }
+      const speaker = (headerMatch[1] || '').trim();
+      const timestamp = (headerMatch[2] || '').trim();
+      current = {
+        role: getMessageRoleBySpeaker(speaker),
+        speaker,
+        timestamp,
+        textLines: [],
+      };
+      return;
+    }
+    if (!current) {
+      current = {
+        role: 'agent',
+        speaker: '客服',
+        timestamp: '',
+        textLines: [],
+      };
+    }
+    current.textLines.push(line);
+  });
+  if (current && current.textLines.length > 0) {
+    messages.push({
+      role: current.role,
+      speaker: current.speaker,
+      timestamp: current.timestamp,
+      text: current.textLines.join('\n').trim(),
+    });
+  }
+  return messages.filter((m) => m.text);
+}
+
+function getMessageRoleBySpeaker(speaker) {
+  const text = String(speaker || '');
+  if (text.includes('客户') || text.includes('患者') || text.includes('家属')) {
+    return 'customer';
+  }
+  return 'agent';
+}
+
+function createChatMessage(message) {
+  const roleClass = message.role === 'customer' ? 'customer' : 'agent';
+  const avatarText = roleClass === 'customer' ? '客' : '服';
+  const bubbleHtml = escapeHtml(message.text).replace(/\n/g, '<br>');
+  const timestampHtml = message.timestamp ? `<div class="chat-timestamp">${escapeHtml(message.timestamp)}</div>` : '';
+  if (roleClass === 'customer') {
+    return `
+      <div class="chat-message customer">
+        <div class="chat-avatar">${avatarText}</div>
+        <div class="chat-content">
+          <div class="chat-bubble">${bubbleHtml}</div>
+          ${timestampHtml}
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="chat-message agent">
+      <div class="chat-content">
+        <div class="chat-bubble">${bubbleHtml}</div>
+        ${timestampHtml}
+      </div>
+      <div class="chat-avatar">${avatarText}</div>
+    </div>
+  `;
+}
+
+/**
  * 切换转录内容显示/隐藏
  */
 function toggleTranscript(id) {

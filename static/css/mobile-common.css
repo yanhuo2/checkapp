@@ -765,15 +765,16 @@ body {
 }
 
 .chat-message.agent .chat-bubble {
-  background: #f0f0f0;
-  color: #333;
-  border-bottom-left-radius: 4px;
-}
-
-.chat-message.customer .chat-bubble {
   background: #95ec69;
   color: #333;
   border-bottom-right-radius: 4px;
+}
+
+.chat-message.customer .chat-bubble {
+  background: #ffffff;
+  color: #333;
+  border: 1px solid #e2e8f0;
+  border-bottom-left-radius: 4px;
 }
 
 .chat-timestamp {
@@ -827,7 +828,8 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%);
+  /* 避免紫色全屏闪烁：使用更中性的遮罩背景 */
+  background: rgba(0, 0, 0, 0.45);
   display: none;
   flex-direction: column;
   justify-content: center;

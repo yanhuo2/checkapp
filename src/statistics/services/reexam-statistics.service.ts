@@ -11,6 +11,7 @@ export interface ReexamData {
   reexamCount: number;
   reexamRate: number;
   avgDaysToReexam: number;
+  totalRevenue: number;
 }
 
 /**
@@ -353,80 +354,66 @@ export class ReexamStatisticsService {
       
       const queryStr = `
         SELECT 
-          COUNT(DISTINCT followup_id) as total_followups,
-          COUNT(DISTINCT CASE 
-            WHEN has_reexam = 1 THEN followup_id 
-          END) as reexam_count,
-          CASE WHEN COUNT(DISTINCT followup_id) > 0 THEN
-            COUNT(DISTINCT CASE 
-              WHEN has_reexam = 1 THEN followup_id 
-            END) * 100.0 / COUNT(DISTINCT followup_id)
+          COUNT(DISTINCT bf.followup_id) as total_followups,
+          COUNT(DISTINCT CASE WHEN bf.reexam_order_time IS NOT NULL THEN bf.followup_id END) as reexam_count,
+          CASE WHEN COUNT(DISTINCT bf.followup_id) > 0 THEN
+            COUNT(DISTINCT CASE WHEN bf.reexam_order_time IS NOT NULL THEN bf.followup_id END) * 100.0 / COUNT(DISTINCT bf.followup_id)
           ELSE 0 END as reexam_rate,
-          AVG(CASE WHEN has_reexam = 1 THEN days_to_reexam END) as avg_days
+          AVG(CASE WHEN bf.reexam_order_time IS NOT NULL THEN DATEDIFF(bf.reexam_order_time, bf.followup_time) END) as avg_days,
+          SUM(CASE WHEN bf.reexam_order_time IS NOT NULL THEN bf.reexam_order_amount ELSE 0 END) as total_revenue
         FROM (
-          -- 有随访记录的任务
-          SELECT 
-            fr.id as followup_id,
-            fr.create_time as followup_time,
-            o1.Customer_ID as patient_id,
-            CASE WHEN EXISTS (
-              SELECT 1 FROM orders o2
-              WHERE o2.Customer_ID = o1.Customer_ID
-              AND o2.Order_Time > fr.create_time
-              AND o2.ID != o1.ID
-            ) THEN 1 ELSE 0 END as has_reexam,
-            CASE WHEN EXISTS (
-              SELECT 1 FROM orders o2
-              WHERE o2.Customer_ID = o1.Customer_ID
-              AND o2.Order_Time > fr.create_time
-              AND o2.ID != o1.ID
-            ) THEN DATEDIFF((
-              SELECT MIN(o2.Order_Time) FROM orders o2
-              WHERE o2.Customer_ID = o1.Customer_ID
-              AND o2.Order_Time > fr.create_time
-              AND o2.ID != o1.ID
-            ), fr.create_time)
-            ELSE NULL END as days_to_reexam
-          FROM Followup_Record fr
-          INNER JOIN Followup_Task ft ON fr.task_id = ft.id
-          LEFT JOIN orders o1 ON ft.order_id = o1.ID
-          WHERE ft.staff_id = ?
-          AND DATE(fr.create_time) BETWEEN ? AND ?
-          ${taskTypeFilter}
-          
-          UNION ALL
-          
-          -- 已完成但无随访记录的任务
-          SELECT 
-            ft.id as followup_id,
-            ft.startDateTime as followup_time,
-            o1.Customer_ID as patient_id,
-            CASE WHEN EXISTS (
-              SELECT 1 FROM orders o2
-              WHERE o2.Customer_ID = o1.Customer_ID
-              AND o2.Order_Time > ft.startDateTime
-              AND o2.ID != o1.ID
-            ) THEN 1 ELSE 0 END as has_reexam,
-            CASE WHEN EXISTS (
-              SELECT 1 FROM orders o2
-              WHERE o2.Customer_ID = o1.Customer_ID
-              AND o2.Order_Time > ft.startDateTime
-              AND o2.ID != o1.ID
-            ) THEN DATEDIFF((
-              SELECT MIN(o2.Order_Time) FROM orders o2
-              WHERE o2.Customer_ID = o1.Customer_ID
-              AND o2.Order_Time > ft.startDateTime
-              AND o2.ID != o1.ID
-            ), ft.startDateTime)
-            ELSE NULL END as days_to_reexam
-          FROM Followup_Task ft
-          LEFT JOIN orders o1 ON ft.order_id = o1.ID
-          WHERE ft.staff_id = ?
-          AND ft.status = 'completed'
-          AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
-          AND DATE(ft.startDateTime) BETWEEN ? AND ?
-          ${taskTypeFilter}
-        ) combined_followups
+          SELECT
+            base.followup_id,
+            base.followup_time,
+            base.customer_id,
+            base.order_id,
+            (
+              SELECT o2.Order_Time
+              FROM orders o2
+              WHERE o2.Customer_ID = base.customer_id
+              AND o2.Order_Time > base.followup_time
+              AND o2.ID != IFNULL(base.order_id, 0)
+              ORDER BY o2.Order_Time ASC, o2.ID ASC
+              LIMIT 1
+            ) as reexam_order_time,
+            (
+              SELECT o2.Charge
+              FROM orders o2
+              WHERE o2.Customer_ID = base.customer_id
+              AND o2.Order_Time > base.followup_time
+              AND o2.ID != IFNULL(base.order_id, 0)
+              ORDER BY o2.Order_Time ASC, o2.ID ASC
+              LIMIT 1
+            ) as reexam_order_amount
+          FROM (
+            -- 有随访记录的任务
+            SELECT 
+              fr.id as followup_id,
+              fr.create_time as followup_time,
+              ft.customer_id as customer_id,
+              ft.order_id as order_id
+            FROM Followup_Record fr
+            INNER JOIN Followup_Task ft ON fr.task_id = ft.id
+            WHERE ft.staff_id = ?
+            AND DATE(fr.create_time) BETWEEN ? AND ?
+            ${taskTypeFilter}
+            
+            UNION ALL
+            
+            -- 已完成但无随访记录的任务
+            SELECT 
+              ft.id as followup_id,
+              ft.startDateTime as followup_time,
+              ft.customer_id as customer_id,
+              ft.order_id as order_id
+            FROM Followup_Task ft
+            WHERE ft.staff_id = ?
+            AND ft.status = 'completed'
+            AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
+            AND DATE(ft.startDateTime) BETWEEN ? AND ?
+            ${taskTypeFilter}
+          ) base
+        ) bf
       `;
 
       const result = await this.dataSource.query(queryStr, params);
@@ -440,6 +427,7 @@ export class ReexamStatisticsService {
         reexamCount: parseInt(result[0]?.reexam_count || '0', 10),
         reexamRate: parseFloat((parseFloat(result[0]?.reexam_rate || '0') || 0).toFixed(2)),
         avgDaysToReexam: parseFloat((parseFloat(result[0]?.avg_days || '0') || 0).toFixed(1)),
+        totalRevenue: parseFloat((parseFloat(result[0]?.total_revenue || '0') || 0).toFixed(2)),
       };
     } catch (error) {
       this.logger.error(
@@ -453,6 +441,7 @@ export class ReexamStatisticsService {
         reexamCount: 0,
         reexamRate: 0,
         avgDaysToReexam: 0,
+        totalRevenue: 0,
       };
     }
   }

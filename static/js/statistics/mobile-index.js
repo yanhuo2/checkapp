@@ -60,6 +60,7 @@ function downloadQRCode() {
       alert('二维码未生成');
       return;
     }
+    const filename = buildQrCodeFileName();
 
     // 使用html2canvas生成图片（如果已引入）
     if (typeof html2canvas !== 'undefined') {
@@ -69,8 +70,7 @@ function downloadQRCode() {
         logging: false
       }).then(canvas => {
         const link = document.createElement('a');
-        const hospitalName = '<%= (session && session.hospital && session.hospital.hospitalName) || "医院" %>';
-        link.download = hospitalName + '健康管理系统移动端二维码.png';
+        link.download = filename;
         link.href = canvas.toDataURL('image/png');
         link.click();
       }).catch(error => {
@@ -97,7 +97,7 @@ function fallbackDownload() {
     
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    const hospitalName = '<%= hospitalName || "XXX医院" %>';
+    const hospitalName = getHospitalName();
     const colors = colorSchemes[currentColorScheme];
     
     // 设置画布尺寸（包含文字和边框空间）
@@ -150,13 +150,45 @@ function fallbackDownload() {
     
     // 下载
     const link = document.createElement('a');
-    link.download = hospitalName + '健康管理系统移动端二维码.png';
+    link.download = buildQrCodeFileName();
     link.href = canvas.toDataURL('image/png');
     link.click();
   } catch (error) {
     console.error('降级下载失败:', error);
     alert('下载失败，请重试');
   }
+}
+
+/**
+ * 获取医院名称（从 EJS 注入的全局变量中读取）
+ */
+function getHospitalName() {
+  const name = window.__STATISTICS_MOBILE_INDEX__ && window.__STATISTICS_MOBILE_INDEX__.hospitalName;
+  if (typeof name === 'string' && name.trim()) {
+    return name.trim();
+  }
+  return 'XXX医院';
+}
+
+/**
+ * 生成二维码下载文件名
+ */
+function buildQrCodeFileName() {
+  const safeHospitalName = sanitizeFileName(getHospitalName());
+  return safeHospitalName + '健康管理系统移动端二维码.png';
+}
+
+/**
+ * 清理文件名中的非法字符，避免 iOS Safari 弹窗显示异常
+ */
+function sanitizeFileName(value) {
+  if (!value) {
+    return 'XXX医院';
+  }
+  return String(value)
+    .replace(/[\\\/:*?"<>|]/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim() || 'XXX医院';
 }
 
 // 当前选中的配色方案

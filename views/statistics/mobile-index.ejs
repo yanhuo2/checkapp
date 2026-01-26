@@ -195,6 +195,12 @@
 
   <script src="/static/js/bootstrap.bundle.min.js"></script>
   <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+  <script>
+    // 提供给静态脚本使用的服务端变量（避免在静态 js 中写 EJS 模板导致文件名异常）
+    window.__STATISTICS_MOBILE_INDEX__ = {
+      hospitalName: <%- JSON.stringify(hospitalName || 'XXX医院') %>,
+    };
+  </script>
   <script src="/static/js/statistics/mobile-index.js"></script>
 </body>
 </html>
