@@ -542,3 +542,123 @@ function initializeFixedPagination(options) {
   window.addEventListener('pageshow', update);
   update();
 }
+
+function openIndicatorHelp(pageKey) {
+  ensureIndicatorHelpSheet();
+  const data = getIndicatorHelpData(pageKey);
+  document.getElementById('indicatorHelpTitle').textContent = data.title;
+  const body = document.getElementById('indicatorHelpBody');
+  body.innerHTML = data.items.map((item) => {
+    return `
+      <div class="indicator-help-item">
+        <div class="indicator-help-item-title">${escapeHtml(item.name)}</div>
+        <div class="indicator-help-item-desc">${escapeHtml(item.description)}</div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('indicatorHelpOverlay').style.display = 'block';
+  document.getElementById('indicatorHelpSheet').classList.add('show');
+}
+
+function closeIndicatorHelp() {
+  const overlay = document.getElementById('indicatorHelpOverlay');
+  const sheet = document.getElementById('indicatorHelpSheet');
+  if (sheet) {
+    sheet.classList.remove('show');
+  }
+  if (overlay) {
+    overlay.style.display = 'none';
+  }
+}
+
+function ensureIndicatorHelpSheet() {
+  if (document.getElementById('indicatorHelpSheet')) {
+    return;
+  }
+  const overlay = document.createElement('div');
+  overlay.id = 'indicatorHelpOverlay';
+  overlay.className = 'indicator-help-overlay';
+  overlay.addEventListener('click', closeIndicatorHelp);
+  const sheet = document.createElement('div');
+  sheet.id = 'indicatorHelpSheet';
+  sheet.className = 'indicator-help-sheet';
+  sheet.innerHTML = `
+    <div class="indicator-help-header">
+      <div class="indicator-help-title" id="indicatorHelpTitle">指标说明</div>
+      <button type="button" class="indicator-help-close" onclick="closeIndicatorHelp(); return false;">✕</button>
+    </div>
+    <div class="indicator-help-body" id="indicatorHelpBody"></div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(sheet);
+}
+
+function getIndicatorHelpData(pageKey) {
+  const key = String(pageKey || '').trim();
+  const map = {
+    'workload': {
+      title: '工作量指标说明',
+      items: [
+        { name: '总任务数', description: '筛选时间范围内分配给客服的随访任务数量。' },
+        { name: '已完成/进行中/待处理', description: '按任务状态划分的任务数量。' },
+        { name: '通话相关指标', description: '基于通话记录统计的拨打次数、接通次数、通话时长等。' },
+      ],
+    },
+    'task-completion': {
+      title: '任务完成情况指标说明',
+      items: [
+        { name: '完成率', description: '已完成任务数 / 总任务数 × 100%。' },
+        { name: '完成数', description: '任务状态为已完成的数量。' },
+        { name: '未完成数', description: '非已完成状态的数量（待处理/进行中等）。' },
+      ],
+    },
+    'call-connection': {
+      title: '电话接通率指标说明',
+      items: [
+        { name: '接通率', description: '接通次数 / 拨打次数 × 100%。' },
+        { name: '未接原因', description: '按通话结果/未接原因分类汇总。' },
+        { name: '通话时长', description: '已接通通话的时长统计（秒）。' },
+      ],
+    },
+    'followup-quality': {
+      title: '随访质量指标说明',
+      items: [
+        { name: '平均通话时长', description: '有效随访记录的平均通话时长。' },
+        { name: '客户配合度', description: '随访记录中客户配合度评分的分布与均值。' },
+        { name: '录音完整性', description: '是否存在录音/转录等质量相关统计。' },
+      ],
+    },
+    'followup-detail': {
+      title: '随访明细字段说明',
+      items: [
+        { name: '电话', description: '已自动去除 0086/+86 前缀，仅展示手机号。' },
+        { name: '任务描述/随访内容', description: '已去除富文本标签；内容过长可点击“更多”查看完整内容。' },
+        { name: '录音', description: '支持播放；菜单中可下载录音或复制录音地址（iOS/安卓已做兼容）。' },
+      ],
+    },
+    'reexam-statistics': {
+      title: '复查统计指标说明',
+      items: [
+        { name: '复查次数', description: '有效随访后客户产生新订单的次数。' },
+        { name: '复查率', description: '复查次数 / 有效随访次数 × 100%。' },
+        { name: '平均间隔', description: '从随访到复查订单的平均天数。' },
+        { name: '收入', description: '按“随访后第一单”汇总的订单金额。' },
+      ],
+    },
+    'reexam-detail': {
+      title: '复查明细字段说明',
+      items: [
+        { name: '随访前订单', description: '客户在随访前最近一次订单信息。' },
+        { name: '客服随访', description: '随访任务与随访时间信息。' },
+        { name: '随访后订单', description: '随访后产生的第一笔订单，视为有效复查。' },
+      ],
+    },
+  };
+  if (map[key]) {
+    return map[key];
+  }
+  return {
+    title: '指标说明',
+    items: [{ name: '说明', description: '暂无可用说明。' }],
+  };
+}

@@ -4,36 +4,77 @@
 
 /* 明细卡片 */
 .detail-card {
-  background: white;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  border-left: 3px solid #667eea;
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  overflow: hidden;
 }
 
-/* 明细头部 */
-.detail-header {
+/* 顶部区域 */
+.detail-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e2e8f0;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .customer-name {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 800;
   color: #2d3748;
 }
 
-.task-type {
+.detail-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-subtitle {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #718096;
+  font-size: 12px;
+}
+
+.detail-subitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f7fafc;
+  border: 1px solid #edf2f7;
+}
+
+.detail-subitem i {
+  color: #667eea;
+}
+
+.detail-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.task-type-chip {
   font-size: 12px;
   padding: 4px 10px;
   background: #edf2f7;
-  color: #667eea;
-  border-radius: 12px;
+  color: #4c51bf;
+  border-radius: 999px;
+  border: 1px solid rgba(102, 126, 234, 0.18);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 配合度徽章 */
@@ -51,3 +92,52 @@
 .coop-2 { background: #ef4444; }
 .coop-1 { background: #991b1b; }
 .coop-0 { background: #6b7280; }
+
+/* 信息网格 */
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  padding: 10px 0 6px;
+  border-top: 1px dashed #e2e8f0;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.detail-kv {
+  min-width: 0;
+}
+
+.kv-label {
+  font-size: 11px;
+  color: #a0aec0;
+  margin-bottom: 4px;
+}
+
+.kv-value {
+  font-size: 13px;
+  color: #2d3748;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+/* 文本区块 */
+.detail-section {
+  margin-top: 10px;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #4a5568;
+  margin-bottom: 6px;
+}
+
+.section-content {
+  font-size: 13px;
+  color: #2d3748;
+  line-height: 1.55;
+  background: #f7fafc;
+  border: 1px solid #edf2f7;
+  border-radius: 12px;
+  padding: 10px 12px;
+}

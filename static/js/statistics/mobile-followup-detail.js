@@ -139,9 +139,14 @@ function renderDetails(data) {
     const coopLevel = item.customerCooperation || 0;
     const hasRecording = item.recordingUrl && item.recordingUrl !== '--';
     const phone = formatPhoneNumber(item.customerPhone || '--');
-    const taskDescription = String(item.taskDescription || '').trim();
-    const hasTaskDescription = !!taskDescription;
-    const taskDescriptionPreview = hasTaskDescription ? truncateText(taskDescription, 50) : '--';
+    const rawTaskDescription = String(item.taskDescription || '').trim();
+    const plainTaskDescription = stripRichText(rawTaskDescription);
+    const hasTaskDescription = !!plainTaskDescription;
+    const taskDescriptionPreview = hasTaskDescription ? truncateText(plainTaskDescription, 60) : '--';
+    const rawFollowupContent = String(item.followupContent || '').trim();
+    const plainFollowupContent = stripRichText(rawFollowupContent);
+    const hasFollowupContent = !!plainFollowupContent;
+    const followupContentPreview = hasFollowupContent ? truncateText(plainFollowupContent, 80) : '--';
     
     // 任务状态
     const statusText = item.taskStatus === 'completed' ? '已完成' : 
@@ -152,69 +157,72 @@ function renderDetails(data) {
     
     html += `
       <div class="detail-card">
-        <div class="detail-header">
-          <div class="customer-name">${item.customerName || '未知'}</div>
-          <div class="task-type">${item.taskType || '未分类'}</div>
+        <div class="detail-top">
+          <div class="detail-title">
+            <div class="customer-name">${escapeHtml(item.customerName || '未知')}</div>
+            <div class="detail-subtitle">
+              <span class="detail-subitem"><i class="fas fa-user-tie"></i>${escapeHtml(item.staffName || '--')}</span>
+              <span class="detail-subitem"><i class="fas fa-clock"></i>${escapeHtml(formatDateTime(item.completeTime))}</span>
+            </div>
+          </div>
+          <div class="detail-badges">
+            <span class="task-type-chip">${escapeHtml(item.taskType || '未分类')}</span>
+            <span class="task-status ${statusClass}">${escapeHtml(statusText)}</span>
+          </div>
         </div>
-        <div class="detail-row">
-          <div class="detail-label">客服：</div>
-          <div class="detail-value">${item.staffName || '--'}</div>
+
+        <div class="detail-grid">
+          <div class="detail-kv">
+            <div class="kv-label">电话</div>
+            <div class="kv-value">${escapeHtml(phone)}</div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">通话</div>
+            <div class="kv-value">${escapeHtml(String(item.callDuration || 0))}秒</div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">配合度</div>
+            <div class="kv-value"><span class="cooperation-badge coop-${coopLevel}">${escapeHtml(String(coopLevel))}</span></div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">联系结果</div>
+            <div class="kv-value">${escapeHtml(item.contactResult || '--')}</div>
+          </div>
+          ${item.orderAmount ? `
+            <div class="detail-kv">
+              <div class="kv-label">订单金额</div>
+              <div class="kv-value">¥${parseFloat(item.orderAmount).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+            </div>
+          ` : ''}
         </div>
-        <div class="detail-row">
-          <div class="detail-label">电话：</div>
-          <div class="detail-value">${phone}</div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label">任务描述：</div>
-          <div class="detail-value">
+
+        <div class="detail-section">
+          <div class="section-title">任务描述</div>
+          <div class="section-content">
             ${hasTaskDescription ? `
               <span>${escapeHtml(taskDescriptionPreview)}</span>
-              ${taskDescription.length > 50 ? `
-                <button type="button" class="task-more-btn" onclick="showTextModal('任务描述', '${escapeHtml(taskDescription)}'); return false;">更多</button>
+              ${plainTaskDescription.length > 60 ? `
+                <button type="button" class="task-more-btn" onclick="showTextModal('任务描述', '${escapeHtml(plainTaskDescription)}'); return false;">更多</button>
               ` : ''}
             ` : '--'}
           </div>
         </div>
-        <div class="detail-row">
-          <div class="detail-label">联系结果：</div>
-          <div class="detail-value">${item.contactResult || '--'}</div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label">状态：</div>
-          <div class="detail-value">
-            <span class="task-status ${statusClass}">${statusText}</span>
+
+        <div class="detail-section">
+          <div class="section-title">随访内容</div>
+          <div class="section-content">
+            ${hasFollowupContent ? `
+              <span>${escapeHtml(followupContentPreview)}</span>
+              ${plainFollowupContent.length > 80 ? `
+                <button type="button" class="task-more-btn" onclick="showTextModal('随访内容', '${escapeHtml(plainFollowupContent)}'); return false;">更多</button>
+              ` : ''}
+            ` : '--'}
           </div>
         </div>
-        <div class="detail-row">
-          <div class="detail-label">配合度：</div>
-          <div class="detail-value">
-            <span class="cooperation-badge coop-${coopLevel}">${coopLevel}</span>
-          </div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label">通话时长：</div>
-          <div class="detail-value">${item.callDuration || 0}秒</div>
-        </div>
-        <div class="detail-row">
-          <div class="detail-label">完成时间：</div>
-          <div class="detail-value">${formatDateTime(item.completeTime)}</div>
-        </div>
-        ${item.orderAmount ? `
-          <div class="detail-row">
-            <div class="detail-label">订单金额：</div>
-            <div class="detail-value">¥${parseFloat(item.orderAmount).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
-          </div>
-        ` : ''}
-        ${item.followupContent ? `
-          <div class="detail-row">
-            <div class="detail-label">随访内容：</div>
-            <div class="detail-value">${item.followupContent}</div>
-          </div>
-        ` : ''}
         ${item.uploadedImagesCount > 0 ? `
-          <div class="detail-row">
-            <div class="detail-label">上传图片：</div>
-            <div class="detail-value">${item.uploadedImagesCount}张</div>
+          <div class="detail-section">
+            <div class="section-title">上传图片</div>
+            <div class="section-content">${escapeHtml(String(item.uploadedImagesCount))}张</div>
           </div>
         ` : ''}
         ${hasRecording ? `
@@ -264,6 +272,26 @@ function truncateText(text, maxLength) {
     return value;
   }
   return value.slice(0, maxLength) + '...';
+}
+
+function stripRichText(html) {
+  const raw = String(html || '');
+  if (!raw) {
+    return '';
+  }
+  const removed = raw
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '');
+  const normalized = removed
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n')
+    .replace(/<\/div>/gi, '\n');
+  const div = document.createElement('div');
+  div.innerHTML = normalized;
+  return String(div.textContent || '')
+    .replace(/\u00a0/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function formatPhoneNumber(phone) {
