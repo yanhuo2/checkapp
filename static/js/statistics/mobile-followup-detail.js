@@ -10,6 +10,10 @@ $(function() {
   loadStaffList();
   loadTaskTypes();
   loadData();
+  // 进入数据区域后固定分页（避免必须滚动到底部）
+  if (typeof initializeFixedPagination === 'function') {
+    initializeFixedPagination({ paginationId: 'pagination', triggerId: 'detailList' });
+  }
 });
 
 // 加载客服列表
@@ -58,6 +62,7 @@ function resetFilters() {
   $('#staffSelect option').prop('selected', true);
   $('#taskTypeSelect option').prop('selected', true);
   $('#hasRecording').val('');
+  $('#sortMode').val('');
   initMobileSelect('staffSelect', '选择客服人员');
   initMobileSelect('taskTypeSelect', '选择任务类型');
   loadData();
@@ -94,6 +99,13 @@ function loadPage(page) {
   const hasRecording = $('#hasRecording').val();
   if (hasRecording) {
     params.hasRecording = hasRecording;
+  }
+  
+  // 排序：录音时长降序
+  const sortMode = $('#sortMode').val();
+  if (sortMode === 'callDurationDesc') {
+    params.sortBy = 'callDuration';
+    params.sortOrder = 'desc';
   }
 
   $.get('/statistics/followup-detail/data', params)
@@ -195,10 +207,15 @@ function renderDetails(data) {
             <div style="font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 8px;">
               <i class="fas fa-microphone me-1"></i>录音
             </div>
-            <audio controls preload="metadata" class="audio-player" data-record-id="${item.id || item.recordId}" onplay="handleAudioPlay(this)">
-              <source src="${item.recordingUrl}" type="audio/mpeg">
-              您的浏览器不支持音频播放
-            </audio>
+            <div class="audio-row">
+              <audio controls preload="metadata" class="audio-player" data-record-id="${item.id || item.recordId}" onplay="handleAudioPlay(this)">
+                <source src="${item.recordingUrl}" type="audio/mpeg">
+                您的浏览器不支持音频播放
+              </audio>
+              <button type="button" class="audio-menu-btn" data-recording-url="${escapeHtml(item.recordingUrl)}" onclick="openAudioActionSheet(this); return false;" title="更多操作">
+                <i class="fas fa-ellipsis-v"></i>
+              </button>
+            </div>
             ${item.transcription ? `
               <button class="transcription-toggle" onclick="toggleTranscript('transcript-${item.id || item.recordId}'); return false;">
                 <i class="fas fa-comments me-1"></i>查看转录对话
@@ -381,3 +398,101 @@ $(function() {
 window.addEventListener('pageshow', function() {
   $('#loadingOverlay').hide();
 });
+
+let currentRecordingUrl = '';
+
+function openAudioActionSheet(buttonEl) {
+  const url = buttonEl && buttonEl.dataset ? (buttonEl.dataset.recordingUrl || '') : '';
+  if (!url) {
+    alert('录音地址为空');
+    return;
+  }
+  currentRecordingUrl = url;
+  ensureAudioActionSheet();
+  document.getElementById('audioActionSheetOverlay').style.display = 'block';
+  const sheet = document.getElementById('audioActionSheet');
+  sheet.classList.add('show');
+}
+
+function closeAudioActionSheet() {
+  const overlay = document.getElementById('audioActionSheetOverlay');
+  const sheet = document.getElementById('audioActionSheet');
+  if (sheet) {
+    sheet.classList.remove('show');
+  }
+  if (overlay) {
+    overlay.style.display = 'none';
+  }
+}
+
+function ensureAudioActionSheet() {
+  if (document.getElementById('audioActionSheet')) {
+    return;
+  }
+  const overlay = document.createElement('div');
+  overlay.id = 'audioActionSheetOverlay';
+  overlay.className = 'audio-action-sheet-overlay';
+  overlay.addEventListener('click', closeAudioActionSheet);
+  const sheet = document.createElement('div');
+  sheet.id = 'audioActionSheet';
+  sheet.className = 'audio-action-sheet';
+  sheet.innerHTML = `
+    <button type="button" class="audio-action-item primary" onclick="downloadRecording(); return false;">
+      <i class="fas fa-download"></i>下载录音
+    </button>
+    <button type="button" class="audio-action-item" onclick="copyRecordingUrl(); return false;">
+      <i class="fas fa-link"></i>复制录音地址
+    </button>
+    <button type="button" class="audio-action-item" onclick="closeAudioActionSheet(); return false;">
+      取消
+    </button>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(sheet);
+}
+
+function copyRecordingUrl() {
+  const url = currentRecordingUrl;
+  if (!url) {
+    alert('录音地址为空');
+    return;
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(url).then(() => {
+      alert('已复制录音地址');
+      closeAudioActionSheet();
+    }).catch(() => {
+      prompt('复制失败，请手动复制', url);
+      closeAudioActionSheet();
+    });
+    return;
+  }
+  prompt('请手动复制录音地址', url);
+  closeAudioActionSheet();
+}
+
+function downloadRecording() {
+  const url = currentRecordingUrl;
+  if (!url) {
+    alert('录音地址为空');
+    return;
+  }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) {
+    window.open(url, '_blank');
+    closeAudioActionSheet();
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'recording.mp3';
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  try {
+    link.click();
+  } catch (e) {
+    window.open(url, '_blank');
+  }
+  document.body.removeChild(link);
+  closeAudioActionSheet();
+}

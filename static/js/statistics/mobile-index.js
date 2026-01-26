@@ -163,7 +163,7 @@ function fallbackDownload() {
  * 获取医院名称（从 EJS 注入的全局变量中读取）
  */
 function getHospitalName() {
-  const name = window.__STATISTICS_MOBILE_INDEX__ && window.__STATISTICS_MOBILE_INDEX__.hospitalName;
+  const name = document.body && document.body.dataset ? document.body.dataset.hospitalName : '';
   if (typeof name === 'string' && name.trim()) {
     return name.trim();
   }
@@ -202,6 +202,13 @@ const colorSchemes = {
     border: '#667eea',
     shadow: 'rgba(102, 126, 234, 0.15)',
     btnBg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+  },
+  pink: {
+    dark: '#ff5fa2',
+    light: '#ffb3d5',
+    border: '#ff5fa2',
+    shadow: 'rgba(255, 95, 162, 0.18)',
+    btnBg: 'linear-gradient(135deg, #ff5fa2 0%, #ffb3d5 100%)'
   },
   green: {
     dark: '#10b981',

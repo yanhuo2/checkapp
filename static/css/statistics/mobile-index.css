@@ -163,14 +163,18 @@ body {
 .loading-overlay {
   display: none;
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 160px;
+  height: 36px;
+  background: rgba(0, 0, 0, 0.68);
   z-index: 9999;
   justify-content: center;
   align-items: center;
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
 }
 
 .loading-spinner {
@@ -192,8 +196,38 @@ body {
 
 .loading-text {
   color: white;
-  margin-top: 12px;
-  font-size: 14px;
+  margin-left: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 三个圆点跳跃动画（与移动端其它页面一致） */
+.loading-dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.loading-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: white;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.loading-dot:nth-child(1) { animation-delay: -0.32s; }
+.loading-dot:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes bounce {
+  0%, 80%, 100% {
+    transform: scale(0.8) translateY(0);
+    opacity: 0.55;
+  }
+  40% {
+    transform: scale(1.2) translateY(-6px);
+    opacity: 1;
+  }
 }
 
 /* 页面加载动画 */

@@ -653,6 +653,93 @@ body {
   padding: 4px;
 }
 
+.audio-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.audio-row .audio-player {
+  flex: 1;
+  margin: 8px 0;
+}
+
+.audio-menu-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #4a5568;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.audio-menu-btn:active {
+  transform: scale(0.96);
+  background: #f7fafc;
+}
+
+/* 录音操作菜单（底部弹层） */
+.audio-action-sheet-overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: none;
+  z-index: 1400;
+}
+
+.audio-action-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.15);
+  transform: translateY(110%);
+  transition: transform 0.25s ease;
+  z-index: 1401;
+}
+
+.audio-action-sheet.show {
+  transform: translateY(0);
+}
+
+.audio-action-item {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2d3748;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.audio-action-item.primary {
+  border: none;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #ffffff;
+}
+
+.audio-action-item:active {
+  transform: scale(0.98);
+}
+
 .audio-btn {
   padding: 6px 12px;
   border: none;
@@ -793,6 +880,23 @@ body {
   gap: 8px;
 }
 
+/* 固定在底部的分页（进入数据区域后才启用） */
+.pagination-container.pagination-fixed {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.08);
+  border-top: 1px solid #e2e8f0;
+  z-index: 1200;
+}
+
+.content.with-fixed-pagination {
+  padding-bottom: 88px;
+}
+
 .page-btn {
   padding: 8px 12px;
   border: 1px solid #e2e8f0;
@@ -823,27 +927,30 @@ body {
 
 /* ===== Loading 动画 ===== */
 .loading-overlay {
+  /* 不使用全屏遮罩，改为顶部轻提示条（避免遮挡/闪屏） */
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  /* 避免紫色全屏闪烁：使用更中性的遮罩背景 */
-  background: rgba(0, 0, 0, 0.45);
+  top: calc(64px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 160px;
+  height: 36px;
+  background: rgba(0, 0, 0, 0.68);
   display: none;
-  flex-direction: column;
+  flex-direction: row;
   justify-content: center;
   align-items: center;
   z-index: 9999;
-  backdrop-filter: blur(10px);
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
 }
 
 /* 加载动画容器 */
 .loading-content {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 24px;
+  gap: 10px;
 }
 
 /* 三个圆点跳跃动画 */
@@ -854,8 +961,8 @@ body {
 }
 
 .loading-dot {
-  width: 16px;
-  height: 16px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: white;
   animation: bounce 1.4s infinite ease-in-out both;
@@ -872,10 +979,10 @@ body {
 @keyframes bounce {
   0%, 80%, 100% {
     transform: scale(0.8) translateY(0);
-    opacity: 0.5;
+    opacity: 0.55;
   }
   40% {
-    transform: scale(1.2) translateY(-20px);
+    transform: scale(1.2) translateY(-6px);
     opacity: 1;
   }
 }
@@ -899,7 +1006,7 @@ body {
 /* 加载文字 */
 .loading-text {
   color: white;
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
   text-align: center;
   animation: pulse 2s ease-in-out infinite;

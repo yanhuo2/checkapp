@@ -27,6 +27,10 @@ $(document).ready(function() {
 
   // 加载数据
   loadData();
+  // 进入数据区域后固定分页（避免必须滚动到底部）
+  if (typeof initializeFixedPagination === 'function') {
+    initializeFixedPagination({ paginationId: 'pagination', triggerId: 'tableWrapper' });
+  }
 });
 
 function loadData() {

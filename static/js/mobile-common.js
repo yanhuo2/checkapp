@@ -500,3 +500,45 @@ function initMobileSelect(selectId, title) {
     close: closeDropdown
   };
 }
+
+/**
+ * 初始化固定分页：进入数据区域后，分页固定到底部
+ * @param {Object} options - 配置
+ * @param {string} options.paginationId - 分页容器ID
+ * @param {string} options.triggerId - 数据区域容器ID（进入该区域后才显示固定分页）
+ */
+function initializeFixedPagination(options) {
+  const paginationId = options && options.paginationId;
+  const triggerId = options && options.triggerId;
+  if (!paginationId || !triggerId) {
+    return;
+  }
+  const paginationEl = document.getElementById(paginationId);
+  const triggerEl = document.getElementById(triggerId);
+  const contentEl = document.querySelector('.content');
+  if (!paginationEl || !triggerEl || !contentEl) {
+    return;
+  }
+  const headerOffset = 72;
+  const update = () => {
+    const isPaginationHidden = window.getComputedStyle(paginationEl).display === 'none';
+    if (isPaginationHidden) {
+      paginationEl.classList.remove('pagination-fixed');
+      contentEl.classList.remove('with-fixed-pagination');
+      return;
+    }
+    const rect = triggerEl.getBoundingClientRect();
+    const hasEnteredDataArea = rect.top <= headerOffset;
+    if (hasEnteredDataArea) {
+      paginationEl.classList.add('pagination-fixed');
+      contentEl.classList.add('with-fixed-pagination');
+      return;
+    }
+    paginationEl.classList.remove('pagination-fixed');
+    contentEl.classList.remove('with-fixed-pagination');
+  };
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  window.addEventListener('pageshow', update);
+  update();
+}

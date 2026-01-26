@@ -45,7 +45,7 @@ export class FollowupDetailService {
     query: FollowupDetailQueryDto,
   ): Promise<PagedResult<FollowupDetailData>> {
     try {
-      const { timeRange, startDate, endDate, staffIds, taskTypeIds, page, pageSize } = query;
+      const { timeRange, startDate, endDate, staffIds, taskTypeIds, page, pageSize, sortBy, sortOrder, hasRecording } = query;
 
       const pageNum = parseInt(page || '1', 10);
       const pageSizeNum = parseInt(pageSize || '20', 10);
@@ -87,6 +87,8 @@ export class FollowupDetailService {
       }
 
       const whereClause = conditions.join(' AND ');
+      const orderByClause = this.buildOrderByClause({ sortBy, sortOrder });
+      const recordingFilters = this.buildRecordingFilters({ hasRecording });
 
       // 查询总数 - 包括记录和已完成未提交记录的任务
       const countQuery = `
@@ -95,7 +97,14 @@ export class FollowupDetailService {
           SELECT fr.id
           FROM Followup_Record fr
           INNER JOIN Followup_Task ft ON fr.task_id = ft.id
+          LEFT JOIN (
+            SELECT session_id, MAX(record_url) as record_url, MAX(duration) as duration
+            FROM Tel_Record
+            WHERE end_status = 1
+            GROUP BY session_id
+          ) tr ON fr.session_id = tr.session_id
           WHERE ${whereClause}
+          ${recordingFilters.forRecord}
           
           UNION ALL
           
@@ -104,6 +113,7 @@ export class FollowupDetailService {
           WHERE ft.status = 'completed'
           AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
           AND ${whereClause.replace(/fr\.create_time/g, 'ft.startDateTime')}
+          ${recordingFilters.forTask}
         ) combined
       `;
 
@@ -185,6 +195,7 @@ export class FollowupDetailService {
             GROUP BY record_id
           ) frf ON frf.record_id = fr.id
           WHERE ${whereClause}
+          ${recordingFilters.forRecord}
           
           UNION ALL
           
@@ -220,8 +231,9 @@ export class FollowupDetailService {
           WHERE ft.status = 'completed'
           AND NOT EXISTS (SELECT 1 FROM Followup_Record fr WHERE fr.task_id = ft.id)
           AND ${whereClause.replace(/fr\.create_time/g, 'ft.startDateTime')}
+          ${recordingFilters.forTask}
         ) combined
-        ORDER BY complete_time DESC, record_id DESC
+        ORDER BY ${orderByClause}
         LIMIT ? OFFSET ?
       `;
 
@@ -271,6 +283,46 @@ export class FollowupDetailService {
       );
       throw error;
     }
+  }
+
+  /**
+   * 构建排序子句（白名单）
+   */
+  private buildOrderByClause(input: {
+    sortBy?: string;
+    sortOrder?: string;
+  }): string {
+    const sortBy = (input.sortBy || '').trim();
+    const sortOrder = (input.sortOrder || '').trim().toLowerCase();
+    const direction = sortOrder === 'asc' ? 'ASC' : 'DESC';
+    if (sortBy === 'callDuration') {
+      return `call_duration ${direction}, complete_time DESC, record_id DESC`;
+    }
+    return 'complete_time DESC, record_id DESC';
+  }
+
+  /**
+   * 构建录音筛选子句（白名单）
+   * - 仅对「有随访记录」部分有效；「已完成未提交」任务默认无录音
+   */
+  private buildRecordingFilters(input: { hasRecording?: string }): {
+    forRecord: string;
+    forTask: string;
+  } {
+    const hasRecording = (input.hasRecording || '').trim();
+    if (hasRecording === '1') {
+      return {
+        forRecord: " AND tr.record_url IS NOT NULL AND tr.record_url != '' AND tr.duration > 0",
+        forTask: ' AND 1=0',
+      };
+    }
+    if (hasRecording === '0') {
+      return {
+        forRecord: " AND (tr.record_url IS NULL OR tr.record_url = '' OR tr.duration = 0)",
+        forTask: '',
+      };
+    }
+    return { forRecord: '', forTask: '' };
   }
 
   /**

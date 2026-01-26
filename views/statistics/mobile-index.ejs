@@ -10,7 +10,7 @@
   <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
   <link href="/static/css/statistics/mobile-index.css" rel="stylesheet">
 </head>
-<body>
+<body data-hospital-name="<%= hospitalName || 'XXX医院' %>">
   <!-- 顶部导航 -->
   <div class="mobile-header">
     <div class="header-title">
@@ -162,6 +162,9 @@
               <button class="color-scheme-btn" data-scheme="purple" onclick="changeColorScheme('purple')" style="width: 60px; height: 60px; border-radius: 12px; border: 3px solid #667eea; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); cursor: pointer; position: relative; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);">
                 <i class="fas fa-check" style="color: white; font-size: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></i>
               </button>
+              <button class="color-scheme-btn" data-scheme="pink" onclick="changeColorScheme('pink')" style="width: 60px; height: 60px; border-radius: 12px; border: 2px solid #e2e8f0; background: linear-gradient(135deg, #ff5fa2 0%, #ffb3d5 100%); cursor: pointer; position: relative; box-shadow: 0 2px 8px rgba(255, 95, 162, 0.25);">
+                <i class="fas fa-check" style="color: white; font-size: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none;"></i>
+              </button>
               <button class="color-scheme-btn" data-scheme="green" onclick="changeColorScheme('green')" style="width: 60px; height: 60px; border-radius: 12px; border: 2px solid #e2e8f0; background: linear-gradient(135deg, #10b981 0%, #059669 100%); cursor: pointer; position: relative; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);">
                 <i class="fas fa-check" style="color: white; font-size: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none;"></i>
               </button>
@@ -195,12 +198,6 @@
 
   <script src="/static/js/bootstrap.bundle.min.js"></script>
   <script src="/static/vendor/qrcode/qrcode.min.js"></script>
-  <script>
-    // 提供给静态脚本使用的服务端变量（避免在静态 js 中写 EJS 模板导致文件名异常）
-    window.__STATISTICS_MOBILE_INDEX__ = {
-      hospitalName: <%- JSON.stringify(hospitalName || 'XXX医院') %>,
-    };
-  </script>
   <script src="/static/js/statistics/mobile-index.js"></script>
 </body>
 </html>

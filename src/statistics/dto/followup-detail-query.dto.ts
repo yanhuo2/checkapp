@@ -75,4 +75,31 @@ export class FollowupDetailQueryDto {
   @IsOptional()
   @IsString()
   pageSize?: string;
+
+  @ApiProperty({
+    description: '是否有录音（1=有，0=无）',
+    required: false,
+    example: '1',
+  })
+  @IsOptional()
+  @IsString()
+  hasRecording?: string;
+
+  @ApiProperty({
+    description: '排序字段（仅支持 callDuration）',
+    required: false,
+    example: 'callDuration',
+  })
+  @IsOptional()
+  @IsString()
+  sortBy?: string;
+
+  @ApiProperty({
+    description: '排序方向（asc/desc）',
+    required: false,
+    example: 'desc',
+  })
+  @IsOptional()
+  @IsString()
+  sortOrder?: string;
 }
