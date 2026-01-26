@@ -3,4 +3,102 @@
  * 该文件只包含此页面特有的样式，通用样式已在 mobile-common.css 中定义
  */
 
-/* 无特定样式，所有样式已在 mobile-common.css 中定义 */
+/* 呼叫状态明细列表 - 更紧凑 */
+.data-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  background: #f8f9fa;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  transition: all 0.2s;
+}
+
+.data-row:last-child {
+  margin-bottom: 0;
+}
+
+.data-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+}
+
+.data-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: #667eea;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 按日期展示区域 - 表格形式 */
+.daily-status-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 2px solid #e2e8f0;
+}
+
+.section-subtitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: #4a5568;
+  margin-bottom: 12px;
+  padding-left: 12px;
+  border-left: 4px solid #667eea;
+}
+
+.daily-table-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.daily-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  font-size: 13px;
+}
+
+.daily-table thead {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.daily-table th {
+  padding: 10px 8px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.daily-table td {
+  padding: 10px 8px;
+  text-align: center;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.daily-table tbody tr:hover {
+  background: #f7fafc;
+}
+
+.daily-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.daily-table .date-cell {
+  color: #2d3748;
+  font-weight: 600;
+  text-align: left;
+  padding-left: 12px;
+}
+
+.daily-table .highlight-cell {
+  color: #667eea;
+  font-weight: 700;
+}

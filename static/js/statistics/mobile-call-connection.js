@@ -6,6 +6,8 @@ let statusChart = null;
 
 $(document).ready(function() {
   loadStaffList();
+  // 页面加载后默认查询本月数据
+  setTimeout(() => loadData(), 500);
 });
 
 function loadStaffList() {
@@ -45,18 +47,23 @@ function loadData() {
     params.staffIds = staffIds.join(',');
   }
 
-  $.get('/statistics/call-connection/summary', params)
-    .done(function(response) {
-      if (response.code === 200 && response.data) {
-        renderData(response.data);
-      } else {
-        showError('数据加载失败');
+  // 并行请求汇总数据和按日数据
+  Promise.all([
+    $.get('/statistics/call-connection/summary', params),
+    $.get('/statistics/call-connection/data', { ...params, granularity: 'day' })
+  ])
+    .then(([summaryResp, dailyResp]) => {
+      if (summaryResp.code === 200 && summaryResp.data) {
+        renderData(summaryResp.data);
+      }
+      if (dailyResp.code === 200 && dailyResp.data) {
+        renderDailyStatus(dailyResp.data);
       }
     })
-    .fail(function() {
+    .catch(() => {
       showError('网络请求失败');
     })
-    .always(function() {
+    .finally(() => {
       $('#loadingOverlay').hide();
     });
 }
@@ -127,6 +134,42 @@ function renderData(data) {
     </div>
   `;
   $('#statusList').html(html);
+}
+
+function renderDailyStatus(data) {
+  if (!data || data.length === 0) return;
+  
+  let html = '<div class="daily-status-section">';
+  html += '<div class="section-subtitle">每日呼叫状态详情</div>';
+  html += '<div class="daily-table-container">';
+  html += '<table class="daily-table">';
+  html += '<thead><tr>';
+  html += '<th>日期</th>';
+  html += '<th>总计</th>';
+  html += '<th>接通</th>';
+  html += '<th>接通率</th>';
+  html += '<th>无应答</th>';
+  html += '<th>占线</th>';
+  html += '<th>失败</th>';
+  html += '</tr></thead>';
+  html += '<tbody>';
+  
+  data.forEach(item => {
+    const rate = parseFloat(item.connectionRate || '0');
+    const rateClass = rate >= 70 ? 'rate-high' : (rate >= 50 ? 'rate-medium' : 'rate-low');
+    html += '<tr>';
+    html += `<td class="date-cell">${item.timePeriod || '--'}</td>`;
+    html += `<td>${item.totalCalls || 0}</td>`;
+    html += `<td class="highlight-cell">${item.connectedCalls || 0}</td>`;
+    html += `<td><span class="rate-badge ${rateClass}">${item.connectionRate || '0%'}</span></td>`;
+    html += `<td>${item.noAnswerCalls || 0}</td>`;
+    html += `<td>${item.busyCalls || 0}</td>`;
+    html += `<td>${item.failedCalls || 0}</td>`;
+    html += '</tr>';
+  });
+  
+  html += '</tbody></table></div></div>';
+  $('#statusList').append(html);
 }
 
 function showError(msg) {

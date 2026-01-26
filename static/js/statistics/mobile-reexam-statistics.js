@@ -7,6 +7,8 @@ let reexamChart = null;
 $(document).ready(function() {
   loadStaffList();
   loadTaskTypes();
+  // 页面加载后默认查询本月数据
+  setTimeout(() => loadData(), 500);
 });
 
 function loadStaffList() {
@@ -148,22 +150,26 @@ function renderReexamList(data) {
     const timeRange = $('#timeRange').val();
     const detailUrl = `/statistics/mobile/reexam-detail?staffId=${item.staffId}&staffName=${encodeURIComponent(item.staffName)}&timeRange=${timeRange}`;
     
+    const totalRevenue = (item.totalRevenue || 0).toFixed(0);
     html += `
-      <div class="reexam-item" onclick="window.location.href='${detailUrl}'" style="cursor: pointer; transition: all 0.2s;">
-        <div class="reexam-header">
-          <div class="task-name">${item.staffName || '未知客服'}</div>
-          <div>
-            <span class="rate-badge ${rateClass}">${item.reexamRate}%</span>
-            <span class="eval-badge ${evalClass}">${evalText}</span>
+      <div class="reexam-item" onclick="window.location.href='${detailUrl}'" style="cursor: pointer;">
+        <div class="reexam-content">
+          <div class="reexam-header">
+            <div class="task-name">${item.staffName || '未知客服'}</div>
+            <div class="reexam-badges">
+              <span class="rate-badge ${rateClass}">${item.reexamRate}%</span>
+              <span class="eval-badge ${evalClass}">${evalText}</span>
+            </div>
+          </div>
+          <div class="reexam-stats">
+            <div>随访：${item.totalFollowups || 0}</div>
+            <div>复查：${item.reexamCount || 0}</div>
+            <div>平均${Math.round(item.avgDaysToReexam || 0)}天</div>
+            <div>收入：¥${totalRevenue}</div>
           </div>
         </div>
-        <div class="reexam-stats">
-          <div>随访：${item.totalFollowups || 0}</div>
-          <div>复查：${item.reexamCount || 0}</div>
-          <div>平均${Math.round(item.avgDaysToReexam || 0)}天</div>
-        </div>
-        <div style="text-align: right; margin-top: 4px; padding-right: 4px;">
-          <i class="fas fa-chevron-right" style="color: #a0aec0; font-size: 12px;"></i>
+        <div class="reexam-arrow">
+          <i class="fas fa-chevron-right"></i>
         </div>
       </div>
     `;

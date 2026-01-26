@@ -6,6 +6,8 @@ let cooperationChart = null;
 
 $(document).ready(function() {
   loadStaffList();
+  // 页面加载后默认查询本月数据
+  setTimeout(() => loadData(), 500);
 });
 
 function loadStaffList() {
@@ -101,7 +103,7 @@ function renderStaffRanking(data) {
           <div class="quality-stats">
             随访${item.validFollowups}次 | 
             配合度${(item.avgCooperation || 0).toFixed(2)} | 
-            优质率${item.highQualityRate || '0%'}
+            优质率${item.highCooperationRate || '0%'}
           </div>
         </div>
       </div>

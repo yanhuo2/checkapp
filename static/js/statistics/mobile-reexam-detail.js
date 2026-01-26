@@ -132,7 +132,7 @@ function renderDetails(data) {
     html += `
       <tr style="background: ${rowBg}; border-top: 2px solid #cbd5e0;">
         <td rowspan="3" style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0; font-weight: 600; color: #667eea; vertical-align: middle;">${startIndex + index + 1}</td>
-        <td rowspan="3" style="padding: 12px 8px; text-align: left; border: 1px solid #e2e8f0; font-weight: 600; vertical-align: middle;">${item.customerName || '未知'}</td>
+        <td rowspan="3" style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0; font-weight: 600; vertical-align: middle;">${item.customerName || '未知'}</td>
         <td style="padding: 12px 8px; text-align: left; border: 1px solid #e2e8f0; font-size: 12px; color: #718096;">
           <i class="fas fa-shopping-cart me-1"></i>随访前订单
         </td>
@@ -155,12 +155,7 @@ function renderDetails(data) {
         </td>
         <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0; font-size: 12px;">${formatDateTime(item.followupDatetime || item.followupDate)}</td>
         <td style="padding: 12px 8px; text-align: center; border: 1px solid #e2e8f0;">
-          <span style="display: inline-block; padding: 2px 6px; border-radius: 10px; font-size: 10px; font-weight: 600; ${
-            coopScore >= 8 ? 'background: #c6f6d5; color: #22543d;' :
-            coopScore >= 6 ? 'background: #feebc8; color: #7c2d12;' :
-            coopScore > 0 ? 'background: #fed7d7; color: #742a2a;' :
-            'background: #e2e8f0; color: #718096;'
-          }">配合度${coopScore}分</span>
+          <span style="display: inline-block; padding: 2px 6px; border-radius: 10px; font-size: 10px; font-weight: 600; background: #e2e8f0; color: #718096;">配合度${coopScore}分</span>
         </td>
         <td style="padding: 12px 8px; text-align: left; border: 1px solid #e2e8f0; font-size: 11px; max-width: 200px; overflow: hidden; text-overflow: ellipsis;" title="${followupContent}">${followupContent}</td>
       </tr>

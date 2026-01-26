@@ -2,4 +2,52 @@
  * 随访明细表 - 移动端专属样式
  */
 
-/* 所有样式已在 mobile-common.css 中定义 */
+/* 明细卡片 */
+.detail-card {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border-left: 3px solid #667eea;
+}
+
+/* 明细头部 */
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.customer-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.task-type {
+  font-size: 12px;
+  padding: 4px 10px;
+  background: #edf2f7;
+  color: #667eea;
+  border-radius: 12px;
+}
+
+/* 配合度徽章 */
+.cooperation-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+}
+
+.coop-5 { background: #10b981; }
+.coop-4 { background: #3b82f6; }
+.coop-3 { background: #f59e0b; }
+.coop-2 { background: #ef4444; }
+.coop-1 { background: #991b1b; }
+.coop-0 { background: #6b7280; }

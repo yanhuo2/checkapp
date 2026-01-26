@@ -6,6 +6,8 @@ let taskChart = null;
 
 $(document).ready(function() {
   loadStaffList();
+  // 页面加载后默认查询本月数据
+  setTimeout(() => loadData(), 500);
 });
 
 function loadStaffList() {
