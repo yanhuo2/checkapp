@@ -219,6 +219,17 @@ function updatePagination() {
   $('#nextBtn').prop('disabled', currentPage >= totalPages);
 }
 
+function jumpToPage() {
+  const value = $('#pageJumpInput').val();
+  const page = parseInt(String(value || ''), 10);
+  if (!page || page < 1 || page > totalPages) {
+    alert(`请输入 1-${totalPages} 的页码`);
+    return;
+  }
+  currentPage = page;
+  loadData();
+}
+
 function prevPage() {
   if (currentPage > 1) {
     currentPage--;

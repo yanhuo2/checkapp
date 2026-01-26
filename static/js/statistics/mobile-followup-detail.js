@@ -138,6 +138,10 @@ function renderDetails(data) {
   data.forEach(item => {
     const coopLevel = item.customerCooperation || 0;
     const hasRecording = item.recordingUrl && item.recordingUrl !== '--';
+    const phone = formatPhoneNumber(item.customerPhone || '--');
+    const taskDescription = String(item.taskDescription || '').trim();
+    const hasTaskDescription = !!taskDescription;
+    const taskDescriptionPreview = hasTaskDescription ? truncateText(taskDescription, 50) : '--';
     
     // 任务状态
     const statusText = item.taskStatus === 'completed' ? '已完成' : 
@@ -158,7 +162,18 @@ function renderDetails(data) {
         </div>
         <div class="detail-row">
           <div class="detail-label">电话：</div>
-          <div class="detail-value">${item.customerPhone || '--'}</div>
+          <div class="detail-value">${phone}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">任务描述：</div>
+          <div class="detail-value">
+            ${hasTaskDescription ? `
+              <span>${escapeHtml(taskDescriptionPreview)}</span>
+              ${taskDescription.length > 50 ? `
+                <button type="button" class="task-more-btn" onclick="showTextModal('任务描述', '${escapeHtml(taskDescription)}'); return false;">更多</button>
+              ` : ''}
+            ` : '--'}
+          </div>
         </div>
         <div class="detail-row">
           <div class="detail-label">联系结果：</div>
@@ -231,6 +246,76 @@ function renderDetails(data) {
   });
   $('#detailList').html(html);
   $('#pagination').show();
+}
+
+function jumpToPage() {
+  const value = $('#pageJumpInput').val();
+  const page = parseInt(String(value || ''), 10);
+  if (!page || page < 1 || page > totalPages) {
+    alert(`请输入 1-${totalPages} 的页码`);
+    return;
+  }
+  loadPage(page);
+}
+
+function truncateText(text, maxLength) {
+  const value = String(text || '');
+  if (value.length <= maxLength) {
+    return value;
+  }
+  return value.slice(0, maxLength) + '...';
+}
+
+function formatPhoneNumber(phone) {
+  const raw = String(phone || '').trim();
+  if (!raw || raw === '--') {
+    return '--';
+  }
+  const digits = raw.replace(/[^\d+]/g, '').replace(/^\+/, '');
+  let normalized = digits;
+  if (normalized.startsWith('0086')) {
+    normalized = normalized.slice(4);
+  }
+  if (normalized.startsWith('86') && normalized.length > 11) {
+    normalized = normalized.slice(2);
+  }
+  const onlyDigits = normalized.replace(/\D/g, '');
+  if (onlyDigits.length >= 11) {
+    return onlyDigits.slice(-11);
+  }
+  return onlyDigits || raw;
+}
+
+function showTextModal(title, content) {
+  const modalId = 'mobileTextModal';
+  const existing = document.getElementById(modalId);
+  if (existing) {
+    existing.remove();
+  }
+  const safeTitle = escapeHtml(title || '详情');
+  const safeContent = escapeHtml(content || '').replace(/\n/g, '<br>');
+  const modalHtml = `
+    <div class="modal fade" id="${modalId}" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border: none; border-radius: 14px; overflow: hidden;">
+          <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
+            <h5 class="modal-title" style="color: white; font-weight: 700;">${safeTitle}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" style="font-size: 14px; color: #2d3748; line-height: 1.6; white-space: normal;">
+            <div style="white-space: pre-wrap;">${safeContent}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', modalHtml);
+  if (window.bootstrap && window.bootstrap.Modal) {
+    const modal = new window.bootstrap.Modal(document.getElementById(modalId));
+    modal.show();
+    return;
+  }
+  alert(content || '');
 }
 
 /**

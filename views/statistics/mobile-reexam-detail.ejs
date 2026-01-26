@@ -49,15 +49,23 @@
         复查记录
       </div>
       <div id="tableWrapper" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
-        <table id="detailTable" style="width: 100%; min-width: 800px; border-collapse: collapse; font-size: 13px; display: none;">
+        <table id="detailTable" style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px; display: none; table-layout: fixed;">
+          <colgroup>
+            <col style="width: 52px;">
+            <col style="width: 86px;">
+            <col style="width: 118px;">
+            <col style="width: 104px;">
+            <col style="width: 92px;">
+            <col style="width: auto;">
+          </colgroup>
           <thead style="position: sticky; top: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; z-index: 10;">
             <tr>
-              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); min-width: 50px;">序号</th>
-              <th style="padding: 12px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); min-width: 80px;">客户</th>
-              <th style="padding: 12px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); min-width: 100px;">阶段</th>
-              <th style="padding: 12px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2); min-width: 120px;">日期</th>
-              <th style="padding: 12px 8px; text-align: right; border: 1px solid rgba(255,255,255,0.2); min-width: 80px;">金额(元)</th>
-              <th style="padding: 12px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2); min-width: 200px;">内容/项目</th>
+              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">序号</th>
+              <th style="padding: 10px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2);">客户</th>
+              <th style="padding: 10px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2);">阶段</th>
+              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">日期</th>
+              <th style="padding: 10px 8px; text-align: right; border: 1px solid rgba(255,255,255,0.2);">金额(元)</th>
+              <th style="padding: 10px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2);">内容/项目</th>
             </tr>
           </thead>
           <tbody id="detailTableBody"></tbody>
@@ -80,6 +88,10 @@
       <button class="page-btn" id="nextBtn" onclick="nextPage()">
         <i class="fas fa-chevron-right"></i>
       </button>
+      <span class="page-jump">
+        <input class="page-jump-input" id="pageJumpInput" type="number" inputmode="numeric" min="1" placeholder="页码">
+        <button class="page-jump-btn" type="button" onclick="jumpToPage()">跳转</button>
+      </span>
     </div>
   </div>
 

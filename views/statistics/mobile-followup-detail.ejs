@@ -54,7 +54,7 @@
         <option value="0">无录音</option>
       </select>
 
-      <div class="filter-label" style="margin-top: 12px;">排序</div>
+      <div class="filter-label">排序</div>
       <select class="filter-select" id="sortMode">
         <option value="">默认</option>
         <option value="callDurationDesc">录音时长↓</option>
@@ -76,6 +76,10 @@
       <button class="page-btn" id="prevBtn" onclick="loadPage(currentPage - 1)">上一页</button>
       <span class="page-info" id="pageInfo">1/1</span>
       <button class="page-btn" id="nextBtn" onclick="loadPage(currentPage + 1)">下一页</button>
+      <span class="page-jump">
+        <input class="page-jump-input" id="pageJumpInput" type="number" inputmode="numeric" min="1" placeholder="页码">
+        <button class="page-jump-btn" type="button" onclick="jumpToPage()">跳转</button>
+      </span>
     </div>
   </div>
 
