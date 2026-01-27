@@ -11,6 +11,7 @@ import {
   BadRequestException,
   Req,
   ForbiddenException,
+  UnauthorizedException,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -297,6 +298,11 @@ export class FollowupTaskController {
   ): Promise<FollowupTask> {
     // 从会话中获取当前用户ID
     const currentUserId = req.session?.userId;
+
+    if (!currentUserId) {
+      throw new UnauthorizedException("用户未登录或会话已失效");
+    }
+
     return this.FollowupTaskService.updateStatus(
       +id,
       status,

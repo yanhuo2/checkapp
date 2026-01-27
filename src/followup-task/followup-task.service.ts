@@ -171,8 +171,10 @@ export class FollowupTaskService {
         followup_type_name: row.followup_type_name,
         // 随访记录相关字段
         last_call_time: row.last_call_time,
-        latest_call_duration: row.call_duration,
-        latest_contact_result: row.contact_result,
+        // SELECT 在分页查询中使用了别名 latest_call_duration/latest_contact_result，
+        // 但在非分页查询中仍然是 call_duration/contact_result。为兼容两种情况，优先使用别名再回退到旧字段。
+        latest_call_duration: row.latest_call_duration || row.call_duration,
+        latest_contact_result: row.latest_contact_result || row.contact_result,
         latest_customer_cooperation: row.customer_cooperation,
         // 审批人相关字段
         last_auditor_id: row.last_auditor_id,
@@ -658,8 +660,9 @@ export class FollowupTaskService {
         customer_task_count: customerTaskCountMap[row.customer_id] || 1,
         // 随访记录相关字段
         last_call_time: row.last_call_time,
-        latest_call_duration: row.call_duration,
-        latest_contact_result: row.contact_result,
+        // SELECT 可能使用别名 latest_call_duration/latest_contact_result，兼容两种情况
+        latest_call_duration: row.latest_call_duration || row.call_duration,
+        latest_contact_result: row.latest_contact_result || row.contact_result,
         latest_customer_cooperation: row.customer_cooperation,
         // 审批人相关字段
         last_auditor_id: row.last_auditor_id,

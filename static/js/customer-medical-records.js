@@ -311,12 +311,9 @@ class CustomerMedicalRecords {
             
             .collapse-card-header {
                 background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
-                padding: 20px;
+                padding: 20px 10px;
                 cursor: pointer;
                 border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-start;
                 transition: all 0.3s ease;
                 position: relative;
             }
@@ -370,6 +367,9 @@ class CustomerMedicalRecords {
                 font-size: 20px;
                 color: #6c757d;
                 transition: transform 0.3s ease;
+                position: absolute;
+                right: 20px;
+                top: 15px;
             }
             
             .collapse-toggle.expanded {
@@ -1278,8 +1278,8 @@ class CustomerMedicalRecords {
           const detailInfo = Array.isArray(detailData)
             ? detailData[0] || {}
             : detailData.data && Array.isArray(detailData.data)
-            ? detailData.data[0] || {}
-            : detailData;
+              ? detailData.data[0] || {}
+              : detailData;
           // 补全可能缺失的字段
           order.Check_Group_Name = order.Check_Group_Name || detailInfo.Check_Group_Name || detailInfo.check_group_name || null;
           order.bizType = order.bizType || detailInfo.bizType || detailInfo.BizType || detailInfo.biz_type || null;
@@ -2378,9 +2378,9 @@ class CustomerMedicalRecords {
                         <div class="collapse-card-title">
                             ${exam.packageName}
                         </div>
-                        ${ (exam.hospital || exam.bizType || exam.subBizType) ? `
+                        ${(exam.hospital || exam.bizType || exam.subBizType) ? `
                         <div class="collapse-card-meta">
-                            ${ exam.hospital ? `<span><i class="fas fa-hospital me-1"></i>${exam.hospital}</span>` : '' }
+                            ${exam.hospital ? `<span><i class="fas fa-hospital me-1"></i>${exam.hospital}</span>` : ''}
                             <span><i class="fas fa-calendar-alt me-1"></i>${exam.examDate}</span>
                             ${displayBizType ? `<span><i class="fas fa-layer-group me-1"></i>${displayBizType}</span>` : ''}
                             ${displaySubBizType ? `<span><i class="fas fa-tags me-1"></i>${displaySubBizType}</span>` : ''}
