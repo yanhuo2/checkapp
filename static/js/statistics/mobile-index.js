@@ -66,26 +66,16 @@ function downloadQRCode() {
       html2canvas(wrapper, {
         backgroundColor: '#ffffff',
         scale: 2,
-        logging: false
+        logging: false,
+        useCORS: true // 允许跨域图片
       }).then(canvas => {
-        const imageUrl = canvas.toDataURL('image/png');
-
-        // 移动端兼容处理：直接显示图片供长按保存
-        // 替换模态框内容
-        const modalBody = document.querySelector('#qrModal .modal-body');
-        modalBody.innerHTML = `
-          <div style="margin-bottom: 20px;">
-            <div style="font-size: 16px; font-weight: 600; color: #4a5568;">长按下方图片保存</div>
-            <div style="font-size: 13px; color: #718096; margin-top: 4px;">由于手机浏览器限制，请长按图片选择"存储图像"</div>
-          </div>
-          <div style="box-shadow: 0 8px 24px rgba(0,0,0,0.15); border-radius: 12px; overflow: hidden; display: inline-block;">
-            <img src="${imageUrl}" style="width: 100%; max-width: 320px; display: block;" alt="二维码">
-          </div>
-          <button class="btn btn-light mt-4" onclick="$('#qrModal').modal('hide')" style="width: 100%; padding: 12px; color: #4a5568;">
-            关闭
-          </button>
-        `;
-
+        // 创建临时链接触发下载
+        const link = document.createElement('a');
+        link.download = buildQrCodeFileName();
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
       }).catch(error => {
         console.error('生成图片失败:', error);
         fallbackDownload();
@@ -99,7 +89,7 @@ function downloadQRCode() {
   }
 }
 
-// 降级方案：直接显示二维码图片
+// 降级方案：手动绘制高保真图片（模仿 UI 样式）
 function fallbackDownload() {
   try {
     const qrImg = document.querySelector('#qrcodeContainer img');
@@ -108,23 +98,90 @@ function fallbackDownload() {
       return;
     }
 
-    // 显示原始图片
-    const modalBody = document.querySelector('#qrModal .modal-body');
-    modalBody.innerHTML = `
-      <div style="margin-bottom: 20px;">
-        <div style="font-size: 16px; font-weight: 600; color: #4a5568;">长按下方二维码保存</div>
-      </div>
-      <div style="display: inline-block; padding: 10px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
-        <img src="${qrImg.src}" style="width: 200px; height: 200px;" alt="二维码">
-      </div>
-      <button class="btn btn-light mt-4" onclick="$('#qrModal').modal('hide')" style="width: 100%; padding: 12px; color: #4a5568;">
-        关闭
-      </button>
-    `;
+    // 获取当前配色
+    const colors = colorSchemes[currentColorScheme] || colorSchemes['purple'];
+    const hospitalName = getHospitalName();
+
+    // 创建画布
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    // 尺寸配置 (2x 倍图以保证清晰度)
+    const padding = 40;
+    const qrSize = 400; // 二维码尺寸
+    const textHeight = 100; // 底部文字区域高度
+    const canvasWidth = qrSize + (padding * 2);
+    const canvasHeight = qrSize + textHeight + padding;
+
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+
+    // 1. 绘制背景 (模拟渐变)
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvasHeight);
+    gradient.addColorStop(0, '#f6f9fc');
+    gradient.addColorStop(1, '#ffffff');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    // 2. 绘制边框
+    ctx.strokeStyle = colors.border;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(0, 0, canvasWidth, canvasHeight);
+
+    // 3. 绘制二维码
+    ctx.drawImage(qrImg, padding, padding, qrSize, qrSize);
+
+    // 4. 绘制中心 Logo 背景 (模拟遮挡效果，提升美观度)
+    // 简单的白色圆角矩形遮挡中间，模仿 icon 背景
+    const iconSize = 80;
+    const iconX = (canvasWidth - iconSize) / 2;
+    const iconY = padding + (qrSize - iconSize) / 2;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = "rgba(0,0,0,0.1)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 4;
+    ctx.fillRect(iconX, iconY, iconSize, iconSize);
+    ctx.shadowColor = 'transparent'; // 重置阴影
+
+    // 绘制简单的中心图标（画个十字代表医疗/健康，代替复杂的 fontawesome）
+    ctx.fillStyle = colors.dark;
+    const plusSize = 40;
+    const plusX = iconX + (iconSize - plusSize) / 2;
+    const plusY = iconY + (iconSize - plusSize) / 2;
+    const thickness = 10;
+    // 竖条
+    ctx.fillRect(plusX + (plusSize - thickness) / 2, plusY, thickness, plusSize);
+    // 横条
+    ctx.fillRect(plusX, plusY + (plusSize - thickness) / 2, plusSize, thickness);
+
+    // 5. 绘制文字
+    // 医院名称
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    ctx.fillStyle = colors.dark;
+    ctx.font = 'bold 36px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(hospitalName, canvasWidth / 2, padding + qrSize + 20);
+
+    // 副标题
+    ctx.fillStyle = '#718096';
+    ctx.font = '24px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('健康管理系统数据分析移动端', canvasWidth / 2, padding + qrSize + 70);
+
+    // 触发下载
+    const link = document.createElement('a');
+    link.download = buildQrCodeFileName();
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 
   } catch (error) {
     console.error('降级下载失败:', error);
-    alert('下载失败，请重试');
+    // 最后的手段：提示
+    alert('生成图片失败，请尝试可截图保存');
   }
 }
 
@@ -232,6 +289,10 @@ function changeColorScheme(scheme) {
 // 重新生成二维码
 function regenerateQRCode() {
   const container = document.getElementById('qrcodeContainer');
+  if (!container) {
+    console.error('QR code container not found');
+    return;
+  }
   const colors = colorSchemes[currentColorScheme];
 
   // 清空现有二维码
