@@ -1143,15 +1143,15 @@ export class CustomerService {
   } {
     const trimmedDiagnosis = diagnosisName.trim();
 
-    // 检查是否包含#无异常符号，排除没有阳性指标的客户
+    // 检查是否包含 #无异常 符号，意图：筛选“无异常/未见异常/无诊断”的客户（即没有阳性诊断）
     if (trimmedDiagnosis.includes("#无异常")) {
       const cleanQuery = trimmedDiagnosis.replace(/#无异常/g, "").trim();
       const baseCondition = cleanQuery
         ? this.buildDiagnosisSearchCondition(cleanQuery)
         : { condition: "1=1", params: [] };
 
-      // 排除诊断结果为空或正常的客户
-      const emptyExcludeCondition = `EXISTS (
+      // 定义存在阳性诊断的子查询（用于取反）
+      const existsAbnormalCondition = `EXISTS (
         SELECT 1 FROM Order_Summary os_exclude 
         JOIN Summary s_exclude ON os_exclude.SummaryID = s_exclude.ID 
         WHERE os_exclude.OrderID = latest_order.ID 
@@ -1162,14 +1162,17 @@ export class CustomerService {
         AND s_exclude.diagnosisName NOT LIKE '%未见异常%'
       )`;
 
+      // 我们需要筛选出“没有阳性诊断”的订单，因此对存在阳性诊断的条件取反（NOT EXISTS）
+      const noAbnormalCondition = `NOT (${existsAbnormalCondition})`;
+
       if (baseCondition.condition !== "1=1") {
         return {
-          condition: `(${baseCondition.condition}) AND ${emptyExcludeCondition}`,
+          condition: `(${baseCondition.condition}) AND ${noAbnormalCondition}`,
           params: baseCondition.params,
         };
       } else {
         return {
-          condition: emptyExcludeCondition,
+          condition: noAbnormalCondition,
           params: [],
         };
       }

@@ -2004,7 +2004,13 @@
             diagnosisName: getElementValue('filter-diagnosis'),
             startDate: getElementValue('filter-start-date'),
             endDate: getElementValue('filter-end-date'),
-            followupTaskType,
+            followupTaskType: (() => {
+              const select = document.getElementById('filter-followup-type');
+              if (!select) return [];
+              return Array.from(select.selectedOptions)
+                .map(option => option.value)
+                .filter(v => v);
+            })(),
             bizType: getElementValue('filter-biz-type'),
             subBizType: getElementValue('filter-sub-biz-type')
           };
