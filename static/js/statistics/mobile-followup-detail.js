@@ -6,7 +6,7 @@ let currentPage = 1;
 let totalPages = 1;
 
 // 页面加载时初始化
-$(function() {
+$(function () {
   loadStaffList();
   loadTaskTypes();
   loadData();
@@ -19,11 +19,11 @@ $(function() {
 // 加载客服列表
 function loadStaffList() {
   $.get('/statistics/followup-detail/staff-list')
-    .done(function(response) {
+    .done(function (response) {
       if (response.code === 200 && response.data) {
         const $select = $('#staffSelect');
         $select.empty();
-        response.data.forEach(function(staff) {
+        response.data.forEach(function (staff) {
           $select.append(`<option value="${staff.id}">${staff.name}</option>`);
         });
         // 默认全选
@@ -31,7 +31,7 @@ function loadStaffList() {
         initMobileSelect('staffSelect', '选择客服人员');
       }
     })
-    .fail(function() {
+    .fail(function () {
       $('#staffSelect').html('<option value="">加载失败</option>');
     });
 }
@@ -39,11 +39,11 @@ function loadStaffList() {
 // 加载任务类型列表
 function loadTaskTypes() {
   $.get('/statistics/followup-detail/task-types')
-    .done(function(response) {
+    .done(function (response) {
       if (response.code === 200 && response.data) {
         const $select = $('#taskTypeSelect');
         $select.empty();
-        response.data.forEach(function(type) {
+        response.data.forEach(function (type) {
           $select.append(`<option value="${type.id}">${type.name}</option>`);
         });
         // 默认全选
@@ -51,7 +51,7 @@ function loadTaskTypes() {
         initMobileSelect('taskTypeSelect', '选择任务类型');
       }
     })
-    .fail(function() {
+    .fail(function () {
       $('#taskTypeSelect').html('<option value="">加载失败</option>');
     });
 }
@@ -76,10 +76,10 @@ function loadPage(page) {
   const timeRange = $('#timeRange').val();
   const staffIds = $('#staffSelect').val() || [];
   const taskTypeIds = $('#taskTypeSelect').val() || [];
-  
+
   $('#loadingOverlay').css('display', 'flex');
 
-  const params = { 
+  const params = {
     timeRange: timeRange,
     page: page,
     pageSize: 10
@@ -100,7 +100,7 @@ function loadPage(page) {
   if (hasRecording) {
     params.hasRecording = hasRecording;
   }
-  
+
   // 排序：录音时长降序
   const sortMode = $('#sortMode').val();
   if (sortMode === 'callDurationDesc') {
@@ -109,7 +109,7 @@ function loadPage(page) {
   }
 
   $.get('/statistics/followup-detail/data', params)
-    .done(function(response) {
+    .done(function (response) {
       if (response.code === 200 && response.data) {
         currentPage = response.data.page;
         totalPages = response.data.totalPages;
@@ -119,10 +119,10 @@ function loadPage(page) {
         showError('数据加载失败');
       }
     })
-    .fail(function() {
+    .fail(function () {
       showError('网络请求失败');
     })
-    .always(function() {
+    .always(function () {
       $('#loadingOverlay').hide();
     });
 }
@@ -147,14 +147,14 @@ function renderDetails(data) {
     const plainFollowupContent = stripRichText(rawFollowupContent);
     const hasFollowupContent = !!plainFollowupContent;
     const followupContentPreview = hasFollowupContent ? truncateText(plainFollowupContent, 80) : '--';
-    
+
     // 任务状态
-    const statusText = item.taskStatus === 'completed' ? '已完成' : 
-                      item.taskStatus === 'processing' ? '进行中' : 
-                      item.taskStatus === 'pending' ? '待处理' : '未知';
-    const statusClass = item.taskStatus === 'completed' ? 'status-completed' : 
-                       item.taskStatus === 'processing' ? 'status-processing' : 'status-pending';
-    
+    const statusText = item.taskStatus === 'completed' ? '已完成' :
+      item.taskStatus === 'processing' ? '进行中' :
+        item.taskStatus === 'pending' ? '待处理' : '未知';
+    const statusClass = item.taskStatus === 'completed' ? 'status-completed' :
+      item.taskStatus === 'processing' ? 'status-processing' : 'status-pending';
+
     html += `
       <div class="detail-card">
         <div class="detail-top">
@@ -191,7 +191,7 @@ function renderDetails(data) {
           ${item.orderAmount ? `
             <div class="detail-kv">
               <div class="kv-label">订单金额</div>
-              <div class="kv-value">¥${parseFloat(item.orderAmount).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+              <div class="kv-value">¥${parseFloat(item.orderAmount).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
             </div>
           ` : ''}
         </div>
@@ -202,7 +202,7 @@ function renderDetails(data) {
             ${hasTaskDescription ? `
               <span>${escapeHtml(taskDescriptionPreview)}</span>
               ${plainTaskDescription.length > 60 ? `
-                <button type="button" class="task-more-btn" onclick="showTextModal('任务描述', '${escapeHtml(plainTaskDescription)}'); return false;">更多</button>
+                <button type="button" class="task-more-btn" data-title="任务描述" data-content="${escapeHtml(plainTaskDescription)}" onclick="showTextModal(this.dataset.title, this.dataset.content); return false;">更多</button>
               ` : ''}
             ` : '--'}
           </div>
@@ -214,7 +214,7 @@ function renderDetails(data) {
             ${hasFollowupContent ? `
               <span>${escapeHtml(followupContentPreview)}</span>
               ${plainFollowupContent.length > 80 ? `
-                <button type="button" class="task-more-btn" onclick="showTextModal('随访内容', '${escapeHtml(plainFollowupContent)}'); return false;">更多</button>
+                <button type="button" class="task-more-btn" data-title="随访内容" data-content="${escapeHtml(plainFollowupContent)}" onclick="showTextModal(this.dataset.title, this.dataset.content); return false;">更多</button>
               ` : ''}
             ` : '--'}
           </div>
@@ -320,30 +320,69 @@ function showTextModal(title, content) {
   if (existing) {
     existing.remove();
   }
+
   const safeTitle = escapeHtml(title || '详情');
-  const safeContent = escapeHtml(content || '').replace(/\n/g, '<br>');
+
+  // 核心优化：逐行清理空白
+  // 1. 按换行符分割
+  // 2. 对每一行进行 trim() 去除首尾空白（解决缩进问题）
+  // 3. 过滤掉纯空行（可选，避免太多空行）
+  // 4. 重组为 HTML
+  const cleanContent = (content || '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line.length > 0) // 过滤空行，使文本更紧凑
+    .map(line => escapeHtml(line))
+    .join('<br>'); // 使用 br 换行，不使用 p 标签以保持紧凑
+
   const modalHtml = `
-    <div class="modal fade" id="${modalId}" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border: none; border-radius: 14px; overflow: hidden;">
-          <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none;">
-            <h5 class="modal-title" style="color: white; font-weight: 700;">${safeTitle}</h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    <div class="modal fade" id="${modalId}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="border: none; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+          
+          <!-- Header -->
+          <div class="modal-header" style="background: white; border-bottom: 1px solid #edf2f7; padding: 16px 20px;">
+            <h5 class="modal-title" style="color: #2d3748; font-weight: 700; font-size: 17px;">
+              ${safeTitle}
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-          <div class="modal-body" style="font-size: 14px; color: #2d3748; line-height: 1.6; white-space: normal;">
-            <div style="white-space: pre-wrap;">${safeContent}</div>
+          
+          <!-- Body -->
+          <div class="modal-body" style="padding: 24px 20px; background-color: #fff;">
+            <div style="color: #4a5568; font-size: 15px; line-height: 1.7; word-break: break-word; text-align: left;">
+              ${cleanContent}
+            </div>
           </div>
+          
+          <!-- Footer -->
+          <div class="modal-footer" style="padding: 12px 20px; border-top: 1px solid #edf2f7; background-color: #f8fafc; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+            <button type="button" class="btn" data-bs-dismiss="modal" style="width: 100%; background: #ebf4ff; color: #5a67d8; border: none; padding: 10px; border-radius: 10px; font-weight: 600; font-size: 15px;">
+              关闭详情
+            </button>
+          </div>
+
         </div>
       </div>
     </div>
   `;
   document.body.insertAdjacentHTML('beforeend', modalHtml);
-  if (window.bootstrap && window.bootstrap.Modal) {
-    const modal = new window.bootstrap.Modal(document.getElementById(modalId));
-    modal.show();
-    return;
+
+  try {
+    // Try to find bootstrap object
+    const bs = window.bootstrap || (typeof bootstrap !== 'undefined' ? bootstrap : null);
+
+    if (bs && bs.Modal) {
+      const modal = new bs.Modal(document.getElementById(modalId));
+      modal.show();
+    } else {
+      console.warn('Bootstrap Modal not found, falling back to alert');
+      alert(content || ''); // Fallback show raw content
+    }
+  } catch (e) {
+    console.error('Failed to show modal:', e);
+    alert(content || '');
   }
-  alert(content || '');
 }
 
 /**
@@ -353,15 +392,15 @@ function renderTranscription(transcription) {
   if (!transcription) {
     return '<div style="text-align: center; padding: 20px; color: #a0aec0;">暂无转录内容</div>';
   }
-  
+
   // 解析转录文本
   const messages = parseTranscription(transcription);
-  
+
   if (messages.length === 0) {
     // 如果解析失败，显示原文
     return `<div style="white-space: pre-wrap; font-size: 13px; color: #4a5568; line-height: 1.6;">${escapeHtml(transcription)}</div>`;
   }
-  
+
   // 生成对话气泡
   return messages.map(msg => createChatMessage(msg)).join('');
 }
@@ -504,11 +543,11 @@ function showError(msg) {
   $('#pagination').hide();
 }
 
-$(function() {
+$(function () {
   $('#loadingOverlay').hide();
 });
 
-window.addEventListener('pageshow', function() {
+window.addEventListener('pageshow', function () {
   $('#loadingOverlay').hide();
 });
 
