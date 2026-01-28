@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>随访明细表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f5f7fa;
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+      margin-bottom: 0.5rem;
+    }
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+    .card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px 12px 0 0 !important;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+    }
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+    .table thead th {
+      background-color: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+    }
+    .table tbody tr:hover {
+      background-color: #f7fafc;
+    }
+    .customer-link {
+      color: #4299e1;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .customer-link:hover {
+      text-decoration: underline;
+    }
+    .pagination {
+      margin-top: 1rem;
+    }
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+    .badge-status {
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+    .status-completed { background-color: #48bb78; color: white; }
+    .status-pending { background-color: #f6ad55; color: white; }
+    .status-cancelled { background-color: #cbd5e0; color: #4a5568; }
+    .cooperation-badge {
+      display: inline-block;
+      width: 30px;
+      height: 30px;
+      line-height: 30px;
+      text-align: center;
+      border-radius: 50%;
+      font-weight: bold;
+      color: white;
+    }
+    .cooperation-5 { background-color: #48bb78; }
+    .cooperation-4 { background-color: #68d391; }
+    .cooperation-3 { background-color: #f6ad55; }
+    .cooperation-2 { background-color: #fc8181; }
+    .cooperation-1 { background-color: #f56565; }
+    .cooperation-0 { background-color: #cbd5e0; color: #4a5568; }
+
+    /* 多选下拉框：与其他统计页一致，保持单行高度 */
+    .form-select[multiple][size="1"] {
+      height: calc(1.5em + .75rem + 2px);
+      overflow: hidden;
+    }
+
+    /* 转录文本：复用客户健康档案的“微信对话”样式（简化版） */
+    .transcription-section {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #e9ecef;
+    }
+    .transcription-header {
+      color: #495057;
+      font-size: 14px;
+      border-bottom: 2px solid #e9ecef;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .transcription-content-wrapper {
+      max-height: 500px;
+      overflow-y: auto;
+      padding: 16px 0;
+    }
+    .chat-message { display:flex; margin-bottom:16px; }
+    .chat-message.customer { justify-content:flex-start; }
+    .chat-message.agent { justify-content:flex-end; }
+    .chat-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:bold;
+      font-size:14px;
+      flex-shrink:0;
+    }
+    .chat-message.customer .chat-avatar {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+      margin-right: 12px;
+      order: 0;
+    }
+    .chat-message.agent .chat-avatar {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      margin-left: 12px;
+      order: 2;
+    }
+    .chat-content { max-width: 70%; display:flex; flex-direction:column; }
+    .chat-message.customer .chat-content { align-items:flex-start; }
+    .chat-message.agent .chat-content { align-items:flex-end; }
+    .chat-bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      word-wrap: break-word;
+      line-height: 1.6;
+      font-size: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+    .chat-message.agent .chat-bubble { background:#f0f0f0; color:#333; border-bottom-left-radius:4px; }
+    .chat-message.customer .chat-bubble { background:#95ec69; color:#333; border-bottom-right-radius:4px; }
+    .chat-timestamp { font-size: 11px; color:#999; margin-top:4px; padding:0 4px; }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">
+          <i class="fas fa-list-alt me-2"></i>随访明细表
+        </h1>
+        <p class="text-muted mb-0" style="font-size: 0.875rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          查看每条随访记录的详细信息
+        </p>
+      </div>
+      <button id="exportBtn" class="btn btn-success">
+          <i class="fas fa-file-excel me-2"></i>导出Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- 筛选条件 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-filter me-2"></i>筛选条件
+      </div>
+      <div class="card-body">
+        <form id="searchForm">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-2">
+              <label for="timeRange" class="form-label">时间范围</label>
+              <select id="timeRange" class="form-select">
+                <option value="today">今日</option>
+                <option value="yesterday">昨日</option>
+                <option value="last7Days">最近7天</option>
+                <option value="last30Days">最近30天</option>
+                <option value="last90Days">最近90天</option>
+                <option value="thisWeek">本周</option>
+                <option value="lastWeek">上周</option>
+                <option value="thisMonth" selected>本月</option>
+                <option value="lastMonth">上月</option>
+                <option value="thisQuarter">本季度</option>
+                <option value="lastQuarter">上季度</option>
+                <option value="thisYear">今年</option>
+                <option value="lastYear">去年</option>
+                <option value="custom">自定义</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="dateRange" class="form-label">日期区间</label>
+              <input type="text" id="dateRange" class="form-control" placeholder="选择日期区间" disabled>
+            </div>
+            <div class="col-md-3">
+              <label for="staffSelect" class="form-label">
+                客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
+              </label>
+              <select id="staffSelect" class="form-select" multiple size="1">
+                <!-- 动态加载 -->
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="taskTypeSelect" class="form-label">
+                任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+              </label>
+              <select id="taskTypeSelect" class="form-select" multiple size="1">
+                <!-- 动态加载 -->
+              </select>
+            </div>
+            <div class="col-md-3">
+              <div class="d-flex gap-2">
+                <button type="button" id="searchBtn" class="btn btn-primary flex-fill">
+                  <i class="fas fa-search me-2"></i>查询
+                </button>
+                <button type="button" id="resetBtn" class="btn btn-outline-secondary" title="重置筛选条件">
+                  <i class="fas fa-redo-alt"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="row g-2 align-items-end mt-2">
+            <div class="col-md-2">
+              <label for="hasRecording" class="form-label">是否有录音</label>
+              <select id="hasRecording" class="form-select">
+                <option value="">全部</option>
+                <option value="1">有录音</option>
+                <option value="0">无录音</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="sortMode" class="form-label">排序</label>
+              <select id="sortMode" class="form-select">
+                <option value="">默认</option>
+                <option value="callDurationDesc">录音时长↓</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-table me-2"></i>随访明细数据
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>客服姓名</th>
+                <th>客户姓名</th>
+                <th>联系方式</th>
+                <th>联系结果</th>
+                <th>配合度</th>
+                <th>订单金额</th>
+                <th>随访内容</th>
+                <th>录音</th>
+                <th>通话时长</th>
+                <th>转录文本</th>
+                <th>上传图片</th>
+                <th>完成时间</th>
+                <th>任务类型</th>
+                <th>任务状态</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <tr>
+                <td colspan="15" class="text-center py-4">
+                  <i class="fas fa-inbox fa-3x text-muted mb-2"></i>
+                  <p>暂无数据</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 分页 -->
+        <nav aria-label="分页导航" class="mt-3">
+          <ul class="pagination justify-content-center" id="pagination"></ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="text-center">
+      <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+      <p class="mt-3 text-white fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <!-- 转录文本详情（参考客户健康档案“查看录音”对话样式） -->
+  <div class="modal fade" id="transcriptionModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-comments me-2"></i>通话内容</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="transcription-section">
+            <div class="transcription-header">
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  <i class="fas fa-comments me-2"></i>
+                  <span class="fw-bold">通话内容</span>
+                </div>
+                <span class="badge bg-secondary" id="transcription-status-badge">转录文本</span>
+              </div>
+              <p class="text-muted small mb-0 mt-1">
+                <i class="fas fa-info-circle me-1"></i>
+                转录文本过长时建议在此查看。
+              </p>
+            </div>
+            <div class="transcription-content-wrapper" id="transcriptionChat"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    let currentPage = 1;
+    let pageSize = 20;
+    let totalPages = 0;
+    let currentData = [];
+    let allStaff = [];
+    let allTaskTypes = [];
+    const toggleAllValue = '__toggle_all__';
+
+    $(document).ready(function() {
+      initDateRangePicker();
+      $.when(loadStaffList(), loadTaskTypes()).done(function() {
+        updateDateRangeDisplay();
+        loadData();
+      });
+      
+      $('#timeRange').change(function() {
+        updateDateRangeDisplay();
+      });
+
+      $('#searchBtn').click(function() {
+        currentPage = 1;
+        loadData();
+      });
+
+      $('#resetBtn').click(function() {
+        $('#timeRange').val('thisMonth');
+        $('#dateRange').val('');
+        $('#hasRecording').val('');
+        $('#sortMode').val('');
+        $('#staffSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+        syncToggleAllOption('staffSelect');
+        updateSelectLabel('staffSelect', 'staffSelectLabel');
+        $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+        syncToggleAllOption('taskTypeSelect');
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel');
+        currentPage = 1;
+        loadData();
+      });
+
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      // 初始加载已移到 $.when(loadStaffList(), loadTaskTypes()) 完成后执行
+    });
+
+    function initDateRangePicker() {
+      $('#dateRange').daterangepicker({
+        autoUpdateInput: false,
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          firstDay: 1
+        }
+      });
+
+      $('#dateRange').on('apply.daterangepicker', function(ev, picker) {
+        $(this).val(picker.startDate.format('YYYY-MM-DD') + ' 至 ' + picker.endDate.format('YYYY-MM-DD'));
+        $('#timeRange').val('custom');
+      });
+
+      $('#dateRange').on('cancel.daterangepicker', function(ev, picker) {
+        $(this).val('');
+      });
+    }
+
+    function updateDateRangeDisplay() {
+      const timeRange = $('#timeRange').val();
+      if (timeRange === 'custom') {
+        $('#dateRange').prop('disabled', false);
+        return;
+      }
+      
+      $('#dateRange').prop('disabled', true);
+      let startDate, endDate;
+      
+      switch(timeRange) {
+        case 'today':
+          startDate = moment();
+          endDate = moment();
+          break;
+        case 'yesterday':
+          startDate = moment().subtract(1, 'days');
+          endDate = moment().subtract(1, 'days');
+          break;
+        case 'thisWeek':
+          startDate = moment().startOf('week').add(1, 'days');
+          endDate = moment();
+          break;
+        case 'lastWeek':
+          startDate = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+          endDate = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
+          break;
+        case 'thisMonth':
+          startDate = moment().startOf('month');
+          endDate = moment();
+          break;
+        case 'lastMonth':
+          startDate = moment().subtract(1, 'months').startOf('month');
+          endDate = moment().subtract(1, 'months').endOf('month');
+          break;
+        case 'last7Days':
+          startDate = moment().subtract(6, 'days');
+          endDate = moment();
+          break;
+        case 'last30Days':
+          startDate = moment().subtract(29, 'days');
+          endDate = moment();
+          break;
+        case 'last90Days':
+          startDate = moment().subtract(89, 'days');
+          endDate = moment();
+          break;
+        case 'thisQuarter':
+          startDate = moment().startOf('quarter');
+          endDate = moment();
+          break;
+        case 'lastQuarter':
+          startDate = moment().subtract(1, 'quarters').startOf('quarter');
+          endDate = moment().subtract(1, 'quarters').endOf('quarter');
+          break;
+        case 'thisYear':
+          startDate = moment().startOf('year');
+          endDate = moment();
+          break;
+        case 'lastYear':
+          startDate = moment().subtract(1, 'years').startOf('year');
+          endDate = moment().subtract(1, 'years').endOf('year');
+          break;
+        default:
+          startDate = moment().startOf('month');
+          endDate = moment();
+      }
+      
+      // 更新daterangepicker的值和显示
+      const dateRangePicker = $('#dateRange').data('daterangepicker');
+      if (dateRangePicker) {
+        dateRangePicker.setStartDate(startDate);
+        dateRangePicker.setEndDate(endDate);
+      }
+      // 更新输入框显示文本
+      $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
+    }
+
+    // 更新多选下拉框标签
+    function updateSelectLabel(selectId, labelId) {
+      const select = $('#' + selectId);
+      const selectedRaw = select.val() || [];
+      const selected = selectedRaw.filter((v) => v !== toggleAllValue);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
+      let labelText = '';
+      if (total > 0 && selected.length === total) {
+        labelText = '(全选)';
+      } else if (selected.length === 0) {
+        labelText = '(未选择)';
+      } else {
+        labelText = `(已选${selected.length}项)`;
+      }
+      $('#' + labelId).text(labelText);
+    }
+
+    function syncToggleAllOption(selectId) {
+      const select = $('#' + selectId);
+      const total = select.find('option').not(`[value="${toggleAllValue}"]`).length;
+      const selectedCount = select
+        .find('option:selected')
+        .not(`[value="${toggleAllValue}"]`).length;
+      const isAllSelected = total > 0 && selectedCount === total;
+      select.find(`option[value="${toggleAllValue}"]`).text('全选/取消全选').prop('selected', isAllSelected);
+    }
+
+    function initToggleAllOption(selectId) {
+      const select = $('#' + selectId);
+      if (select.find(`option[value="${toggleAllValue}"]`).length === 0) {
+        select.prepend(`<option value="${toggleAllValue}">全选/取消全选</option>`);
+      }
+      const toggleOption = select.find(`option[value="${toggleAllValue}"]`);
+      toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
+      let isHandling = false;
+      select.off('change.toggleAll').on('change.toggleAll', function() {
+        if (isHandling) {
+          return;
+        }
+        const prevSelected = !!toggleOption.data('prevSelected');
+        const currentSelected = !!toggleOption.prop('selected');
+        const normalOptions = select.find('option').not(`[value="${toggleAllValue}"]`);
+        if (prevSelected !== currentSelected) {
+          isHandling = true;
+          normalOptions.prop('selected', currentSelected);
+          isHandling = false;
+        }
+        syncToggleAllOption(selectId);
+        toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
+        if (selectId === 'staffSelect') {
+          updateSelectLabel('staffSelect', 'staffSelectLabel');
+        }
+        if (selectId === 'taskTypeSelect') {
+          updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel');
+        }
+      });
+      syncToggleAllOption(selectId);
+      toggleOption.data('prevSelected', !!toggleOption.prop('selected'));
+      if (selectId === 'staffSelect') {
+        updateSelectLabel('staffSelect', 'staffSelectLabel');
+      }
+      if (selectId === 'taskTypeSelect') {
+        updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel');
+      }
+    }
+
+    function loadStaffList() {
+      return $.get('/statistics/followup-detail/staff-list').done(function(response) {
+        if (response.code === 200 && response.data) {
+          allStaff = response.data;
+          const $select = $('#staffSelect');
+          $select.empty();
+          $select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
+          response.data.forEach(function(staff) {
+            $select.append(`<option value="${staff.id}">${staff.name}</option>`);
+          });
+          // 默认全选
+          $select.find('option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+          initToggleAllOption('staffSelect');
+          syncToggleAllOption('staffSelect');
+          updateSelectLabel('staffSelect', 'staffSelectLabel');
+        }
+      });
+    }
+
+    function loadTaskTypes() {
+      return $.get('/statistics/followup-detail/task-types').done(function(response) {
+        if (response.code === 200 && response.data) {
+          allTaskTypes = response.data;
+          const $select = $('#taskTypeSelect');
+          $select.empty();
+          $select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
+          response.data.forEach(function(item) {
+            $select.append(`<option value="${item.id}">${item.name}</option>`);
+          });
+          // 默认全选
+          $select.find('option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+          initToggleAllOption('taskTypeSelect');
+          syncToggleAllOption('taskTypeSelect');
+          updateSelectLabel('taskTypeSelect', 'taskTypeSelectLabel');
+        }
+      });
+    }
+
+    function loadData(page = 1) {
+      currentPage = page;
+      $('#loadingOverlay').css('display', 'flex');
+
+      const timeRange = $('#timeRange').val();
+      const dateRange = $('#dateRange').val();
+      const staffIdsRaw = $('#staffSelect').val() || [];
+      const staffIds = staffIdsRaw.filter((v) => v !== toggleAllValue);
+      const taskTypeIdsRaw = $('#taskTypeSelect').val() || [];
+      const taskTypeIds = taskTypeIdsRaw.filter((v) => v !== toggleAllValue);
+
+      let params = {
+        timeRange: timeRange,
+        page: currentPage,
+        pageSize: pageSize
+      };
+
+      if (timeRange === 'custom' && dateRange) {
+        const dates = dateRange.split(' 至 ');
+        if (dates.length === 2) {
+          params.startDate = dates[0];
+          params.endDate = dates[1];
+        }
+      }
+
+      const totalStaff = $('#staffSelect option').not(`[value="${toggleAllValue}"]`).length;
+      if (staffIds.length > 0 && staffIds.length < totalStaff) {
+        params.staffIds = staffIds.join(',');
+      }
+      const totalTaskTypes = $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).length;
+      if (taskTypeIds.length > 0 && taskTypeIds.length < totalTaskTypes) {
+        params.taskTypeIds = taskTypeIds.join(',');
+      }
+
+      const hasRecording = $('#hasRecording').val();
+      if (hasRecording) {
+        params.hasRecording = hasRecording;
+      }
+
+      const sortMode = $('#sortMode').val();
+      if (sortMode === 'callDurationDesc') {
+        params.sortBy = 'callDuration';
+        params.sortOrder = 'desc';
+      }
+
+      $.get('/statistics/followup-detail/data', params).done(function(response) {
+        if (response.code === 200) {
+          currentData = response.data.data || [];
+          totalPages = response.data.totalPages || 0;
+          renderTable(currentData, (currentPage - 1) * pageSize);
+          renderPagination();
+        } else {
+          alert('加载数据失败：' + response.message);
+        }
+      }).fail(function() {
+        alert('加载数据失败，请重试');
+      }).always(function() {
+        $('#loadingOverlay').hide();
+      });
+    }
+
+    function formatDate(dateString) {
+      if (!dateString || dateString === '--') return '--';
+      const date = new Date(dateString);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hour = String(date.getHours()).padStart(2, '0');
+      const minute = String(date.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day} ${hour}:${minute}`;
+    }
+
+    function formatDuration(seconds) {
+      if (!seconds || seconds === 0) return '--';
+      const minutes = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${minutes}分${secs}秒`;
+    }
+
+    function formatMoney(value) {
+      const numberValue = Number(value || 0) || 0;
+      return numberValue.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatPhoneNumber(phone) {
+      if (!phone || phone === '--') return '--';
+      // 去除0086前缀
+      return phone.replace(/^0086/, '');
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * 解析转录文本为消息数组（完全复制自客户健康档案页面 followup-panel-operations.js）
+     * @param {string} transcription - 转录文本
+     * @param {number} acceptTimestamp - 接听时间戳（秒），此处传null即可
+     * @returns {Array} 消息数组
+     */
+    function parseTranscription(transcription, acceptTimestamp) {
+      if (!transcription) {
+        return [];
+      }
+      const messages = [];
+      const lines = transcription.split('\n');
+      let currentMessage = null;
+
+      for (const line of lines) {
+        const trimmedLine = line.trim();
+        if (!trimmedLine) continue;
+
+        // 匹配角色行: [客服] (00:13.380 - 00:17.568) 或 [客户] (00:15.220 - 00:16.820)
+        const roleMatch = trimmedLine.match(/^\[(客服|客户)\]\s*\(([^)]+)\)/);
+        
+        if (roleMatch) {
+          // 如果有上一条消息，保存它
+          if (currentMessage && currentMessage.text) {
+            messages.push(currentMessage);
+          }
+          
+          var timeRange = roleMatch[2] || '';
+          var offsetSeconds = 0;
+          var endOffsetSeconds = 0;
+          var absoluteTime = '';
+
+          if (timeRange) {
+            var rangeMatch = timeRange.match(/(\d{2}:\d{2}(?:\.\d{3})?)\s*-\s*(\d{2}:\d{2}(?:\.\d{3})?)/);
+            if (rangeMatch) {
+              offsetSeconds = parseTimeToSeconds(rangeMatch[1]);
+              endOffsetSeconds = parseTimeToSeconds(rangeMatch[2]);
+            } else {
+              var startTimeMatch = timeRange.match(/(\d{2}:\d{2}(?:\.\d{3})?)/);
+              if (startTimeMatch) {
+                offsetSeconds = parseTimeToSeconds(startTimeMatch[1]);
+                endOffsetSeconds = offsetSeconds;
+              }
+            }
+          }
+
+          if (acceptTimestamp && offsetSeconds >= 0) {
+            absoluteTime = formatAbsoluteTime(acceptTimestamp, offsetSeconds);
+          }
+
+          // 创建新消息
+          currentMessage = {
+            role: roleMatch[1] === '客服' ? 'agent' : 'customer',
+            roleLabel: roleMatch[1],
+            timeRange: timeRange,
+            offsetSeconds: offsetSeconds,
+            endOffsetSeconds: endOffsetSeconds,
+            absoluteTime: absoluteTime,
+            text: ''
+          };
+        } else if (currentMessage) {
+          // 累积消息文本
+          if (currentMessage.text) {
+            currentMessage.text += ' ';
+          }
+          currentMessage.text += trimmedLine;
+        }
+      }
+
+      // 添加最后一条消息
+      if (currentMessage && currentMessage.text) {
+        messages.push(currentMessage);
+      }
+
+      return messages;
+    }
+
+    /**
+     * 将时间字符串（MM:SS.mmm）转换为秒
+     */
+    function parseTimeToSeconds(timeStr) {
+      if (!timeStr) return 0;
+      var match = timeStr.match(/^(\d{2}):(\d{2})(?:\.(\d{3}))?$/);
+      if (!match) return 0;
+      var minutes = parseInt(match[1], 10) || 0;
+      var seconds = parseInt(match[2], 10) || 0;
+      var millis = match[3] ? parseInt(match[3], 10) || 0 : 0;
+      return minutes * 60 + seconds + millis / 1000;
+    }
+
+    /**
+     * 根据接听时间戳和偏移秒数，计算绝对时间（YYYY-MM-DD HH:mm:ss）
+     */
+    function formatAbsoluteTime(baseTimestamp, offsetSeconds) {
+      if (!baseTimestamp) return '';
+      var baseMs = baseTimestamp * 1000;
+      var messageDate = new Date(baseMs + Math.round((offsetSeconds || 0) * 1000));
+      var year = messageDate.getFullYear();
+      var month = String(messageDate.getMonth() + 1).padStart(2, '0');
+      var day = String(messageDate.getDate()).padStart(2, '0');
+      var hours = String(messageDate.getHours()).padStart(2, '0');
+      var minutes = String(messageDate.getMinutes()).padStart(2, '0');
+      var seconds = String(messageDate.getSeconds()).padStart(2, '0');
+      return year + '-' + month + '-' + day + ' ' + hours + ':' + minutes + ':' + seconds;
+    }
+
+    /**
+     * 创建聊天消息HTML
+     */
+    function createChatMessage(message) {
+      const avatarText = message.roleLabel || '';
+      const timestampText = message.absoluteTime || message.timeRange || '';
+      
+      return ''
+        + '<div class="chat-message ' + message.role + '">'
+        + '  <div class="chat-avatar">' + escapeHtml(avatarText) + '</div>'
+        + '  <div class="chat-content">'
+        + '    <div class="chat-bubble">' + escapeHtml(message.text) + '</div>'
+        + '    <div class="chat-timestamp">' + escapeHtml(timestampText) + '</div>'
+        + '  </div>'
+        + '</div>';
+    }
+
+    /**
+     * HTML转义
+     */
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function showTranscriptionDetail(recordId) {
+      const row = (currentData || []).find((r) => r.recordId === recordId);
+      const transcription = row ? row.transcription : '';
+      
+      // 使用与客户健康档案一致的解析逻辑
+      const messages = parseTranscription(transcription, null);
+      if (messages.length > 0) {
+        $('#transcriptionChat').html(messages.map(msg => createChatMessage(msg)).join(''));
+      } else {
+        // 解析失败或无内容时，显示原始文本或提示
+        if (transcription && transcription.trim()) {
+          $('#transcriptionChat').html(
+            '<div class="alert alert-warning mb-0">' +
+            '  <i class="fas fa-exclamation-triangle me-1"></i>' +
+            '  转录内容格式暂不支持为对话气泡展示，已按原始文本显示。' +
+            '</div>' +
+            '<pre style="white-space: pre-wrap; font-size: 13px; line-height: 1.6; background:#f8f9fa; padding:12px; border-radius:6px; margin-top:12px;">' +
+            escapeHtml(transcription) +
+            '</pre>'
+          );
+        } else {
+          $('#transcriptionChat').html('<div class="text-muted text-center py-4">暂无转录内容</div>');
+        }
+      }
+      
+      const modal = new bootstrap.Modal(document.getElementById('transcriptionModal'));
+      modal.show();
+    }
+
+    function renderTable(data, startIndex) {
+      const $tbody = $('#dataTableBody');
+      $tbody.empty();
+
+      if (!data || data.length === 0) {
+        $tbody.html(`
+          <tr>
+            <td colspan="15" class="text-center py-4">
+              <i class="fas fa-inbox fa-3x text-muted mb-2"></i>
+              <p>暂无数据</p>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      data.forEach(function(item, index) {
+        const contentPreview = item.followupContent 
+          ? (item.followupContent.length > 20 ? item.followupContent.substring(0, 20) + '...' : item.followupContent)
+          : '--';
+
+        const transcriptionLink = item.transcription
+          ? `<button type="button" class="btn btn-sm btn-outline-secondary" onclick="showTranscriptionDetail(${item.recordId})">查看详情</button>`
+          : '--';
+
+        const statusBadge = item.taskStatus === 'completed' ? 
+          '<span class="badge-status status-completed">已完成</span>' :
+          item.taskStatus === 'pending' ? 
+          '<span class="badge-status status-pending">进行中</span>' :
+          '<span class="badge-status status-cancelled">已取消</span>';
+
+        const cooperationBadge = item.customerCooperation > 0 ?
+          `<span class="cooperation-badge cooperation-${item.customerCooperation}">${item.customerCooperation}</span>` :
+          '<span class="cooperation-badge cooperation-0">-</span>';
+
+        const recordingLink = item.recordingUrl ?
+          `<a href="${item.recordingUrl}" target="_blank" class="btn btn-sm btn-outline-primary">
+            <i class="fas fa-play-circle"></i>
+          </a>` : '--';
+
+        const imageCount = Number(item.uploadedImagesCount || 0) || 0;
+        const imageLink = imageCount > 0 ? `<span class="badge bg-info">${imageCount}张</span>` : '--';
+
+        $tbody.append(`
+          <tr>
+            <td>${startIndex + index + 1}</td>
+            <td>${item.staffName}</td>
+            <td>
+              <a href="/customer-health?customerId=${item.customerId}" target="_blank" class="customer-link">
+                ${item.customerName}
+              </a>
+            </td>
+            <td>${formatPhoneNumber(item.customerPhone)}</td>
+            <td>${item.contactResult}</td>
+            <td>${cooperationBadge}</td>
+            <td>¥${formatMoney(item.orderAmount)}</td>
+            <td title="${item.followupContent}">${contentPreview}</td>
+            <td>${recordingLink}</td>
+            <td>${formatDuration(item.callDuration)}</td>
+            <td>${transcriptionLink}</td>
+            <td>${imageLink}</td>
+            <td>${formatDate(item.completeTime)}</td>
+            <td>${item.taskType}</td>
+            <td>${statusBadge}</td>
+          </tr>
+        `);
+      });
+    }
+
+    function renderPagination() {
+      const $pagination = $('#pagination');
+      $pagination.empty();
+
+      if (totalPages <= 1) return;
+
+      // 上一页
+      $pagination.append(`
+        <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+          <a class="page-link" href="#" onclick="goToPage(${currentPage - 1}); return false;">上一页</a>
+        </li>
+      `);
+
+      // 页码
+      const maxPages = 10;
+      let startPage = Math.max(1, currentPage - Math.floor(maxPages / 2));
+      let endPage = Math.min(totalPages, startPage + maxPages - 1);
+
+      if (endPage - startPage + 1 < maxPages) {
+        startPage = Math.max(1, endPage - maxPages + 1);
+      }
+
+      if (startPage > 1) {
+        $pagination.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(1); return false;">1</a></li>`);
+        if (startPage > 2) {
+          $pagination.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+        }
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        $pagination.append(`
+          <li class="page-item ${i === currentPage ? 'active' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${i}); return false;">${i}</a>
+          </li>
+        `);
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+          $pagination.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+        }
+        $pagination.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${totalPages}); return false;">${totalPages}</a></li>`);
+      }
+
+      // 下一页
+      $pagination.append(`
+        <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+          <a class="page-link" href="#" onclick="goToPage(${currentPage + 1}); return false;">下一页</a>
+        </li>
+      `);
+    }
+
+    function goToPage(page) {
+      if (page < 1 || page > totalPages || page === currentPage) return;
+      loadData(page);
+    }
+
+    function exportToExcel() {
+      if (!currentData || currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const exportData = currentData.map((item, index) => ({
+        '序号': (currentPage - 1) * pageSize + index + 1,
+        '客服姓名': item.staffName,
+        '客户姓名': item.customerName,
+        '联系方式': formatPhoneNumber(item.customerPhone),
+        '联系结果': item.contactResult,
+        '客户配合度': item.customerCooperation || '--',
+        '订单金额': '¥' + formatMoney(item.orderAmount),
+        '随访内容': item.followupContent,
+        '录音地址': item.recordingUrl || '--',
+        '录音时长': formatDuration(item.callDuration),
+        '转录文本': item.transcription || '--',
+        '上传图片': (Number(item.uploadedImagesCount || 0) || 0) > 0 ? `${item.uploadedImagesCount}张` : '--',
+        '随访完成时间': formatDate(item.completeTime),
+        '任务类型': item.taskType,
+        '任务状态': item.taskStatus,
+        '任务开始时间': formatDate(item.taskStartTime),
+        '任务结束时间': formatDate(item.taskEndTime),
+        '任务描述': item.taskDescription
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '随访明细');
+
+      const fileName = `随访明细表_${moment().format('YYYYMMDDHHmmss')}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    }
+  </script>
+</body>
+</html>

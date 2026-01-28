@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>随访质量评估报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
+  <link href="/static/css/statistics/mobile-followup-quality.css" rel="stylesheet">
+  <script src="/static/js/chart.js"></script>
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="back-btn" onclick="window.location.href='/statistics/mobile/index'">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">随访质量评估报表</div>
+    <button class="info-btn" onclick="openIndicatorHelp('followup-quality')">
+      <i class="fas fa-question-circle"></i>
+    </button>
+  </div>
+
+  <div class="content">
+    <div class="filter-card">
+      <div class="filter-label">时间范围</div>
+      <select class="filter-select" id="timeRange">
+        <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
+        <option value="thisWeek">本周</option>
+        <option value="lastWeek">上周</option>
+        <option value="thisMonth" selected>本月</option>
+        <option value="lastMonth">上月</option>
+        <option value="last7Days">最近7天</option>
+        <option value="last30Days">最近30天</option>
+        <option value="last90Days">最近90天</option>
+        <option value="thisQuarter">本季度</option>
+        <option value="lastQuarter">上季度</option>
+        <option value="thisYear">本年度</option>
+        <option value="lastYear">去年</option>
+        <option value="custom">自定义</option>
+      </select>
+      
+      <div class="filter-label" style="margin-top: 12px;">客服人员</div>
+      <select id="staffSelect" class="filter-select" multiple>
+        <option value="">加载中...</option>
+      </select>
+      
+      <button class="btn-search" onclick="loadData()">
+        <i class="fas fa-search me-2"></i>查询
+      </button>
+      <button class="btn-reset" onclick="resetFilters()">
+        <i class="fas fa-redo me-2"></i>重置
+      </button>
+    </div>
+
+    <!-- 汇总指标（8个指标，参照PC端） -->
+    <div class="summary-card" id="summaryCard" style="display: none;">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-value" id="totalFollowups">0</div>
+          <div class="summary-label">有效随访</div>
+        </div>
+        <div class="summary-item highlight">
+          <div class="summary-value" id="avgCooperation">0</div>
+          <div class="summary-label">平均配合度</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="avgCallDuration">0</div>
+          <div class="summary-label">平均时长(秒)</div>
+        </div>
+        <div class="summary-item highlight">
+          <div class="summary-value" id="highQualityRate">0%</div>
+          <div class="summary-label">优质率(≥4分)</div>
+        </div>
+        <div class="summary-item warning">
+          <div class="summary-value" id="lowQualityRate">0%</div>
+          <div class="summary-label">低质率(≤2分)</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="recordingRate">0%</div>
+          <div class="summary-label">录音完整率</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="contentRate">0%</div>
+          <div class="summary-label">内容完整率</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="secondFollowupRate">0%</div>
+          <div class="summary-label">二次随访率</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quality-card" style="margin-bottom: 12px;">
+      <div class="quality-title">配合度分布图</div>
+      <canvas id="cooperationChart" style="height: 220px; max-height: 220px;"></canvas>
+    </div>
+
+    <div class="quality-card">
+      <div class="quality-title">配合度明细</div>
+      <div id="cooperationList">
+        <div class="empty-state">点击查询按钮加载数据</div>
+      </div>
+    </div>
+
+    <!-- 客服随访质量明细 -->
+    <div class="quality-card" id="staffDetailCard" style="display: none;">
+      <div class="quality-title">客服随访质量明细</div>
+      <div id="staffDetailList"></div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+    <div class="loading-content">
+      <div class="loading-dots">
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+      </div>
+      <div class="loading-text">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/mobile-common.js"></script>
+  <script src="/static/js/statistics/mobile-followup-quality.js"></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>客服工作量汇总表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
+  <link href="/static/css/statistics/mobile-workload.css" rel="stylesheet">
+  <script src="/static/js/chart.js"></script>
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="back-btn" onclick="window.location.href='/statistics/mobile/index'">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">客服工作量汇总表</div>
+    <button class="info-btn" onclick="openIndicatorHelp('workload')">
+      <i class="fas fa-question-circle"></i>
+    </button>
+  </div>
+
+  <div class="content">
+    <!-- 筛选条件 -->
+    <div class="filter-card">
+      <div class="filter-label">时间范围</div>
+      <select class="filter-select" id="timeRange">
+        <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
+        <option value="thisWeek">本周</option>
+        <option value="lastWeek">上周</option>
+        <option value="thisMonth" selected>本月</option>
+        <option value="lastMonth">上月</option>
+        <option value="last7Days">最近7天</option>
+        <option value="last30Days">最近30天</option>
+        <option value="last90Days">最近90天</option>
+        <option value="thisQuarter">本季度</option>
+        <option value="lastQuarter">上季度</option>
+        <option value="thisYear">本年度</option>
+        <option value="lastYear">去年</option>
+        <option value="custom">自定义</option>
+      </select>
+      
+      <div class="filter-label" style="margin-top: 12px;">客服人员</div>
+      <select id="staffSelect" class="filter-select" multiple>
+        <option value="">加载中...</option>
+      </select>
+      
+      <button class="btn-search" onclick="loadData()">
+        <i class="fas fa-search me-2"></i>查询
+      </button>
+      <button class="btn-reset" onclick="resetFilters()">
+        <i class="fas fa-redo me-2"></i>重置
+      </button>
+    </div>
+
+    <!-- 汇总统计（10个核心指标） -->
+    <div class="stats-summary" id="statsCard" style="display: none;">
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-value" id="totalTasks">0</div>
+          <div class="stat-label">总分配任务</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="completedTasks">0</div>
+          <div class="stat-label">总完成任务</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="completionRate">0%</div>
+          <div class="stat-label">完成率</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="totalDuration">0</div>
+          <div class="stat-label">总通话时长</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="avgDuration">0</div>
+          <div class="stat-label">平均通话时长</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="totalCalls">0</div>
+          <div class="stat-label">总拨打次数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="connectedCalls">0</div>
+          <div class="stat-label">接通次数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="connectionRate">0%</div>
+          <div class="stat-label">接通率</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="validFollowups">0</div>
+          <div class="stat-label">有效随访数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="avgCooperation">0</div>
+          <div class="stat-label">平均配合度</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图表 -->
+    <div class="data-list" style="margin-bottom: 12px;">
+      <div class="list-header">任务完成对比</div>
+      <canvas id="taskChart" style="height: 220px; max-height: 220px;"></canvas>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="data-list">
+      <div class="list-header">客服工作量排行</div>
+      <div id="dataTableWrapper" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+        <div id="dataList">
+          <div class="empty-state">
+            <div class="empty-icon"><i class="fas fa-inbox"></i></div>
+            <div>点击查询按钮加载数据</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+    <div class="loading-content">
+      <div class="loading-dots">
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+      </div>
+      <div class="loading-text">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/mobile-common.js"></script>
+  <script src="/static/js/statistics/mobile-workload.js"></script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>统计报表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/statistics/mobile-index.css" rel="stylesheet">
+</head>
+<body data-hospital-name="<%= hospitalName || 'XXX医院' %>">
+  <!-- 顶部导航 -->
+  <div class="mobile-header">
+    <div class="header-title">
+      <i class="fas fa-chart-line me-2"></i>统计报表
+    </div>
+    <button class="btn btn-sm btn-light" onclick="showQRCode()" style="margin-left: auto; border: none; display: flex; align-items: center; gap: 6px;" title="生成二维码分享">
+      <i class="fas fa-qrcode"></i>
+      <span style="font-size: 13px;">扫码查看</span>
+    </button>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="mobile-content">
+    <!-- 欢迎卡片 -->
+    <div class="welcome-card">
+      <div class="welcome-title">数据统计中心</div>
+      <div class="welcome-subtitle">查看详细的随访数据和业务统计分析</div>
+    </div>
+
+    <!-- 报表列表 -->
+    <div class="report-grid">
+      <!-- 客服工作量汇总表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/workload')">
+        <div class="report-card-header">
+          <div class="report-icon workload">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">客服工作量汇总表</div>
+            <div class="report-subtitle">查看客服工作统计</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 任务完成情况统计报表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/task-completion')">
+        <div class="report-card-header">
+          <div class="report-icon task">
+            <i class="fas fa-tasks"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">任务完成情况统计报表</div>
+            <div class="report-subtitle">查看任务完成统计</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 电话接通率分析报表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/call-connection')">
+        <div class="report-card-header">
+          <div class="report-icon call">
+            <i class="fas fa-phone-alt"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">电话接通率分析报表</div>
+            <div class="report-subtitle">查看通话接通分析</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 随访质量评估报表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/followup-quality')">
+        <div class="report-card-header">
+          <div class="report-icon quality">
+            <i class="fas fa-star"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">随访质量评估报表</div>
+            <div class="report-subtitle">查看随访质量评估</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 随访明细表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/followup-detail')">
+        <div class="report-card-header">
+          <div class="report-icon detail">
+            <i class="fas fa-list-alt"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">随访明细表</div>
+            <div class="report-subtitle">查看随访详细记录</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 复查情况统计表 -->
+      <div class="report-card" onclick="navigateTo('/statistics/mobile/reexam-statistics')">
+        <div class="report-card-header">
+          <div class="report-icon reexam">
+            <i class="fas fa-redo-alt"></i>
+          </div>
+          <div class="report-info">
+            <div class="report-title">复查情况统计表</div>
+            <div class="report-subtitle">查看复查转化统计</div>
+          </div>
+          <div class="report-arrow">
+            <i class="fas fa-chevron-right"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载动画 -->
+  <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+    <div class="loading-content">
+      <div class="loading-dots">
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+      </div>
+      <div class="loading-text">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+
+  <!-- 二维码模态框 -->
+  <div class="modal fade" id="qrModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border: none; border-radius: 16px; overflow: hidden;">
+        <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 20px;">
+          <h5 class="modal-title" style="color: white; font-weight: 600;">
+            <i class="fas fa-qrcode me-2"></i>扫码访问移动端
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center" style="padding: 30px 20px;">
+          <!-- 配色选择器 -->
+          <div style="margin-bottom: 20px;">
+            <div style="font-size: 14px; font-weight: 600; color: #4a5568; margin-bottom: 10px;">选择配色方案</div>
+            <div style="display: flex; justify-content: center; gap: 12px;">
+              <button class="color-scheme-btn" data-scheme="purple" onclick="changeColorScheme('purple')" style="width: 60px; height: 60px; border-radius: 12px; border: 3px solid #667eea; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); cursor: pointer; position: relative; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);">
+                <i class="fas fa-check" style="color: white; font-size: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></i>
+              </button>
+              <button class="color-scheme-btn" data-scheme="pink" onclick="changeColorScheme('pink')" style="width: 60px; height: 60px; border-radius: 12px; border: 2px solid #e2e8f0; background: linear-gradient(135deg, #ff5fa2 0%, #ffb3d5 100%); cursor: pointer; position: relative; box-shadow: 0 2px 8px rgba(255, 95, 162, 0.25);">
+                <i class="fas fa-check" style="color: white; font-size: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none;"></i>
+              </button>
+              <button class="color-scheme-btn" data-scheme="green" onclick="changeColorScheme('green')" style="width: 60px; height: 60px; border-radius: 12px; border: 2px solid #e2e8f0; background: linear-gradient(135deg, #10b981 0%, #059669 100%); cursor: pointer; position: relative; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);">
+                <i class="fas fa-check" style="color: white; font-size: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none;"></i>
+              </button>
+              <button class="color-scheme-btn" data-scheme="blue" onclick="changeColorScheme('blue')" style="width: 60px; height: 60px; border-radius: 12px; border: 2px solid #e2e8f0; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); cursor: pointer; position: relative; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);">
+                <i class="fas fa-check" style="color: white; font-size: 20px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none;"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="qrcodeWrapper" style="display: inline-block; position: relative; padding: 24px; background: linear-gradient(135deg, #f6f9fc 0%, #ffffff 100%); border-radius: 16px; box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15); border: 3px solid #667eea;">
+            <div style="position: relative;">
+              <div id="qrcodeContainer" style="margin-bottom: 12px; padding: 8px; background: white; border-radius: 8px;"></div>
+              <!-- 中心健康图标 -->
+              <div id="qrCenterIcon" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; background: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); pointer-events: none;">
+                <i class="fas fa-heartbeat" style="font-size: 28px; color: #667eea;"></i>
+              </div>
+            </div>
+            <div id="qrHospitalName" style="font-size: 16px; font-weight: 700; color: #667eea; margin-bottom: 6px; text-align: center;">
+              <%= hospitalName || 'XXX医院' %>
+            </div>
+            <div style="font-size: 13px; color: #718096; text-align: center;">健康管理系统数据分析移动端</div>
+          </div>
+          <p class="mt-4 mb-3" style="color: #718096; font-size: 14px;">扫描二维码快速访问移动端报表</p>
+          <button class="btn btn-primary" onclick="downloadQRCode()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 10px 30px; border-radius: 8px; font-weight: 600;">
+            <i class="fas fa-download me-2"></i>下载二维码
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/vendor/qrcode/qrcode.min.js"></script>
+  <script src="/static/js/html2canvas.min.js"></script>
+  <script src="/static/js/statistics/mobile-index.js?v=2"></script>
+</body>
+</html>

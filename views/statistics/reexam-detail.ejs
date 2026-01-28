@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>复查情况明细 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f5f7fa;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+    }
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+    .card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px 12px 0 0 !important;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+    }
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+    .table thead th {
+      background-color: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+    }
+    .table tbody tr:hover {
+      cursor: default;
+    }
+    /* 隔行变色 - 每个客户的3行为一组，整行变色 */
+    .customer-group-even td {
+      background-color: #f8f9fa !important;
+    }
+    .customer-group-even .order-cell {
+      background-color: #e8eef3 !important;
+    }
+    .customer-group-even .followup-cell {
+      background-color: #ebe5f2 !important;
+    }
+    .customer-group-even .reexam-cell {
+      background-color: #dff5e6 !important;
+    }
+    .task-info-badge {
+      display: inline-block;
+      margin-right: 4px;
+      padding: 1px 6px;
+      font-size: 0.7rem;
+      border-radius: 2px;
+      background-color: #e2e8f0;
+      color: #4a5568;
+      font-weight: normal;
+    }
+    .cooperation-badge {
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-size: 0.7rem;
+      font-weight: normal;
+      background-color: #e2e8f0;
+      color: #4a5568;
+    }
+    .task-desc-btn {
+      cursor: pointer;
+      color: #4299e1;
+      font-size: 0.75rem;
+      text-decoration: underline;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+    .task-desc-btn:hover {
+      color: #2c5282;
+    }
+    .badge-reexam {
+      background-color: #48bb78;
+      color: white;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+    .badge-no-reexam {
+      background-color: #cbd5e0;
+      color: #4a5568;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+    .customer-link {
+      color: #4299e1;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .customer-link:hover {
+      text-decoration: underline;
+    }
+    .pagination {
+      margin-top: 1rem;
+    }
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+    .order-cell {
+      background-color: #edf2f7;
+      border-left: 3px solid #4299e1;
+      padding: 0.5rem !important;
+    }
+    .followup-cell {
+      background-color: #f0e7f7;
+      border-left: 3px solid #667eea;
+      padding: 0.5rem !important;
+    }
+    .reexam-cell {
+      background-color: #e6ffed;
+      border-left: 3px solid #48bb78;
+      padding: 0.5rem !important;
+    }
+    .no-reexam-cell {
+      background-color: #f7fafc;
+      color: #a0aec0;
+      padding: 0.5rem !important;
+    }
+    .table tbody tr td[title] {
+      cursor: help;
+    }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">
+          <i class="fas fa-list-alt me-2"></i>复查情况明细
+        </h1>
+        <p class="text-muted mb-0" style="font-size: 0.875rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          查看每条随访记录的复查情况
+        </p>
+      </div>
+      <button id="exportBtn" class="btn btn-success">
+        <i class="fas fa-file-excel me-2"></i>导出Excel
+      </button>
+    </div>
+
+    <!-- 筛选条件显示 -->
+    <div class="card mb-3">
+      <div class="card-header">
+        <i class="fas fa-filter me-2"></i>查询条件
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-3">
+            <label class="form-label fw-bold">客服姓名</label>
+            <input type="text" id="displayStaffName" class="form-control" disabled>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold">时间范围</label>
+            <input type="text" id="displayTimeRange" class="form-control" disabled>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">日期区间</label>
+            <input type="text" id="displayDateRange" class="form-control" disabled>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-table me-2"></i>复查明细数据
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th style="width: 5%;">序号</th>
+                <th style="width: 10%;">客服</th>
+                <th style="width: 10%;">客户</th>
+                <th style="width: 10%;">联系方式</th>
+                <th style="width: 12%;">阶段</th>
+                <th style="width: 12%;">日期</th>
+                <th style="width: 10%; text-align: right;">金额(元)</th>
+                <th style="width: 31%;">内容/项目</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <tr>
+                <td colspan="9" class="text-center py-4">
+                  <i class="fas fa-inbox fa-3x text-muted mb-2"></i>
+                  <p>暂无数据</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <nav aria-label="分页导航" class="mt-3">
+          <ul class="pagination justify-content-center" id="pagination"></ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="text-center">
+      <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+      <p class="mt-3 text-white fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    let currentPage = 1;
+    let pageSize = 20;
+    let totalPages = 0;
+    let currentData = [];
+
+    $(document).ready(function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const staffId = urlParams.get('staffId');
+      const staffName = urlParams.get('staffName');
+      const timeRange = urlParams.get('timeRange') || 'thisMonth';
+      const startDate = urlParams.get('startDate');
+      const endDate = urlParams.get('endDate');
+
+      // 显示筛选条件
+      const timeRangeMap = {
+        'today': '今日',
+        'yesterday': '昨日',
+        'last7Days': '最近7天',
+        'last30Days': '最近30天',
+        'last90Days': '最近90天',
+        'thisWeek': '本周',
+        'lastWeek': '上周',
+        'thisMonth': '本月',
+        'lastMonth': '上月',
+        'thisQuarter': '本季度',
+        'lastQuarter': '上季度',
+        'thisYear': '今年',
+        'lastYear': '去年',
+        'custom': '自定义'
+      };
+      
+      $('#displayStaffName').val(staffName || '全部客服');
+      $('#displayTimeRange').val(timeRangeMap[timeRange] || timeRange);
+      
+      // 计算并显示日期区间
+      let displayStartDate, displayEndDate;
+      if (startDate && endDate) {
+        displayStartDate = startDate;
+        displayEndDate = endDate;
+      } else {
+        // 根据timeRange计算日期
+        let start, end;
+        
+        switch(timeRange) {
+          case 'today':
+            start = moment();
+            end = moment();
+            break;
+          case 'yesterday':
+            start = moment().subtract(1, 'days');
+            end = moment().subtract(1, 'days');
+            break;
+          case 'thisWeek':
+            start = moment().startOf('week').add(1, 'days');
+            end = moment();
+            break;
+          case 'lastWeek':
+            start = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+            end = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
+            break;
+          case 'thisMonth':
+            start = moment().startOf('month');
+            end = moment();
+            break;
+          case 'lastMonth':
+            start = moment().subtract(1, 'months').startOf('month');
+            end = moment().subtract(1, 'months').endOf('month');
+            break;
+          case 'last7Days':
+            start = moment().subtract(6, 'days');
+            end = moment();
+            break;
+          case 'last30Days':
+            start = moment().subtract(29, 'days');
+            end = moment();
+            break;
+          case 'last90Days':
+            start = moment().subtract(89, 'days');
+            end = moment();
+            break;
+          case 'thisQuarter':
+            start = moment().startOf('quarter');
+            end = moment();
+            break;
+          case 'lastQuarter':
+            start = moment().subtract(1, 'quarters').startOf('quarter');
+            end = moment().subtract(1, 'quarters').endOf('quarter');
+            break;
+          case 'thisYear':
+            start = moment().startOf('year');
+            end = moment();
+            break;
+          case 'lastYear':
+            start = moment().subtract(1, 'years').startOf('year');
+            end = moment().subtract(1, 'years').endOf('year');
+            break;
+          default:
+            start = moment().startOf('month');
+            end = moment();
+        }
+        
+        displayStartDate = start.format('YYYY-MM-DD');
+        displayEndDate = end.format('YYYY-MM-DD');
+      }
+      
+      $('#displayDateRange').val(`${displayStartDate} 至 ${displayEndDate}`);
+
+      if (staffName) {
+        $('.page-title').append(` - ${staffName}`);
+      }
+
+      loadData(staffId, timeRange, startDate, endDate);
+
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+    });
+
+    function loadData(staffId, timeRange, startDate, endDate, page = 1) {
+      $('#loadingOverlay').css('display', 'flex');
+
+      const params = {
+        page: page,
+        pageSize: pageSize
+      };
+
+      if (staffId) params.staffId = staffId;
+      if (timeRange) params.timeRange = timeRange;
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
+
+      $.get('/statistics/reexam-detail/data', params, function(response) {
+        if (response.code === 200) {
+          currentData = response.data.data;
+          currentPage = response.data.page;
+          totalPages = response.data.totalPages;
+          
+          renderTable(currentData, (currentPage - 1) * pageSize);
+          renderPagination();
+        } else {
+          alert('加载数据失败：' + response.message);
+        }
+      }).fail(function() {
+        alert('加载数据失败，请重试');
+      }).always(function() {
+        $('#loadingOverlay').hide();
+      });
+    }
+
+    // 格式化日期函数
+    function formatDate(dateString) {
+      if (!dateString || dateString === '--') return '--';
+      const date = new Date(dateString);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // 格式化完整日期时间
+    function formatDateTime(dateString) {
+      if (!dateString || dateString === '--') return '--';
+      const date = new Date(dateString);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hour = String(date.getHours()).padStart(2, '0');
+      const minute = String(date.getMinutes()).padStart(2, '0');
+      const second = String(date.getSeconds()).padStart(2, '0');
+      return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+    }
+
+    // 格式化金额（千分位）
+    function formatMoney(amount) {
+      if (!amount && amount !== 0) return '--';
+      return parseFloat(amount).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    // 截断长文本
+    function truncateText(text, maxLength) {
+      if (!text) return '--';
+      if (text.length <= maxLength) return text;
+      return text.substring(0, maxLength) + '...';
+    }
+    
+    // HTML转义
+    function escapeHtml(text) {
+      if (!text) return '';
+      return text.replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\n/g, '\\n');
+    }
+    
+    // 显示任务描述和随访内容
+    function showTaskDescription(taskDesc, followupContent) {
+      const modal = `
+        <div class="modal fade" id="taskDetailModal" tabindex="-1">
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">随访详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">
+                <div class="mb-3">
+                  <h6 class="fw-bold">任务描述：</h6>
+                  <p style="white-space: pre-wrap;">${taskDesc || '--'}</p>
+                </div>
+                <div>
+                  <h6 class="fw-bold">随访内容：</h6>
+                  <p style="white-space: pre-wrap;">${followupContent || '--'}</p>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // 移除旧的modal
+      $('#taskDetailModal').remove();
+      // 添加新modal
+      $('body').append(modal);
+      // 显示modal
+      $('#taskDetailModal').modal('show');
+    }
+
+    function renderTable(data, startIndex) {
+      const $tbody = $('#dataTableBody');
+      $tbody.empty();
+
+      if (!data || data.length === 0) {
+        $tbody.html(`
+          <tr>
+            <td colspan="9" class="text-center py-4">
+              <i class="fas fa-inbox fa-3x text-muted mb-2"></i>
+              <p>暂无数据</p>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      let totalRevenue = 0;
+      
+      data.forEach(function(item, index) {
+        const contentPreview = truncateText(item.followupContent, 50);
+        const lastOrderItems = truncateText(item.lastOrderItems, 40);
+        const reexamItems = truncateText(item.reexamOrderItems, 40);
+        
+        // 累计收入
+        totalRevenue += item.revenueAfterFollowup || 0;
+        
+        // 隔行变色class
+        const groupClass = index % 2 === 1 ? 'customer-group-even' : '';
+        
+        // 配合度显示（简化样式）
+        let cooperationText = '';
+        if (item.customerCooperation) {
+          cooperationText = `<span class="cooperation-badge">配合度${item.customerCooperation}分</span>`;
+        }
+        
+        // 内容展示逻辑：如果内容过长则显示摘要+查看详情按钮
+        const taskDesc = item.taskDescription || '';
+        const followupContent = item.followupContent || '';
+        const maxLength = 100;
+        const totalLength = taskDesc.length + followupContent.length;
+        let contentDisplay = '';
+        
+        if (totalLength <= maxLength) {
+          // 内容不长，直接显示
+          contentDisplay = `
+            <div style="line-height: 1.5; font-size: 0.85rem;">
+              ${taskDesc ? '<div class="mb-1"><strong>任务：</strong>' + truncateText(taskDesc, 50) + '</div>' : ''}
+              ${followupContent ? '<div><strong>随访：</strong>' + truncateText(followupContent, 50) + '</div>' : ''}
+            </div>
+          `;
+        } else {
+          // 内容较长，显示摘要+查看详情按钮
+          contentDisplay = `
+            <div style="line-height: 1.5; font-size: 0.85rem;">
+              <div class="mb-1">${truncateText(followupContent, 40)}</div>
+              <button class="task-desc-btn" onclick="showTaskDescription('${escapeHtml(taskDesc)}', '${escapeHtml(followupContent)}')">
+                查看完整内容
+              </button>
+            </div>
+          `;
+        }
+
+        // 第1行：随访前订单
+        $tbody.append(`
+          <tr class="${groupClass}">
+            <td rowspan="3" class="text-center align-middle ${groupClass}"><strong>${startIndex + index + 1}</strong></td>
+            <td rowspan="3" class="align-middle ${groupClass}">${item.staffName}</td>
+            <td rowspan="3" class="align-middle ${groupClass}">
+              <a href="/customer-health?customerId=${item.customerId}" target="_blank" class="customer-link">
+                ${item.customerName}
+              </a>
+            </td>
+            <td rowspan="3" class="align-middle ${groupClass}">${item.customerPhone}</td>
+            <td class="order-cell">随访前订单</td>
+            <td class="order-cell" title="${formatDateTime(item.lastOrderDatetime)}">
+              ${formatDate(item.lastOrderDate)}
+            </td>
+            <td class="order-cell" style="text-align: right;">${formatMoney(item.lastOrderAmount)}</td>
+            <td class="order-cell" title="${item.lastOrderItems}">${lastOrderItems}</td>
+          </tr>
+        `);
+
+        // 第2行：客服随访
+        $tbody.append(`
+          <tr class="${groupClass}">
+            <td class="followup-cell">客服随访</td>
+            <td class="followup-cell" title="${formatDateTime(item.followupDatetime)}">
+              ${formatDate(item.followupDate)}
+              <span class="badge bg-secondary ms-1" style="font-size: 0.65rem; opacity: 0.6;">
+                +${item.daysSinceLastOrder}天
+              </span>
+            </td>
+            <td class="followup-cell" style="text-align: right;">--</td>
+            <td class="followup-cell" style="max-width: 350px;">
+              <div class="mb-1">
+                <span class="task-info-badge">${item.taskType || '--'}</span>
+                ${cooperationText}
+              </div>
+              ${contentDisplay}
+            </td>
+          </tr>
+        `);
+
+        // 第3行：随访后订单
+        $tbody.append(`
+          <tr class="${groupClass}">
+            <td class="reexam-cell">随访后订单</td>
+            <td class="reexam-cell" title="${formatDateTime(item.reexamOrderDatetime)}">
+              ${formatDate(item.reexamOrderDate)}
+              <span class="badge bg-success ms-1" style="font-size: 0.65rem;">
+                +${item.daysSinceFollowup}天
+              </span>
+            </td>
+            <td class="reexam-cell" style="text-align: right;">${formatMoney(item.reexamOrderAmount)}</td>
+            <td class="reexam-cell" title="${item.reexamOrderItems}">${reexamItems}</td>
+          </tr>
+        `);
+      });
+      
+      // 添加合计行
+      if (data.length > 0) {
+        $tbody.append(`
+          <tr class="table-secondary fw-bold">
+            <td colspan="6" class="text-end">随访后带来的体检收入合计：</td>
+            <td style="text-align: right; color: #28a745; font-size: 1.1em;">${formatMoney(totalRevenue)}</td>
+            <td></td>
+          </tr>
+        `);
+      }
+    }
+
+    function renderPagination() {
+      const $pagination = $('#pagination');
+      $pagination.empty();
+
+      if (totalPages <= 1) return;
+
+      // 上一页
+      $pagination.append(`
+        <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+          <a class="page-link" href="#" onclick="goToPage(${currentPage - 1}); return false;">上一页</a>
+        </li>
+      `);
+
+      // 页码
+      const startPage = Math.max(1, currentPage - 2);
+      const endPage = Math.min(totalPages, currentPage + 2);
+
+      if (startPage > 1) {
+        $pagination.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(1); return false;">1</a></li>`);
+        if (startPage > 2) {
+          $pagination.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+        }
+      }
+
+      for (let i = startPage; i <= endPage; i++) {
+        $pagination.append(`
+          <li class="page-item ${i === currentPage ? 'active' : ''}">
+            <a class="page-link" href="#" onclick="goToPage(${i}); return false;">${i}</a>
+          </li>
+        `);
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+          $pagination.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+        }
+        $pagination.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${totalPages}); return false;">${totalPages}</a></li>`);
+      }
+
+      // 下一页
+      $pagination.append(`
+        <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+          <a class="page-link" href="#" onclick="goToPage(${currentPage + 1}); return false;">下一页</a>
+        </li>
+      `);
+    }
+
+    function goToPage(page) {
+      if (page < 1 || page > totalPages || page === currentPage) return;
+      
+      const urlParams = new URLSearchParams(window.location.search);
+      loadData(
+        urlParams.get('staffId'),
+        urlParams.get('timeRange') || 'thisMonth',
+        urlParams.get('startDate'),
+        urlParams.get('endDate'),
+        page
+      );
+    }
+
+    function exportToExcel() {
+      if (!currentData || currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      // 将每条记录展开为3行
+      const exportData = [];
+      let totalRevenue = 0;
+      
+      currentData.forEach((item, index) => {
+        const seqNum = (currentPage - 1) * pageSize + index + 1;
+        totalRevenue += item.revenueAfterFollowup || 0;
+        
+        // 第1行：随访前订单
+        exportData.push({
+          '序号': seqNum,
+          '客服': item.staffName,
+          '客户': item.customerName,
+          '联系方式': item.customerPhone,
+          '阶段': '随访前订单',
+          '日期': formatDateTime(item.lastOrderDatetime),
+          '金额': formatMoney(item.lastOrderAmount),
+          '内容/项目': item.lastOrderItems
+        });
+        
+        // 第2行：客服随访
+        exportData.push({
+          '序号': '',
+          '客服': '',
+          '客户': '',
+          '联系方式': '',
+          '阶段': '客服随访(距上次+' + item.daysSinceLastOrder + '天)',
+          '日期': formatDateTime(item.followupDatetime),
+          '金额': '--',
+          '内容/项目': item.followupContent
+        });
+        
+        // 第3行：随访后订单
+        exportData.push({
+          '序号': '',
+          '客服': '',
+          '客户': '',
+          '联系方式': '',
+          '阶段': '随访后订单(+' + item.daysSinceFollowup + '天)',
+          '日期': formatDateTime(item.reexamOrderDatetime),
+          '金额': formatMoney(item.reexamOrderAmount),
+          '内容/项目': item.reexamOrderItems
+        });
+      });
+      
+      // 添加合计行
+      if (currentData.length > 0) {
+        exportData.push({
+          '序号': '',
+          '客服': '',
+          '客户': '',
+          '联系方式': '',
+          '阶段': '',
+          '日期': '复查收入合计',
+          '金额': formatMoney(totalRevenue),
+          '内容/项目': ''
+        });
+      }
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      XLSX.utils.book_append_sheet(wb, ws, '复查明细');
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const staffName = urlParams.get('staffName') || '全部';
+      const filename = `复查情况明细_${staffName}_${new Date().toISOString().slice(0,10)}.xlsx`;
+      XLSX.writeFile(wb, filename);
+    }
+  </script>
+</body>
+</html>

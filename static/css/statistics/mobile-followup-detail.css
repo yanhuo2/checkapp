@@ -1,0 +1,200 @@
+/**
+ * 随访明细表 - 移动端专属样式
+ */
+
+/* 明细卡片 */
+.detail-card {
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  overflow: hidden;
+}
+
+/* 顶部区域 */
+.detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eef2ff;
+}
+
+.detail-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.customer-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.detail-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.task-type-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  background: #eef2ff;
+  color: #4c51bf;
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.task-status {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+}
+
+.status-completed {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status-processing {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status-pending {
+  background: #fed7aa;
+  color: #92400e;
+}
+
+.detail-subtitle {
+  display: flex;
+  gap: 12px;
+  color: #64748b;
+  font-size: 12px;
+  align-items: center;
+}
+
+.detail-subitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.detail-subitem i {
+  color: #667eea;
+  font-size: 11px;
+}
+
+/* 配合度徽章 */
+.cooperation-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+}
+
+.coop-5 { background: #10b981; }
+.coop-4 { background: #3b82f6; }
+.coop-3 { background: #f59e0b; }
+.coop-2 { background: #ef4444; }
+.coop-1 { background: #991b1b; }
+.coop-0 { background: #6b7280; }
+
+/* 信息网格 */
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  padding: 10px 0 6px;
+  border-top: none;
+  border-bottom: none;
+}
+
+.detail-kv {
+  min-width: 0;
+}
+
+.kv-label {
+  font-size: 11px;
+  color: #a0aec0;
+  margin-bottom: 4px;
+}
+
+.kv-value {
+  font-size: 13px;
+  color: #2d3748;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+/* 文本区块 */
+.detail-section {
+  margin-top: 10px;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #4a5568;
+  margin-bottom: 6px;
+}
+
+.section-content {
+  font-size: 13px;
+  color: #2d3748;
+  line-height: 1.55;
+  background: #f7fafc;
+  border: 1px solid #edf2f7;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+/* 可折叠内容样式 */
+.section-content-text {
+  display: inline;
+}
+
+.section-content-text.collapsed {
+  display: inline;
+}
+
+.section-content-full {
+  display: none;
+}
+
+.section-content-full.expanded {
+  display: inline;
+}
+
+.task-more-btn {
+  color: #667eea;
+  font-weight: 700;
+  font-size: 13px;
+  margin-left: 4px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}

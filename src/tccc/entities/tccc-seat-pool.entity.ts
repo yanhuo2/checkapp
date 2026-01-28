@@ -10,7 +10,7 @@ import {
 /**
  * TCCC座席池实体
  */
-@Entity('TCCC_Seat_Pool')
+@Entity('tccc_seat_pool')
 export class TcccSeatPool {
   @PrimaryGeneratedColumn({ comment: '主键ID' })
   id: number;

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>随访明细表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
+  <link href="/static/css/statistics/mobile-followup-detail.css" rel="stylesheet">
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="back-btn" onclick="window.location.href='/statistics/mobile/index'">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">随访明细表</div>
+    <button class="info-btn" onclick="openIndicatorHelp('followup-detail')">
+      <i class="fas fa-question-circle"></i>
+    </button>
+  </div>
+
+  <div class="content">
+    <div class="filter-card">
+      <div class="filter-label">
+        <span>时间范围</span>
+      </div>
+      <select class="filter-select" id="timeRange">
+        <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
+        <option value="thisWeek">本周</option>
+        <option value="lastWeek">上周</option>
+        <option value="thisMonth" selected>本月</option>
+        <option value="lastMonth">上月</option>
+        <option value="last7Days">最近7天</option>
+        <option value="last30Days">最近30天</option>
+        <option value="last90Days">最近90天</option>
+        <option value="thisYear">本年度</option>
+        <option value="lastYear">去年</option>
+        <option value="custom">自定义</option>
+      </select>
+
+      <div class="filter-label">客服人员</div>
+      <select id="staffSelect" class="filter-select" multiple>
+        <option value="">加载中...</option>
+      </select>
+
+      <div class="filter-label">任务类型</div>
+      <select id="taskTypeSelect" class="filter-select" multiple>
+        <option value="">加载中...</option>
+      </select>
+
+      <div class="filter-label" style="margin-top: 12px;">是否有录音</div>
+      <select class="filter-select" id="hasRecording">
+        <option value="">全部</option>
+        <option value="1">有录音</option>
+        <option value="0">无录音</option>
+      </select>
+
+      <div class="filter-label">排序</div>
+      <select class="filter-select" id="sortMode">
+        <option value="">默认</option>
+        <option value="callDurationDesc">录音时长↓</option>
+      </select>
+
+      <button class="btn-search" onclick="loadData()">
+        <i class="fas fa-search me-2"></i>查询
+      </button>
+      <button class="btn-reset" onclick="resetFilters()">
+        <i class="fas fa-redo me-2"></i>重置
+      </button>
+    </div>
+
+    <div id="detailList">
+      <div class="empty-state">点击查询按钮加载数据</div>
+    </div>
+
+    <div class="pagination-container" id="pagination" style="display: none;">
+      <button class="page-btn" id="prevBtn" onclick="loadPage(currentPage - 1)">上一页</button>
+      <span class="page-info" id="pageInfo">1/1</span>
+      <button class="page-btn" id="nextBtn" onclick="loadPage(currentPage + 1)">下一页</button>
+      <span class="page-jump">
+        <input class="page-jump-input" id="pageJumpInput" type="number" inputmode="numeric" min="1" placeholder="页码">
+        <button class="page-jump-btn" type="button" onclick="jumpToPage()">跳转</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+    <div class="loading-content">
+      <div class="loading-dots">
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+      </div>
+      <div class="loading-text">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/mobile-common.js"></script>
+  <script src="/static/js/statistics/mobile-followup-detail.js"></script>
+</body>
+</html>

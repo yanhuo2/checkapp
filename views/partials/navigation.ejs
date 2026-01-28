@@ -55,24 +55,32 @@
             </div>
           </div>
 
-          <div class="dropdown">
-            <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="statistics">
-              <i class="fas fa-chart-bar me-2"></i>统计数据
-            </a>
-            <div class="dropdown-menu">
-              <h6 class="dropdown-header">打卡统计</h6>
-              <a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a>
-              <a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a>
-              <a class="dropdown-item" href="/Statistics">活跃度统计</a>
-              <div class="dropdown-divider"></div>
-              <h6 class="dropdown-header">随访统计</h6>
-              <a class="dropdown-item" href="/statistics/followup-overview">随访情况统计表</a>
-              <a class="dropdown-item" href="/statistics/followup-statistics">随访统计报表</a>
-              <a class="dropdown-item" href="/statistics/tel-records">电话记录查询</a>
-              <a class="dropdown-item" href="/statistics/audit-report">
-                <i class="fas fa-clipboard-check me-2"></i>审核报表统计
-              </a>
-            </div>
+        <div class="dropdown">
+          <a class="nav-pill dropdown-toggle" href="#" role="button" data-page="statistics">
+            <i class="fas fa-chart-bar me-2"></i>统计数据
+          </a>
+          <div class="dropdown-menu">
+            <h6 class="dropdown-header">打卡统计</h6>
+            <a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a>
+            <a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a>
+            <a class="dropdown-item" href="/Statistics">活跃度统计</a>
+          <div class="dropdown-divider"></div>
+          <h6 class="dropdown-header">随访统计</h6>
+          <a class="dropdown-item" href="/statistics/customer-service-workload">客服工作量汇总表</a>
+          <a class="dropdown-item" href="/statistics/task-completion">任务完成情况统计报表</a>
+          <a class="dropdown-item" href="/statistics/call-connection">电话接通率分析报表</a>
+          <a class="dropdown-item" href="/statistics/followup-quality">随访质量评估报表</a>
+          <a class="dropdown-item" href="/statistics/followup-detail">随访明细表</a>
+          <a class="dropdown-item" href="/statistics/performance-comparison">客服绩效对比报表</a>
+          <a class="dropdown-item" href="/statistics/time-trend">任务趋势分析表</a>
+          <a class="dropdown-item" href="/statistics/audit-report">审核报表统计</a>
+          <div class="dropdown-divider"></div>
+          <h6 class="dropdown-header">复查统计</h6>
+          <a class="dropdown-item" href="/statistics/reexam-statistics">复查情况统计表</a>
+          <div class="dropdown-divider"></div>
+          <h6 class="dropdown-header">移动端报表</h6>
+          <a class="dropdown-item" href="/statistics/index">移动端报表</a>
+          </div>
           </div>
           <% } %>
 
@@ -427,3 +435,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 </script>
+
+<!-- 引入系统配置动态更新脚本 -->
+<script src="/public/js/update-system-config.js"></script>
