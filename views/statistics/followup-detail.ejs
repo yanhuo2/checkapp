@@ -240,6 +240,23 @@
               </div>
             </div>
           </div>
+          <div class="row g-2 align-items-end mt-2">
+            <div class="col-md-2">
+              <label for="hasRecording" class="form-label">是否有录音</label>
+              <select id="hasRecording" class="form-select">
+                <option value="">全部</option>
+                <option value="1">有录音</option>
+                <option value="0">无录音</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label for="sortMode" class="form-label">排序</label>
+              <select id="sortMode" class="form-select">
+                <option value="">默认</option>
+                <option value="callDurationDesc">录音时长↓</option>
+              </select>
+            </div>
+          </div>
         </form>
       </div>
     </div>
@@ -360,6 +377,8 @@
       $('#resetBtn').click(function() {
         $('#timeRange').val('thisMonth');
         $('#dateRange').val('');
+        $('#hasRecording').val('');
+        $('#sortMode').val('');
         $('#staffSelect option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
         syncToggleAllOption('staffSelect');
         updateSelectLabel('staffSelect', 'staffSelectLabel');
@@ -619,6 +638,17 @@
       const totalTaskTypes = $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).length;
       if (taskTypeIds.length > 0 && taskTypeIds.length < totalTaskTypes) {
         params.taskTypeIds = taskTypeIds.join(',');
+      }
+
+      const hasRecording = $('#hasRecording').val();
+      if (hasRecording) {
+        params.hasRecording = hasRecording;
+      }
+
+      const sortMode = $('#sortMode').val();
+      if (sortMode === 'callDurationDesc') {
+        params.sortBy = 'callDuration';
+        params.sortOrder = 'desc';
       }
 
       $.get('/statistics/followup-detail/data', params).done(function(response) {

@@ -16,11 +16,12 @@
 /* 顶部区域 */
 .detail-top {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid #f1f5f9;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eef2ff;
 }
 
 .detail-title {
@@ -65,6 +66,8 @@
   font-weight: 600;
   white-space: nowrap;
   line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
 }
 
 .status-completed {
@@ -124,8 +127,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 12px;
   padding: 10px 0 6px;
-  border-top: 1px dashed #e2e8f0;
-  border-bottom: 1px dashed #e2e8f0;
+  border-top: none;
+  border-bottom: none;
 }
 
 .detail-kv {

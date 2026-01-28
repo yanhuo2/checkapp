@@ -5,6 +5,7 @@ export interface FollowupDetailData {
   recordId: number;
   staffName: string;
   customerName: string;
+  customerGender: string;
   customerPhone: string;
   contactResult: string;
   customerCooperation: number;

@@ -157,6 +157,7 @@ function renderDetails(data) {
     const coopLevel = item.customerCooperation || 0;
     const hasRecording = item.recordingUrl && item.recordingUrl !== '--';
     const phone = formatPhoneNumber(item.customerPhone || '--');
+    const gender = formatGenderDisplay(item.customerGender);
     const rawTaskDescription = String(item.taskDescription || '').trim();
     const plainTaskDescription = stripRichText(rawTaskDescription);
     const hasTaskDescription = !!plainTaskDescription;
@@ -176,20 +177,38 @@ function renderDetails(data) {
     html += `
       <div class="detail-card">
         <div class="detail-top">
-          <div class="detail-title">
-            <div class="customer-name">${escapeHtml(item.customerName || '未知')}</div>
-            <div class="detail-badges">
-              <span class="task-type-chip">${escapeHtml(item.taskType || '未分类')}</span>
-              <span class="task-status ${statusClass}">${escapeHtml(statusText)}</span>
-            </div>
-          </div>
-          <div class="detail-subtitle">
-            <span class="detail-subitem"><i class="fas fa-user-tie"></i>${escapeHtml(item.staffName || '--')}</span>
-            <span class="detail-subitem"><i class="fas fa-clock"></i>${escapeHtml(formatDateTime(item.completeTime))}</span>
-          </div>
+          <div class="customer-name">${escapeHtml(item.customerName || '未知')}</div>
         </div>
 
         <div class="detail-grid">
+          <div class="detail-kv">
+            <div class="kv-label">性别</div>
+            <div class="kv-value">${escapeHtml(gender)}</div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">客服</div>
+            <div class="kv-value">${escapeHtml(item.staffName || '--')}</div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">随访完成时间</div>
+            <div class="kv-value">${escapeHtml(formatDateTime(item.completeTime))}</div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">任务开始时间</div>
+            <div class="kv-value">${escapeHtml(formatDateTime(item.taskStartTime))}</div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">任务结束时间</div>
+            <div class="kv-value">${escapeHtml(formatDateTime(item.taskEndTime))}</div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">任务类型</div>
+            <div class="kv-value">${escapeHtml(item.taskType || '未分类')}</div>
+          </div>
+          <div class="detail-kv">
+            <div class="kv-label">任务状态</div>
+            <div class="kv-value"><span class="task-status ${statusClass}">${escapeHtml(statusText)}</span></div>
+          </div>
           <div class="detail-kv">
             <div class="kv-label">电话</div>
             <div class="kv-value">${escapeHtml(phone)}</div>
@@ -328,6 +347,24 @@ function formatPhoneNumber(phone) {
     return onlyDigits.slice(-11);
   }
   return onlyDigits || raw;
+}
+
+/**
+ * 格式化性别显示
+ */
+function formatGenderDisplay(value) {
+  const raw = String(value || '').trim();
+  if (!raw || raw === '--') {
+    return '--';
+  }
+  const normalized = raw.toUpperCase();
+  if (normalized === 'M' || raw === '男') {
+    return '男';
+  }
+  if (normalized === 'F' || raw === '女') {
+    return '女';
+  }
+  return raw;
 }
 
 function showTextModal(title, content) {
