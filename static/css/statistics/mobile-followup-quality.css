@@ -14,12 +14,6 @@
   align-items: center;
 }
 
-.quality-title::before {
-  content: '📊';
-  margin-right: 8px;
-  font-size: 20px;
-}
-
 /* 质量项 - 统一布局 */
 .quality-item {
   display: flex;
@@ -100,60 +94,72 @@
   box-shadow: 0 4px 16px rgba(245, 158, 11, 0.2);
 }
 
-/* ====== 客服随访质量明细卡片样式 ====== */
-.staff-detail-card {
+/* ====== 客服随访质量明细表格样式 ====== */
+.table-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+
+.mobile-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
   background: white;
-  border-radius: 14px;
-  padding: 16px;
-  margin-bottom: 14px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border-radius: 12px;
+  overflow: hidden;
 }
 
-.staff-detail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid #f1f5f9;
-}
-
-.staff-name {
-  font-size: 16px;
-  font-weight: 700;
-  color: #2d3748;
-}
-
-.cooperation-badge {
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
+.mobile-data-table thead {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 
-.staff-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.detail-label {
-  font-size: 12px;
-  color: #64748b;
-  font-weight: 500;
-}
-
-.detail-value {
-  font-size: 15px;
-  color: #1e293b;
+.mobile-data-table th {
+  padding: 12px 8px;
+  text-align: center;
   font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.mobile-data-table th:last-child {
+  border-right: none;
+}
+
+.mobile-data-table tbody tr {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.mobile-data-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.mobile-data-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+.mobile-data-table td {
+  padding: 10px 8px;
+  text-align: center;
+  color: #2d3748;
+  white-space: nowrap;
+}
+
+.mobile-data-table td:first-child {
+  text-align: left;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.cooperation-badge-sm {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  display: inline-block;
 }

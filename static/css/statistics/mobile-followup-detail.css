@@ -16,65 +16,90 @@
 /* 顶部区域 */
 .detail-top {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #f1f5f9;
+}
+
+.detail-title {
+  display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 8px;
 }
 
 .customer-name {
   font-size: 16px;
-  font-weight: 800;
-  color: #2d3748;
-}
-
-.detail-title {
+  font-weight: 700;
+  color: #1e293b;
   flex: 1;
   min-width: 0;
-}
-
-.detail-subtitle {
-  margin-top: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: #718096;
-  font-size: 12px;
-}
-
-.detail-subitem {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #f7fafc;
-  border: 1px solid #edf2f7;
-}
-
-.detail-subitem i {
-  color: #667eea;
+  line-height: 1.4;
 }
 
 .detail-badges {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .task-type-chip {
-  font-size: 12px;
-  padding: 4px 10px;
-  background: #edf2f7;
+  font-size: 11px;
+  padding: 3px 8px;
+  background: #eef2ff;
   color: #4c51bf;
-  border-radius: 999px;
-  border: 1px solid rgba(102, 126, 234, 0.18);
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  border-radius: 4px;
+  font-weight: 600;
   white-space: nowrap;
+  line-height: 1.2;
+}
+
+.task-status {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.status-completed {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status-processing {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status-pending {
+  background: #fed7aa;
+  color: #92400e;
+}
+
+.detail-subtitle {
+  display: flex;
+  gap: 12px;
+  color: #64748b;
+  font-size: 12px;
+  align-items: center;
+}
+
+.detail-subitem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.detail-subitem i {
+  color: #667eea;
+  font-size: 11px;
 }
 
 /* 配合度徽章 */

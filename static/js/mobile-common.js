@@ -4,6 +4,46 @@
  */
 
 /**
+ * 显示 Toast 提示
+ * @param {string} message - 提示消息
+ * @param {string} type - 提示类型：error, success, warning
+ * @param {number} duration - 显示时长（毫秒），默认3000ms
+ */
+function showToast(message, type = 'error', duration = 3000) {
+  // 创建或获取 toast 容器
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+  
+  // 创建 toast 元素
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  
+  // 显示动画
+  setTimeout(() => {
+    toast.classList.add('show');
+  }, 10);
+  
+  // 自动隐藏并移除
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => {
+      container.removeChild(toast);
+      // 如果没有toast了，移除容器
+      if (container.children.length === 0) {
+        document.body.removeChild(container);
+      }
+    }, 300);
+  }, duration);
+}
+
+/**
  * 解析转录文本为消息数组（对话格式）
  * @param {string} transcription - 转录文本
  * @returns {Array} 消息数组
@@ -676,6 +716,24 @@ function initCustomDateRange(selectId, options) {
   if ($select.val() === 'custom') {
     $dateContainer.addClass('show').show();
   }
+  
+  // 添加日期验证：开始日期不能大于结束日期
+  const $startDateInput = $('#' + config.startDateId);
+  const $endDateInput = $('#' + config.endDateId);
+  
+  const validateDates = function() {
+    const startDate = $startDateInput.val();
+    const endDate = $endDateInput.val();
+    
+    if (startDate && endDate && startDate > endDate) {
+      showToast('开始日期不能大于结束日期，请重新选择', 'warning', 3000);
+      // 将结束日期设置为开始日期
+      $endDateInput.val(startDate);
+    }
+  };
+  
+  $startDateInput.off('change.dateValidation').on('change.dateValidation', validateDates);
+  $endDateInput.off('change.dateValidation').on('change.dateValidation', validateDates);
 }
 
 /**
@@ -713,35 +771,55 @@ function getIndicatorHelpData(pageKey) {
   const key = String(pageKey || '').trim();
   const map = {
     'workload': {
-      title: '工作量指标说明',
+      title: '客服工作量指标说明',
       items: [
-        { name: '总任务数', description: '筛选时间范围内分配给客服的随访任务数量。' },
-        { name: '已完成/进行中/待处理', description: '按任务状态划分的任务数量。' },
-        { name: '通话相关指标', description: '基于通话记录统计的拨打次数、接通次数、通话时长等。' },
+        { name: '分配任务数', description: '在筛选的时间范围内，分配给该客服的随访任务总数。' },
+        { name: '已完成', description: '该客服已完成的任务数量，即任务状态为"已完成"的数量。' },
+        { name: '进行中', description: '该客服正在处理的任务数量，任务状态为"进行中"。' },
+        { name: '待处理', description: '分配给该客服但尚未开始处理的任务数量。' },
+        { name: '总拨打次数', description: '该客服在随访过程中拨打电话的总次数，包括接通和未接通。' },
+        { name: '总接通次数', description: '该客服拨打电话后成功接通的次数。' },
+        { name: '总通话时长', description: '该客服所有接通电话的通话时长总和，单位为秒。' },
+        { name: '平均通话时长', description: '该客服每次接通电话的平均通话时长，计算方式为：总通话时长 ÷ 总接通次数。' },
       ],
     },
     'task-completion': {
       title: '任务完成情况指标说明',
       items: [
-        { name: '完成率', description: '已完成任务数 / 总任务数 × 100%。' },
-        { name: '完成数', description: '任务状态为已完成的数量。' },
-        { name: '未完成数', description: '非已完成状态的数量（待处理/进行中等）。' },
+        { name: '总任务数', description: '在筛选的时间范围内，系统中所有随访任务的总数。' },
+        { name: '已完成任务数', description: '任务状态为"已完成"的任务数量。' },
+        { name: '未完成任务数', description: '任务状态为"待处理"或"进行中"的任务数量。' },
+        { name: '完成率', description: '已完成任务占总任务数的百分比，计算方式为：已完成任务数 ÷ 总任务数 × 100%。' },
+        { name: '客服完成情况', description: '显示每位客服的任务完成数量和完成率，帮助了解团队成员的工作效率。' },
+        { name: '任务类型分布', description: '按不同任务类型（如普通随访、VIP随访、复查提醒等）统计的任务数量分布。' },
       ],
     },
     'call-connection': {
       title: '电话接通率指标说明',
       items: [
-        { name: '接通率', description: '接通次数 / 拨打次数 × 100%。' },
-        { name: '未接原因', description: '按通话结果/未接原因分类汇总。' },
-        { name: '通话时长', description: '已接通通话的时长统计（秒）。' },
+        { name: '总拨打次数', description: '在筛选的时间范围内，客服拨打电话的总次数。' },
+        { name: '接通次数', description: '成功接通的电话数量，即客户接听了电话的次数。' },
+        { name: '接通率', description: '接通次数占拨打次数的百分比，计算方式为：接通次数 ÷ 总拨打次数 × 100%。接通率越高，说明联系效率越好。' },
+        { name: '未接听', description: '客户未接听电话的次数，包括无人接听、关机等情况。' },
+        { name: '占线/忙', description: '拨打时对方正在通话中或忙碌状态的次数。' },
+        { name: '呼叫失败', description: '因网络、号码错误等原因导致呼叫失败的次数。' },
+        { name: '平均通话时长', description: '所有接通电话的平均通话时长，单位为秒。' },
+        { name: '每日接通率趋势', description: '按日期展示接通率变化趋势，帮助分析接通情况的时间规律。' },
       ],
     },
     'followup-quality': {
-      title: '随访质量指标说明',
+      title: '随访质量评估指标说明',
       items: [
-        { name: '平均通话时长', description: '有效随访记录的平均通话时长。' },
-        { name: '客户配合度', description: '随访记录中客户配合度评分的分布与均值。' },
-        { name: '录音完整性', description: '是否存在录音/转录等质量相关统计。' },
+        { name: '有效随访数', description: '在筛选时间范围内，联系结果为"正常结束"、"确定复查"、"自行前往"的随访记录数量。' },
+        { name: '平均配合度', description: '所有有效随访记录的客户配合度评分平均值，评分范围0-5分，分数越高表示客户配合度越好。' },
+        { name: '平均时长', description: '所有有效随访记录的平均通话时长，单位为秒。' },
+        { name: '优质率', description: '客户配合度≥4分的随访记录占比，反映高质量随访的比例。' },
+        { name: '低质率', description: '客户配合度≤2分的随访记录占比，反映低质量随访的比例。' },
+        { name: '录音完整率', description: '有录音的随访记录占有效随访总数的比例，反映随访记录的完整性。' },
+        { name: '内容完整率', description: '填写了随访内容的记录占有效随访总数的比例。' },
+        { name: '二次随访率', description: '同一客户完成2次及以上随访任务的客户占比，反映客户的持续服务情况。' },
+        { name: '配合度分布', description: '按0-5分展示各评分段的随访数量和占比，了解整体质量分布情况。' },
+        { name: '客服随访质量明细', description: '展示每位客服的随访质量数据，包括有效随访数、通话时长、配合度、优质率、录音率等指标。' },
       ],
     },
     'followup-detail': {
@@ -757,28 +835,37 @@ function getIndicatorHelpData(pageKey) {
         { name: '配合度', description: '客服对客户在随访过程中配合程度的评分，范围0-5分。不同分数用不同颜色的徽章展示：5分绿色、4分蓝色、3分橙色、2分红色、1分深红、0分灰色。' },
         { name: '联系结果', description: '本次随访的联系状态，如"已完成但未提交记录"、"正常结束"、"其他/特殊情况"等。' },
         { name: '订单金额', description: '与本次随访相关的订单金额，格式化显示为人民币金额（保留两位小数）；如果没有订单金额则不显示此字段。' },
-        { name: '任务描述', description: '随访任务的详细描述信息，已去除富文本HTML标签保留纯文本；当内容超过200个字符时，仅显示前60个字符并提供"展开"按钮查看完整内容，点击"折叠"可以收起。' },
-        { name: '随访内容', description: '客服记录的本次随访具体内容和客户反馈，已去除富文本HTML标签保留纯文本；当内容超过200个字符时，仅显示前80个字符并提供"展开"按钮查看完整内容；未提交随访记录时显示"未提交随访记录"或"无随访记录"。' },
-        { name: '上传图片', description: '随访过程中客服上传的相关图片数量，显示为"X张"；如果没有上传图片则不显示此字段。' },
-        { name: '录音', description: '随访通话录音，支持在线播放；录音播放器右侧提供菜单按钮，可下载录音文件或复制录音地址（已做iOS/Android兼容处理）；如果没有录音则不显示此字段。' },
-        { name: '转录对话', description: '录音的AI自动转录文本，点击"查看转录对话"按钮可展开，以对话形式展示客服与客户的交流内容（区分客服和客户的发言）；如果没有转录文本或没有录音则不显示此功能。' },
+        { name: '任务描述', description: '随访任务的详细描述信息，通常包括订单号、复查项目等内容；当内容较长时，系统会自动折叠显示，点击"展开"按钮可查看完整内容。' },
+        { name: '随访内容', description: '客服记录的本次随访具体内容和客户反馈；内容较长时会自动折叠；如果客服未提交随访记录，会显示"未提交随访记录"或"无随访记录"。' },
+        { name: '上传图片', description: '随访过程中客服上传的相关图片数量；如果没有上传图片则不显示此字段。' },
+        { name: '录音', description: '随访通话录音，支持在线播放；录音播放器右侧提供菜单按钮，可下载录音文件或复制录音地址；如果没有录音则不显示此字段。' },
+        { name: '转录对话', description: '录音的自动语音转文字内容，点击"查看转录对话"按钮可展开，以对话形式展示客服与客户的交流内容；如果没有转录文本或没有录音则不显示此功能。' },
       ],
     },
     'reexam-statistics': {
-      title: '复查统计指标说明',
+      title: '复查情况统计指标说明',
       items: [
-        { name: '复查次数', description: '有效随访后客户产生新订单的次数。' },
-        { name: '复查率', description: '复查次数 / 有效随访次数 × 100%。' },
-        { name: '平均间隔', description: '从随访到复查订单的平均天数。' },
-        { name: '收入', description: '按“随访后第一单”汇总的订单金额。' },
+        { name: '有效随访数', description: '在筛选时间范围内，联系结果为有效状态的随访记录数量。' },
+        { name: '复查客户数', description: '在随访后产生新订单的客户数量。' },
+        { name: '复查次数', description: '随访后客户产生的新订单总次数。' },
+        { name: '复查率', description: '产生复查订单的客户占有效随访客户的百分比，计算方式为：复查客户数 ÷ 有效随访客户数 × 100%。' },
+        { name: '平均复查间隔', description: '从随访完成时间到客户产生复查订单的平均天数，反映随访对复查的促进效果。' },
+        { name: '复查收入', description: '所有随访后复查订单的金额总和，反映随访工作带来的经济效益。' },
+        { name: '客服复查转化', description: '按客服统计的复查转化情况，包括每位客服的有效随访数、复查数和复查率。' },
+        { name: '任务类型复查分布', description: '按不同任务类型统计的复查转化情况，了解哪类任务的复查效果更好。' },
       ],
     },
     'reexam-detail': {
       title: '复查明细字段说明',
       items: [
-        { name: '随访前订单', description: '客户在随访前最近一次订单信息。' },
-        { name: '客服随访', description: '随访任务与随访时间信息。' },
-        { name: '随访后订单', description: '随访后产生的第一笔订单，视为有效复查。' },
+        { name: '客户姓名', description: '产生复查行为的客户姓名。' },
+        { name: '随访前订单号', description: '客户在接受随访前最近一次的体检订单编号。' },
+        { name: '随访前订单金额', description: '随访前订单的金额。' },
+        { name: '随访客服', description: '负责该客户随访的客服人员姓名。' },
+        { name: '随访完成时间', description: '客服完成该客户随访任务的时间。' },
+        { name: '随访后订单号', description: '客户在随访后产生的第一笔体检订单编号，该订单视为复查订单。' },
+        { name: '随访后订单金额', description: '复查订单的金额。' },
+        { name: '复查间隔天数', description: '从随访完成到客户产生复查订单的天数。' },
       ],
     },
   };

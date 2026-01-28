@@ -102,51 +102,44 @@ function renderStaffDetail(data) {
     return;
   }
 
-  let html = '';
+  let html = `
+    <div class="table-container">
+      <table class="mobile-data-table">
+        <thead>
+          <tr>
+            <th>客服</th>
+            <th>有效随访</th>
+            <th>通话时长</th>
+            <th>配合度</th>
+            <th>优质率</th>
+            <th>录音率</th>
+          </tr>
+        </thead>
+        <tbody>
+  `;
+  
   data.forEach((item) => {
     const cooperationClass = item.avgCooperation >= 4.5 ? 'coop-5' : 
                               item.avgCooperation >= 4.0 ? 'coop-4' : 
                               item.avgCooperation >= 3.5 ? 'coop-3' : 'coop-2';
     
     html += `
-      <div class="staff-detail-card">
-        <div class="staff-detail-header">
-          <div class="staff-name">${item.staffName}</div>
-          <div class="cooperation-badge ${cooperationClass}">${(item.avgCooperation || 0).toFixed(2)}</div>
-        </div>
-        <div class="staff-detail-grid">
-          <div class="detail-item">
-            <div class="detail-label">有效随访</div>
-            <div class="detail-value">${item.validFollowups}</div>
-          </div>
-          <div class="detail-item">
-            <div class="detail-label">通话时长</div>
-            <div class="detail-value">${item.avgCallDuration}秒</div>
-          </div>
-          <div class="detail-item">
-            <div class="detail-label">优质率(≥4分)</div>
-            <div class="detail-value">${item.highCooperationRate || '0%'}</div>
-          </div>
-          <div class="detail-item">
-            <div class="detail-label">低质率(≤2分)</div>
-            <div class="detail-value">${item.lowCooperationRate || '0%'}</div>
-          </div>
-          <div class="detail-item">
-            <div class="detail-label">录音完整</div>
-            <div class="detail-value">${item.recordingRate || '0%'}</div>
-          </div>
-          <div class="detail-item">
-            <div class="detail-label">内容完整</div>
-            <div class="detail-value">${item.contentCompleteRate || '0%'}</div>
-          </div>
-          <div class="detail-item">
-            <div class="detail-label">二次随访</div>
-            <div class="detail-value">${item.secondFollowupRate || '0%'}</div>
-          </div>
-        </div>
-      </div>
+      <tr>
+        <td><strong>${item.staffName}</strong></td>
+        <td>${item.validFollowups}</td>
+        <td>${item.avgCallDuration}秒</td>
+        <td><span class="cooperation-badge-sm ${cooperationClass}">${(item.avgCooperation || 0).toFixed(2)}</span></td>
+        <td>${item.highCooperationRate || '0%'}</td>
+        <td>${item.recordingRate || '0%'}</td>
+      </tr>
     `;
   });
+  
+  html += `
+        </tbody>
+      </table>
+    </div>
+  `;
 
   $('#staffDetailList').html(html);
   $('#staffDetailCard').show();

@@ -178,14 +178,14 @@ function renderDetails(data) {
         <div class="detail-top">
           <div class="detail-title">
             <div class="customer-name">${escapeHtml(item.customerName || '未知')}</div>
-            <div class="detail-subtitle">
-              <span class="detail-subitem"><i class="fas fa-user-tie"></i>${escapeHtml(item.staffName || '--')}</span>
-              <span class="detail-subitem"><i class="fas fa-clock"></i>${escapeHtml(formatDateTime(item.completeTime))}</span>
+            <div class="detail-badges">
+              <span class="task-type-chip">${escapeHtml(item.taskType || '未分类')}</span>
+              <span class="task-status ${statusClass}">${escapeHtml(statusText)}</span>
             </div>
           </div>
-          <div class="detail-badges">
-            <span class="task-type-chip">${escapeHtml(item.taskType || '未分类')}</span>
-            <span class="task-status ${statusClass}">${escapeHtml(statusText)}</span>
+          <div class="detail-subtitle">
+            <span class="detail-subitem"><i class="fas fa-user-tie"></i>${escapeHtml(item.staffName || '--')}</span>
+            <span class="detail-subitem"><i class="fas fa-clock"></i>${escapeHtml(formatDateTime(item.completeTime))}</span>
           </div>
         </div>
 
