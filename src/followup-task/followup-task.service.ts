@@ -11,6 +11,7 @@ import {
 } from "./dto/followup-task-statistics.dto";
 import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
+import { FollowupTaskOperationLog } from "./entities/followup-task-operation-log.entity";
 import { FollowupRecordService } from "../followup-record/followup-record.service";
 import { CreateFollowupRecordDto } from "../followup-record/dto/create-followup-record.dto";
 
@@ -22,8 +23,11 @@ export class FollowupTaskService {
     @InjectRepository(FollowupTask)
     private FollowupTaskRepository: Repository<FollowupTask>,
     private readonly followupRecordService: FollowupRecordService,
-    private readonly dataSource: DataSource
+    private readonly dataSource: DataSource,
+    @InjectRepository(FollowupTaskOperationLog)
+    private followupTaskOperationLogRepository: Repository<FollowupTaskOperationLog>,
   ) {}
+
 
   async create(
     createFollowupTaskDto: CreateFollowupTaskDto
@@ -883,9 +887,16 @@ export class FollowupTaskService {
 
   async update(
     id: number,
-    updateFollowupTaskDto: UpdateFollowupTaskDto
+    updateFollowupTaskDto: UpdateFollowupTaskDto,
+    operatorName?: string,
+    operatorRole?: string,
+    clientIp?: string,
+    userAgent?: string,
+    operatorId?: number
   ): Promise<FollowupTask> {
     const task = await this.findOne(id);
+    // old snapshot for diff
+    const oldSnapshot = { ...task };
 
     // 验证时间字段
     if (
@@ -942,12 +953,135 @@ export class FollowupTaskService {
       }
     }
 
-    Object.assign(task, {
+    // apply updates
+    const newTaskData = {
+      ...task,
       ...updateFollowupTaskDto,
       update_time: new Date(),
-    });
+    };
 
-    return this.FollowupTaskRepository.save(task);
+    const savedTask = await this.FollowupTaskRepository.save(newTaskData);
+
+    // build description of changes
+    try {
+      const changedKeys = Object.keys(updateFollowupTaskDto).filter((k) => {
+        const oldVal = (oldSnapshot as any)[k];
+        const newVal = (updateFollowupTaskDto as any)[k];
+        // normalize dates to ISO for comparison
+        const oldStr =
+          oldVal instanceof Date ? oldVal.toISOString() : oldVal === undefined || oldVal === null ? "" : String(oldVal);
+        const newStr =
+          newVal instanceof Date ? new Date(newVal).toISOString() : newVal === undefined || newVal === null ? "" : String(newVal);
+        return oldStr !== newStr;
+      });
+
+      let description = "";
+      if (changedKeys.length > 0) {
+        const parts: string[] = [];
+        for (const key of changedKeys) {
+          const oldVal = (oldSnapshot as any)[key];
+          const newVal = (updateFollowupTaskDto as any)[key];
+          // format values
+          const formatValue = (v: any) => {
+            if (v === undefined || v === null) return "";
+            if (v instanceof Date) return v.toLocaleString("zh-CN");
+            // try parse ISO date string
+            if (typeof v === "string" && !isNaN(Date.parse(v))) {
+              return new Date(v).toLocaleString("zh-CN");
+            }
+            return String(v);
+          };
+
+          const oldStr = formatValue(oldVal);
+          const newStr = formatValue(newVal);
+
+          // Map common keys to Chinese phrases
+          if (key === "status") {
+            const statusLabelMap: Record<string, string> = {
+              pending: "待处理",
+              processing: "进行中",
+              "处理中": "进行中",
+              completed: "已完成",
+              cancelled: "已取消",
+              "待处理": "待处理",
+              "已完成": "已完成",
+              "已取消": "已取消",
+              "进行中": "进行中",
+            };
+            const normalized = statusLabelMap[String(newVal)] || newStr;
+            parts.push(`状态修改为${normalized}`);
+          } else if (key === "staff_id" || key === "staffId") {
+            // try resolve staff name if possible
+            let staffName = newStr;
+            try {
+              if (newVal) {
+                const rows: any[] = await this.dataSource.query(
+                  "SELECT Name FROM User WHERE ID = ? LIMIT 1",
+                  [newVal]
+                );
+                if (rows && rows.length > 0 && rows[0].Name) {
+                  staffName = rows[0].Name;
+                }
+              }
+            } catch (err) {
+              // ignore lookup errors, fallback to id
+            }
+            parts.push(`客服人员修改为${staffName}`);
+          } else if (key === "dict_id" || key === "dictId") {
+            // resolve dict name
+            let dictName = newStr;
+            try {
+              if (newVal) {
+                const rows: any[] = await this.dataSource.query(
+                  "SELECT name FROM Followup_Task_Dict WHERE id = ? LIMIT 1",
+                  [newVal]
+                );
+                if (rows && rows.length > 0 && rows[0].name) {
+                  dictName = rows[0].name;
+                }
+              }
+            } catch (err) {
+              // ignore lookup errors, fallback to id
+            }
+            parts.push(`随访任务类型修改为${dictName}`);
+          } else if (key === "startDateTime" || key === "start_date" || key === "start_time") {
+            parts.push(`任务开始时间修改为${newStr}`);
+          } else if (key === "endDateTime" || key === "end_date" || key === "end_time") {
+            parts.push(`任务截止时间修改为${newStr}`);
+          } else if (key === "contact_method") {
+            parts.push(`联系方式修改为${newStr}`);
+          } else if (key === "contact_result") {
+            parts.push(`联系结果修改为${newStr}`);
+          } else if (key === "notes" || key === "description" || key === "taskNotes") {
+            parts.push(`任务备注修改为${newStr}`);
+          } else if (key === "priority") {
+            parts.push(`优先级修改为${newStr}`);
+          } else {
+            // fallback: show field name and new value
+            parts.push(`字段(${key})修改为${newStr}`);
+          }
+        }
+        description = parts.join("； ");
+      } else {
+        description = "未改变任何字段";
+      }
+
+      // persist operation log (only allowed columns)
+      const op = this.followupTaskOperationLogRepository.create({
+        taskId: savedTask.id,
+        operatorId: operatorId || null,
+        operatorName: operatorName || null,
+        description: description,
+        createTime: new Date(),
+      });
+
+      await this.followupTaskOperationLogRepository.save(op);
+      this.logger.log(`🔒 已记录随访任务编辑日志: task=${savedTask.id}, operator=${operatorName || operatorId}`);
+    } catch (err) {
+      this.logger.error("记录随访任务编辑日志失败: " + (err && err.message ? err.message : String(err)));
+    }
+
+    return savedTask;
   }
 
   /**
@@ -963,7 +1097,11 @@ export class FollowupTaskService {
     id: number,
     status: string,
     currentUserId?: number,
-    sessionId?: string
+    sessionId?: string,
+    operatorName?: string,
+    operatorRole?: string,
+    clientIp?: string,
+    userAgent?: string
   ): Promise<FollowupTask> {
     const task = await this.findOne(id);
     const oldStatus = task.status;
@@ -976,6 +1114,27 @@ export class FollowupTaskService {
 
     // 如果状态发生了变化，检查是否需要自动创建随访记录
     if (oldStatus !== status) {
+      // 记录操作审计（尽量在最开始记录，保证即使后续出错也有审计）
+      try {
+        const statusLabelMap: Record<string, string> = {
+          pending: "待处理",
+          processing: "进行中",
+          completed: "已完成",
+          cancelled: "已取消",
+        };
+        const statusLabel = statusLabelMap[status] || status;
+        const op = this.followupTaskOperationLogRepository.create({
+          taskId: task.id,
+          operatorId: currentUserId || null,
+          operatorName: operatorName || null,
+          description: `状态修改为${statusLabel}`,
+          createTime: new Date(),
+        });
+        await this.followupTaskOperationLogRepository.save(op);
+        this.logger.log(`🔒 已记录随访任务操作日志: task=${task.id}, operator=${operatorName || currentUserId}`);
+      } catch (err) {
+        this.logger.error("记录随访任务操作日志失败: " + (err && err.message ? err.message : String(err)));
+      }
       this.logger.log(
         `任务 ${id} 状态从 ${oldStatus} 变更为 ${status}，检查是否需要自动创建随访记录`
       );
