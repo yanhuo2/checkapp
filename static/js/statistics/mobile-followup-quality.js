@@ -6,6 +6,10 @@ let cooperationChart = null;
 
 $(document).ready(function() {
   loadStaffList();
+  // 初始化自定义时间范围选择器
+  if (typeof initCustomDateRange === 'function') {
+    initCustomDateRange('timeRange');
+  }
   // 页面加载后默认查询本月数据
   setTimeout(() => loadData(), 500);
 });
@@ -43,6 +47,18 @@ function loadData() {
   $('#loadingOverlay').css('display', 'flex');
 
   const params = { timeRange };
+  
+  // 如果是自定义时间范围，添加开始和结束日期
+  if (timeRange === 'custom' && typeof getCustomDateRange === 'function') {
+    const customRange = getCustomDateRange();
+    if (customRange.startDate) {
+      params.startDate = customRange.startDate;
+    }
+    if (customRange.endDate) {
+      params.endDate = customRange.endDate;
+    }
+  }
+  
   if (staffIds.length > 0 && staffIds.length < $('#staffSelect option').length) {
     params.staffIds = staffIds.join(',');
   }
@@ -59,7 +75,7 @@ function loadData() {
       renderCooperation(distResp.data);
     }
     if (staffResp.code === 200 && staffResp.data) {
-      renderStaffRanking(staffResp.data);
+      renderStaffDetail(staffResp.data);
     }
   }).catch(() => {
     showError('数据加载失败');
@@ -80,38 +96,60 @@ function renderSummary(data) {
   $('#summaryCard').show();
 }
 
-function renderStaffRanking(data) {
+function renderStaffDetail(data) {
   if (!data || data.length === 0) {
-    $('#staffRankingCard').hide();
+    $('#staffDetailCard').hide();
     return;
   }
 
   let html = '';
-  data.slice(0, 10).forEach((item, index) => {
-    const rankClass = index < 3 ? 'rank-top' : '';
+  data.forEach((item) => {
     const cooperationClass = item.avgCooperation >= 4.5 ? 'coop-5' : 
                               item.avgCooperation >= 4.0 ? 'coop-4' : 
                               item.avgCooperation >= 3.5 ? 'coop-3' : 'coop-2';
     
     html += `
-      <div class="quality-item ${rankClass}">
-        <div class="quality-icon ${cooperationClass}">
-          ${index + 1}
+      <div class="staff-detail-card">
+        <div class="staff-detail-header">
+          <div class="staff-name">${item.staffName}</div>
+          <div class="cooperation-badge ${cooperationClass}">${(item.avgCooperation || 0).toFixed(2)}</div>
         </div>
-        <div class="quality-info" style="flex: 1;">
-          <div class="quality-name">${item.staffName}</div>
-          <div class="quality-stats">
-            随访${item.validFollowups}次 | 
-            配合度${(item.avgCooperation || 0).toFixed(2)} | 
-            优质率${item.highCooperationRate || '0%'}
+        <div class="staff-detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">有效随访</div>
+            <div class="detail-value">${item.validFollowups}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">通话时长</div>
+            <div class="detail-value">${item.avgCallDuration}秒</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">优质率(≥4分)</div>
+            <div class="detail-value">${item.highCooperationRate || '0%'}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">低质率(≤2分)</div>
+            <div class="detail-value">${item.lowCooperationRate || '0%'}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">录音完整</div>
+            <div class="detail-value">${item.recordingRate || '0%'}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">内容完整</div>
+            <div class="detail-value">${item.contentCompleteRate || '0%'}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">二次随访</div>
+            <div class="detail-value">${item.secondFollowupRate || '0%'}</div>
           </div>
         </div>
       </div>
     `;
   });
 
-  $('#staffRankingList').html(html);
-  $('#staffRankingCard').show();
+  $('#staffDetailList').html(html);
+  $('#staffDetailCard').show();
 }
 
 function renderCooperation(data) {

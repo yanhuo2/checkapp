@@ -5,6 +5,9 @@
 let taskChart = null;
 
 $(document).ready(function() {
+  // 初始化自定义日期范围功能
+  initCustomDateRange('timeRange');
+  
   loadStaffList();
   // 页面加载后默认查询本月数据
   setTimeout(() => loadData(), 500);
@@ -44,6 +47,13 @@ function loadData() {
   $('#loadingOverlay').css('display', 'flex');
 
   const params = { timeRange };
+  if (timeRange === 'custom') {
+    const customRange = getCustomDateRange();
+    if (customRange) {
+      params.startDate = customRange.startDate;
+      params.endDate = customRange.endDate;
+    }
+  }
   if (staffIds.length > 0 && staffIds.length < $('#staffSelect option').length) {
     params.staffIds = staffIds.join(',');
   }

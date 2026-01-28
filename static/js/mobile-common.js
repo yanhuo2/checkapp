@@ -593,6 +593,122 @@ function ensureIndicatorHelpSheet() {
   document.body.appendChild(sheet);
 }
 
+/**
+ * 初始化自定义时间范围选择器
+ * @param {string} selectId - 时间范围select元素的ID
+ * @param {Object} options - 配置选项
+ */
+function initCustomDateRange(selectId, options) {
+  const $select = $('#' + selectId);
+  if ($select.length === 0) return;
+  
+  const config = Object.assign({
+    startDateId: 'customStartDate',
+    endDateId: 'customEndDate',
+    onChange: null
+  }, options || {});
+  
+  // 检查是否已有"自定义"选项
+  if ($select.find('option[value="custom"]').length === 0) {
+    $select.append('<option value="custom">自定义</option>');
+  }
+  
+  // 创建日期输入容器（如果不存在）
+  let $dateContainer = $('#custom-date-container');
+  if ($dateContainer.length === 0) {
+    $dateContainer = $('<div>', {
+      id: 'custom-date-container',
+      class: 'filter-date-range',
+      style: 'display: none;'
+    });
+    
+    // 创建开始日期输入
+    const $startDateDiv = $('<div>', { style: 'margin-bottom: 12px;' });
+    $startDateDiv.append($('<div>', { 
+      class: 'filter-label', 
+      text: '开始日期',
+      style: 'margin-top: 0;'
+    }));
+    $startDateDiv.append($('<input>', {
+      type: 'date',
+      id: config.startDateId,
+      class: 'filter-select',
+      style: 'margin-bottom: 0;'
+    }));
+    
+    // 创建结束日期输入
+    const $endDateDiv = $('<div>');
+    $endDateDiv.append($('<div>', { 
+      class: 'filter-label',
+      text: '结束日期'
+    }));
+    $endDateDiv.append($('<input>', {
+      type: 'date',
+      id: config.endDateId,
+      class: 'filter-select',
+      style: 'margin-bottom: 0;'
+    }));
+    
+    $dateContainer.append($startDateDiv, $endDateDiv);
+    $select.after($dateContainer);
+  }
+  
+  // 监听时间范围选择变化
+  $select.off('change.customDateRange').on('change.customDateRange', function() {
+    const value = $(this).val();
+    if (value === 'custom') {
+      $dateContainer.addClass('show').slideDown(200);
+      // 设置默认日期为本月
+      const today = new Date();
+      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+      $('#' + config.startDateId).val(formatDateForInput(firstDay));
+      $('#' + config.endDateId).val(formatDateForInput(today));
+    } else {
+      $dateContainer.removeClass('show').slideUp(200);
+    }
+    
+    if (config.onChange) {
+      config.onChange(value);
+    }
+  });
+  
+  // 触发初始状态检查
+  if ($select.val() === 'custom') {
+    $dateContainer.addClass('show').show();
+  }
+}
+
+/**
+ * 格式化日期为input[type=date]格式
+ */
+function formatDateForInput(date) {
+  if (!date) return '';
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * 获取自定义日期范围
+ * @param {Object} config - 配置
+ * @returns {Object} {startDate, endDate}
+ */
+function getCustomDateRange(config) {
+  config = config || {};
+  const startDateId = config.startDateId || 'customStartDate';
+  const endDateId = config.endDateId || 'customEndDate';
+  
+  const startDate = $('#' + startDateId).val();
+  const endDate = $('#' + endDateId).val();
+  
+  return {
+    startDate: startDate || null,
+    endDate: endDate || null
+  };
+}
+
 function getIndicatorHelpData(pageKey) {
   const key = String(pageKey || '').trim();
   const map = {
@@ -631,9 +747,21 @@ function getIndicatorHelpData(pageKey) {
     'followup-detail': {
       title: '随访明细字段说明',
       items: [
-        { name: '电话', description: '已自动去除 0086/+86 前缀，仅展示手机号。' },
-        { name: '任务描述/随访内容', description: '已去除富文本标签；内容过长可点击“更多”查看完整内容。' },
-        { name: '录音', description: '支持播放；菜单中可下载录音或复制录音地址（iOS/安卓已做兼容）。' },
+        { name: '客户姓名', description: '被随访客户的姓名，显示在每条记录的标题位置。' },
+        { name: '客服人员', description: '负责该随访任务的客服人员姓名，显示在客户姓名下方。' },
+        { name: '完成时间', description: '随访任务的完成时间，显示在客服姓名旁边。' },
+        { name: '任务类型', description: '随访任务的分类，如"普通检后复查任务"、"VIP检后随访任务"等，显示在右上角标签位置。' },
+        { name: '任务状态', description: '任务的当前状态：待处理、进行中、已完成。已完成显示为绿色，进行中显示为蓝色，待处理显示为橙色。' },
+        { name: '电话', description: '客户联系电话，已自动去除 0086/+86 前缀，仅展示11位手机号；若无电话显示为"--"。' },
+        { name: '通话', description: '本次随访的实际通话时长，单位为秒；未通话时显示为"0秒"。' },
+        { name: '配合度', description: '客服对客户在随访过程中配合程度的评分，范围0-5分。不同分数用不同颜色的徽章展示：5分绿色、4分蓝色、3分橙色、2分红色、1分深红、0分灰色。' },
+        { name: '联系结果', description: '本次随访的联系状态，如"已完成但未提交记录"、"正常结束"、"其他/特殊情况"等。' },
+        { name: '订单金额', description: '与本次随访相关的订单金额，格式化显示为人民币金额（保留两位小数）；如果没有订单金额则不显示此字段。' },
+        { name: '任务描述', description: '随访任务的详细描述信息，已去除富文本HTML标签保留纯文本；当内容超过200个字符时，仅显示前60个字符并提供"展开"按钮查看完整内容，点击"折叠"可以收起。' },
+        { name: '随访内容', description: '客服记录的本次随访具体内容和客户反馈，已去除富文本HTML标签保留纯文本；当内容超过200个字符时，仅显示前80个字符并提供"展开"按钮查看完整内容；未提交随访记录时显示"未提交随访记录"或"无随访记录"。' },
+        { name: '上传图片', description: '随访过程中客服上传的相关图片数量，显示为"X张"；如果没有上传图片则不显示此字段。' },
+        { name: '录音', description: '随访通话录音，支持在线播放；录音播放器右侧提供菜单按钮，可下载录音文件或复制录音地址（已做iOS/Android兼容处理）；如果没有录音则不显示此字段。' },
+        { name: '转录对话', description: '录音的AI自动转录文本，点击"查看转录对话"按钮可展开，以对话形式展示客服与客户的交流内容（区分客服和客户的发言）；如果没有转录文本或没有录音则不显示此功能。' },
       ],
     },
     'reexam-statistics': {

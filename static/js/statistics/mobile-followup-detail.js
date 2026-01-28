@@ -9,6 +9,13 @@ let totalPages = 1;
 $(function () {
   loadStaffList();
   loadTaskTypes();
+  // 初始化自定义时间范围选择器
+  if (typeof initCustomDateRange === 'function') {
+    initCustomDateRange('timeRange', {
+      startDateId: 'customStartDate',
+      endDateId: 'customEndDate'
+    });
+  }
   loadData();
   // 进入数据区域后固定分页（避免必须滚动到底部）
   if (typeof initializeFixedPagination === 'function') {
@@ -84,6 +91,17 @@ function loadPage(page) {
     page: page,
     pageSize: 10
   };
+
+  // 如果是自定义时间范围，添加开始和结束日期
+  if (timeRange === 'custom' && typeof getCustomDateRange === 'function') {
+    const customRange = getCustomDateRange();
+    if (customRange.startDate) {
+      params.startDate = customRange.startDate;
+    }
+    if (customRange.endDate) {
+      params.endDate = customRange.endDate;
+    }
+  }
 
   // 添加客服筛选（如果不是全选）
   if (staffIds.length > 0 && staffIds.length < $('#staffSelect option').length) {
@@ -199,24 +217,22 @@ function renderDetails(data) {
         <div class="detail-section">
           <div class="section-title">任务描述</div>
           <div class="section-content">
-            ${hasTaskDescription ? `
-              <span>${escapeHtml(taskDescriptionPreview)}</span>
-              ${plainTaskDescription.length > 60 ? `
-                <button type="button" class="task-more-btn" data-title="任务描述" data-content="${escapeHtml(plainTaskDescription)}" onclick="showTextModal(this.dataset.title, this.dataset.content); return false;">更多</button>
-              ` : ''}
-            ` : '--'}
+            ${hasTaskDescription ? (plainTaskDescription.length > 200 ? `
+              <span class="section-content-text collapsed" id="task-desc-preview-${item.id || item.recordId}">${escapeHtml(taskDescriptionPreview)}</span>
+              <span class="section-content-full" id="task-desc-full-${item.id || item.recordId}">${escapeHtml(plainTaskDescription)}</span>
+              <button type="button" class="task-more-btn" id="task-desc-toggle-${item.id || item.recordId}" onclick="toggleContentExpand('task-desc', '${item.id || item.recordId}'); return false;">展开</button>
+            ` : escapeHtml(plainTaskDescription)) : '--'}
           </div>
         </div>
 
         <div class="detail-section">
           <div class="section-title">随访内容</div>
           <div class="section-content">
-            ${hasFollowupContent ? `
-              <span>${escapeHtml(followupContentPreview)}</span>
-              ${plainFollowupContent.length > 80 ? `
-                <button type="button" class="task-more-btn" data-title="随访内容" data-content="${escapeHtml(plainFollowupContent)}" onclick="showTextModal(this.dataset.title, this.dataset.content); return false;">更多</button>
-              ` : ''}
-            ` : '--'}
+            ${hasFollowupContent ? (plainFollowupContent.length > 200 ? `
+              <span class="section-content-text collapsed" id="followup-content-preview-${item.id || item.recordId}">${escapeHtml(followupContentPreview)}</span>
+              <span class="section-content-full" id="followup-content-full-${item.id || item.recordId}">${escapeHtml(plainFollowupContent)}</span>
+              <button type="button" class="task-more-btn" id="followup-content-toggle-${item.id || item.recordId}" onclick="toggleContentExpand('followup-content', '${item.id || item.recordId}'); return false;">展开</button>
+            ` : escapeHtml(plainFollowupContent)) : '--'}
           </div>
         </div>
         ${item.uploadedImagesCount > 0 ? `
@@ -647,4 +663,37 @@ function downloadRecording() {
   }
   document.body.removeChild(link);
   closeAudioActionSheet();
+}
+
+/**
+ * 切换内容展开/折叠
+ * @param {string} type - 内容类型：'task-desc' 或 'followup-content'
+ * @param {string} id - 记录ID
+ */
+function toggleContentExpand(type, id) {
+  const previewEl = document.getElementById(`${type}-preview-${id}`);
+  const fullEl = document.getElementById(`${type}-full-${id}`);
+  const toggleBtn = document.getElementById(`${type}-toggle-${id}`);
+  
+  if (!previewEl || !fullEl || !toggleBtn) {
+    return;
+  }
+  
+  const isExpanded = fullEl.classList.contains('expanded');
+  
+  if (isExpanded) {
+    // 折叠
+    previewEl.classList.remove('collapsed');
+    fullEl.classList.remove('expanded');
+    previewEl.style.display = 'inline';
+    fullEl.style.display = 'none';
+    toggleBtn.textContent = '展开';
+  } else {
+    // 展开
+    previewEl.classList.add('collapsed');
+    fullEl.classList.add('expanded');
+    previewEl.style.display = 'none';
+    fullEl.style.display = 'inline';
+    toggleBtn.textContent = '折叠';
+  }
 }

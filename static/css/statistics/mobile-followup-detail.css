@@ -141,3 +141,32 @@
   border-radius: 12px;
   padding: 10px 12px;
 }
+
+/* 可折叠内容样式 */
+.section-content-text {
+  display: inline;
+}
+
+.section-content-text.collapsed {
+  display: inline;
+}
+
+.section-content-full {
+  display: none;
+}
+
+.section-content-full.expanded {
+  display: inline;
+}
+
+.task-more-btn {
+  color: #667eea;
+  font-weight: 700;
+  font-size: 13px;
+  margin-left: 4px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}

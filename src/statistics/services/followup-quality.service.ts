@@ -51,7 +51,24 @@ export class FollowupQualityService {
         }
       }
 
-      return results.filter(r => r.validFollowups > 0);
+      // 过滤有效数据并按质量指标排序
+      // 排序优先级：1. 平均配合度（降序）2. 优质率（降序）3. 有效随访数（降序）
+      return results
+        .filter(r => r.validFollowups > 0)
+        .sort((a, b) => {
+          // 首先按平均配合度降序
+          if (b.avgCooperation !== a.avgCooperation) {
+            return b.avgCooperation - a.avgCooperation;
+          }
+          // 其次按优质率降序（去除百分号后比较）
+          const aHighRate = parseFloat(a.highCooperationRate.replace('%', ''));
+          const bHighRate = parseFloat(b.highCooperationRate.replace('%', ''));
+          if (bHighRate !== aHighRate) {
+            return bHighRate - aHighRate;
+          }
+          // 最后按有效随访数降序
+          return b.validFollowups - a.validFollowups;
+        });
     } catch (error) {
       this.logger.error(
         `获取随访质量统计失败: ${error.message}`,
