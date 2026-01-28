@@ -137,54 +137,77 @@ export class AbnormalClassificationService {
 
             this.logger.log(`统计AB类异常: ${startDate.toISOString()} ~ ${endDate.toISOString()}`);
 
-            // 1. 查询总检数量
-            const orderQuery = this.batchRepository
-                .createQueryBuilder()
-                .select('COUNT(DISTINCT o.ID)', 'total')
-                .from('orders', 'o')
-                .where('o.Order_Time >= :startDate', { startDate })
-                .andWhere('o.Order_Time < :endDate', { endDate });
+            this.logger.log(`统计AB类异常: ${startDate.toISOString()} ~ ${endDate.toISOString()}`);
 
-            if (hospitalId) {
-                orderQuery.andWhere('o.hospital_id = :hospitalId', { hospitalId });
-            }
+            // 并行执行所有数据库查询
+            const [
+                totalOrders,
+                aTypeCount,
+                bTypeCount,
+                aFollowupRate,
+                bFollowupRate
+            ] = await Promise.all([
+                // 1. 查询总检数量
+                (async () => {
+                    const orderQuery = this.batchRepository
+                        .createQueryBuilder()
+                        .select('COUNT(DISTINCT o.ID)', 'total')
+                        .from('orders', 'o')
+                        .where('o.Order_Time >= :startDate', { startDate })
+                        .andWhere('o.Order_Time < :endDate', { endDate });
 
-            const totalResult = await orderQuery.getRawOne();
-            const totalOrders = parseInt(totalResult?.total || '0');
+                    if (hospitalId) {
+                        orderQuery.andWhere('o.hospital_id = :hospitalId', { hospitalId });
+                    }
 
-            // 2. 查询A类异常数量(去重订单)
-            const aTypeQuery = this.batchRepository
-                .createQueryBuilder('batch')
-                .select('COUNT(DISTINCT batch.order_id)', 'count')
-                .innerJoin('orders', 'o', 'o.ID = batch.order_id')
-                .where('batch.classification_type = :type', { type: 'A' })
-                .andWhere('o.Order_Time >= :startDate', { startDate })
-                .andWhere('o.Order_Time < :endDate', { endDate });
+                    const totalResult = await orderQuery.getRawOne();
+                    return parseInt(totalResult?.total || '0');
+                })(),
 
-            if (hospitalId) {
-                aTypeQuery.andWhere('o.hospital_id = :hospitalId', { hospitalId });
-            }
+                // 2. 查询A类异常数量(去重订单)
+                (async () => {
+                    const aTypeQuery = this.batchRepository
+                        .createQueryBuilder('batch')
+                        .select('COUNT(DISTINCT batch.order_id)', 'count')
+                        .innerJoin('orders', 'o', 'o.ID = batch.order_id')
+                        .where('batch.classification_type = :type', { type: 'A' })
+                        .andWhere('o.Order_Time >= :startDate', { startDate })
+                        .andWhere('o.Order_Time < :endDate', { endDate });
 
-            const aTypeResult = await aTypeQuery.getRawOne();
-            const aTypeCount = parseInt(aTypeResult?.count || '0');
+                    if (hospitalId) {
+                        aTypeQuery.andWhere('o.hospital_id = :hospitalId', { hospitalId });
+                    }
 
-            // 3. 查询B类异常数量(去重订单)
-            const bTypeQuery = this.batchRepository
-                .createQueryBuilder('batch')
-                .select('COUNT(DISTINCT batch.order_id)', 'count')
-                .innerJoin('orders', 'o', 'o.ID = batch.order_id')
-                .where('batch.classification_type = :type', { type: 'B' })
-                .andWhere('o.Order_Time >= :startDate', { startDate })
-                .andWhere('o.Order_Time < :endDate', { endDate });
+                    const aTypeResult = await aTypeQuery.getRawOne();
+                    return parseInt(aTypeResult?.count || '0');
+                })(),
 
-            if (hospitalId) {
-                bTypeQuery.andWhere('o.hospital_id = :hospitalId', { hospitalId });
-            }
+                // 3. 查询B类异常数量(去重订单)
+                (async () => {
+                    const bTypeQuery = this.batchRepository
+                        .createQueryBuilder('batch')
+                        .select('COUNT(DISTINCT batch.order_id)', 'count')
+                        .innerJoin('orders', 'o', 'o.ID = batch.order_id')
+                        .where('batch.classification_type = :type', { type: 'B' })
+                        .andWhere('o.Order_Time >= :startDate', { startDate })
+                        .andWhere('o.Order_Time < :endDate', { endDate });
 
-            const bTypeResult = await bTypeQuery.getRawOne();
-            const bTypeCount = parseInt(bTypeResult?.count || '0');
+                    if (hospitalId) {
+                        bTypeQuery.andWhere('o.hospital_id = :hospitalId', { hospitalId });
+                    }
 
-            // 4. 计算百分比
+                    const bTypeResult = await bTypeQuery.getRawOne();
+                    return parseInt(bTypeResult?.count || '0');
+                })(),
+
+                // 4. 计算A类随访完成率
+                this.calculateFollowupRate('A', startDate, endDate, hospitalId),
+
+                // 5. 计算B类随访完成率
+                this.calculateFollowupRate('B', startDate, endDate, hospitalId)
+            ]);
+
+            // 6. 计算百分比
             const aTypePercentage = totalOrders > 0
                 ? ((aTypeCount / totalOrders) * 100).toFixed(2)
                 : '0.00';
@@ -192,11 +215,7 @@ export class AbnormalClassificationService {
                 ? ((bTypeCount / totalOrders) * 100).toFixed(2)
                 : '0.00';
 
-            // 5. 计算随访完成率
-            const aFollowupRate = await this.calculateFollowupRate('A', startDate, endDate, hospitalId);
-            const bFollowupRate = await this.calculateFollowupRate('B', startDate, endDate, hospitalId);
-
-            // 6. 生成统计周期描述
+            // 7. 生成统计周期描述
             const period = this.formatPeriod(query, startDate, endDate);
 
             return {
@@ -403,43 +422,44 @@ export class AbnormalClassificationService {
         hospitalId?: number,
     ): Promise<string> {
         try {
-            // 1. 查找该分类类型对应的所有订单ID
-            const orderIdsQuery = this.batchRepository
-                .createQueryBuilder('batch')
-                .select('DISTINCT batch.order_id', 'orderId')
-                .innerJoin('orders', 'o', 'o.ID = batch.order_id')
-                .where('batch.classification_type = :type', { type: classificationType })
-                .andWhere('o.Order_Time >= :startDate', { startDate })
-                .andWhere('o.Order_Time < :endDate', { endDate });
+            // 使用单一SQL查询直接在数据库层计算完成率
+            // 避免先查询大量ID到内存再进行IN查询的低效操作
+            let sql = `
+                SELECT 
+                    COUNT(DISTINCT ft.ID) as totalTasks,
+                    COUNT(DISTINCT CASE WHEN ft.status = 'completed' THEN ft.ID END) as completedTasks
+                FROM followup_task ft
+                WHERE ft.order_id IN (
+                    SELECT DISTINCT batch.order_id
+                    FROM abnormal_classification_batch batch
+                    INNER JOIN orders o ON o.ID = batch.order_id
+                    WHERE batch.classification_type = ?
+                    AND o.Order_Time >= ?
+                    AND o.Order_Time < ?
+            `;
+
+            const params: any[] = [classificationType, startDate, endDate];
 
             if (hospitalId) {
-                orderIdsQuery.andWhere('o.hospital_id = :hospitalId', { hospitalId });
+                sql += ` AND o.hospital_id = ?`;
+                params.push(hospitalId);
             }
 
-            const orderIdsResult = await orderIdsQuery.getRawMany();
-            const orderIds = orderIdsResult.map(r => r.orderId);
+            // 完成子查询括号
+            sql += ` )`;
 
-            if (orderIds.length === 0) {
+            const result = await this.batchRepository.query(sql, params);
+
+            if (!result || result.length === 0) {
                 return '0.00';
             }
 
-            // 2. 查询这些订单对应的所有随访任务
-            const tasksQuery = this.batchRepository
-                .createQueryBuilder()
-                .select('ft.ID', 'id')
-                .addSelect('ft.status', 'status')
-                .from('followup_task', 'ft')
-                .where('ft.order_id IN (:...orderIds)', { orderIds });
+            const totalTasks = parseInt(result[0].totalTasks || '0');
+            const completedTasks = parseInt(result[0].completedTasks || '0');
 
-            const tasks = await tasksQuery.getRawMany();
-
-            if (tasks.length === 0) {
+            if (totalTasks === 0) {
                 return '0.00';
             }
-
-            // 3. 统计完成的任务数
-            const totalTasks = tasks.length;
-            const completedTasks = tasks.filter(t => t.status === 'completed').length;
 
             // 4. 计算完成率
             const rate = ((completedTasks / totalTasks) * 100).toFixed(2);
