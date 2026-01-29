@@ -6,6 +6,7 @@ import {
   Req,
   UseGuards,
   Logger,
+  Param,
 } from "@nestjs/common";
 import { StatisticsService } from "./statistics.service";
 import { AuthGuard } from "../auth/auth.guard";
@@ -690,6 +691,32 @@ export class StatisticsController {
       };
     } catch (error) {
       this.logger.error("获取随访任务修改记录失败", error.stack);
+      return { code: 500, message: "查询失败", error: error.message };
+    }
+  }
+
+  // 获取指定随访任务的操作记录（按时间正序）
+  @Get("followup-operation-log/task/:taskId")
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: "获取指定随访任务的操作记录（按时间正序）" })
+  async getFollowupOperationLogsByTask(@Param("taskId") taskId: string) {
+    if (!taskId) {
+      return { code: 400, message: "taskId 必填" };
+    }
+    const query = `
+      SELECT id, task_id, operator_id, operator_name, description, create_time
+      FROM Followup_Task_Operation_Log
+      WHERE task_id = ?
+      ORDER BY create_time ASC
+    `;
+    try {
+      const items = await this.dataSource.query(query, [taskId]);
+      return { code: 200, message: "ok", data: items || [] };
+    } catch (error) {
+      this.logger.error(
+        `获取随访任务 ${taskId} 的操作记录失败`,
+        error.stack
+      );
       return { code: 500, message: "查询失败", error: error.message };
     }
   }

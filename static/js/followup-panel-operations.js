@@ -863,6 +863,9 @@
                         <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
                             <i class="fas fa-eye me-1"></i>查看详情
                         </button>
+                        <button class="btn btn-outline-secondary btn-sm ms-2 operation-record-btn" onclick="openOperationLogs('${task.id}')">
+                            <i class="fas fa-history me-1"></i>操作记录
+                        </button>
                     </div>
                 
                     <!-- 随访记录信息 -->
@@ -6772,5 +6775,231 @@
     }
     // ========== SessionId 关联功能结束 ==========
 
+    /**
+     * 将数据库返回的时间字符串按本地时区格式化为 "YYYY-MM-DD HH:mm:ss"。
+     * 如果无法解析则原样返回输入值。
+     */
+    function formatDbTime(raw) {
+        if (raw == null || raw === '') return '';
+        try {
+            const d = new Date(raw);
+            if (isNaN(d.getTime())) return String(raw);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        } catch (err) {
+            return String(raw);
+        }
+    }
+
+    /**
+     * 打开指定随访任务的操作记录模态框
+     * @param {string} taskId
+     */
+    async function openOperationLogs(taskId) {
+        if (!taskId) return;
+        // 创建模态框 HTML（如果已存在则替换）
+        const modalId = 'operationLogsModal';
+        const existing = document.getElementById(modalId);
+        if (existing) existing.remove();
+
+        const modalHtml = `
+            <div class="modal fade" id="${modalId}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">操作记录</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div id="operationLogsContainer" class="operation-logs-container">
+                      <div class="text-center text-muted py-3">正在加载...</div>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        const modalElement = document.getElementById(modalId);
+        const modal = new bootstrap.Modal(modalElement);
+        modal.show();
+
+        try {
+            const resp = await fetch(`/statistics/followup-operation-log/task/${encodeURIComponent(taskId)}`);
+            const json = await resp.json();
+            const container = document.getElementById('operationLogsContainer');
+            container.innerHTML = '';
+            if (json.code !== 200) {
+                container.innerHTML = `<div class="text-danger">加载失败：${json.message || json.error}</div>`;
+                return;
+            }
+            const items = json.data || [];
+            if (!items || items.length === 0) {
+                container.innerHTML = `<div class="text-center text-muted py-3">无操作记录</div>`;
+                return;
+            }
+            // 构建时间线（从早到晚，items 已按时间正序返回）
+            const timeline = document.createElement('div');
+            timeline.className = 'operation-timeline';
+            const list = document.createElement('div');
+            list.className = 'timeline-list';
+            items.forEach(it => {
+                const row = document.createElement('div');
+                row.className = 'timeline-item d-flex';
+
+                // 内容列：将时间也放入卡片内显示，避免左侧空白
+                const contentCol = document.createElement('div');
+                contentCol.className = 'timeline-content';
+                // 操作时间（卡片内显示）
+                const timeInCard = document.createElement('div');
+                timeInCard.className = 'fw-semibold mb-1';
+                timeInCard.textContent = '操作时间：' + formatDbTime(it.create_time);
+                contentCol.appendChild(timeInCard);
+                const opName = document.createElement('div');
+                opName.className = 'fw-semibold';
+                opName.textContent = '操作人：' + (it.operator_name || (it.operator_id != null ? String(it.operator_id) : '未知'));
+                const desc = document.createElement('div');
+                desc.className = 'text-muted';
+                // 安全处理描述，去除标签并逐点展示
+                const raw = it.description || '';
+                const cleaned = String(raw).replace(/&nbsp;/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+                const parts = cleaned.split('；').length > 1 ? cleaned.split('；') :
+                              (cleaned.split(';').length > 1 ? cleaned.split(';') : cleaned.split(/\r?\n/));
+                if (!parts || parts.length === 0) {
+                    desc.textContent = cleaned;
+                } else {
+                    // 插入样式，隐藏可能的时间线小圆点，并美化条目
+                    const modalContent = document.getElementById(modalId).querySelector('.modal-content');
+                    if (modalContent && !modalContent.querySelector('.operation-logs-style')) {
+                        const styleEl = document.createElement('style');
+                        styleEl.className = 'operation-logs-style';
+                        styleEl.textContent = `
+                          #${modalId} .timeline-item::before { display: none !important; }
+                          #${modalId} .change-line { margin-bottom: 8px; color: #374151; line-height: 1.5; }
+                          #${modalId} .change-line .field { font-weight: 600; margin-right: 6px; }
+                          #${modalId} .change-line .old { color: #6b7280; margin-right: 6px; }
+                          #${modalId} .change-line .new { color: #111827; font-weight: 600; margin-left: 6px; }
+                          #${modalId} .change-line .arrow { color: #2b7cff; margin: 0 6px; }
+                        `;
+                        modalContent.insertBefore(styleEl, modalContent.firstChild);
+                    }
+                    parts.forEach(p => {
+                        const t = p.trim();
+                        if (!t) return;
+                        const line = document.createElement('div');
+                        line.className = 'change-line';
+                        // 尝试多种匹配模式，优先中文“由...修改为...”形式，然后“修改为”，再处理已有箭头或其它常见形式
+                        let matched = false;
+                        // 1) 字段由旧值修改为新值
+                        let m = t.match(/^(.*?)由(.*?)修改为(.*)$/);
+                        if (m) {
+                            const field = m[1].trim();
+                            const oldVal = m[2].trim() || '无';
+                            const newVal = m[3].trim() || '';
+                            renderFieldChangeLine(line, field, oldVal, newVal);
+                            matched = true;
+                        }
+                        if (!matched) {
+                            // 2) 字段修改为新值（无旧值）
+                            m = t.match(/^(.*?)修改为(.*)$/);
+                            if (m) {
+                                const field = m[1].trim();
+                                const oldVal = '无';
+                                const newVal = m[2].trim();
+                                renderFieldChangeLine(line, field, oldVal, newVal);
+                                matched = true;
+                            }
+                        }
+                        if (!matched) {
+                            // 3) 已经是 field:old->new 的形式
+                            m = t.match(/^(.*?):\s*(.*?)\s*[-–—>→]+\s*(.*)$/);
+                            if (m) {
+                                const field = m[1].trim();
+                                const oldVal = m[2].trim() || '无';
+                                const newVal = m[3].trim();
+                                renderFieldChangeLine(line, field, oldVal, newVal);
+                                matched = true;
+                            }
+                        }
+                        if (!matched) {
+                            // 4) 其它通用“从...改为...”形式
+                            m = t.match(/^(.*?)从(.*?)改为(.*)$/);
+                            if (m) {
+                                const field = m[1].trim();
+                                const oldVal = m[2].trim() || '无';
+                                const newVal = m[3].trim();
+                                renderFieldChangeLine(line, field, oldVal, newVal);
+                                matched = true;
+                            }
+                        }
+                        if (!matched) {
+                            // 5) 回退：原样显示
+                            line.textContent = t;
+                        }
+                        desc.appendChild(line);
+                    });
+                    /**
+                     * Helper: 在行元素中渲染 "字段: 旧 -> 新" 样式
+                     */
+                    function renderFieldChangeLine(container, field, oldVal, newVal) {
+                        const spanField = document.createElement('span');
+                        spanField.className = 'field';
+                        spanField.textContent = field + ':';
+                        const spanOld = document.createElement('span');
+                        spanOld.className = 'old';
+                        spanOld.textContent = oldVal;
+                        const arrow = document.createElement('i');
+                        arrow.className = 'fas fa-arrow-right arrow';
+                        const spanNew = document.createElement('span');
+                        spanNew.className = 'new';
+                        spanNew.textContent = newVal;
+                        container.appendChild(spanField);
+                        container.appendChild(spanOld);
+                        container.appendChild(arrow);
+                        container.appendChild(spanNew);
+                    }
+                }
+                contentCol.appendChild(opName);
+                contentCol.appendChild(desc);
+
+                row.appendChild(contentCol);
+                list.appendChild(row);
+                // 分隔线
+                const hr = document.createElement('hr');
+                hr.style.margin = '8px 0';
+                list.appendChild(hr);
+            });
+
+            timeline.appendChild(list);
+            container.appendChild(timeline);
+        } catch (err) {
+            const container = document.getElementById('operationLogsContainer');
+            if (container) container.innerHTML = `<div class="text-danger">加载异常，请重试</div>`;
+            console.error('获取操作记录失败', err);
+        }
+    }
+
+    // 将 openOperationLogs 暴露到全局，便于模板内按钮调用
+    window.openOperationLogs = openOperationLogs;
+
     console.log('✅ 随访操作面板功能模块加载完成 - 使用新的统一渲染方案');
 })();
+
+// 注：为操作记录按钮增加更明显的阴影样式
+if (!document.getElementById('operation-record-btn-style')) {
+    const style = document.createElement('style');
+    style.id = 'operation-record-btn-style';
+    style.textContent = `
+      .operation-record-btn {
+        box-shadow: 0 6px 14px rgba(15,23,42,0.12) !important;
+        border-color: rgba(15,23,42,0.06) !important;
+      }
+      .operation-record-btn:active, .operation-record-btn:focus {
+        box-shadow: 0 8px 18px rgba(15,23,42,0.14) !important;
+      }
+    `;
+    document.head.appendChild(style);
+}
