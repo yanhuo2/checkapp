@@ -1028,22 +1028,28 @@ export class FollowupTaskService {
             }
             parts.push(`客服人员修改为${staffName}`);
           } else if (key === "dict_id" || key === "dictId") {
-            // resolve dict name
-            let dictName = newStr;
+            // resolve dict name for old and new
+            let oldDictName = formatValue(oldVal);
+            let newDictName = formatValue(newVal);
+            try {
+              if (oldVal) {
+                const rowsOld: any[] = await this.dataSource.query(
+                  "SELECT name FROM Followup_Task_Dict WHERE id = ? LIMIT 1",
+                  [oldVal]
+                );
+                if (rowsOld && rowsOld.length > 0 && rowsOld[0].name) oldDictName = rowsOld[0].name;
+              }
+            } catch (e) {}
             try {
               if (newVal) {
-                const rows: any[] = await this.dataSource.query(
+                const rowsNew: any[] = await this.dataSource.query(
                   "SELECT name FROM Followup_Task_Dict WHERE id = ? LIMIT 1",
                   [newVal]
                 );
-                if (rows && rows.length > 0 && rows[0].name) {
-                  dictName = rows[0].name;
-                }
+                if (rowsNew && rowsNew.length > 0 && rowsNew[0].name) newDictName = rowsNew[0].name;
               }
-            } catch (err) {
-              // ignore lookup errors, fallback to id
-            }
-            parts.push(`随访任务类型修改为${dictName}`);
+            } catch (e) {}
+            parts.push(`随访任务类型由${oldDictName}修改为${newDictName}`);
           } else if (key === "startDateTime" || key === "start_date" || key === "start_time") {
             parts.push(`任务开始时间修改为${newStr}`);
           } else if (key === "endDateTime" || key === "end_date" || key === "end_time") {
@@ -1121,13 +1127,15 @@ export class FollowupTaskService {
           processing: "进行中",
           completed: "已完成",
           cancelled: "已取消",
+          "处理中": "进行中",
         };
-        const statusLabel = statusLabelMap[status] || status;
+        const oldLabel = statusLabelMap[String(oldStatus)] || String(oldStatus || "");
+        const newLabel = statusLabelMap[String(status)] || String(status || "");
         const op = this.followupTaskOperationLogRepository.create({
           taskId: task.id,
           operatorId: currentUserId || null,
           operatorName: operatorName || null,
-          description: `状态修改为${statusLabel}`,
+          description: `状态由${oldLabel}修改为${newLabel}`,
           createTime: new Date(),
         });
         await this.followupTaskOperationLogRepository.save(op);
