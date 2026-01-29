@@ -1,0 +1,295 @@
+<!-- 引入基础样式，确保页面样式与系统一致 -->
+<link href="/static/css/bootstrap.min.css" rel="stylesheet">
+<link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+<%- include('../partials/header-helper') %>
+
+<div class="dashboard-header">
+  <div class="container">
+    <h1 class="dashboard-title">随访任务修改记录</h1>
+    <p class="dashboard-subtitle">展示随访任务的所有修改历史，仅用于查看</p>
+  </div>
+</div>
+
+<div class="container" style="flex:1; display:flex; flex-direction:column; padding-top:1rem;">
+  <style>
+    /* page content wrapper */
+    .content-wrapper {
+      background: #f1f5f9;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+    .table-card {
+      background: #fff;
+      border: 1px solid #e6eef6;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+    .table-header-title { font-size: 1.125rem; font-weight: 700; color: #111827; }
+    /* compact table */
+    #operationLogTable thead th { background: #fbfdff; border-bottom: 1px solid #eef2f6; padding: .65rem .9rem; }
+    #operationLogTable tbody td { padding: .75rem .9rem; vertical-align: top; }
+    .description-box { background: #ffffff; border-left: 4px solid #2b7cff; padding: 12px; border-radius: 6px; color:#111827; }
+    .small-muted { color: #9aa4b2; font-size: .9rem; }
+    /* 强制筛选项横向排列与标签横排显示 */
+    .filter-container { flex-wrap: nowrap; gap: 12px; }
+    .filter-container label { writing-mode: horizontal-tb !important; white-space: nowrap; display: inline-block; margin-bottom: 0; }
+    .filter-container .form-control { width: 170px; display: inline-block; }
+    #refreshBtn .spinner-border { vertical-align: middle; }
+  </style>
+  <div class="content-wrapper">
+    <div class="filter-container mb-3 d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <div class="d-flex align-items-center">
+        <label for="startDate" class="me-2 mb-0">起始时间</label>
+        <input id="startDate" type="date" class="form-control" />
+      </div>
+      <div class="d-flex align-items-center">
+        <label for="endDate" class="me-2 mb-0">结束时间</label>
+        <input id="endDate" type="date" class="form-control" />
+      </div>
+      <button id="refreshBtn" class="btn btn-primary ms-2">
+        刷新
+        <span id="refreshSpinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div>
+      <small class="text-muted">每页固定显示 10 条记录</small>
+    </div>
+  </div>
+
+    <div class="table-card">
+      <div class="table-header p-3">
+        <h5 class="table-header-title">随访任务修改记录</h5>
+      </div>
+      <div class="table-responsive p-3">
+        <table class="table table-striped" id="operationLogTable">
+          <thead class="table-light">
+            <tr>
+              <th style="width:60px">编号</th>
+              <th style="width:90px">任务ID</th>
+              <th style="width:120px">操作人</th>
+              <th>操作内容</th>
+              <th style="width:180px">操作时间</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <style>
+        /* 描述区域美化，保持换行 */
+        .description-box {
+          background: #f8fafc;
+          border-left: 4px solid #2b7cff;
+          padding: 12px;
+          border-radius: 6px;
+          white-space: pre-wrap;
+          word-break: break-word;
+          font-size: 14px;
+          color: #111827;
+        }
+        /* 使表格首列对齐美观 */
+        #operationLogTable td, #operationLogTable th {
+          vertical-align: top;
+        }
+        /* 响应式：在窄屏上把时间移到下一行 */
+        @media (max-width: 768px) {
+          #operationLogTable thead { display: none; }
+          #operationLogTable, #operationLogTable tbody, #operationLogTable tr, #operationLogTable td {
+            display: block;
+            width: 100%;
+          }
+          #operationLogTable tr { margin-bottom: 1rem; border-bottom: 1px solid #e9ecef; padding-bottom: .5rem; }
+          #operationLogTable td { padding: .25rem 0; }
+          #operationLogTable td:before {
+            content: attr(data-label);
+            font-weight: 600;
+            display: inline-block;
+            width: 110px;
+          }
+        }
+      </style>
+
+    </div>
+
+      <div class="pagination-container p-3 d-flex justify-content-between align-items-center">
+      <div class="pagination-info" id="paginationInfo"></div>
+      <nav>
+        <ul class="pagination" id="pagination"></ul>
+      </nav>
+    </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const refreshBtn = document.getElementById('refreshBtn');
+  const refreshSpinner = document.getElementById('refreshSpinner');
+
+  function showLoading() {
+    refreshBtn.setAttribute('disabled', 'disabled');
+    refreshSpinner.classList.remove('d-none');
+  }
+
+  function hideLoading() {
+    refreshBtn.removeAttribute('disabled');
+    refreshSpinner.classList.add('d-none');
+  }
+
+  /**
+   * 清理描述文本：去除 HTML 标签，替换多空白为单空格，修复 &nbsp; 等实体。
+   * 返回纯文本。
+   */
+  function sanitizeDescription(raw) {
+    if (!raw && raw !== 0) return '';
+    let s = String(raw);
+    // 替换常见 HTML 实体
+    s = s.replace(/&nbsp;/gi, ' ');
+    // 移除所有 HTML 标签
+    s = s.replace(/<[^>]*>/g, '');
+    // 去除多余空白并修剪
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
+  }
+
+  /**
+   * 将清理后的描述按分隔符拆分为数组，优先按中文分号分割，其次按英文分号/换行/句号切分。
+   */
+  function splitDescriptionToLines(cleanText) {
+    if (!cleanText) return [];
+    // 首先以中文分号分割
+    let parts = cleanText.split('；');
+    if (parts.length <= 1) {
+      parts = cleanText.split(';');
+    }
+    if (parts.length <= 1) {
+      parts = cleanText.split(/\r?\n/);
+    }
+    if (parts.length <= 1) {
+      parts = cleanText.split('。');
+    }
+    // 再次清洗并去除空项
+    return parts.map(p => p.trim()).filter(p => p.length > 0);
+  }
+
+  async function loadLogs(page = 1) {
+    try {
+      showLoading();
+      const pageSize = 10;
+      const startDate = document.getElementById('startDate').value || '';
+      const endDate = document.getElementById('endDate').value || '';
+      const resp = await fetch(`/statistics/followup-operation-log/data?page=${page}&pageSize=${pageSize}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`);
+      const json = await resp.json();
+      if (json.code !== 200) {
+        alert('加载失败: ' + (json.message || json.error));
+        return;
+      }
+      const tbody = document.querySelector('#operationLogTable tbody');
+      tbody.innerHTML = '';
+      json.data.items.forEach(item => {
+        const tr = document.createElement('tr');
+        const desc = item.description || '';
+
+        const tdId = document.createElement('td');
+        tdId.setAttribute('data-label', '编号');
+        tdId.textContent = item.id != null ? String(item.id) : '';
+
+        const tdTask = document.createElement('td');
+        tdTask.setAttribute('data-label', '任务ID');
+        tdTask.textContent = item.task_id != null ? String(item.task_id) : '';
+
+        const tdOperator = document.createElement('td');
+        tdOperator.setAttribute('data-label', '操作人');
+        tdOperator.textContent = item.operator_name || (item.operator_id != null ? String(item.operator_id) : '');
+
+        const tdDesc = document.createElement('td');
+        tdDesc.setAttribute('data-label', '操作内容');
+        const descBox = document.createElement('div');
+        descBox.className = 'description-box';
+        // 清理并拆分为多行项
+        const clean = sanitizeDescription(desc);
+        const lines = splitDescriptionToLines(clean);
+        if (lines.length === 0) {
+          descBox.textContent = clean;
+        } else {
+          const ul = document.createElement('ul');
+          ul.style.margin = '0';
+          ul.style.paddingLeft = '18px';
+          ul.style.listStyleType = 'disc';
+          lines.forEach(line => {
+            const li = document.createElement('li');
+            li.style.marginBottom = '6px';
+            li.textContent = line;
+            ul.appendChild(li);
+          });
+          descBox.appendChild(ul);
+        }
+        tdDesc.appendChild(descBox);
+
+        const tdTime = document.createElement('td');
+        tdTime.setAttribute('data-label', '操作时间');
+        tdTime.textContent = formatDbTime(item.create_time);
+
+        tr.appendChild(tdId);
+        tr.appendChild(tdTask);
+        tr.appendChild(tdOperator);
+        tr.appendChild(tdDesc);
+        tr.appendChild(tdTime);
+        tbody.appendChild(tr);
+      });
+
+      // pagination
+      const pagination = document.getElementById('pagination');
+      pagination.innerHTML = '';
+      const totalPages = json.data.totalPages || 1;
+      for (let i = 1; i <= totalPages; i++) {
+        const li = document.createElement('li');
+        li.className = 'page-item' + (i === json.data.page ? ' active' : '');
+        li.innerHTML = `<a class="page-link" href="#">${i}</a>`;
+        li.addEventListener('click', (e) => {
+          e.preventDefault();
+          loadLogs(i);
+        });
+        pagination.appendChild(li);
+        if (i >= 20) break; // avoid too many pages shown
+      }
+    } catch (err) {
+      console.error(err);
+      alert('加载失败，请重试');
+    } finally {
+      hideLoading();
+    }
+  }
+
+  // set default date range: last month
+  (function setDefaultLastMonth() {
+    const today = new Date();
+    const prior = new Date();
+    prior.setMonth(today.getMonth() - 1);
+    const fmt = d => d.toISOString().slice(0,10);
+    document.getElementById('endDate').value = fmt(today);
+    document.getElementById('startDate').value = fmt(prior);
+  })();
+
+  refreshBtn.addEventListener('click', () => loadLogs(1));
+  loadLogs(1);
+</script>
+
+<script>
+  /**
+   * 将数据库返回的时间字符串按本地时区格式化为 "YYYY-MM-DD HH:mm:ss"。
+   * 如果无法解析则原样返回输入值。
+   */
+  function formatDbTime(raw) {
+    if (raw == null || raw === '') return '';
+    try {
+      const d = new Date(raw);
+      if (isNaN(d.getTime())) return String(raw);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    } catch (err) {
+      return String(raw);
+    }
+  }
+</script>

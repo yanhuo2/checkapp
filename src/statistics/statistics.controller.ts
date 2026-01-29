@@ -628,6 +628,72 @@ export class StatisticsController {
     };
   }
 
+  // 渲染随访任务修改记录页面
+  @Get("followup-operation-log")
+  @UseGuards(AuthGuard)
+  @Render("statistics/followup-operation-log")
+  async renderFollowupOperationLogPage(@Req() req) {
+    this.logger.log("Rendering followup-operation-log page");
+    return { session: req.session, currentPage: "followup-operation-log" };
+  }
+
+  // 获取随访任务修改记录数据（分页）
+  @Get("followup-operation-log/data")
+  @UseGuards(AuthGuard)
+  @ApiOperation({ summary: "获取随访任务修改记录（分页）" })
+  async getFollowupOperationLogData(
+    @Query("page") page = "1",
+    @Query("pageSize") pageSize = "10",
+    @Query("startDate") startDate?: string,
+    @Query("endDate") endDate?: string
+  ) {
+    const p = Math.max(1, parseInt(page as string, 10) || 1);
+    // enforce fixed page size of 10
+    const ps = 10;
+    const offset = (p - 1) * ps;
+
+    // build where clause for create_time filtering
+    let whereClause = "";
+    const params: any[] = [];
+    if (startDate) {
+      whereClause += " AND create_time >= ?";
+      params.push(startDate + " 00:00:00");
+    }
+    if (endDate) {
+      whereClause += " AND create_time <= ?";
+      params.push(endDate + " 23:59:59");
+    }
+
+    const query = `
+      SELECT id, task_id, operator_id, operator_name, description, create_time
+      FROM Followup_Task_Operation_Log
+      WHERE 1=1 ${whereClause}
+      ORDER BY create_time DESC
+      LIMIT ? OFFSET ?
+    `;
+    const countQuery = `SELECT COUNT(*) as total FROM Followup_Task_Operation_Log WHERE 1=1 ${whereClause}`;
+
+    try {
+      const items = await this.dataSource.query(query, [...params, ps, offset]);
+      const countRes = await this.dataSource.query(countQuery, params);
+      const total = countRes && countRes[0] ? Number(countRes[0].total) : 0;
+      return {
+        code: 200,
+        message: "ok",
+        data: {
+          items,
+          page: p,
+          pageSize: ps,
+          total,
+          totalPages: Math.ceil(total / ps),
+        },
+      };
+    } catch (error) {
+      this.logger.error("获取随访任务修改记录失败", error.stack);
+      return { code: 500, message: "查询失败", error: error.message };
+    }
+  }
+
   // 获取随访统计报表数据API
   @Get("followup-statistics/data")
   @UseGuards(AuthGuard)
