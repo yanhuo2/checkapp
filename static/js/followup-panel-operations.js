@@ -863,7 +863,7 @@
                         <button class="btn btn-outline-primary btn-sm" onclick="viewTask('${task.id}')">
                             <i class="fas fa-eye me-1"></i>查看详情
                         </button>
-                        <button class="btn btn-outline-secondary btn-sm ms-2 operation-record-btn" onclick="openOperationLogs('${task.id}')">
+                        <button class="btn btn-outline-secondary btn-sm operation-record-btn" onclick="openOperationLogs('${task.id}')">
                             <i class="fas fa-history me-1"></i>操作记录
                         </button>
                     </div>
@@ -6836,7 +6836,11 @@
                 container.innerHTML = `<div class="text-danger">加载失败：${json.message || json.error}</div>`;
                 return;
             }
-            const items = json.data || [];
+            let items = json.data || [];
+            // 将展示顺序调整为从晚到早（最新的在上方）
+            if (Array.isArray(items) && items.length > 1) {
+                items = items.slice().reverse();
+            }
             if (!items || items.length === 0) {
                 container.innerHTML = `<div class="text-center text-muted py-3">无操作记录</div>`;
                 return;
@@ -6988,17 +6992,33 @@
     console.log('✅ 随访操作面板功能模块加载完成 - 使用新的统一渲染方案');
 })();
 
-// 注：为操作记录按钮增加更明显的阴影样式
+// 注：为操作记录按钮增加更明显的灰色边框、阴影，并修复与其他按钮对齐问题
 if (!document.getElementById('operation-record-btn-style')) {
     const style = document.createElement('style');
     style.id = 'operation-record-btn-style';
     style.textContent = `
+      /* 确保任务卡片底部的所有按钮垂直居中（不改变颜色），并单独调整操作记录按钮边框 */
+      .task-card-footer .btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+      .task-card-footer .btn i { line-height: 1 !important; vertical-align: middle !important; }
       .operation-record-btn {
-        box-shadow: 0 6px 14px rgba(15,23,42,0.12) !important;
-        border-color: rgba(15,23,42,0.06) !important;
+        padding: 8px 16px !important;
+        font-size: 13px !important;
+        border-radius: 8px !important;
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%) !important;
+        border: 1px solid #6b7280 !important; /* 深灰边框，仅作用于操作记录按钮 */
+        color: #6c757d !important;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05) !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        font-weight: 500 !important;
+        min-height: 36px !important;
+        height: auto !important;
+        line-height: 1 !important;
       }
-      .operation-record-btn:active, .operation-record-btn:focus {
-        box-shadow: 0 8px 18px rgba(15,23,42,0.14) !important;
+      .operation-record-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.12) !important;
       }
     `;
     document.head.appendChild(style);
