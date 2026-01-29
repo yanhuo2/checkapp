@@ -150,7 +150,9 @@ export class RuleExecutorService {
           // 加载数据
           const context = await this.dataLoader.loadForOrderSync(
             orderId,
-            rule.data_source_config
+            rule.data_source_config,
+            rule.data_source_type || "CONFIG",
+            rule.raw_sql
           );
 
           // 如果客户不存在，跳过
@@ -241,7 +243,9 @@ export class RuleExecutorService {
       // 1. 加载数据
       const context = await this.dataLoader.loadForOrderSync(
         orderId,
-        rule.data_source_config
+        rule.data_source_config,
+        rule.data_source_type || "CONFIG",
+        rule.raw_sql
       );
 
       if (!context.customer) {
@@ -518,6 +522,13 @@ export class RuleExecutorService {
         context
       );
 
+      // 6. 更新最后执行时间
+      if (result.tasksGenerated > 0) {
+        await this.ruleRepository.update(rule.id, {
+          last_executed_at: new Date(),
+        });
+      }
+
       result.executionTime = Date.now() - startTime;
 
       // 🔍 最终确认返回结果结构
@@ -780,6 +791,8 @@ export class RuleExecutorService {
       // 加载数据，传入测试时间
       const contextList = await this.dataLoader.loadForScheduled(
         rule.data_source_config,
+        rule.data_source_type || "CONFIG",
+        rule.raw_sql,
         testTime
       );
 
@@ -819,6 +832,13 @@ export class RuleExecutorService {
         );
       } else {
         this.logger.log(`规则 ${rule.id} 未匹配`);
+      }
+
+      // 更新最后执行时间
+      if (result.tasksGenerated > 0) {
+        await this.ruleRepository.update(rule.id, {
+          last_executed_at: new Date(),
+        });
       }
 
       return result;
@@ -893,6 +913,8 @@ export class RuleExecutorService {
         // 加载数据（SCHEDULED类型通常查询批量数据），传入测试时间
         const contextList = await this.dataLoader.loadForScheduled(
           rule.data_source_config,
+          rule.data_source_type || "CONFIG",
+          rule.raw_sql,
           testTime
         );
 
@@ -942,6 +964,13 @@ export class RuleExecutorService {
           { items: contextList }
         );
 
+        // 更新最后执行时间
+        if (result.tasksGenerated > 0) {
+          await this.ruleRepository.update(rule.id, {
+            last_executed_at: new Date(),
+          });
+        }
+
         result.executionTime = Date.now() - startTime;
         results.push(result);
       } catch (error) {
@@ -965,6 +994,128 @@ export class RuleExecutorService {
 
     this.logger.log(`SCHEDULED规则执行完成，共执行 ${results.length} 个规则`);
     return results;
+  }
+
+  /**
+   * 手动执行规则（用于 MANUAL 类型的规则）
+   * @param ruleId - 规则ID
+   * @param username - 执行用户
+   * @param testTime - 测试时间（可选）
+   */
+  async executeManualRule(
+    ruleId: number,
+    username: string = "manual",
+    testTime?: string
+  ): Promise<{
+    ruleId: number;
+    description: string;
+    taskDictName?: string;
+    matched: boolean;
+    tasksGenerated: number;
+    executionTime: number;
+    dataCount?: number;
+    error?: string;
+  }> {
+    this.logger.log(`手动执行规则: ${ruleId}${testTime ? `，测试时间: ${testTime}` : ""}`);
+
+    const startTime = Date.now();
+
+    try {
+      // 加载规则
+      const rule = await this.ruleRepository.findOne({
+        where: { id: ruleId },
+        relations: ["taskDict"],
+      });
+
+      if (!rule) {
+        throw new Error(`规则 ${ruleId} 不存在`);
+      }
+
+      if (rule.trigger_type !== "MANUAL") {
+        throw new Error(`规则 ${ruleId} 不是手动触发类型`);
+      }
+
+      // 加载数据
+      const contextList = await this.dataLoader.loadForScheduled(
+        rule.data_source_config,
+        rule.data_source_type || "CONFIG",
+        rule.raw_sql,
+        testTime
+      );
+
+      this.logger.log(`加载了 ${contextList.length} 条数据`);
+
+      // 执行脚本
+      const scriptResult = await this.scriptExecutor.execute(
+        rule.script,
+        { items: contextList },
+        rule.security_config
+      );
+
+      const result = {
+        ruleId: rule.id,
+        description: rule.description,
+        taskDictName: rule.taskDict?.name || `任务类型${rule.task_dict_id}`,
+        matched: scriptResult.matched,
+        tasksGenerated: 0,
+        executionTime: 0,
+        dataCount: contextList.length,
+      };
+
+      // 生成任务
+      if (scriptResult.matched && scriptResult.tasks.length > 0) {
+        const taskDict = rule.taskDict;
+        if (!taskDict) {
+          throw new Error(`任务类型 ${rule.task_dict_id} 不存在`);
+        }
+
+        for (const taskData of scriptResult.tasks) {
+          const customer = { ID: taskData.customerId };
+          await this.createTask(taskDict, customer, taskData, username);
+          result.tasksGenerated++;
+        }
+
+        this.logger.log(
+          `规则 ${rule.id} 匹配成功，生成 ${result.tasksGenerated} 个任务`
+        );
+      } else {
+        this.logger.log(`规则 ${rule.id} 未匹配或无任务生成`);
+      }
+
+      // 记录执行日志
+      await this.logExecution(
+        rule,
+        null,
+        "SUCCESS",
+        result.matched,
+        result.tasksGenerated,
+        null,
+        { items: contextList }
+      );
+
+      // 更新最后执行时间
+      if (result.tasksGenerated > 0) {
+        await this.ruleRepository.update(rule.id, {
+          last_executed_at: new Date(),
+        });
+      }
+
+      result.executionTime = Date.now() - startTime;
+      return result;
+    } catch (error) {
+      this.logger.error(
+        `手动执行规则 ${ruleId} 失败: ${error.message}`,
+        error.stack
+      );
+      return {
+        ruleId,
+        description: "",
+        matched: false,
+        tasksGenerated: 0,
+        executionTime: Date.now() - startTime,
+        error: error.message,
+      };
+    }
   }
 
   /**

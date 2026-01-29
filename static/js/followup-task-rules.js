@@ -107,11 +107,23 @@ function renderRules(rules) {
 function createRuleCard(rule) {
     const statusClass = rule.enabled ? 'enabled' : 'disabled';
     const statusBadge = rule.enabled ? '<span class="badge bg-success">已启用</span>' : '<span class="badge bg-secondary">已禁用</span>';
-    const triggerBadge = rule.trigger_type === 'ORDER_SYNC' ?
-        '<span class="badge bg-primary trigger-badge">订单同步</span>' :
-        '<span class="badge bg-info trigger-badge">定时任务</span>';
+    
+    let triggerBadge = '';
+    if (rule.trigger_type === 'ORDER_SYNC') {
+        triggerBadge = '<span class="badge bg-primary trigger-badge">订单同步</span>';
+    } else if (rule.trigger_type === 'SCHEDULED') {
+        triggerBadge = '<span class="badge bg-info trigger-badge">定时任务</span>';
+    } else if (rule.trigger_type === 'MANUAL') {
+        triggerBadge = '<span class="badge bg-warning trigger-badge">手动触发</span>';
+    }
 
     const taskTypeName = rule.taskDict ? rule.taskDict.name : `任务类型${rule.task_dict_id}`;
+
+    // 手动触发类型显示执行按钮
+    const manualExecuteBtn = rule.trigger_type === 'MANUAL' ? 
+        `<button class="btn btn-outline-success btn-execute-manual" data-id="${rule.id}" title="手动执行">
+            <i class="fas fa-play"></i>
+        </button>` : '';
 
     return `
         <div class="col-md-6 col-lg-4 mb-3">
@@ -128,12 +140,14 @@ function createRuleCard(rule) {
                     <div class="mb-2">
                         <small class="text-muted"><i class="fas fa-tasks me-1"></i>任务类型: ${taskTypeName}</small>
                     </div>
+                    ${rule.last_executed_at ? `<div class="mb-2"><small class="text-muted"><i class="fas fa-clock me-1"></i>最后执行: ${new Date(rule.last_executed_at).toLocaleString('zh-CN')}</small></div>` : ''}
                     <div class="code-preview mb-2" title="点击查看完整脚本">
                         <small>${rule.script.substring(0, 100)}...</small>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
                         <small class="text-muted">ID: ${rule.id}</small>
                         <div class="btn-group btn-group-sm">
+                            ${manualExecuteBtn}
                             <button class="btn btn-outline-primary btn-view" data-id="${rule.id}">
                                 <i class="fas fa-eye"></i>
                             </button>
@@ -175,6 +189,180 @@ function bindRuleEvents() {
         const id = $(this).data('id');
         deleteRule(id);
     });
+
+    $('.btn-execute-manual').on('click', function () {
+        const id = $(this).data('id');
+        executeManualRule(id);
+    });
+}
+
+// 手动执行规则
+function executeManualRule(id) {
+    console.log('手动执行规则:', id);
+
+    // 询问是否使用测试时间
+    const useTestTime = confirm(
+        '是否使用测试时间？\n\n' +
+        '点击"确定"：输入测试时间（用于模拟特定时间点的任务生成）\n' +
+        '点击"取消"：使用当前时间'
+    );
+
+    let testTime = null;
+
+    if (useTestTime) {
+        const now = new Date();
+        const defaultTime = now.toISOString().slice(0, 16);
+
+        testTime = prompt(
+            '请输入测试时间（格式：YYYY-MM-DD HH:mm:ss）\n\n例如：2024-11-17 10:00:00',
+            defaultTime.replace('T', ' ') + ':00'
+        );
+
+        if (testTime === null) {
+            console.log('用户取消输入测试时间');
+            return;
+        }
+
+        if (testTime && !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(testTime)) {
+            alert('时间格式错误，请使用格式：YYYY-MM-DD HH:mm:ss');
+            return;
+        }
+    }
+
+    console.log('执行时间:', testTime || '当前时间');
+
+    // 显示加载提示
+    const loadingHtml = `
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                <span class="visually-hidden">执行中...</span>
+            </div>
+            <p class="mt-3 text-muted">正在执行规则，请稍候...</p>
+        </div>
+    `;
+
+    const modalHtml = `
+        <div class="modal fade" id="executeResultModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-play-circle me-2"></i>手动执行结果
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" id="execute-result-content">
+                        ${loadingHtml}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    $('#executeResultModal').remove();
+    $('body').append(modalHtml);
+    $('#executeResultModal').modal('show');
+
+    $.ajax({
+        url: `${API_BASE}/${id}/execute-manual`,
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            username: 'manual-user',
+            testTime: testTime
+        }),
+        success: (response) => {
+            console.log('执行响应:', response);
+            if (response.success) {
+                displayExecuteResult(response.data);
+                // 刷新规则列表以更新最后执行时间
+                loadRules();
+            } else {
+                showExecuteError('执行失败', response.message || '未知错误');
+            }
+        },
+        error: (xhr) => {
+            console.error('执行失败:', xhr);
+            const error = xhr.responseJSON?.message || '执行失败';
+            showExecuteError('执行失败', error);
+        }
+    });
+}
+
+// 显示执行结果
+function displayExecuteResult(result) {
+    const matchedClass = result.matched ? 'success' : 'warning';
+    const matchedIcon = result.matched ? 'check-circle' : 'times-circle';
+    const matchedText = result.matched ? '匹配成功' : '不匹配';
+
+    let html = `
+        <div class="alert alert-${matchedClass} d-flex align-items-center mb-3">
+            <i class="fas fa-${matchedIcon} me-2 fa-2x"></i>
+            <div>
+                <strong>${matchedText}</strong>
+                ${result.dataCount !== undefined ? `<div class="mt-1"><small>查询到 ${result.dataCount} 条数据</small></div>` : ''}
+            </div>
+        </div>
+
+        <table class="table table-sm table-bordered">
+            <tr><th width="150">规则ID</th><td>${result.ruleId}</td></tr>
+            ${result.description ? `<tr><th>描述</th><td>${result.description}</td></tr>` : ''}
+            ${result.taskDictName ? `<tr><th>任务类型</th><td>${result.taskDictName}</td></tr>` : ''}
+            <tr><th>执行时间</th><td>${result.executionTime}ms</td></tr>
+            <tr><th>生成任务数</th><td><span class="badge bg-primary">${result.tasksGenerated}</span></td></tr>
+        </table>
+    `;
+
+    // 任务详情
+    if (result.tasks && result.tasks.length > 0) {
+        html += '<h6 class="mt-3"><i class="fas fa-tasks me-2"></i>生成的任务详情</h6>';
+        result.tasks.forEach((task, idx) => {
+            html += `
+                <div class="card mb-2">
+                    <div class="card-header bg-light">
+                        <i class="fas fa-tag me-1"></i>任务 ${idx + 1}
+                    </div>
+                    <div class="card-body">
+                        <pre style="font-size: 12px; margin: 0;">${JSON.stringify(task, null, 2)}</pre>
+                    </div>
+                </div>
+            `;
+        });
+    } else if (result.matched) {
+        html += `
+            <div class="alert alert-info mt-3">
+                <i class="fas fa-info-circle me-2"></i>
+                规则匹配成功，但未生成任务（可能数据不符合条件或已存在相同任务）
+            </div>
+        `;
+    }
+
+    // 错误信息
+    if (result.error) {
+        html += `
+            <div class="alert alert-danger mt-3">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>错误：</strong> ${result.error}
+            </div>
+        `;
+    }
+
+    $('#execute-result-content').html(html);
+}
+
+// 显示执行错误
+function showExecuteError(title, message) {
+    const html = `
+        <div class="alert alert-danger" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>${title}</strong>
+            <p class="mb-0 mt-2">${message}</p>
+        </div>
+    `;
+    $('#execute-result-content').html(html);
 }
 
 function viewRule(id) {
@@ -191,7 +379,16 @@ function viewRule(id) {
 
 function showRuleDetail(rule) {
     const taskTypeName = rule.taskDict ? rule.taskDict.name : `任务类型${rule.task_dict_id}`;
-    const triggerTypeText = rule.trigger_type === 'ORDER_SYNC' ? '订单同步' : '定时任务';
+    let triggerTypeText = '';
+    if (rule.trigger_type === 'ORDER_SYNC') {
+        triggerTypeText = '订单同步';
+    } else if (rule.trigger_type === 'SCHEDULED') {
+        triggerTypeText = '定时任务';
+    } else if (rule.trigger_type === 'MANUAL') {
+        triggerTypeText = '手动触发';
+    }
+
+    const dataSourceTypeText = rule.data_source_type === 'SQL' ? '原生SQL查询' : '配置式查询';
 
     const html = `
         <div class="row">
@@ -206,9 +403,14 @@ function showRuleDetail(rule) {
                     <tr><th>状态</th><td>${rule.enabled ? '已启用' : '已禁用'}</td></tr>
                     <tr><th>去重策略</th><td>${rule.deduplication_strategy}</td></tr>
                     <tr><th>匹配后停止</th><td>${rule.stop_on_match ? '是' : '否'}</td></tr>
+                    <tr><th>数据源类型</th><td>${dataSourceTypeText}</td></tr>
+                    ${rule.last_executed_at ? `<tr><th>最后执行时间</th><td>${new Date(rule.last_executed_at).toLocaleString('zh-CN')}</td></tr>` : ''}
                 </table>
                 <h6 class="mt-3">数据源配置</h6>
-                <pre class="code-preview" style="max-height: 200px;">${JSON.stringify(rule.data_source_config, null, 2)}</pre>
+                ${rule.data_source_type === 'SQL' && rule.raw_sql ? 
+                    `<pre class="code-preview" style="max-height: 300px;">${rule.raw_sql}</pre>` :
+                    `<pre class="code-preview" style="max-height: 200px;">${JSON.stringify(rule.data_source_config, null, 2)}</pre>`
+                }
                 <h6 class="mt-3">脚本代码</h6>
                 <pre class="code-preview" style="max-height: 300px;">${rule.script}</pre>
             </div>
