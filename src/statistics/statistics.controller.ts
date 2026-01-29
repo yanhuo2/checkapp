@@ -47,21 +47,7 @@ export class StatisticsController {
 
  
  
-
  
- 
-
-
-
-  // 渲染随访任务修改记录页面
-  @Get("followup-operation-log")
-  @UseGuards(AuthGuard)
-  @Render("statistics/followup-operation-log")
-  async renderFollowupOperationLogPage(@Req() req) {
-    this.logger.log("Rendering followup-operation-log page");
-    return { session: req.session, currentPage: "followup-operation-log" };
-  }
-
   // 获取随访任务修改记录数据（分页）
   @Get("followup-operation-log/data")
   @UseGuards(AuthGuard)
