@@ -103,7 +103,7 @@ class TCCCIntegration {
       // 显示错误消息给用户
       let displayMessage = error.message || "获取TCCC配置失败";
       if (typeof showMessage === "function") {
-        showMessage(displayMessage, "error");
+        showMessage({ message: displayMessage, type: "danger" }, "error");
       } else {
         alert(displayMessage);
       }
