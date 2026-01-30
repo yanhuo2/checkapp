@@ -189,21 +189,11 @@ class TCCCIntegration {
     this.tcccInstance.on("onCallEnd", (callInfo) => {
       console.log("呼叫结束:", callInfo);
       this.emit("callEnd", callInfo);
-
-      // 通话结束后释放座席
-      this.releaseSeat().catch((error) => {
-        console.error("释放座席失败:", error);
-      });
     });
 
     this.tcccInstance.on("sessionEnded", (callInfo) => {
       console.log("✅ 会话结束", callInfo);
       this.emit("sessionEnded", callInfo);
-
-      // 会话结束后也释放座席，确保座席被正确释放
-      this.releaseSeat().catch((error) => {
-        console.error("释放座席失败:", error);
-      });
     });
 
     // 监听呼叫接通
@@ -321,40 +311,6 @@ class TCCCIntegration {
   }
 
   /**
-   * 释放座席
-   * 在通话结束后调用此方法，释放后端座席池中的资源
-   */
-  async releaseSeat() {
-    try {
-      console.log("正在释放座席...");
-
-      const response = await fetch("/tccc/release-seat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`释放座席请求失败: ${response.status}`);
-      }
-
-      const result = await response.json();
-
-      if (result.success) {
-        console.log("座席释放成功");
-      } else {
-        console.warn("座席释放失败:", result.message);
-      }
-
-      return result.success;
-    } catch (error) {
-      console.error("释放座席时发生错误:", error);
-      throw error;
-    }
-  }
-
-  /**
    * 获取当前状态
    */
   getCurrentStatus() {
@@ -416,13 +372,6 @@ class TCCCIntegration {
    * 销毁实例
    */
   async destroy() {
-    // 先释放座席
-    try {
-      await this.releaseSeat();
-    } catch (error) {
-      console.error("销毁时释放座席失败:", error);
-    }
-
     if (this.statusMonitor) {
       clearInterval(this.statusMonitor);
       this.statusMonitor = null;
