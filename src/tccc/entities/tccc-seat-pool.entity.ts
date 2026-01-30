@@ -73,6 +73,16 @@ export class TcccSeatPool {
   })
   notes: string;
 
+  @Column({ 
+    name: 'service_source', 
+    type: 'varchar',
+    length: 20,
+    default: 'normal',
+    comment: '服务来源：normal-普通服务，ai-AI服务' 
+  })
+  @Index()
+  serviceSource: string;
+
   @CreateDateColumn({ 
     name: 'created_at',
     comment: '创建时间' 

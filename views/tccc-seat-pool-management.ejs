@@ -126,6 +126,11 @@
         .badge-warning { background-color: #ffc107; color: #000; }
         .badge-danger { background-color: #dc3545; }
         .badge-secondary { background-color: #6c757d; }
+        .badge-primary { 
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            font-weight: 600;
+        }
 
         .btn-primary {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -311,6 +316,7 @@
                                 <th width="60">#</th>
                                 <th>座席ID</th>
                                 <th>座席名称</th>
+                                <th>服务来源</th>
                                 <th>状态</th>
                                 <th>最后使用用户</th>
                                 <th>最后使用时间</th>
@@ -354,6 +360,15 @@
                             <small class="text-muted">便于识别的名称，2-50个字符</small>
                         </div>
                         <div class="mb-3">
+                            <label for="add-service-source" class="form-label">服务来源 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="add-service-source" required>
+                                <option value="normal" selected>普通</option>
+                                <option value="ai">AI</option>
+                            </select>
+                            <div class="invalid-feedback">请选择服务来源</div>
+                            <small class="text-muted">选择座席提供的服务类型</small>
+                        </div>
+                        <div class="mb-3">
                             <label for="add-seat-notes" class="form-label">备注</label>
                             <textarea class="form-control" id="add-seat-notes" rows="3" placeholder="可选填写备注信息"></textarea>
                         </div>
@@ -389,6 +404,15 @@
                             <input type="text" class="form-control" id="edit-seat-name" placeholder="例如: 座席001" required>
                             <div class="invalid-feedback">请输入座席名称</div>
                             <small class="text-muted">便于识别的名称，2-50个字符</small>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-service-source" class="form-label">服务来源 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="edit-service-source" required>
+                                <option value="normal">普通</option>
+                                <option value="ai">AI</option>
+                            </select>
+                            <div class="invalid-feedback">请选择服务来源</div>
+                            <small class="text-muted">选择座席提供的服务类型</small>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">状态</label>
@@ -564,6 +588,10 @@
                     ? '<span class="badge badge-success">启用</span>' 
                     : '<span class="badge badge-secondary">停用</span>';
                 
+                const serviceSourceBadge = seat.serviceSource === 'ai'
+                    ? '<span class="badge badge-warning">AI</span>'
+                    : '<span class="badge badge-primary">普通</span>';
+                
                 const lastUsedUserName = seat.lastUsedUserName 
                     ? seat.lastUsedUserName 
                     : '-';
@@ -577,6 +605,7 @@
                         <td>${index + 1}</td>
                         <td><code>${seat.seatId}</code></td>
                         <td>${seat.seatName || '-'}</td>
+                        <td>${serviceSourceBadge}</td>
                         <td>${statusBadge}</td>
                         <td>${lastUsedUserName}</td>
                         <td>${lastUsedAt}</td>
@@ -648,6 +677,7 @@
         async function submitAddSeat() {
             const seatId = $('#add-seat-id').val().trim();
             const seatName = $('#add-seat-name').val().trim();
+            const serviceSource = $('#add-service-source').val();
             const notes = $('#add-seat-notes').val().trim();
 
             // 表单验证
@@ -659,7 +689,7 @@
                 const response = await fetch('/api/tccc/seat-pool/create', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ seatId, seatName, notes })
+                    body: JSON.stringify({ seatId, seatName, serviceSource, notes })
                 });
 
                 const result = await response.json();
@@ -695,6 +725,9 @@
             $('#edit-seat-id-display').val(seat.seatId);
             $('#edit-seat-name').val(seat.seatName || '');
             
+            // 设置服务来源下拉框的值
+            $('#edit-service-source').val(seat.serviceSource || 'normal');
+            
             // 设置checkbox状态
             const statusCheckbox = document.getElementById('edit-seat-status');
             const statusText = document.getElementById('edit-seat-status-text');
@@ -717,6 +750,7 @@
         async function submitEditSeat() {
             const id = $('#edit-seat-id-hidden').val();
             const seatName = $('#edit-seat-name').val().trim();
+            const serviceSource = $('#edit-service-source').val();
             const isActive = document.getElementById('edit-seat-status').checked;
             const notes = $('#edit-seat-notes').val().trim();
 
@@ -729,7 +763,7 @@
                 const response = await fetch(`/api/tccc/seat-pool/update/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ seatName, isActive, notes })
+                    body: JSON.stringify({ seatName, serviceSource, isActive, notes })
                 });
 
                 const result = await response.json();

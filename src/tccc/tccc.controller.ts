@@ -81,14 +81,6 @@ export class TcccController {
         }, HttpStatus.SERVICE_UNAVAILABLE);
       }
 
-      if (!this.tcccService.validateConfig()) {
-        throw new HttpException({
-          errMsg: 'TCCC服务配置不完整，请检查系统配置',
-          code: 'ConfigNotInitialized',
-          type: 'NotInitialized',
-        }, HttpStatus.INTERNAL_SERVER_ERROR);
-      }
-
       this.logger.log(`用户 ${sessionUserId} 使用座席 ${tcccUserId} 登录TCCC`);
       return await this.tcccService.createSDKLoginToken(tcccUserId);
     } catch (error) {
@@ -109,30 +101,6 @@ export class TcccController {
       );
     }
   }
-
-  /**
-   * 获取 TCCC 配置信息
-   */
-  @Get('config')
-  getConfig() {
-    return {
-      config: this.tcccService.getConfigInfo(),
-      isValid: this.tcccService.validateConfig(),
-    };
-  }
-
-  /**
-   * 健康检查接口
-   */
-  @Get('health')
-  healthCheck() {
-    return {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      tcccConfigValid: this.tcccService.validateConfig(),
-    };
-  }
-
 
   /**
    * 创建自动外呼任务

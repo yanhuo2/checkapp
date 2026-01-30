@@ -9,7 +9,9 @@ import {
   NumberInfo,
   DescribeAutoCalloutTaskResponse,
 } from "./interfaces/tccc.interfaces";
-import { SystemConfigService } from '../system-config/system-config.service';
+import { SystemConfigService } from "../system-config/system-config.service";
+import { TcccSeatPoolService } from "./tccc-seat-pool.service";
+import { UserService } from "src/user/user.service";
 
 /**
  * 速率限制器
@@ -92,7 +94,10 @@ class RateLimiter {
     const oneSecondAgo = now - 1000;
 
     // 清理超过1秒的时间戳
-    while (this.requestTimestamps.length > 0 && this.requestTimestamps[0] < oneSecondAgo) {
+    while (
+      this.requestTimestamps.length > 0 &&
+      this.requestTimestamps[0] < oneSecondAgo
+    ) {
       this.requestTimestamps.shift();
     }
 
@@ -101,13 +106,19 @@ class RateLimiter {
       const oldestTimestamp = this.requestTimestamps[0];
       const waitTime = 1000 - (now - oldestTimestamp) + 10; // 额外10ms缓冲
 
-      if (waitTime > 0 && waitTime < 2000) { // 防止异常等待时间
+      if (waitTime > 0 && waitTime < 2000) {
+        // 防止异常等待时间
         await new Promise((resolve) => setTimeout(resolve, waitTime));
         // 递归检查，确保等待后仍然满足限制
         return this.waitIfNeeded();
       }
     }
   }
+}
+
+class CreateTcccConfigDto {
+  cccClient: any;
+  tcccConfig: TcccConfig;
 }
 
 @Injectable()
@@ -117,6 +128,8 @@ export class TcccService {
 
   constructor(
     private readonly systemConfigService: SystemConfigService,
+    private readonly seatPoolService: TcccSeatPoolService,
+    private readonly userService: UserService,
   ) {}
 
   private readonly config: TcccConfig = {
@@ -135,79 +148,106 @@ export class TcccService {
     region: process.env.TCCC_REGION_AI || process.env.TCCC_REGION,
   };
 
-  /**
-   * 创建腾讯云呼叫中心客户端
-   */
-  private createCccClient(): any {
-    const CccClient = tencentcloud.ccc.v20200210.Client;
-    const clientConfig = {
-      credential: {
-        secretId: this.config.secretId,
-        secretKey: this.config.secretKey,
-      },
-      region: this.config.region,
-      profile: {
-        httpProfile: {
-          endpoint: "ccc.tencentcloudapi.com",
-        },
-      },
-    };
+  private readonly tccConfigMap = {
+    normal: this.config,
+    ai: this.aiConfig,
+  };
 
-    return new CccClient(clientConfig);
+  /**
+   * 根据坐席ID获取CCC客户端和TCCC配置
+   */
+  private async getCccClientAndTccConfigBySeatId(
+    seatId: string,
+  ): Promise<CreateTcccConfigDto> {
+    const seat = await this.seatPoolService.getSeatById(seatId);
+    if (!seat) {
+      throw new Error("用户座席ID不能为空");
+    }
+    return this.getCccClientAndTccConfigByServiceSource(seat.serviceSource);
   }
 
   /**
-   * 创建AI自动外呼专用的腾讯云呼叫中心客户端
+   * 根据用户ID获取CCC客户端和TCCC配置
    */
-  private createAiCccClient(): any {
-    const CccClient = tencentcloud.ccc.v20200210.Client;
-    const clientConfig = {
-      credential: {
-        secretId: this.aiConfig.secretId,
-        secretKey: this.aiConfig.secretKey,
-      },
-      region: this.aiConfig.region,
-      profile: {
-        httpProfile: {
-          endpoint: "ccc.tencentcloudapi.com",
-        },
-      },
-    };
-
-    return new CccClient(clientConfig);
+  private async getCccClientAndTccConfigByUserId(
+    userId: string,
+  ): Promise<CreateTcccConfigDto> {
+    const tcccUserId = await this.userService.getTcccUserIdByUserId(+userId);
+    if (!tcccUserId) {
+      throw new Error("用户座席ID不能为空");
+    }
+    return await this.getCccClientAndTccConfigBySeatId(tcccUserId);
   }
 
-  /**
-   * 获取AI自动外呼的SDKAppId
-   */
+  private async executeAutoCalloutTaskWithRateLimit<T>(
+    taskId: number,
+    logs: { start: string; success: string; error: string; apiName: string },
+    apiCall: (
+      client: any,
+      params: { SdkAppId: number; TaskId: number },
+    ) => Promise<T>,
+  ): Promise<T> {
+    try {
+      this.logger.log(`${logs.start}，TaskId: ${taskId}`);
+
+      const response = await this.rateLimiter.execute(async () => {
+        const { cccClient, tcccConfig } =
+          this.getCccClientAndTccConfigByServiceSource("ai");
+        const params = {
+          SdkAppId: parseInt(tcccConfig.sdkAppId),
+          TaskId: taskId,
+        };
+
+        this.logger.debug(
+          `调用 ${logs.apiName}，参数: ${JSON.stringify(params)}`,
+        );
+
+        const result = await apiCall(cccClient, params);
+        this.logger.log(`${logs.success}，TaskId: ${taskId}`);
+
+        return result;
+      });
+
+      return response;
+    } catch (error) {
+      this.logger.error(`${logs.error}: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
   getAiSdkAppId(): string {
     return this.aiConfig.sdkAppId;
   }
 
   /**
-   * 验证配置是否完整
+   * 获取腾讯云呼叫中心客户端及tccc配置
    */
-  validateConfig(): boolean {
-    return !!(
-      this.config.sdkAppId &&
-      this.config.secretId &&
-      this.config.secretKey
-    );
-  }
+  private getCccClientAndTccConfigByServiceSource(
+    service_source: string = "normal",
+  ): CreateTcccConfigDto {
+    const config = this.tccConfigMap[service_source];
 
-  /**
-   * 获取配置信息（隐藏敏感信息）
-   */
-  getConfigInfo() {
+    if (!config || !config.secretId || !config.secretKey || !config.sdkAppId) {
+      throw new Error("TCCC服务配置不完整，请检查系统配置");
+    }
+
+    const CccClient = tencentcloud.ccc.v20200210.Client;
+    const clientConfig = {
+      credential: {
+        secretId: config.secretId,
+        secretKey: config.secretKey,
+      },
+      region: config.region,
+      profile: {
+        httpProfile: {
+          endpoint: "ccc.tencentcloudapi.com",
+        },
+      },
+    };
+
     return {
-      sdkAppId: this.config.sdkAppId,
-      region: this.config.region,
-      secretId: this.config.secretId
-        ? this.maskString(this.config.secretId)
-        : undefined,
-      secretKey: this.config.secretKey
-        ? this.maskString(this.config.secretKey)
-        : undefined,
+      cccClient: new CccClient(clientConfig),
+      tcccConfig: config,
     };
   }
 
@@ -217,22 +257,23 @@ export class TcccService {
    * @returns 包含 token 和 SDK URL 的响应对象
    */
   async createSDKLoginToken(
-    userId: string
+    tcccUserId: string,
   ): Promise<CreateSDKLoginTokenResponse> {
     try {
-      if (!userId) {
+      if (!tcccUserId) {
         throw new Error("座席用户ID不能为空");
       }
 
-      const client = this.createCccClient();
+      const { cccClient, tcccConfig } =
+        await this.getCccClientAndTccConfigBySeatId(tcccUserId);
       const params = {
-        SdkAppId: +this.config.sdkAppId,
-        SeatUserId: userId,
+        SdkAppId: +tcccConfig.sdkAppId,
+        SeatUserId: tcccUserId,
       };
 
-      this.logger.log(`为用户 ${userId} 创建 TCCC SDK 登录 Token`);
+      this.logger.log(`为用户 ${tcccUserId} 创建 TCCC SDK 登录 Token`);
 
-      const data = await client.CreateSDKLoginToken(params);
+      const data = await cccClient.CreateSDKLoginToken(params);
 
       if (!data || !data.Token) {
         throw new Error("TCCC API返回的Token为空，请检查座席ID是否正确");
@@ -241,16 +282,16 @@ export class TcccService {
       const response: CreateSDKLoginTokenResponse = {
         token: data.Token,
         sdkUrl: data.SdkURL,
-        sdkAppId: this.config.sdkAppId,
-        userId,
+        sdkAppId: tcccConfig.sdkAppId,
+        userId: tcccUserId,
       };
 
-      this.logger.log(`成功为用户 ${userId} 创建 TCCC SDK Token`);
+      this.logger.log(`成功为用户 ${tcccUserId} 创建 TCCC SDK Token`);
       return response;
     } catch (error) {
       this.logger.error(
         `创建 TCCC SDK Token 失败: ${error.message}`,
-        error.stack
+        error.stack,
       );
 
       // 提供更详细的错误信息
@@ -262,7 +303,7 @@ export class TcccService {
       }
 
       if (error.message && error.message.includes("座席不存在")) {
-        errorMessage = `座席ID "${userId}" 不存在，请检查用户配置或联系管理员`;
+        errorMessage = `座席ID "${tcccUserId}" 不存在，请检查用户配置或联系管理员`;
       } else if (error.message && error.message.includes("SdkAppId")) {
         errorMessage = "TCCC应用ID配置错误，请检查系统配置";
       } else if (error.message && error.message.includes("SecretId")) {
@@ -282,22 +323,26 @@ export class TcccService {
   async stopStaffStatus(userId: string): Promise<void> {
     try {
       if (!userId) {
-        throw new Error('座席用户ID不能为空');
+        throw new Error("座席用户ID不能为空");
       }
 
-      const client = this.createCccClient();
+      const { cccClient, tcccConfig } =
+        await this.getCccClientAndTccConfigByUserId(userId);
       const params = {
-        SdkAppId: +this.config.sdkAppId,
+        SdkAppId: +tcccConfig.sdkAppId,
         SeatUserId: userId,
       };
 
       this.logger.log(`让座席 ${userId} 下线`);
-      
-      await client.StopStaffStatusSession(params);
-      
+
+      await cccClient.StopStaffStatusSession(params);
+
       this.logger.log(`座席 ${userId} 已成功下线`);
     } catch (error) {
-      this.logger.error(`座席 ${userId} 下线失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `座席 ${userId} 下线失败: ${error.message}`,
+        error.stack,
+      );
       // 不抛出错误，避免影响座席释放流程
       // 因为即使 TCCC API 调用失败，我们仍需要释放座席池中的资源
     }
@@ -307,27 +352,31 @@ export class TcccService {
    * 创建AI自动外呼任务（使用AI专用配置）
    */
   async createAutoCalloutTask(
-    request: Omit<CreateAutoCalloutTaskRequest, "SdkAppId">
+    request: Omit<CreateAutoCalloutTaskRequest, "SdkAppId">,
   ): Promise<CreateAutoCalloutTaskResponse> {
     try {
       this.logger.log("开始创建AI自动外呼任务");
 
-      const client = this.createAiCccClient();
+      const { cccClient, tcccConfig } =
+        this.getCccClientAndTccConfigByServiceSource("ai");
       const params = {
-        SdkAppId: parseInt(this.aiConfig.sdkAppId),
+        SdkAppId: parseInt(tcccConfig.sdkAppId),
         ...request,
       };
 
       this.logger.debug(
-        `调用 CreateAutoCalloutTask，参数: ${JSON.stringify(params, null, 2)}`
+        `调用 CreateAutoCalloutTask，参数: ${JSON.stringify(params, null, 2)}`,
       );
 
-      const response = await client.CreateAutoCalloutTask(params);
+      const response = await cccClient.CreateAutoCalloutTask(params);
       this.logger.log(`AI自动外呼任务创建成功，TaskId: ${response.TaskId}`);
 
       return response;
     } catch (error) {
-      this.logger.error(`创建AI自动外呼任务失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `创建AI自动外呼任务失败: ${error.message}`,
+        error.stack,
+      );
       throw error;
     }
   }
@@ -337,23 +386,24 @@ export class TcccService {
    */
   async describeNumbers(
     pageNumber: number = 0,
-    pageSize: number = 100
+    pageSize: number = 100,
   ): Promise<DescribeNumbersResponse> {
     try {
       this.logger.log("开始查询号码列表");
 
-      const client = this.createCccClient();
+      const { cccClient, tcccConfig } =
+        this.getCccClientAndTccConfigByServiceSource("normal");
       const params = {
-        SdkAppId: parseInt(this.config.sdkAppId),
+        SdkAppId: parseInt(tcccConfig.sdkAppId),
         PageNumber: pageNumber,
         PageSize: pageSize,
       };
 
       this.logger.debug(
-        `调用 DescribeNumbers，参数: ${JSON.stringify(params)}`
+        `调用 DescribeNumbers，参数: ${JSON.stringify(params)}`,
       );
 
-      const response = await client.DescribeNumbers(params);
+      const response = await cccClient.DescribeNumbers(params);
       this.logger.log(`号码列表查询成功，总数量: ${response.TotalCount}`);
 
       return response;
@@ -377,7 +427,7 @@ export class TcccService {
       }
 
       // 如果系统配置中没有号码，回退到TCCC API
-      this.logger.warn('系统配置中未找到主叫号码，回退到TCCC API查询');
+      this.logger.warn("系统配置中未找到主叫号码，回退到TCCC API查询");
       return await this.getCallersFromTcccApi();
     } catch (error) {
       this.logger.error(`获取可用号码失败: ${error.message}`, error.stack);
@@ -390,10 +440,11 @@ export class TcccService {
    */
   private async getCallersFromSystemConfig(): Promise<NumberInfo[] | null> {
     try {
-      const callers = await this.systemConfigService.getConfigValue('tccc.callers');
-      
+      const callers =
+        await this.systemConfigService.getConfigValue("tccc.callers");
+
       if (!callers || !Array.isArray(callers) || callers.length === 0) {
-        this.logger.warn('系统配置tccc.callers为空或格式不正确');
+        this.logger.warn("系统配置tccc.callers为空或格式不正确");
         return null;
       }
 
@@ -404,7 +455,9 @@ export class TcccService {
         CallOutSkillGroupIds: [], // 系统配置中的号码默认无技能组限制
       }));
 
-      this.logger.log(`从系统配置解析到 ${numberInfoList.length} 个号码: ${callers.join(', ')}`);
+      this.logger.log(
+        `从系统配置解析到 ${numberInfoList.length} 个号码: ${callers.join(", ")}`,
+      );
       return numberInfoList;
     } catch (error) {
       this.logger.warn(`从系统配置获取号码失败: ${error.message}`);
@@ -421,13 +474,16 @@ export class TcccService {
 
       // 过滤状态为1（可用）的号码
       const availableNumbers = response.Numbers.filter(
-        (number) => number.State === 1
+        (number) => number.State === 1,
       );
 
       this.logger.log(`从TCCC API获取到 ${availableNumbers.length} 个可用号码`);
       return availableNumbers;
     } catch (error) {
-      this.logger.error(`从TCCC API获取号码失败: ${error.message}`, error.stack);
+      this.logger.error(
+        `从TCCC API获取号码失败: ${error.message}`,
+        error.stack,
+      );
       throw error;
     }
   }
@@ -437,37 +493,18 @@ export class TcccService {
    * 使用速率限制器确保不超过20次/秒的限制
    */
   async describeAutoCalloutTask(
-    taskId: number
+    taskId: number,
   ): Promise<DescribeAutoCalloutTaskResponse> {
-    try {
-      this.logger.log(`开始查询AI自动外呼任务详情，TaskId: ${taskId}`);
-
-      // 使用速率限制器执行请求
-      const response = await this.rateLimiter.execute(async () => {
-        const client = this.createAiCccClient();
-        const params = {
-          SdkAppId: parseInt(this.aiConfig.sdkAppId),
-          TaskId: taskId,
-        };
-
-        this.logger.debug(
-          `调用 DescribeAutoCalloutTask，参数: ${JSON.stringify(params)}`
-        );
-
-        const result = await client.DescribeAutoCalloutTask(params);
-        this.logger.log(`自动外呼任务详情查询成功，TaskId: ${taskId}`);
-
-        return result;
-      });
-
-      return response;
-    } catch (error) {
-      this.logger.error(
-        `查询自动外呼任务详情失败: ${error.message}`,
-        error.stack
-      );
-      throw error;
-    }
+    return this.executeAutoCalloutTaskWithRateLimit(
+      taskId,
+      {
+        start: "开始查询AI自动外呼任务详情",
+        success: "自动外呼任务详情查询成功",
+        error: "查询自动外呼任务详情失败",
+        apiName: "DescribeAutoCalloutTask",
+      },
+      (client, params) => client.DescribeAutoCalloutTask(params),
+    );
   }
 
   /**
@@ -475,34 +512,16 @@ export class TcccService {
    * @param taskId - 任务ID
    */
   async pauseAutoCalloutTask(taskId: number): Promise<{ RequestId: string }> {
-    try {
-      this.logger.log(`开始暂停AI自动外呼任务，TaskId: ${taskId}`);
-
-      const response = await this.rateLimiter.execute(async () => {
-        const client = this.createAiCccClient();
-        const params = {
-          SdkAppId: parseInt(this.aiConfig.sdkAppId),
-          TaskId: taskId,
-        };
-
-        this.logger.debug(
-          `调用 PauseAutoCalloutTask，参数: ${JSON.stringify(params)}`
-        );
-
-        const result = await client.PauseAutoCalloutTask(params);
-        this.logger.log(`自动外呼任务暂停成功，TaskId: ${taskId}`);
-
-        return result;
-      });
-
-      return response;
-    } catch (error) {
-      this.logger.error(
-        `暂停自动外呼任务失败: ${error.message}`,
-        error.stack
-      );
-      throw error;
-    }
+    return this.executeAutoCalloutTaskWithRateLimit(
+      taskId,
+      {
+        start: "开始暂停AI自动外呼任务",
+        success: "自动外呼任务暂停成功",
+        error: "暂停自动外呼任务失败",
+        apiName: "PauseAutoCalloutTask",
+      },
+      (client, params) => client.PauseAutoCalloutTask(params),
+    );
   }
 
   /**
@@ -510,34 +529,16 @@ export class TcccService {
    * @param taskId - 任务ID
    */
   async resumeAutoCalloutTask(taskId: number): Promise<{ RequestId: string }> {
-    try {
-      this.logger.log(`开始恢复AI自动外呼任务，TaskId: ${taskId}`);
-
-      const response = await this.rateLimiter.execute(async () => {
-        const client = this.createAiCccClient();
-        const params = {
-          SdkAppId: parseInt(this.aiConfig.sdkAppId),
-          TaskId: taskId,
-        };
-
-        this.logger.debug(
-          `调用 ResumeAutoCalloutTask，参数: ${JSON.stringify(params)}`
-        );
-
-        const result = await client.ResumeAutoCalloutTask(params);
-        this.logger.log(`自动外呼任务恢复成功，TaskId: ${taskId}`);
-
-        return result;
-      });
-
-      return response;
-    } catch (error) {
-      this.logger.error(
-        `恢复自动外呼任务失败: ${error.message}`,
-        error.stack
-      );
-      throw error;
-    }
+    return this.executeAutoCalloutTaskWithRateLimit(
+      taskId,
+      {
+        start: "开始恢复AI自动外呼任务",
+        success: "自动外呼任务恢复成功",
+        error: "恢复自动外呼任务失败",
+        apiName: "ResumeAutoCalloutTask",
+      },
+      (client, params) => client.ResumeAutoCalloutTask(params),
+    );
   }
 
   /**
@@ -545,47 +546,15 @@ export class TcccService {
    * @param taskId - 任务ID
    */
   async stopAutoCalloutTask(taskId: number): Promise<{ RequestId: string }> {
-    try {
-      this.logger.log(`开始停止AI自动外呼任务，TaskId: ${taskId}`);
-
-      const response = await this.rateLimiter.execute(async () => {
-        const client = this.createAiCccClient();
-        const params = {
-          SdkAppId: parseInt(this.aiConfig.sdkAppId),
-          TaskId: taskId,
-        };
-
-        this.logger.debug(
-          `调用 StopAutoCalloutTask，参数: ${JSON.stringify(params)}`
-        );
-
-        const result = await client.StopAutoCalloutTask(params);
-        this.logger.log(`自动外呼任务停止成功，TaskId: ${taskId}`);
-
-        return result;
-      });
-
-      return response;
-    } catch (error) {
-      this.logger.error(
-        `停止自动外呼任务失败: ${error.message}`,
-        error.stack
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * 工具方法：掩码字符串（隐藏敏感信息）
-   */
-  private maskString(str: string): string {
-    if (!str || str.length <= 8) {
-      return "***";
-    }
-    return (
-      str.substring(0, 4) +
-      "*".repeat(str.length - 8) +
-      str.substring(str.length - 4)
+    return this.executeAutoCalloutTaskWithRateLimit(
+      taskId,
+      {
+        start: "开始停止AI自动外呼任务",
+        success: "自动外呼任务停止成功",
+        error: "停止自动外呼任务失败",
+        apiName: "StopAutoCalloutTask",
+      },
+      (client, params) => client.StopAutoCalloutTask(params),
     );
   }
 }

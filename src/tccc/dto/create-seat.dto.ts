@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEnum } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 /**
@@ -29,5 +29,16 @@ export class CreateSeatDto {
   @IsString()
   @IsOptional()
   notes?: string;
+
+  @ApiProperty({
+    description: '服务来源',
+    enum: ['normal', 'ai'],
+    example: 'normal',
+    default: 'normal',
+    required: false,
+  })
+  @IsEnum(['normal', 'ai'], { message: '服务来源必须是 normal 或 ai' })
+  @IsOptional()
+  serviceSource?: string;
 }
 
