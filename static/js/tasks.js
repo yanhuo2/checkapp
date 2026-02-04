@@ -16,11 +16,30 @@ const TASK_STATUS_MAP = {
  * 格式化通话时长
  */
 function formatCallDuration(seconds) {
-    if (!seconds) return '';
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    return [hours, minutes, secs].map(v => v.toString().padStart(2, '0')).join(':');
+    if (!seconds || seconds <= 0) return '-';
+
+    seconds = parseInt(seconds);
+    if (isNaN(seconds)) return '-';
+
+    if (seconds < 60) {
+        return `${seconds}秒`;
+    }
+
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+
+    if (minutes < 60) {
+        return remainingSeconds > 0 ? `${minutes}分${remainingSeconds}秒` : `${minutes}分`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+
+    let result = `${hours}小时`;
+    if (remainingMinutes > 0) result += `${remainingMinutes}分`;
+    if (remainingSeconds > 0) result += `${remainingSeconds}秒`;
+
+    return result;
 }
 
 /**

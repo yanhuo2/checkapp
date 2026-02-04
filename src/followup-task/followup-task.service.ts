@@ -26,7 +26,7 @@ export class FollowupTaskService {
     private readonly dataSource: DataSource,
     @InjectRepository(FollowupTaskOperationLog)
     private followupTaskOperationLogRepository: Repository<FollowupTaskOperationLog>,
-  ) {}
+  ) { }
 
 
   async create(
@@ -190,23 +190,23 @@ export class FollowupTaskService {
         latest_order_id: row.latest_order_id || null,
         customer: row.customer_ID
           ? {
-              ID: row.customer_ID,
-              customerId: row.customer_Customer_Number,
-              name: row.customer_name,
-              gender: row.customer_gender,
-              birthday: row.customer_birthday,
-              status: row.customer_status,
-              email: row.customer_email,
-              address: row.customer_address,
-              occupation: row.customer_occupation,
-              marital_status: row.customer_marital_status,
-              insurance_type: row.customer_insurance_type,
-              blood_type: row.customer_blood_type,
-              emergency_contact: row.customer_emergency_contact,
-              emergency_phone: row.customer_emergency_phone,
-              phone: row.customer_phone,
-              groupName: row.coalesced_group_name || "-",
-            }
+            ID: row.customer_ID,
+            customerId: row.customer_Customer_Number,
+            name: row.customer_name,
+            gender: row.customer_gender,
+            birthday: row.customer_birthday,
+            status: row.customer_status,
+            email: row.customer_email,
+            address: row.customer_address,
+            occupation: row.customer_occupation,
+            marital_status: row.customer_marital_status,
+            insurance_type: row.customer_insurance_type,
+            blood_type: row.customer_blood_type,
+            emergency_contact: row.customer_emergency_contact,
+            emergency_phone: row.customer_emergency_phone,
+            phone: row.customer_phone,
+            groupName: row.coalesced_group_name || "-",
+          }
           : null,
       };
 
@@ -442,7 +442,7 @@ export class FollowupTaskService {
           '-'
         ) AS recent_group_name,
         fr.create_time as last_call_time,
-        fr.call_duration as latest_call_duration,
+        COALESCE(fr.call_duration, tr.duration) as latest_call_duration,
         fr.contact_result as latest_contact_result,
         fr.customer_cooperation,
         latest_script.updated_at as script_updated_at
@@ -482,6 +482,7 @@ export class FollowupTaskService {
             FROM Followup_Record fr2 
             WHERE fr2.task_id = t.id
           )
+        LEFT JOIN Tel_Record tr ON fr.session_id = tr.session_id
         LEFT JOIN (
           SELECT 
             o2.Customer_ID, 
@@ -630,7 +631,7 @@ export class FollowupTaskService {
         // log but don't fail whole request
         this.logger.debug(
           "Error querying Orders for bizType fallback: " +
-            (err && err.message ? err.message : String(err))
+          (err && err.message ? err.message : String(err))
         );
       }
 
@@ -686,23 +687,23 @@ export class FollowupTaskService {
         _debug_main_row_subbiz: row.subBizType || null,
         customer: row.customer_ID
           ? {
-              ID: row.customer_ID,
-              customerId: row.customer_Customer_Number,
-              name: row.customer_name,
-              gender: row.customer_gender,
-              birthday: row.customer_birthday,
-              status: row.customer_status,
-              email: row.customer_email,
-              address: row.customer_address,
-              occupation: row.customer_occupation,
-              marital_status: row.customer_marital_status,
-              insurance_type: row.customer_insurance_type,
-              blood_type: row.customer_blood_type,
-              emergency_contact: row.customer_emergency_contact,
-              emergency_phone: row.customer_emergency_phone,
-              phone: row.customer_phone,
-              groupName: row.recent_group_name || "-",
-            }
+            ID: row.customer_ID,
+            customerId: row.customer_Customer_Number,
+            name: row.customer_name,
+            gender: row.customer_gender,
+            birthday: row.customer_birthday,
+            status: row.customer_status,
+            email: row.customer_email,
+            address: row.customer_address,
+            occupation: row.customer_occupation,
+            marital_status: row.customer_marital_status,
+            insurance_type: row.customer_insurance_type,
+            blood_type: row.customer_blood_type,
+            emergency_contact: row.customer_emergency_contact,
+            emergency_phone: row.customer_emergency_phone,
+            phone: row.customer_phone,
+            groupName: row.recent_group_name || "-",
+          }
           : null,
       };
 
@@ -1106,7 +1107,7 @@ export class FollowupTaskService {
                 );
                 if (rowsOld && rowsOld.length > 0 && rowsOld[0].Name) oldName = rowsOld[0].Name;
               }
-            } catch (e) {}
+            } catch (e) { }
             try {
               if (newVal) {
                 const rowsNew: any[] = await this.dataSource.query(
@@ -1115,7 +1116,7 @@ export class FollowupTaskService {
                 );
                 if (rowsNew && rowsNew.length > 0 && rowsNew[0].Name) newName = rowsNew[0].Name;
               }
-            } catch (e) {}
+            } catch (e) { }
             parts.push(`客服人员由${oldName}修改为${newName}`);
           } else if (key === "dict_id" || key === "dictId") {
             // resolve dict name for old and new
@@ -1129,7 +1130,7 @@ export class FollowupTaskService {
                 );
                 if (rowsOld && rowsOld.length > 0 && rowsOld[0].name) oldDictName = rowsOld[0].name;
               }
-            } catch (e) {}
+            } catch (e) { }
             try {
               if (newVal) {
                 const rowsNew: any[] = await this.dataSource.query(
@@ -1138,7 +1139,7 @@ export class FollowupTaskService {
                 );
                 if (rowsNew && rowsNew.length > 0 && rowsNew[0].name) newDictName = rowsNew[0].name;
               }
-            } catch (e) {}
+            } catch (e) { }
             parts.push(`随访任务类型由${oldDictName}修改为${newDictName}`);
           } else if (key === "startDateTime" || key === "start_date" || key === "start_time") {
             parts.push(`任务开始时间由${oldStr}修改为${newStr}`);
@@ -2637,3 +2638,4 @@ export class FollowupTaskService {
     }
   }
 }
+
