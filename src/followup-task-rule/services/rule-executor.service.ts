@@ -367,32 +367,41 @@ export class RuleExecutorService {
               const newPriority = taskDict.merge_priority || 0;
 
               this.logger.debug(
-                `合并检查: Existing(ID=${existingTask.id}, Type=${existingTask.dict?.code}, Priority=${existingPriority}), New(Type=${taskDict.code}, Priority=${newPriority})`
+                `合并检查: Existing(ID=${existingTask.id}, Type=${existingTask.dict?.code}, Priority=${existingPriority}, Status=${existingTask.status}), New(Type=${taskDict.code}, Priority=${newPriority})`
               );
 
-              // 逻辑分支 A: 升级任务 (新触发的任务更重要)
-              if (newPriority > existingPriority) {
+              // 🔧 特殊处理：如果现有任务已完成或已取消，不合并，跳过到创建新任务
+              if (existingTask.status === 'completed' || existingTask.status === 'cancelled') {
                 this.logger.log(
-                  `升级任务: ID ${existingTask.id} 从 [${existingTask.dict?.name}] 升级为 [${taskDict.name}]`
+                  `现有任务 ${existingTask.id} 状态为 ${existingTask.status}，不合并，将创建新任务`
                 );
-
-                // 更新主任务属性
-                existingTask.dict_id = taskDict.id; // 变更为更高级的类型
-                existingTask.dict = taskDict; // 内存中也更新以便后续逻辑使用
-                existingTask.priority =
-                  taskData.priority || existingTask.priority;
-                existingTask.weight_score = taskDict.weight_score;
-
-                // 如果有图标颜色等属性，也可以在此更新
+                // 不执行合并，不 continue，让代码继续执行到创建新任务的部分
+                // 注意：这里什么都不做，跳出 if (existingTask) 块
               } else {
-                this.logger.log(
-                  `任务已存在且优先级更高或相等（Existing: ${existingPriority}, New: ${newPriority}），保持原任务类型，仅合并备注`
-                );
-                skippedCount++; // 统计上我们认为跳过了"新任务的创建"（虽然合并了）
-              }
+                // 正常合并逻辑（任务状态为 pending 或 processing）
+                // 逻辑分支 A: 升级任务 (新触发的任务更重要)
+                if (newPriority > existingPriority) {
+                  this.logger.log(
+                    `升级任务: ID ${existingTask.id} 从 [${existingTask.dict?.name}] 升级为 [${taskDict.name}]`
+                  );
 
-              // 公共逻辑: 合并备注
-              if (taskData.notes) {
+                  // 更新主任务属性
+                  existingTask.dict_id = taskDict.id; // 变更为更高级的类型
+                  existingTask.dict = taskDict; // 内存中也更新以便后续逻辑使用
+                  existingTask.priority =
+                    taskData.priority || existingTask.priority;
+                  existingTask.weight_score = taskDict.weight_score;
+
+                  // 如果有图标颜色等属性，也可以在此更新
+                } else {
+                  this.logger.log(
+                    `任务已存在且优先级更高或相等（Existing: ${existingPriority}, New: ${newPriority}），保持原任务类型，仅合并备注`
+                  );
+                  skippedCount++; // 统计上我们认为跳过了"新任务的创建"（虽然合并了）
+                }
+
+                // 公共逻辑: 合并备注
+                if (taskData.notes) {
                 // 提取触发的订单号用于显示（优先使用 orderCode，回退到 numeric orderId）
                 const mergeTriggerCode =
                   context?.order?.orderCode || (orderId ? String(orderId) : 0);
@@ -462,21 +471,24 @@ export class RuleExecutorService {
                 }
               }
 
-              // 保存主任务变更
-              await this.taskRepository.save(existingTask);
+                // 保存主任务变更
+                await this.taskRepository.save(existingTask);
 
-              // 核心: 记录来源 (无论升级与否，都记录这个任务包含了这个新来源)
-              await this.addSource(
-                existingTask.id,
-                rule,
-                taskDict,
-                uniqueDescription
-              );
+                // 核心: 记录来源 (无论升级与否，都记录这个任务包含了这个新来源)
+                await this.addSource(
+                  existingTask.id,
+                  rule,
+                  taskDict,
+                  uniqueDescription
+                );
 
-              result.tasksGenerated++; // 逻辑上算生成了一个(合并也算处理成功，用于规则统计)
-              continue; // 处理下一个任务（如果有多个）
-            }
-          }
+                result.tasksGenerated++; // 逻辑上算生成了一个(合并也算处理成功，用于规则统计)
+                continue; // 处理下一个任务（如果有多个）
+              } // 结束 else 块（任务未完成的合并逻辑）
+            } // 结束 if (existingTask) 块
+            
+            // 如果任务已完成，代码会执行到这里，继续创建新任务
+          } // 结束 if (taskData.startDateTime && taskData.endDateTime) 块
 
           // 3. 创建任务 (没有找到现有任务，创建新的)
           const newTask = await this.createTask(
