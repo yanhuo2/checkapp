@@ -352,7 +352,7 @@ function getGoalIconColor(typeId) {
 async function viewGoalDetail(goalId) {
     const goal = currentCheckinGoals.find(g => g.ID === goalId);
     if (!goal) {
-        alert('目标不存在');
+        showToast('目标不存在', 'error');
         return;
     }
 
@@ -362,6 +362,12 @@ async function viewGoalDetail(goalId) {
     const quantity = goal.Quantity || 0;
     const icon = getGoalIcon(goal.Checkin_Type_ID);
     const iconColor = getGoalIconColor(goal.Checkin_Type_ID);
+
+    // 确定值字段的显示名称（运动显示热量，饮食显示卡路里）
+    // 运动类型: 走路(1), 跑步(2), 跳绳(8), 快走(18)
+    // 饮食类型: 饮食(4), 蔬果摄入(5)
+    const isExercise = [1, 2, 3, 8, 18].includes(goal.Checkin_Type_ID);
+    const valueLabel = isExercise ? '热量(千卡)' : '卡路里';
 
     const detailContent = document.getElementById('goalDetailContent');
     detailContent.innerHTML = `
@@ -407,9 +413,10 @@ async function viewGoalDetail(goalId) {
             <hr>
             
             <h6><i class="fas fa-history me-2"></i>打卡记录</h6>
-            <div class="alert alert-info">
-                <i class="fas fa-info-circle me-2"></i>
-                打卡记录功能开发中，客户可通过移动端进行打卡操作
+            <div id="checkin-records-container">
+                <div class="text-center text-muted py-3">
+                    <i class="fas fa-spinner fa-spin me-2"></i>正在加载打卡记录...
+                </div>
             </div>
         </div>
     `;
@@ -424,6 +431,149 @@ async function viewGoalDetail(goalId) {
     // 显示弹窗
     const modal = new bootstrap.Modal(document.getElementById('goalDetailModal'));
     modal.show();
+
+    // 异步加载打卡记录
+    loadCheckinRecordsForGoal(goal);
+}
+
+// 加载指定目标的打卡记录
+async function loadCheckinRecordsForGoal(goal) {
+    const container = document.getElementById('checkin-records-container');
+    if (!container) return;
+
+    try {
+        // 获取手机号
+        let phone = window.currentCustomer?.phone ||
+            window.currentCustomer?.Phone ||
+            document.getElementById('customer-phone')?.textContent?.trim() ||
+            document.getElementById('contact-customer-phone')?.textContent?.trim();
+
+        if (phone === '未知' || phone === '未知号码' || phone === '-' || phone === '') {
+            phone = null;
+        }
+
+        if (!phone) {
+            container.innerHTML = `
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    无法获取客户手机号，无法加载打卡记录
+                </div>
+            `;
+            return;
+        }
+
+        console.log('加载打卡记录，手机号:', phone, ', 目标类型ID:', goal.Checkin_Type_ID);
+
+        // 调用 API 获取打卡记录
+        const response = await fetch(`/api/checkin-records/query?phone=${encodeURIComponent(phone)}`);
+        if (!response.ok) {
+            throw new Error('获取打卡记录失败');
+        }
+
+        const allRecords = await response.json();
+        console.log('获取到的所有打卡记录:', allRecords);
+
+        // 按目标的打卡类型ID过滤记录
+        const filteredRecords = allRecords.filter(record =>
+            record.checkinTypeId === goal.Checkin_Type_ID ||
+            record.Checkin_Type_ID === goal.Checkin_Type_ID
+        );
+
+        console.log(`过滤后的记录（类型ID=${goal.Checkin_Type_ID}）:`, filteredRecords);
+
+        // 渲染记录表格
+        renderCheckinRecordsTable(container, filteredRecords, goal);
+
+    } catch (error) {
+        console.error('加载打卡记录失败:', error);
+        container.innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                加载打卡记录失败: ${error.message}
+            </div>
+        `;
+    }
+}
+
+// 渲染打卡记录表格
+function renderCheckinRecordsTable(container, records, goal) {
+    if (!records || records.length === 0) {
+        container.innerHTML = `
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                暂无打卡记录，客户可通过移动端进行打卡操作
+            </div>
+        `;
+        return;
+    }
+
+    // 判断是否为运动类型（根据数据库的 category 字段判断）
+    // category = 'exercise' 表示运动类型，显示数量（如公里、步数等）
+    // category = 'diet' 表示饮食类型，显示卡路里
+    const isExercise = goal.Category === 'exercise';
+    const valueHeader = isExercise ? '数量' : '卡路里';
+
+    // 按时间倒序排列
+    records.sort((a, b) => {
+        const timeA = new Date(a.completionTime || a.Completion_Time);
+        const timeB = new Date(b.completionTime || b.Completion_Time);
+        return timeB - timeA;
+    });
+
+    const tableHtml = `
+        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+            <table class="table table-sm table-hover">
+                <thead style="position: sticky; top: 0; background: white; z-index: 1;">
+                    <tr>
+                        <th style="width: 60px;">序号</th>
+                        <th>打卡时间</th>
+                        <th>${valueHeader}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${records.map((record, index) => {
+        const time = record.completionTime || record.Completion_Time;
+        const formattedTime = time ? formatDateTime(time) : '-';
+        const qty = record.quantity || record.Quantity || '-';
+        const calories = record.calories || record.Calories || '-';
+        const unitName = record.unit?.name || record.Unit_Name || '';
+
+        // 运动显示数量（带单位），饮食显示卡路里
+        const displayValue = isExercise ? `${qty} ${unitName}` : `${calories} 卡路里`;
+
+        return `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td>${formattedTime}</td>
+                                <td>${displayValue}</td>
+                            </tr>
+                        `;
+    }).join('')}
+                </tbody>
+            </table>
+        </div>
+        <div class="text-muted" style="font-size: 0.85rem; margin-top: 8px;">
+            共 ${records.length} 条打卡记录
+        </div>
+    `;
+
+    container.innerHTML = tableHtml;
+}
+
+// 格式化日期时间
+function formatDateTime(dateStr) {
+    if (!dateStr) return '-';
+    try {
+        const date = new Date(dateStr);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return `${year}-${month}-${day} ${hours}:${minutes}`;
+    } catch (e) {
+        return dateStr;
+    }
 }
 
 // 编辑打卡目标
@@ -590,18 +740,110 @@ async function deleteCheckinGoal(goalId) {
     }
 }
 
-// 从目标数据更新统计
-function updateCheckinStatsFromGoals(goals) {
-    const totalGoals = goals.length;
-
-    // 更新统计显示
+// 从目标数据更新统计（调用真实API获取数据）
+async function updateCheckinStatsFromGoals(goals) {
     const totalEl = document.getElementById('total-checkins');
     const rateEl = document.getElementById('checkin-rate');
     const streakEl = document.getElementById('streak-days');
 
-    if (totalEl) totalEl.textContent = totalGoals * 5; // 模拟打卡次数
-    if (rateEl) rateEl.textContent = totalGoals > 0 ? '78%' : '0%';
-    if (streakEl) streakEl.textContent = totalGoals > 0 ? '12' : '0';
+    // 先显示加载中
+    if (totalEl) totalEl.textContent = '...';
+    if (rateEl) rateEl.textContent = '...';
+    if (streakEl) streakEl.textContent = '...';
+
+    try {
+        // 获取手机号
+        let phone = window.currentCustomer?.phone ||
+            window.currentCustomer?.Phone ||
+            document.getElementById('customer-phone')?.textContent?.trim() ||
+            document.getElementById('contact-customer-phone')?.textContent?.trim();
+
+        if (!phone || phone === '未知' || phone === '-' || phone === '') {
+            if (totalEl) totalEl.textContent = '0';
+            if (rateEl) rateEl.textContent = '0%';
+            if (streakEl) streakEl.textContent = '0';
+            return;
+        }
+
+        // 调用API获取打卡记录
+        const response = await fetch(`/api/checkin-records/query?phone=${encodeURIComponent(phone)}`);
+        if (!response.ok) {
+            throw new Error('获取打卡记录失败');
+        }
+
+        const records = await response.json();
+
+        // 1. 总打卡次数
+        const totalCheckins = records.length;
+
+        // 2. 计算完成率（基于目标数量和打卡记录）
+        let completionRate = 0;
+        if (goals.length > 0 && totalCheckins > 0) {
+            // 简单计算：每个目标的打卡次数 / 期望次数
+            // 假设每个目标每天打卡一次，计算过去30天的完成率
+            const expectedCheckins = goals.length * 30; // 30天内的期望打卡次数
+            completionRate = Math.min(100, Math.round((totalCheckins / expectedCheckins) * 100));
+        }
+
+        // 3. 计算连续打卡天数
+        const streakDays = calculateStreakDays(records);
+
+        // 更新显示
+        if (totalEl) totalEl.textContent = totalCheckins;
+        if (rateEl) rateEl.textContent = completionRate + '%';
+        if (streakEl) streakEl.textContent = streakDays;
+
+    } catch (error) {
+        console.error('更新打卡统计失败:', error);
+        if (totalEl) totalEl.textContent = '0';
+        if (rateEl) rateEl.textContent = '0%';
+        if (streakEl) streakEl.textContent = '0';
+    }
+}
+
+// 计算连续打卡天数
+function calculateStreakDays(records) {
+    if (!records || records.length === 0) return 0;
+
+    // 获取所有打卡日期（去重）
+    const checkinDates = new Set();
+    records.forEach(record => {
+        const time = record.completionTime || record.Completion_Time;
+        if (time) {
+            const date = new Date(time);
+            const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+            checkinDates.add(dateStr);
+        }
+    });
+
+    if (checkinDates.size === 0) return 0;
+
+    // 转换为数组并排序（倒序）
+    const sortedDates = Array.from(checkinDates).sort().reverse();
+
+    // 从最近的日期开始计算连续天数
+    let streak = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let checkDate = new Date(today);
+
+    for (let i = 0; i < 365; i++) { // 最多检查365天
+        const dateStr = `${checkDate.getFullYear()}-${String(checkDate.getMonth() + 1).padStart(2, '0')}-${String(checkDate.getDate()).padStart(2, '0')}`;
+
+        if (checkinDates.has(dateStr)) {
+            streak++;
+            checkDate.setDate(checkDate.getDate() - 1); // 检查前一天
+        } else if (i === 0) {
+            // 今天没打卡，从昨天开始检查
+            checkDate.setDate(checkDate.getDate() - 1);
+        } else {
+            // 连续中断
+            break;
+        }
+    }
+
+    return streak;
 }
 
 // 页面加载时初始化打卡目标

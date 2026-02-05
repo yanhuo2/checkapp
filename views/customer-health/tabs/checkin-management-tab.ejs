@@ -26,7 +26,7 @@
         </div>
     </div>
     
-    <!-- 打卡目标设置 -->
+    <!-- 打卡目标设置和推荐目标模板（已注释，后续可恢复使用）
     <div class="action-section">
         <div class="section-header">
             <h4><i class="fas fa-bullseye me-2"></i>打卡目标设置</h4>
@@ -35,14 +35,12 @@
             </button>
         </div>
         
-        <!-- 推荐目标模板 -->
         <div class="preset-goals-section">
             <h6 class="preset-goals-title">
                 <i class="fas fa-lightbulb me-2"></i>
                 推荐目标模板
             </h6>
             <div class="preset-goals-grid">
-                <!-- 血压监测目标 -->
                 <div class="preset-goal-card blood-pressure" onclick="usePresetGoal('blood-pressure')">
                     <div class="goal-header">
                         <i class="fas fa-heartbeat" style="color: #dc2626; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -55,7 +53,6 @@
                     </div>
                 </div>
                 
-                <!-- 按时服药目标 -->
                 <div class="preset-goal-card medication" onclick="usePresetGoal('medication')">
                     <div class="goal-header">
                         <i class="fas fa-pills" style="color: #059669; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -68,7 +65,6 @@
                     </div>
                 </div>
                 
-                <!-- 步行锻炼目标 -->
                 <div class="preset-goal-card walking" onclick="usePresetGoal('walking')">
                     <div class="goal-header">
                         <i class="fas fa-walking" style="color: #d97706; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -81,7 +77,6 @@
                     </div>
                 </div>
                 
-                <!-- 饮食控制目标 -->
                 <div class="preset-goal-card diet-control" onclick="usePresetGoal('diet-control')">
                     <div class="goal-header">
                         <i class="fas fa-apple-alt" style="color: #be185d; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -94,7 +89,6 @@
                     </div>
                 </div>
                 
-                <!-- 体重管理目标 -->
                 <div class="preset-goal-card weight-loss" onclick="usePresetGoal('weight-loss')">
                     <div class="goal-header">
                         <i class="fas fa-weight" style="color: #6366f1; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -107,7 +101,6 @@
                     </div>
                 </div>
                 
-                <!-- 睡眠规律目标 -->
                 <div class="preset-goal-card sleep-regular" onclick="usePresetGoal('sleep-regular')">
                     <div class="goal-header">
                         <i class="fas fa-moon" style="color: #475569; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -121,6 +114,8 @@
                 </div>
             </div>
         </div>
+    </div>
+    -->
         
         <!-- 当前进行的目标 -->
         <div class="checkin-goals">
@@ -129,8 +124,8 @@
                     <i class="fas fa-list-check me-2"></i>
                     客户打卡目标管理
                 </h6>
-                <button class="btn btn-outline-primary btn-sm" onclick="loadCheckinGoals()">
-                    <i class="fas fa-sync-alt me-1"></i>刷新
+                <button class="btn btn-primary btn-sm" onclick="addCheckinGoal()">
+                    <i class="fas fa-plus me-1"></i>新增目标
                 </button>
             </div>
             <p class="text-muted mb-3" style="font-size: 0.85rem;">
@@ -147,7 +142,6 @@
                 <!-- 用于兼容原始JS -->
             </div>
         </div>
-    </div>
     </div> <!-- 关闭 checkin-stats 容器 -->
 </div>
 

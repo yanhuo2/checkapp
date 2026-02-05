@@ -22,21 +22,21 @@ export class CheckinGoalService {
     private readonly checkinIntervalRepository: Repository<CheckinInterval>,
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
-  ) {}
+  ) { }
 
   async create(
     createCheckinGoalDto: CreateCheckinGoalDto,
   ): Promise<CheckinGoal> {
     try {
       let customerId;
-      
+
       // 如果直接提供了customerId，优先使用
       if (createCheckinGoalDto.customerId) {
         console.log('使用提供的客户ID:', createCheckinGoalDto.customerId);
-        
+
         // 检查customerId是否为纯数字
         const isNumeric = /^\d+$/.test(createCheckinGoalDto.customerId);
-        
+
         // 根据customerId的格式选择不同的查询方式
         let customerCheck;
         if (isNumeric) {
@@ -45,7 +45,7 @@ export class CheckinGoalService {
             SELECT ID FROM Customer WHERE ID = ? LIMIT 1
           `;
           customerCheck = await this.customerRepository.query(customerIdQuery, [createCheckinGoalDto.customerId]);
-          
+
           // 如果按ID查询不到，再尝试按Customer_Number查询
           if (!customerCheck || customerCheck.length === 0) {
             const customerNumberQuery = `
@@ -60,13 +60,13 @@ export class CheckinGoalService {
           `;
           customerCheck = await this.customerRepository.query(customerNumberQuery, [createCheckinGoalDto.customerId]);
         }
-        
+
         if (!customerCheck || customerCheck.length === 0) {
           throw new NotFoundException(
             `Customer with ID ${createCheckinGoalDto.customerId} not found`,
           );
         }
-        
+
         customerId = customerCheck[0].ID;
         console.log('找到客户记录，ID:', customerId);
       } else {
@@ -78,7 +78,7 @@ export class CheckinGoalService {
           WHERE cp.Phone = ?
           LIMIT 1
         `;
-        
+
         const customerResult = await this.customerRepository.query(customerQuery, [createCheckinGoalDto.phone]);
 
         if (!customerResult || customerResult.length === 0) {
@@ -86,7 +86,7 @@ export class CheckinGoalService {
             `Customer with phone ${createCheckinGoalDto.phone} not found`,
           );
         }
-        
+
         customerId = customerResult[0].ID;
       }
 
@@ -178,13 +178,13 @@ export class CheckinGoalService {
     `;
 
     const result = await this.checkinGoalRepository.query(query, [ID]);
-    
+
     if (!result || result.length === 0) {
       throw new NotFoundException(`CheckinGoal with ID ${ID} not found`);
     }
-    
+
     const goalData = result[0];
-    
+
     // 手动创建返回对象，避免ORM映射问题
     const checkinGoal = new CheckinGoal();
     checkinGoal.ID = goalData.ID;
@@ -195,7 +195,7 @@ export class CheckinGoalService {
     checkinGoal.intervalId = goalData.Interval_ID;
     checkinGoal.comparisonOperator = goalData.comparison_operator;
     checkinGoal.isQuantityRequired = goalData.is_quantity_required;
-    
+
     // 手动加载关联对象
     if (goalData.CheckinTypeName) {
       const checkinType = new CheckinType();
@@ -248,10 +248,10 @@ export class CheckinGoalService {
     let customerId = checkinGoal.customerId; // 默认使用原来的customerId
     if (updateCheckinGoalDto.customerId) {
       console.log('4. Validating customerId:', updateCheckinGoalDto.customerId);
-      
+
       // 检查customerId是否为纯数字
       const isNumeric = /^\d+$/.test(updateCheckinGoalDto.customerId);
-      
+
       // 根据customerId的格式选择不同的查询方式
       let customerCheck;
       if (isNumeric) {
@@ -260,7 +260,7 @@ export class CheckinGoalService {
           SELECT ID FROM Customer WHERE ID = ? LIMIT 1
         `;
         customerCheck = await this.customerRepository.query(customerIdQuery, [updateCheckinGoalDto.customerId]);
-        
+
         // 如果按ID查询不到，再尝试按Customer_Number查询
         if (!customerCheck || customerCheck.length === 0) {
           const customerNumberQuery = `
@@ -275,13 +275,13 @@ export class CheckinGoalService {
         `;
         customerCheck = await this.customerRepository.query(customerNumberQuery, [updateCheckinGoalDto.customerId]);
       }
-      
+
       if (!customerCheck || customerCheck.length === 0) {
         throw new NotFoundException(
           `Customer with ID ${updateCheckinGoalDto.customerId} not found`,
         );
       }
-      
+
       customerId = customerCheck[0].ID;
       console.log('5. Found valid customer, ID:', customerId);
     }
@@ -389,13 +389,13 @@ export class CheckinGoalService {
       WHERE cp.Phone = ? AND cg.Checkin_Type_ID = ?
       LIMIT 1
     `;
-    
+
     const results = await this.checkinGoalRepository.query(query, [phone, checkinTypeId]);
-    
+
     if (!results || results.length === 0) {
       return null;
     }
-    
+
     return results[0];
   }
 
@@ -415,6 +415,7 @@ export class CheckinGoalService {
           ct.Name as Checkin_Type_Name,
           ct.Icon as Icon,
           ct.Met as Met,
+          ct.category as Category,
           cu.Name as Unit_Name,
           ci.Name as Interval_Name
         FROM Checkin_Goal cg
