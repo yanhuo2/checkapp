@@ -12,7 +12,7 @@ export class CustomerService {
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
     private readonly connection: Connection
-  ) {}
+  ) { }
 
   async create(customer: Partial<Customer>): Promise<Customer> {
     const newCustomer = this.customerRepository.create(customer);
@@ -366,7 +366,7 @@ export class CustomerService {
       const customer = customers[0];
 
       // 获取身份证后6位作为密码，并转换为大写
-      const correctPassword = customer.customerNumber.slice(-6).toUpperCase();
+      const correctPassword = customer.customerId.slice(-6).toUpperCase();
       const inputPassword = password.toUpperCase();
 
       // 验证密码
@@ -451,7 +451,7 @@ export class CustomerService {
       }
 
       // 返回用户信息时删除敏感字段
-      delete customer.customerNumber;
+      delete customer.customerId;
 
       // 添加文章URL到返回数据
       customer.articleUrl = articleUrl;
@@ -461,6 +461,7 @@ export class CustomerService {
       if (error instanceof HttpException) {
         throw error;
       }
+      this.logger.error(`verifyCustomer 错误: ${error.message}`, error.stack);
       throw new HttpException(
         {
           code: 500,
@@ -714,9 +715,9 @@ export class CustomerService {
         const examCountParams =
           examCountMin || examCountMax
             ? [
-                examCountMin ? parseInt(examCountMin) : 0,
-                examCountMax ? parseInt(examCountMax) : 999999,
-              ]
+              examCountMin ? parseInt(examCountMin) : 0,
+              examCountMax ? parseInt(examCountMax) : 999999,
+            ]
             : [];
         const timeParams = startDate ? [startDate, endDate] : [endDate];
         countParams = [...examCountParams, ...timeParams, ...queryParams];
@@ -897,9 +898,9 @@ export class CustomerService {
         const examCountParams =
           examCountMin || examCountMax
             ? [
-                examCountMin ? parseInt(examCountMin) : 0,
-                examCountMax ? parseInt(examCountMax) : 999999,
-              ]
+              examCountMin ? parseInt(examCountMin) : 0,
+              examCountMax ? parseInt(examCountMax) : 999999,
+            ]
             : [];
         const timeParams = startDate ? [startDate, endDate] : [endDate];
         dataParams = [
@@ -940,7 +941,7 @@ export class CustomerService {
         // 获取诊断信息
         orderIds.length > 0
           ? this.customerRepository.query(
-              `
+            `
           SELECT 
             o.Customer_ID,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
@@ -950,14 +951,14 @@ export class CustomerService {
           WHERE o.ID IN (${orderIds.map(() => "?").join(",")})
           GROUP BY o.Customer_ID
         `,
-              orderIds
-            )
+            orderIds
+          )
           : Promise.resolve([]),
 
         // 获取建议信息
         customerIds.length > 0
           ? this.customerRepository.query(
-              `
+            `
           SELECT 
             a.Customer_ID,
             a.Advice_Module_ID,
@@ -978,8 +979,8 @@ export class CustomerService {
             WHERE a2.Customer_ID = a.Customer_ID
           )
         `,
-              customerIds
-            )
+            customerIds
+          )
           : Promise.resolve([]),
       ]);
 
