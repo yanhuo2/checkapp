@@ -13,7 +13,7 @@ export class BodyInfoService {
     private readonly customerRepository: Repository<Customer>,
     @InjectRepository(WeightTarget)
     private readonly weightTargetRepository: Repository<WeightTarget>,
-  ) {}
+  ) { }
 
   private formatDateTime(date: Date | string): string {
     const d = new Date(date);
@@ -34,7 +34,7 @@ export class BodyInfoService {
     hip?: number;
     systolic_pressure?: number;
     diastolic_pressure?: number;
-    gender?: 'M' | 'F';
+    gender?: '男' | '女';
     record_time?: string;
   }) {
     try {
@@ -57,14 +57,10 @@ export class BodyInfoService {
       const customerId = customer[0].customer_id;
 
       // 如果提供了性别且与现有性别不同，则更新性别
-      if (
-        data.gender &&
-        ((data.gender === 'M' && customer[0].gender !== '男') ||
-          (data.gender === 'F' && customer[0].gender !== '女'))
-      ) {
+      if (data.gender && data.gender !== customer[0].gender) {
         await this.customerRepository.query(
           'UPDATE Customer SET gender = ? WHERE ID = ?',
-          [data.gender === 'M' ? '男' : '女', customerId],
+          [data.gender, customerId],
         );
       }
 
@@ -276,12 +272,12 @@ export class BodyInfoService {
       // 提取目标体重信息
       const weight_target = results[0].target_weight
         ? {
-            target_weight: results[0].target_weight,
-            target_date: this.formatDateTime(results[0].target_date).split(
-              ' ',
-            )[0],
-            standard_weight_range: standardWeightRange,
-          }
+          target_weight: results[0].target_weight,
+          target_date: this.formatDateTime(results[0].target_date).split(
+            ' ',
+          )[0],
+          standard_weight_range: standardWeightRange,
+        }
         : null;
 
       return {

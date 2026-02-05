@@ -15,7 +15,7 @@ import { DietService } from './diet.service';
 @ApiTags('diet-records')
 @Controller('api/diet-records')
 export class DietController {
-  constructor(private readonly dietService: DietService) {}
+  constructor(private readonly dietService: DietService) { }
 
   @Get('query')
   @ApiOperation({ summary: '查询饮食记录' })
@@ -43,7 +43,7 @@ export class DietController {
         records: records.map((record) => ({
           id: record.id,
           meal_type_id: record.meal_type_id,
-          meal_type_name: record.meal_type?.name,
+          meal_type_name: (record as any).meal_type_name || record.meal_type?.name,
           description: record.description,
           calories: record.calories,
           record_time: record.record_time,

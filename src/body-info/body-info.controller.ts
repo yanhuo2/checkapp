@@ -19,7 +19,7 @@ import { BodyInfoService } from './body-info.service';
 @ApiTags('body-info')
 @Controller('api/body-info')
 export class BodyInfoController {
-  constructor(private readonly bodyInfoService: BodyInfoService) {}
+  constructor(private readonly bodyInfoService: BodyInfoService) { }
 
   @Post('submit')
   @ApiOperation({ summary: '提交身体信息' })
@@ -35,7 +35,7 @@ export class BodyInfoController {
           hip: 90.0,
           systolic_pressure: 120,
           diastolic_pressure: 80,
-          gender: 'M',
+          gender: '男',
           record_time: '2024-03-15 08:00:00',
         },
       },
@@ -52,7 +52,7 @@ export class BodyInfoController {
       hip?: number;
       systolic_pressure?: number;
       diastolic_pressure?: number;
-      gender?: 'M' | 'F';
+      gender?: '男' | '女';
       record_time?: string;
     },
   ) {

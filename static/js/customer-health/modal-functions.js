@@ -462,27 +462,47 @@ async function loadCheckinRecordsForGoal(goal) {
             return;
         }
 
-        console.log('加载打卡记录，手机号:', phone, ', 目标类型ID:', goal.Checkin_Type_ID);
+        console.log('加载打卡记录，手机号:', phone, ', 目标类型ID:', goal.Checkin_Type_ID, ', 目标类别:', goal.Category);
 
-        // 调用 API 获取打卡记录
-        const response = await fetch(`/api/checkin-records/query?phone=${encodeURIComponent(phone)}`);
-        if (!response.ok) {
-            throw new Error('获取打卡记录失败');
+        // 根据目标类型选择不同的 API
+        const isDiet = goal.Category === 'diet';
+        let records = [];
+
+        if (isDiet) {
+            // 饮食类型：查询饮食记录
+            const response = await fetch(`/api/diet-records/query?phone=${encodeURIComponent(phone)}`);
+            if (!response.ok) {
+                throw new Error('获取饮食记录失败');
+            }
+            const data = await response.json();
+            // 饮食记录格式转换，适配渲染函数
+            records = (data.records || []).map(r => ({
+                id: r.id,
+                Completion_Time: r.record_time,
+                calories: r.calories,
+                description: r.description,
+                meal_type_name: r.meal_type_name
+            }));
+            console.log('获取到的饮食记录:', records);
+        } else {
+            // 运动类型：查询打卡记录
+            const response = await fetch(`/api/checkin-records/query?phone=${encodeURIComponent(phone)}`);
+            if (!response.ok) {
+                throw new Error('获取打卡记录失败');
+            }
+            const allRecords = await response.json();
+            console.log('获取到的所有打卡记录:', allRecords);
+
+            // 按目标的打卡类型ID过滤记录
+            records = allRecords.filter(record =>
+                record.checkinTypeId === goal.Checkin_Type_ID ||
+                record.Checkin_Type_ID === goal.Checkin_Type_ID
+            );
+            console.log(`过滤后的记录（类型ID=${goal.Checkin_Type_ID}）:`, records);
         }
 
-        const allRecords = await response.json();
-        console.log('获取到的所有打卡记录:', allRecords);
-
-        // 按目标的打卡类型ID过滤记录
-        const filteredRecords = allRecords.filter(record =>
-            record.checkinTypeId === goal.Checkin_Type_ID ||
-            record.Checkin_Type_ID === goal.Checkin_Type_ID
-        );
-
-        console.log(`过滤后的记录（类型ID=${goal.Checkin_Type_ID}）:`, filteredRecords);
-
         // 渲染记录表格
-        renderCheckinRecordsTable(container, filteredRecords, goal);
+        renderCheckinRecordsTable(container, records, goal);
 
     } catch (error) {
         console.error('加载打卡记录失败:', error);
@@ -510,8 +530,7 @@ function renderCheckinRecordsTable(container, records, goal) {
     // 判断是否为运动类型（根据数据库的 category 字段判断）
     // category = 'exercise' 表示运动类型，显示数量（如公里、步数等）
     // category = 'diet' 表示饮食类型，显示卡路里
-    const isExercise = goal.Category === 'exercise';
-    const valueHeader = isExercise ? '数量' : '卡路里';
+    const isDiet = goal.Category === 'diet';
 
     // 按时间倒序排列
     records.sort((a, b) => {
@@ -520,42 +539,78 @@ function renderCheckinRecordsTable(container, records, goal) {
         return timeB - timeA;
     });
 
-    const tableHtml = `
-        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-            <table class="table table-sm table-hover">
-                <thead style="position: sticky; top: 0; background: white; z-index: 1;">
-                    <tr>
-                        <th style="width: 60px;">序号</th>
-                        <th>打卡时间</th>
-                        <th>${valueHeader}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${records.map((record, index) => {
-        const time = record.completionTime || record.Completion_Time;
-        const formattedTime = time ? formatDateTime(time) : '-';
-        const qty = record.quantity || record.Quantity || '-';
-        const calories = record.calories || record.Calories || '-';
-        const unitName = record.unit?.name || record.Unit_Name || '';
+    let tableHtml;
+    if (isDiet) {
+        // 饮食类型：显示餐食类型、描述、卡路里
+        tableHtml = `
+            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                <table class="table table-sm table-hover" style="table-layout: fixed;">
+                    <thead style="position: sticky; top: 0; background: white; z-index: 1;">
+                        <tr>
+                            <th style="width: 12%; text-align: center;">序号</th>
+                            <th style="width: 18%; text-align: center;">餐食</th>
+                            <th style="width: 45%; text-align: center;">记录时间</th>
+                            <th style="width: 25%; text-align: center;">卡路里</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${records.map((record, index) => {
+            const time = record.Completion_Time || record.record_time;
+            const formattedTime = time ? formatDateTime(time) : '-';
+            const mealType = record.meal_type_name || '未知';
+            const calories = record.calories || 0;
 
-        // 运动显示数量（带单位），饮食显示卡路里
-        const displayValue = isExercise ? `${qty} ${unitName}` : `${calories} 卡路里`;
+            return `
+                                <tr>
+                                    <td style="text-align: center;">${index + 1}</td>
+                                    <td style="text-align: center;"><span class="badge bg-primary">${mealType}</span></td>
+                                    <td style="text-align: center;">${formattedTime}</td>
+                                    <td style="text-align: center;">${calories} 卡</td>
+                                </tr>
+                            `;
+        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-muted" style="font-size: 0.85rem; margin-top: 8px;">
+                共 ${records.length} 条饮食记录
+            </div>
+        `;
+    } else {
+        // 运动类型：显示数量和单位
+        tableHtml = `
+            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                <table class="table table-sm table-hover" style="table-layout: fixed;">
+                    <thead style="position: sticky; top: 0; background: white; z-index: 1;">
+                        <tr>
+                            <th style="width: 15%; text-align: center;">序号</th>
+                            <th style="width: 50%; text-align: center;">打卡时间</th>
+                            <th style="width: 35%; text-align: center;">数量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${records.map((record, index) => {
+            const time = record.completionTime || record.Completion_Time;
+            const formattedTime = time ? formatDateTime(time) : '-';
+            const qty = record.quantity || record.Quantity || '-';
+            const unitName = record.unit?.name || record.Unit_Name || '';
 
-        return `
-                            <tr>
-                                <td>${index + 1}</td>
-                                <td>${formattedTime}</td>
-                                <td>${displayValue}</td>
-                            </tr>
-                        `;
-    }).join('')}
-                </tbody>
-            </table>
-        </div>
-        <div class="text-muted" style="font-size: 0.85rem; margin-top: 8px;">
-            共 ${records.length} 条打卡记录
-        </div>
-    `;
+            return `
+                                <tr>
+                                    <td style="text-align: center;">${index + 1}</td>
+                                    <td style="text-align: center;">${formattedTime}</td>
+                                    <td style="text-align: center;">${qty} ${unitName}</td>
+                                </tr>
+                            `;
+        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-muted" style="font-size: 0.85rem; margin-top: 8px;">
+                共 ${records.length} 条打卡记录
+            </div>
+        `;
+    }
 
     container.innerHTML = tableHtml;
 }
