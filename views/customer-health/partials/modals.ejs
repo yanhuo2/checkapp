@@ -472,55 +472,58 @@
             <div class="modal-body">
                 <form id="checkinGoalForm">
                     <div class="mb-3">
-                        <label class="form-label">目标名称</label>
-                        <input type="text" class="form-control" id="goal-name" required placeholder="例如：每日步数、喝水量等">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">目标类型</label>
+                        <label class="form-label">打卡类型</label>
                         <select class="form-select" id="goal-type" required>
-                            <option value="">请选择目标类型</option>
-                            <option value="steps">步数目标</option>
-                            <option value="water">喝水目标</option>
-                            <option value="exercise">运动目标</option>
-                            <option value="sleep">睡眠目标</option>
-                            <option value="weight">体重管理</option>
-                            <option value="medication">服药提醒</option>
-                            <option value="custom">自定义目标</option>
+                            <option value="">请选择打卡类型</option>
+                            <!-- 选项从API动态加载 -->
                         </select>
                     </div>
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">目标值</label>
-                                <input type="number" class="form-control" id="goal-target" required>
+                                <label class="form-label">比较运算符</label>
+                                <select class="form-select" id="goal-operator">
+                                    <option value=">=" selected>大于等于 (>=)</option>
+                                    <option value=">">大于 (>)</option>
+                                    <option value="=">等于 (=)</option>
+                                    <option value="<=">小于等于 (<=)</option>
+                                    <option value="<">小于 (<)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">数量</label>
+                                <input type="number" class="form-control" id="goal-quantity" placeholder="例如：8000" step="any">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">数量是否必填</label>
+                                <select class="form-select" id="goal-quantity-required">
+                                    <option value="1" selected>必填</option>
+                                    <option value="0">非必填</option>
+                                </select>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">单位</label>
-                                <input type="text" class="form-control" id="goal-unit" placeholder="例如：步、杯、分钟">
+                                <select class="form-select" id="goal-unit" required>
+                                    <option value="">请选择单位</option>
+                                    <!-- 选项从API动态加载 -->
+                                </select>
                             </div>
                         </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">频率</label>
-                        <select class="form-select" id="goal-frequency">
-                            <option value="daily">每日</option>
-                            <option value="weekly">每周</option>
-                            <option value="monthly">每月</option>
+                        <select class="form-select" id="goal-interval" required>
+                            <option value="">请选择频率</option>
+                            <!-- 选项从API动态加载 -->
                         </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">开始日期</label>
-                        <input type="date" class="form-control" id="goal-start-date" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">结束日期</label>
-                        <input type="date" class="form-control" id="goal-end-date">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">备注</label>
-                        <textarea class="form-control" id="goal-notes" rows="3" placeholder="可选：添加目标说明或注意事项"></textarea>
                     </div>
                 </form>
             </div>
