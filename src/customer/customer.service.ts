@@ -363,14 +363,53 @@ export class CustomerService {
         );
       }
 
-      const customer = customers[0];
-
-      // 获取身份证后6位作为密码，并转换为大写
-      const correctPassword = customer.customerId.slice(-6).toUpperCase();
+      let customer = null;
+      let passwordMatched = false;
       const inputPassword = password.toUpperCase();
 
-      // 验证密码
-      if (inputPassword !== correctPassword) {
+      // 遍历所有找到的客户，尝试匹配密码
+      for (const cust of customers) {
+        // 原始 customerId
+        const rawCustomerId = cust.customerId;
+        // 去除空格后的 customerId
+        const trimmedCustomerId = rawCustomerId ? rawCustomerId.trim() : '';
+
+        // 尝试两种取值方式：原始最后6位 和 去除空格后最后6位
+        const passwordFromRaw = rawCustomerId.slice(-6).toUpperCase();
+        const passwordFromTrimmed = trimmedCustomerId.slice(-6).toUpperCase();
+
+        console.log(`[Auth Debug] Customer ID: ${cust.ID}, Name: ${cust.name}`);
+        console.log(`[Auth Debug] Raw CustomerId: '${rawCustomerId}', length: ${rawCustomerId.length}`);
+        console.log(`[Auth Debug] Trimmed CustomerId: '${trimmedCustomerId}', length: ${trimmedCustomerId.length}`);
+        console.log(`[Auth Debug] Password from Raw: '${passwordFromRaw}'`);
+        console.log(`[Auth Debug] Password from Trimmed: '${passwordFromTrimmed}'`);
+        console.log(`[Auth Debug] Input Password: '${inputPassword}'`);
+
+        // 打印字符编码以排查隐藏字符
+        const rawCodes = [];
+        for (let i = 0; i < rawCustomerId.length; i++) {
+          rawCodes.push(rawCustomerId.charCodeAt(i));
+        }
+        console.log(`[Auth Debug] Character Codes: ${JSON.stringify(rawCodes)}`);
+
+        // 我们先试着用 trim() 后的匹配，看行不行
+        if (inputPassword === passwordFromTrimmed) {
+          console.log(`[Auth Debug] Password matched (using trimmed) for customer ID: ${cust.ID}`);
+          customer = cust;
+          passwordMatched = true;
+          break;
+        }
+
+        // 兼容旧逻辑（如果不 trim）
+        if (inputPassword === passwordFromRaw) {
+          console.log(`[Auth Debug] Password matched (using raw) for customer ID: ${cust.ID}`);
+          customer = cust;
+          passwordMatched = true;
+          break;
+        }
+      }
+
+      if (!passwordMatched) {
         throw new HttpException(
           {
             code: 401,
