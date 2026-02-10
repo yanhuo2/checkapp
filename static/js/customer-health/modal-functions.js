@@ -219,30 +219,33 @@ async function loadCheckinGoals() {
     `;
 
     try {
-        // 从多个来源获取手机号
-        let phone = window.currentCustomer?.phone ||
-            window.currentCustomer?.Phone ||
-            document.getElementById('customer-phone')?.textContent?.trim() ||
-            document.getElementById('contact-customer-phone')?.textContent?.trim();
+        // 获取客户ID
+        let customerId = window.currentCustomerId ||
+            (window.currentCustomer && window.currentCustomer.ID) ||
+            new URLSearchParams(window.location.search).get('customerId');
 
-        // 排除无效值
-        if (phone === '未知' || phone === '未知号码' || phone === '-' || phone === '') {
-            phone = null;
+        // 尝试从隐藏域或DOM元素获取
+        if (!customerId) {
+            const customerIdEl = document.getElementById('customer-id-hidden') ||
+                document.querySelector('[data-customer-id]');
+            if (customerIdEl) {
+                customerId = customerIdEl.value || customerIdEl.dataset.customerId;
+            }
         }
 
-        console.log('loadCheckinGoals - 获取到的手机号:', phone);
+        console.log('loadCheckinGoals - 获取到的客户ID:', customerId);
 
-        if (!phone) {
+        if (!customerId) {
             container.innerHTML = `
                 <div class="empty-goals-state">
                     <i class="fas fa-exclamation-circle"></i>
-                    <p>无法获取客户信息</p>
+                    <p>无法获取客户ID</p>
                 </div>
             `;
             return;
         }
 
-        const response = await fetch(`/api/checkin-goal/byphone?phone=${encodeURIComponent(phone)}`);
+        const response = await fetch(`/api/checkin-goal/by-customer?customerId=${customerId}`);
         if (!response.ok) {
             throw new Error('获取打卡目标失败');
         }
@@ -445,35 +448,39 @@ async function loadCheckinRecordsForGoal(goal) {
     if (!container) return;
 
     try {
-        // 获取手机号
-        let phone = window.currentCustomer?.phone ||
-            window.currentCustomer?.Phone ||
-            document.getElementById('customer-phone')?.textContent?.trim() ||
-            document.getElementById('contact-customer-phone')?.textContent?.trim();
+        // 获取客户ID
+        let customerId = window.currentCustomerId ||
+            (window.currentCustomer && window.currentCustomer.ID) ||
+            new URLSearchParams(window.location.search).get('customerId') ||
+            goal.Customer_ID;
 
-        if (phone === '未知' || phone === '未知号码' || phone === '-' || phone === '') {
-            phone = null;
+        if (!customerId) {
+            const customerIdEl = document.getElementById('customer-id-hidden') ||
+                document.querySelector('[data-customer-id]');
+            if (customerIdEl) {
+                customerId = customerIdEl.value || customerIdEl.dataset.customerId;
+            }
         }
 
-        if (!phone) {
+        if (!customerId) {
             container.innerHTML = `
                 <div class="alert alert-warning">
                     <i class="fas fa-exclamation-triangle me-2"></i>
-                    无法获取客户手机号，无法加载打卡记录
+                    无法获取客户ID,无法加载打卡记录
                 </div>
             `;
             return;
         }
 
-        console.log('加载打卡记录，手机号:', phone, ', 目标类型ID:', goal.Checkin_Type_ID, ', 目标类别:', goal.Category);
+        console.log('加载打卡记录,客户ID:', customerId, ', 目标类型ID:', goal.Checkin_Type_ID, ', 目标类别:', goal.Category);
 
         // 根据目标类型选择不同的 API
         const isDiet = goal.Category === 'diet';
         let records = [];
 
         if (isDiet) {
-            // 饮食类型：查询饮食记录
-            const response = await fetch(`/api/diet-records/query?phone=${encodeURIComponent(phone)}`);
+            // 饮食类型：查询饮食记录(已重构为customerId)
+            const response = await fetch(`/api/diet-records/query?customerId=${encodeURIComponent(customerId)}`);
             if (!response.ok) {
                 throw new Error('获取饮食记录失败');
             }
@@ -488,8 +495,8 @@ async function loadCheckinRecordsForGoal(goal) {
             }));
             console.log('获取到的饮食记录:', records);
         } else {
-            // 运动类型：查询打卡记录
-            const response = await fetch(`/api/checkin-records/query?phone=${encodeURIComponent(phone)}`);
+            // 运动类型:查询打卡记录(已重构为customerId)
+            const response = await fetch(`/api/checkin-records/query?customerId=${encodeURIComponent(customerId)}`);
             if (!response.ok) {
                 throw new Error('获取打卡记录失败');
             }
@@ -810,13 +817,13 @@ async function updateCheckinStatsFromGoals(goals) {
     if (streakEl) streakEl.textContent = '...';
 
     try {
-        // 获取手机号
-        let phone = window.currentCustomer?.phone ||
-            window.currentCustomer?.Phone ||
-            document.getElementById('customer-phone')?.textContent?.trim() ||
-            document.getElementById('contact-customer-phone')?.textContent?.trim();
+        // 获取客户ID
+        let customerId = window.currentCustomerId ||
+            window.currentCustomer?.id ||
+            window.currentCustomer?.ID ||
+            document.getElementById('customer-id-hidden')?.value;
 
-        if (!phone || phone === '未知' || phone === '-' || phone === '') {
+        if (!customerId) {
             if (totalEl) totalEl.textContent = '0';
             if (rateEl) rateEl.textContent = '0%';
             if (streakEl) streakEl.textContent = '0';
@@ -824,7 +831,7 @@ async function updateCheckinStatsFromGoals(goals) {
         }
 
         // 调用API获取打卡记录
-        const response = await fetch(`/api/checkin-records/query?phone=${encodeURIComponent(phone)}`);
+        const response = await fetch(`/api/checkin-records/query?customerId=${encodeURIComponent(customerId)}`);
         if (!response.ok) {
             throw new Error('获取打卡记录失败');
         }

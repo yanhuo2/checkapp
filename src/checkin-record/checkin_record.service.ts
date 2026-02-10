@@ -13,7 +13,7 @@ export class CheckinRecordService {
     private readonly checkinRecordRepository: Repository<CheckinRecord>,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-  ) {}
+  ) { }
 
   async create(checkinRecord: Partial<CheckinRecord>): Promise<CheckinRecord> {
     const record = this.checkinRecordRepository.create(checkinRecord);
@@ -36,7 +36,7 @@ export class CheckinRecordService {
         FROM Customer 
         WHERE Customer_Number = ?
       `;
-      
+
       const result = await this.checkinRecordRepository.query(query, [customerNumber]);
       return result && result.length > 0 ? result[0].ID : null;
     } catch (error) {
@@ -58,7 +58,7 @@ export class CheckinRecordService {
         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         WHERE cp.Phone = ?
       `;
-      
+
       const result = await this.checkinRecordRepository.query(query, [phone]);
       return result && result.length > 0 ? result[0].ID : null;
     } catch (error) {
@@ -67,13 +67,13 @@ export class CheckinRecordService {
     }
   }
 
-  async findByPhone(
-    phone: string,
+  async findByCustomer(
+    customerId: number,
     startDate?: string,
     endDate?: string,
   ): Promise<any[]> {
     console.log('Searching for records with params:', {
-      phone,
+      customerId,
       startDate,
       endDate,
     });
@@ -81,7 +81,6 @@ export class CheckinRecordService {
     let query = `
       SELECT 
         cr.ID,
-        cp.Phone as phone,
         cr.Customer_ID as customer_id,
         cr.Checkin_Type_ID,
         ct.Name AS Checkin_Type_Name,
@@ -92,24 +91,20 @@ export class CheckinRecordService {
         DATE_FORMAT(cr.Completion_Time, '%Y-%m-%d %H:%i:%s') as Completion_Time
       FROM 
         Checkin_Record cr
-      JOIN 
-        Customer c ON cr.Customer_ID = c.ID
-      JOIN 
-        Customer_Phone cp ON c.ID = cp.Customer_ID
       LEFT JOIN 
         Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
       LEFT JOIN 
         Checkin_Unit cu ON cr.Unit_ID = cu.ID
       WHERE 
-        cp.Phone = ?
+        cr.Customer_ID = ?
     `;
 
-    const params = [phone];
+    const params: any[] = [customerId];
 
     if (startDate && endDate) {
       // 详细记录日期范围
       console.log(`日期范围筛选 - 开始日期: ${startDate}, 结束日期: ${endDate}`);
-      
+
       // 验证日期格式
       if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
         console.error('日期格式无效，期望格式: YYYY-MM-DD');
@@ -117,11 +112,11 @@ export class CheckinRecordService {
       } else {
         // 添加日期范围限制
         query += ` AND cr.Completion_Time BETWEEN ? AND ?`;
-        
+
         // 转换为完整的日期时间格式
         const startDateTime = `${startDate} 00:00:00`;
         const endDateTime = `${endDate} 23:59:59`;
-        
+
         params.push(startDateTime, endDateTime);
         console.log(`添加日期范围条件: ${startDateTime} 到 ${endDateTime}`);
       }
@@ -186,7 +181,6 @@ export class CheckinRecordService {
   }
 
   async createRecord(
-    phone: string,
     customerId: number,
     checkinTypeId: number,
     quantity: number | null,
@@ -197,7 +191,6 @@ export class CheckinRecordService {
     try {
       console.log('=== Start Creating Record ===');
       console.log('Input params:', {
-        phone,
         customerId,
         checkinTypeId,
         quantity,
@@ -315,7 +308,6 @@ export class CheckinRecordService {
         message: error.message,
         stack: error.stack,
         params: {
-          phone,
           customerId,
           checkinTypeId,
           quantity,
@@ -330,7 +322,6 @@ export class CheckinRecordService {
 
   async updateRecordById(
     id: number,
-    phone: string,
     customerId: number,
     checkinTypeId: number,
     quantity: number | null,

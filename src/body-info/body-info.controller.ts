@@ -28,7 +28,7 @@ export class BodyInfoController {
     examples: {
       example1: {
         value: {
-          phone: '15322680754',
+          customerId: 1,
           height: 175.5,
           weight: 65.8,
           waist: 80.0,
@@ -45,7 +45,7 @@ export class BodyInfoController {
   async submitBodyInfo(
     @Body()
     body: {
-      phone: string;
+      customerId: number;
       height?: number;
       weight?: number;
       waist?: number;
@@ -57,8 +57,8 @@ export class BodyInfoController {
     },
   ) {
     try {
-      if (!body.phone) {
-        throw new HttpException('Phone is required', HttpStatus.BAD_REQUEST);
+      if (!body.customerId) {
+        throw new HttpException('Customer ID is required', HttpStatus.BAD_REQUEST);
       }
 
       return await this.bodyInfoService.submitBodyInfo(body);
@@ -79,7 +79,7 @@ export class BodyInfoController {
     examples: {
       example1: {
         value: {
-          phone: '13507930079',
+          customerId: 1,
           target_weight: 65.5,
           target_date: '2024-06-30',
         },
@@ -88,10 +88,10 @@ export class BodyInfoController {
   })
   @ApiResponse({ status: 200, description: '提交成功' })
   async submitWeightTarget(
-    @Body() body: { phone: string; target_weight: number; target_date: string },
+    @Body() body: { customerId: number; target_weight: number; target_date: string },
   ) {
     try {
-      if (!body.phone || !body.target_weight || !body.target_date) {
+      if (!body.customerId || !body.target_weight || !body.target_date) {
         throw new HttpException(
           'Missing required fields',
           HttpStatus.BAD_REQUEST,
@@ -117,18 +117,18 @@ export class BodyInfoController {
 
   @Get('query')
   @ApiOperation({ summary: '查询身体信息' })
-  @ApiQuery({ name: 'phone', required: true, description: '手机号码' })
+  @ApiQuery({ name: 'customerId', required: true, description: '客户ID' })
   @ApiResponse({ status: 200, description: '返回身体信息和体检记录' })
-  async getBodyInfo(@Query('phone') phone: string) {
+  async getBodyInfo(@Query('customerId') customerId: string) {
     try {
-      if (!phone) {
+      if (!customerId) {
         throw new HttpException(
-          'Phone number is required',
+          'Customer ID is required',
           HttpStatus.BAD_REQUEST,
         );
       }
 
-      return await this.bodyInfoService.getBodyInfo(phone);
+      return await this.bodyInfoService.getBodyInfo(+customerId);
     } catch (error) {
       throw new HttpException(
         error.message || 'Failed to get body information',

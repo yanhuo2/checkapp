@@ -27,7 +27,7 @@ export class BodyInfoService {
   }
 
   async submitBodyInfo(data: {
-    phone: string;
+    customerId: number;
     height?: number;
     weight?: number;
     waist?: number;
@@ -38,23 +38,22 @@ export class BodyInfoService {
     record_time?: string;
   }) {
     try {
+      const customerId = data.customerId;
+
       // 1. 获取客户信息
       const customerQuery = `
         SELECT c.ID as customer_id, c.gender 
         FROM Customer c
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
+        WHERE c.ID = ?
       `;
       const customer = await this.customerRepository.query(
         customerQuery,
-        [data.phone],
+        [customerId],
       );
 
       if (customer.length === 0) {
         throw new Error('Customer not found');
       }
-
-      const customerId = customer[0].customer_id;
 
       // 如果提供了性别且与现有性别不同，则更新性别
       if (data.gender && data.gender !== customer[0].gender) {
@@ -137,28 +136,27 @@ export class BodyInfoService {
   }
 
   async submitWeightTarget(data: {
-    phone: string;
+    customerId: number;
     target_weight: number;
     target_date: string;
   }): Promise<any> {
     try {
+      const customerId = data.customerId;
+
       // 1. 验证客户是否存在
       const customerQuery = `
         SELECT c.ID as customer_id
         FROM Customer c
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
+        WHERE c.ID = ?
       `;
       const customer = await this.customerRepository.query(
         customerQuery,
-        [data.phone],
+        [customerId],
       );
 
       if (!customer || customer.length === 0) {
         throw new Error('Customer not found');
       }
-
-      const customerId = Number(customer[0].customer_id);
 
       // 2. 检查是否已存在目标记录
       const existingTarget = await this.weightTargetRepository.findOne({
@@ -197,7 +195,7 @@ export class BodyInfoService {
     }
   }
 
-  async getBodyInfo(phone: string): Promise<any> {
+  async getBodyInfo(customerId: number): Promise<any> {
     try {
       // 获取基本信息和体检记录
       const query = `
@@ -215,14 +213,13 @@ export class BodyInfoService {
           wt.target_weight,
           wt.target_date
         FROM Customer c
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Physical_Exam_Record per ON c.ID = per.Customer_ID
         LEFT JOIN Weight_Target wt ON c.ID = wt.Customer_ID
-        WHERE cp.Phone = ?
+        WHERE c.ID = ?
         ORDER BY per.exam_date DESC
       `;
 
-      const results = await this.customerRepository.query(query, [phone]);
+      const results = await this.customerRepository.query(query, [customerId]);
 
       if (!results || results.length === 0) {
         return {

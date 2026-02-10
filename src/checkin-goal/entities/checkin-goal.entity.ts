@@ -51,4 +51,7 @@ export class CheckinGoal {
   @ManyToOne(() => CheckinInterval)
   @JoinColumn({ name: 'Interval_ID' })
   interval: CheckinInterval;
+
+  // Virtual property for response mapping
+  Category?: string;
 }

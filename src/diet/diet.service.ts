@@ -35,7 +35,7 @@ export class DietService {
   }
 
   async queryRecords(
-    phone: string,
+    customerId: number,
     startDate?: string,
     endDate?: string,
   ): Promise<DietRecord[]> {
@@ -53,17 +53,13 @@ export class DietService {
           record.updated_at
         FROM 
           Diet_Record record
-        JOIN 
-          Customer c ON record.Customer_ID = c.ID
-        JOIN 
-          Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN 
           Meal_Type mt ON record.meal_type_id = mt.id
         WHERE 
-          cp.Phone = ?
+          record.Customer_ID = ?
       `;
 
-      const params = [phone];
+      const params: any[] = [customerId];
 
       if (startDate && endDate) {
         query += ` AND DATE(record.record_time) BETWEEN ? AND ?`;
@@ -82,7 +78,7 @@ export class DietService {
   }
 
   async submitRecord(
-    phone: string,
+    customerId: number,
     meal_type_id: number,
     description: string,
     record_time: string,
@@ -98,51 +94,30 @@ export class DietService {
         throw new HttpException('Invalid meal type', HttpStatus.BAD_REQUEST);
       }
 
-      // 2. 通过手机号查询客户ID
-      const customerQuery = `
-        SELECT c.ID as customer_id 
-        FROM Customer c
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
-        LIMIT 1
-      `;
-      const customerResult = await this.dietRecordRepository.query(
-        customerQuery,
-        [phone],
-      );
-      if (!customerResult || customerResult.length === 0) {
-        this.logger.error(`Customer with phone ${phone} not found`);
-        throw new HttpException('Customer not found', HttpStatus.BAD_REQUEST);
-      }
-      
-      const customerId = customerResult[0].customer_id;
-
-      // 3. 检查是否已存在同日期同餐食类型的记录
+      // 2. 检查是否已存在同日期同餐食类型的记录
       const recordDate = new Date(record_time);
 
       // 使用SQL的DATE函数确保只比较日期部分，避免时区问题
       const existingRecordQuery = `
         SELECT record.* 
         FROM Diet_Record record
-        JOIN Customer c ON record.Customer_ID = c.ID
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
+        WHERE record.Customer_ID = ?
         AND record.meal_type_id = ?
         AND DATE(record.record_time) = ?
         LIMIT 1
       `;
-      
+
       const existingRecordResult = await this.dietRecordRepository.query(
         existingRecordQuery,
-        [phone, meal_type_id, recordDate.toISOString().split('T')[0]],
+        [customerId, meal_type_id, recordDate.toISOString().split('T')[0]],
       );
-      
+
       const existingRecord = existingRecordResult.length > 0 ? existingRecordResult[0] : null;
 
       if (existingRecord) {
         // 更新现有记录
         this.logger.log(
-          `Updating existing diet record (id: ${existingRecord.id}) for phone ${phone} and meal type ${meal_type_id}`,
+          `Updating existing diet record (id: ${existingRecord.id}) for customer ${customerId} and meal type ${meal_type_id}`,
         );
 
         const updateQuery = `
@@ -153,17 +128,17 @@ export class DietService {
               updated_at = NOW()
           WHERE id = ?
         `;
-        
+
         await this.dietRecordRepository.query(
           updateQuery,
           [
-            description, 
-            calories || existingRecord.calories, 
+            description,
+            calories || existingRecord.calories,
             new Date(record_time),
             existingRecord.id
           ]
         );
-        
+
         // 查询更新后的记录
         const updatedRecord = await this.dietRecordRepository.findOneBy({
           id: existingRecord.id,
@@ -192,7 +167,7 @@ export class DietService {
             calories
           ) VALUES (?, ?, ?, ?, ?)
         `;
-        
+
         const insertResult = await this.dietRecordRepository.query(
           insertQuery,
           [
@@ -203,7 +178,7 @@ export class DietService {
             calories || null
           ]
         );
-        
+
         // 查询新插入的记录
         const newRecord = await this.dietRecordRepository.findOneBy({
           id: insertResult.insertId,
@@ -218,7 +193,7 @@ export class DietService {
       this.logger.error('Error in submitRecord:', {
         error: error.message,
         stack: error.stack,
-        phone,
+        customerId,
         meal_type_id,
         description: description.substring(0, 100), // 只记录前100个字符
         record_time,

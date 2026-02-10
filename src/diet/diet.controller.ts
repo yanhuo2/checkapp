@@ -21,20 +21,20 @@ export class DietController {
   @ApiOperation({ summary: '查询饮食记录' })
   @ApiResponse({ status: 200, description: '返回饮食记录列表' })
   async queryRecords(
-    @Query('phone') phone: string,
+    @Query('customerId') customerId: string,
     @Query('start_date') startDate?: string,
     @Query('end_date') endDate?: string,
   ) {
     try {
-      if (!phone) {
+      if (!customerId) {
         throw new HttpException(
-          'Phone number is required',
+          'Customer ID is required',
           HttpStatus.BAD_REQUEST,
         );
       }
 
       const records = await this.dietService.queryRecords(
-        phone,
+        +customerId,
         startDate,
         endDate,
       );
@@ -63,7 +63,7 @@ export class DietController {
   async submitRecord(
     @Body()
     body: {
-      phone: string;
+      customerId: number;
       meal_type_id: number;
       description: string;
       record_time: string;
@@ -71,9 +71,9 @@ export class DietController {
     },
   ) {
     try {
-      const { phone, meal_type_id, description, record_time, calories } = body;
+      const { customerId, meal_type_id, description, record_time, calories } = body;
 
-      if (!phone || !meal_type_id || !description || !record_time) {
+      if (!customerId || !meal_type_id || !description || !record_time) {
         throw new HttpException(
           'Missing required fields',
           HttpStatus.BAD_REQUEST,
@@ -81,7 +81,7 @@ export class DietController {
       }
 
       const result = await this.dietService.submitRecord(
-        phone,
+        customerId,
         meal_type_id,
         description,
         record_time,

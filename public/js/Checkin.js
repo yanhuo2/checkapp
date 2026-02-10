@@ -1,12 +1,12 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const url = new URL(window.location.href);
-  const phone = url.pathname.split("/").pop();
-  console.log(phone)
+  const customerId = url.pathname.split("/").pop(); // 假设 URL最后一段是 customerId
+  console.log("Customer ID:", customerId);
   const goalsContainer = document.getElementById('checkin-goal-details');
 
   try {
     // 获取签到数据
-    const response = await fetch(`/api/customer/checkin-data?phone=${phone}`);
+    const response = await fetch(`/api/customer/checkin-data?customerId=${customerId}`);
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
     }
@@ -18,9 +18,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (window.checkinData && window.checkinData.Advices) {
       const checkinData = window.checkinData;
 
-      document.getElementById('advice-text').textContent = '';
+      const adviceTextElement = document.getElementById('advice-text');
+      if (adviceTextElement) {
+        adviceTextElement.textContent = '';
+      }
 
-      goalsContainer.innerHTML = ''; // Clear existing content
+      if (goalsContainer) {
+        goalsContainer.innerHTML = ''; // Clear existing content
+      }
 
       checkinData.Advices.forEach((advice) => {
         console.log("-------advice--------");
@@ -43,35 +48,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         adviceBody.appendChild(adviceText);
 
         // 然后显示 Goal card
-        checkinData.Goals.forEach((goal) => {
-          console.log("-------goal--------");
-          console.log(goal);
-          const goalDiv = document.createElement('div');
-          goalDiv.className = 'card mb-2';
+        if (checkinData.Goals) {
+          checkinData.Goals.forEach((goal) => {
+            console.log("-------goal--------");
+            console.log(goal);
+            const goalDiv = document.createElement('div');
+            goalDiv.className = 'card mb-2';
 
-          const goalHeader = document.createElement('div');
-          goalHeader.className = 'card-header goal-card-header';
-          goalHeader.innerHTML = `打卡项目 ： <strong>${goal.Checkin_Type_Name}</strong>`;
+            const goalHeader = document.createElement('div');
+            goalHeader.className = 'card-header goal-card-header';
+            goalHeader.innerHTML = `打卡项目 ： <strong>${goal.Checkin_Type_Name}</strong>`;
 
-          const goalBody = document.createElement('div');
-          goalBody.className = 'card-body goal-card-body';
+            const goalBody = document.createElement('div');
+            goalBody.className = 'card-body goal-card-body';
 
-          const quantity = document.createElement('p');
-          quantity.className = 'card-text';
-          quantity.innerHTML = `${goal.Quantity} ${goal.Unit_Name}  ${goal.Interval_Name}`;
+            const quantity = document.createElement('p');
+            quantity.className = 'card-text';
+            quantity.innerHTML = `${goal.Quantity} ${goal.Unit_Name}  ${goal.Interval_Name}`;
 
-          goalBody.appendChild(quantity);
+            goalBody.appendChild(quantity);
 
-          goalDiv.appendChild(goalHeader);
-          goalDiv.appendChild(goalBody);
+            goalDiv.appendChild(goalHeader);
+            goalDiv.appendChild(goalBody);
 
-          adviceBody.appendChild(goalDiv);
-        });
+            adviceBody.appendChild(goalDiv);
+          });
+        }
 
         adviceDiv.appendChild(adviceHeader);
         adviceDiv.appendChild(adviceBody);
 
-        goalsContainer.appendChild(adviceDiv);
+        if (goalsContainer) {
+          goalsContainer.appendChild(adviceDiv);
+        }
       });
     } else {
       console.error('No checkin data found.');
@@ -82,25 +91,64 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 请求签到记录
   try {
-    const recordResponse = await fetch(`/api/checkin-records/phone/${phone}`);
+    const recordResponse = await fetch(`/api/checkin-records/query?customerId=${customerId}`);
     if (!recordResponse.ok) {
       throw new Error(`HTTP error! Status: ${recordResponse.status}`);
     }
     const records = await recordResponse.json();
     console.log('Checkin Records:', records);
 
+    // Group records by Checkin_Type_Name or checkinTypeId
+    // The backend returns CheckinRecord entities. Need to see what fields they have.
+    // They likely have checkinType relation or checkinTypeId.
+    // Assuming we want to group by type name for display.
+    // We might need to fetch checkin types to map IDs to names if names are not in the record response.
+    // However, the original code expected keys as type names.
+    // Let's grouping by checkinTypeId first, and try to get names.
+    // Or maybe checkinData.Goals has the mapping.
+
+    const recordsByType = {};
+    if (Array.isArray(records)) {
+      records.forEach(record => {
+        // Service returns raw SQL result with Checkin_Type_Name
+        const typeName = record.Checkin_Type_Name || `Type ${record.Checkin_Type_ID}`;
+
+        if (!recordsByType[typeName]) {
+          recordsByType[typeName] = [];
+        }
+        recordsByType[typeName].push({
+          ...record,
+          Completion_Time: record.Completion_Time,
+          Quantity: record.Quantity
+        });
+      });
+    }
+
     // 处理签到记录数据并生成折线图
-    Object.keys(records).forEach((checkinType) => {
-      const dataPoints = records[checkinType].map(record => ({
+    Object.keys(recordsByType).forEach((checkinType) => {
+      const dataPoints = recordsByType[checkinType].map(record => ({
         x: new Date(record.Completion_Time),
         y: record.Quantity
       }));
 
       const ctx = document.createElement('canvas');
       ctx.className = 'mt-4';
-      goalsContainer.appendChild(ctx);
+      if (goalsContainer) {
+        goalsContainer.appendChild(ctx);
+      } // Should append subsequent charts
 
-      new Chart(ctx, {
+      // Create a canvas for each type
+      // But goalsContainer might be inside the loop above? No, it's outside.
+
+      const canvasDiv = document.createElement('div');
+      canvasDiv.className = 'card mb-4 p-3';
+      const chartCanvas = document.createElement('canvas');
+      canvasDiv.appendChild(chartCanvas);
+      if (goalsContainer) {
+        goalsContainer.appendChild(canvasDiv);
+      }
+
+      new Chart(chartCanvas, {
         type: 'line',
         data: {
           datasets: [{
@@ -113,13 +161,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         },
         options: {
           scales: {
-            x: {
+            x: { // Adaptation for chart.js 3+
               type: 'time',
               time: {
                 unit: 'day'
               },
               adapters: {
                 date: {
+                  locale: 'zh-cn'
                 }
               }
             },

@@ -83,24 +83,41 @@ export class CustomerController {
   }
 
   @Get('api/customer/checkin-data')
-  @ApiOperation({ summary: 'Retrieve checkin goal and advice ID by phone' })
+  @ApiOperation({ summary: 'Retrieve checkin goal and advice ID by customer ID or phone' })
   @ApiParam({
     name: 'phone',
     description: 'Phone number of the customer',
-    required: true,
+    required: false,
     example: '1234567890',
+  })
+  @ApiParam({
+    name: 'customerId',
+    description: 'ID of the customer',
+    required: false,
+    example: 1,
   })
   @ApiResponse({
     status: 200,
     description: 'Return checkin goal and advice ID',
     type: Object,
   })
+  @ApiResponse({ status: 400, description: 'Missing customerId or phone' })
   @ApiResponse({ status: 500, description: 'Internal server error' })
-  async getCheckinGoalAndAdviceIdByPhone(
-    @Query('phone') phone: string,
+  async getCheckinGoalAndAdviceId(
+    @Query('phone') phone?: string,
+    @Query('customerId') customerId?: string,
   ): Promise<any> {
     try {
-      return this.customerService.getCheckinGoalAndAdviceIdByPhone(phone);
+      if (customerId) {
+        return this.customerService.getCheckinGoalAndAdviceIdByCustomer(+customerId);
+      } else if (phone) {
+        return this.customerService.getCheckinGoalAndAdviceIdByPhone(phone);
+      } else {
+        throw new HttpException(
+          'customerId or phone is required',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
     } catch (error) {
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);
     }

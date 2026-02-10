@@ -355,20 +355,27 @@ export class CheckinGoalService {
     }
   }
 
-  async findByPhoneAndType(
-    phone: string,
+  async findByCustomerAndType(
+    customerId: number,
     checkinTypeId: number,
   ): Promise<CheckinGoal> {
     const query = `
-      SELECT cg.*
+      SELECT cg.*,
+             ct.Name as Checkin_Type_Name,
+             ct.Icon as Icon,
+             ct.Met as Met,
+             ct.category as Category,
+             cu.Name as Unit_Name,
+             ci.Name as Interval_Name
       FROM Checkin_Goal cg
-      JOIN Customer c ON cg.Customer_ID = c.ID
-      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-      WHERE cp.Phone = ? AND cg.Checkin_Type_ID = ?
+      LEFT JOIN Checkin_Type ct ON ct.ID = cg.Checkin_Type_ID
+      LEFT JOIN Checkin_Unit cu ON cu.ID = cg.Unit_ID
+      LEFT JOIN Checkin_Interval ci ON ci.ID = cg.Interval_ID
+      WHERE cg.Customer_ID = ? AND cg.Checkin_Type_ID = ?
       LIMIT 1
     `;
 
-    const results = await this.checkinGoalRepository.query(query, [phone, checkinTypeId]);
+    const results = await this.checkinGoalRepository.query(query, [customerId, checkinTypeId]);
 
     if (!results || results.length === 0) {
       return null;
@@ -377,12 +384,11 @@ export class CheckinGoalService {
     return results[0];
   }
 
-  async findByPhone(phone: string): Promise<any[]> {
+  async findByCustomer(customerId: number): Promise<any[]> {
     try {
       const query = `
         SELECT 
           cg.ID,
-          cp.Phone as phone,
           cg.Customer_ID,
           cg.Checkin_Type_ID,
           cg.Quantity,
@@ -397,26 +403,27 @@ export class CheckinGoalService {
           cu.Name as Unit_Name,
           ci.Name as Interval_Name
         FROM Checkin_Goal cg
-        JOIN Customer c ON cg.Customer_ID = c.ID
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Checkin_Type ct ON ct.ID = cg.Checkin_Type_ID
         LEFT JOIN Checkin_Unit cu ON cu.ID = cg.Unit_ID
         LEFT JOIN Checkin_Interval ci ON ci.ID = cg.Interval_ID
-        WHERE cp.Phone = ?
+        WHERE cg.Customer_ID = ?
         ORDER BY cg.ID DESC
       `;
 
-      const results = await this.checkinGoalRepository.query(query, [phone]);
+      const results = await this.checkinGoalRepository.query(query, [customerId]);
 
       if (!results || results.length === 0) {
-        console.log(`No goals found for phone: ${phone}`);
+        console.log(`No goals found for customerId: ${customerId}`);
         return [];
       }
 
-      console.log(`Found ${results.length} goals for phone: ${phone}`);
-      return results;
+      // 确保返回 Category 字段
+      return results.map(goal => ({
+        ...goal,
+        Category: goal.TopCategory || goal.Category || goal.category
+      }));
     } catch (error) {
-      console.error('Error in findByPhone:', error);
+      console.error('Error in findByCustomer:', error);
       throw error;
     }
   }

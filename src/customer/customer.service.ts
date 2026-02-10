@@ -340,6 +340,111 @@ export class CustomerService {
     }
   }
 
+  async getCheckinGoalAndAdviceIdByCustomer(customerId: number): Promise<any> {
+    try {
+      const rows = await this.customerRepository.query(
+        `SELECT
+          c.ID,
+          c.Customer_Number,
+          cp.Phone AS Customer_Phone,
+          am.Name AS Advice_Module_Name,
+          at.Name AS Advice_Type_Name,
+          a.Advice_Text,
+          a.Advice_User_ID,
+          a.datetime,
+          ct.Name AS Checkin_Type_Name,
+          ct.ID AS Checkin_Type_ID
+         FROM Customer c
+         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         LEFT JOIN Advice a ON c.ID = a.Customer_ID
+         LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+         LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
+         LEFT JOIN Checkin_Type ct ON at.ID = ct.ID
+         WHERE c.ID = ?`,
+        [customerId]
+      );
+
+      if (!rows || rows.length === 0) {
+        return {
+          Customer_ID: null,
+          Customer_Phone: null,
+          Records: [],
+          Advices: [],
+          Goals: [],
+        };
+      }
+
+      const advicesMap = new Map();
+
+      rows.forEach((row) => {
+        const {
+          Advice_Module_Name,
+          Advice_Type_Name,
+          Advice_Text,
+          Advice_User_ID,
+          datetime,
+          Checkin_Type_Name,
+          Checkin_Type_ID,
+        } = row;
+
+        if (Advice_Text && !advicesMap.has(Advice_Text)) {
+          advicesMap.set(Advice_Text, {
+            Advice_Module_Name,
+            Advice_Type_Name,
+            Advice_Text,
+            Advice_User_ID,
+            datetime,
+          });
+        }
+      });
+
+      const advices = Array.from(advicesMap.values());
+
+      const goalRows = await this.customerRepository.query(
+        `SELECT
+          cg.Quantity,
+          cu.Name AS Unit_Name,
+          ci.Name AS Interval_Name,
+          ct.Name AS Checkin_Type_Name,
+          ct.ID AS Checkin_Type_ID,
+          cu.ID AS Unit_ID,
+          ci.ID AS Interval_ID
+         FROM Checkin_Goal cg
+         JOIN Customer c ON cg.Customer_ID = c.ID
+         JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
+         JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
+         JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
+         WHERE c.ID = ?`,
+        [customerId]
+      );
+
+      const goals = goalRows.map((row) => ({
+        Checkin_Type_Name: row.Checkin_Type_Name,
+        Quantity: row.Quantity,
+        Unit_Name: row.Unit_Name,
+        Interval_Name: row.Interval_Name,
+        Checkin_Type_ID: row.Checkin_Type_ID,
+        Unit_ID: row.Unit_ID,
+        Interval_ID: row.Interval_ID,
+      }));
+
+      return {
+        Customer_ID: rows[0].Customer_Number,
+        Customer_Phone: rows[0].Customer_Phone,
+        Records: [],
+        Advices: advices,
+        Goals: goals,
+      };
+    } catch (err) {
+      console.error(
+        "Error fetching checkin goal and advice ID by customer ID:",
+        err.message,
+        err.stack
+      );
+      throw err;
+    }
+  }
+
   async verifyCustomer(phone: string, password: string, name?: string): Promise<any> {
     try {
       // 通过Customer_Phone表关联查询客户信息

@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentSection === 'checkin-type') {
             const name = document.getElementById('checkin-type-name').value.trim();
             const met = document.getElementById('met').value;
+            const category = document.getElementById('category').value;
             const icon = document.getElementById('icon').value;
             const entryId = document.getElementById('entry-id').value;
 
@@ -73,6 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = {
                 name: name,
                 met: parseFloat(met),
+                category: category,
                 icon: icon
             };
 
@@ -142,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <th scope="col" width="120px">名称</th>
                     <th scope="col" width="100px">SVG图标</th>
                     <th scope="col" width="100px">Met值</th>
+                    <th scope="col" width="80px">分类</th>
                     <th scope="col" width="120px">操作</th>
                 `;
             } else if (section === 'advice-module-advice-type') {
@@ -186,13 +189,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // 获取表单元素
         const normalForm = document.getElementById('normal-form');
         const checkinTypeForm = document.getElementById('checkin-type-form');
-        
+
         // 根据当前部分显示相应的表单
         if (normalForm && checkinTypeForm) {
             if (section === 'checkin-type') {
                 normalForm.style.display = 'none';
                 checkinTypeForm.style.display = 'block';
-                
+
                 // 激活打卡类型链接
                 const checkinTypeLink = document.getElementById('checkin-type-link');
                 if (checkinTypeLink) {
@@ -201,9 +204,9 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 normalForm.style.display = 'flex';
                 checkinTypeForm.style.display = 'none';
-                
+
                 // 根据不同部分激活相应的链接和加载数据
-                switch(section) {
+                switch (section) {
                     case 'checkin-unit':
                         const checkinUnitLink = document.getElementById('checkin-unit-link');
                         if (checkinUnitLink) checkinUnitLink.classList.add('active');
@@ -330,20 +333,20 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('Fetching entries for section:', currentSection);
             // 这些页面不需要用户数据
             const noUserDataSections = ['checkin-type', 'checkin-unit', 'checkin-interval', 'groups', 'campus', 'department', 'position', 'advice-module', 'advice-type', 'advice-module-advice-type'];
-            
+
             const response = await fetch(`/api/${currentSection}`, {
                 credentials: 'include',
                 headers: {
                     'Accept': 'application/json'
                 }
             });
-            
+
             if (!response.ok) {
                 const errorText = await response.text();
                 console.error(`HTTP error! status: ${response.status}, message: ${errorText}`);
                 throw new Error(`请求失败 (${response.status}): ${errorText}`);
             }
-            
+
             const entries = await response.json();
             console.log('Fetched entries:', entries);
             renderTable(entries);
@@ -357,14 +360,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderTable(entries) {
         const tbody = document.getElementById('data-table-body');
         tbody.innerHTML = '';
-        
+
         entries.forEach(entry => {
             const tr = document.createElement('tr');
-            
+
             if (currentSection === 'checkin-type') {
                 // 处理 met 值：如果是字符串则转换为数字，如果是 null 则显示 '-'
                 const metValue = entry.met ? parseFloat(entry.met).toFixed(1) : '-';
-                
+
                 tr.innerHTML = `
                     <td class="text-center">${entry.ID}</td>
                     <td>${entry.name}</td>
@@ -374,6 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </td>
                     <td class="text-center">${metValue}</td>
+                    <td class="text-center">${entry.category === 'exercise' ? '运动' : (entry.category === 'diet' ? '饮食' : '-')}</td>
                     <td class="text-center">
                         <button class="btn btn-sm btn-primary edit-entry me-2" data-id="${entry.ID}">
                             <i class="fas fa-edit"></i> 编辑
@@ -387,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // 使用映射获取模块名称和类型名称
                 const moduleName = AdviceModulesMap[entry.adviceModuleId] || '未知模块';
                 const typeName = AdviceTypesMap[entry.adviceTypeId] || '未知类型';
-                
+
                 tr.innerHTML = `
                     <td>${entry.adviceModuleId}</td>
                     <td>${moduleName}</td>
@@ -420,7 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
                 `;
             }
-            
+
             tbody.appendChild(tr);
         });
 
@@ -434,24 +438,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     const id = e.currentTarget.getAttribute('data-id');
                     const entry = entries.find(e => e.ID === parseInt(id));
-                    
+
                     // 填充表单
                     document.getElementById('entry-id').value = entry.ID;
                     if (currentSection === 'checkin-type') {
                         document.getElementById('checkin-type-name').value = entry.name;
                         document.getElementById('icon').value = entry.icon || '';
                         document.getElementById('met').value = entry.met || '';
+                        document.getElementById('category').value = entry.category || 'exercise';
                         // 更新图标预览
                         const iconPreview = document.getElementById('icon-preview');
                         if (iconPreview) {
                             iconPreview.innerHTML = entry.icon || '';
                         }
-                        
+
                         // 显示更新和取消按钮，隐藏添加按钮
                         const addButton = document.getElementById('add-button');
                         const updateButton = document.getElementById('update-button');
                         const cancelButton = document.getElementById('cancel-button');
-                        
+
                         if (addButton) addButton.style.display = 'none';
                         if (updateButton) updateButton.style.display = 'inline-block';
                         if (cancelButton) cancelButton.style.display = 'inline-block';
@@ -483,18 +488,19 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`/api/${currentSection}/${id}`);
                 const entry = await response.json();
-                
+
                 document.getElementById('checkin-type-name').value = entry.name;
                 document.getElementById('icon').value = entry.icon || '';
                 document.getElementById('met').value = entry.met || '';
+                document.getElementById('category').value = entry.category || 'exercise';
                 document.getElementById('icon-preview').innerHTML = entry.icon || '';
                 document.getElementById('entry-id').value = entry.ID;
-                
+
                 // 显示更新和取消按钮
                 const addButton = document.getElementById('add-button');
                 const updateButton = document.getElementById('update-button');
                 const cancelButton = document.getElementById('cancel-button');
-                
+
                 if (addButton) addButton.style.display = 'none';
                 if (updateButton) updateButton.style.display = 'inline-block';
                 if (cancelButton) cancelButton.style.display = 'inline-block';
@@ -506,13 +512,13 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`/api/${currentSection}/${id}/${typeId}`);
                 const entry = await response.json();
-                
+
                 adviceModuleSelect.value = entry.adviceModuleId;
                 adviceTypeSelect.value = entry.adviceTypeId;
-                
+
                 addButton.style.display = 'none';
                 updateButton.style.display = 'block';
-                
+
                 entryIdInput.value = entry.adviceModuleId;
                 document.getElementById('current-type-id').value = entry.adviceTypeId;
             } catch (error) {
@@ -522,16 +528,16 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const response = await fetch(`/api/${currentSection}/${id}`);
                 const entry = await response.json();
-                
+
                 nameInput.value = entry.name;
                 entryIdInput.value = entry.ID;
-                
+
                 if (currentSection === 'campus' && entry.groupId) {
                     groupSelect.value = entry.groupId;
                 } else if (currentSection === 'department' && entry.campusId) {
                     campusSelect.value = entry.campusId;
                 }
-                
+
                 addButton.style.display = 'none';
                 updateButton.style.display = 'block';
             } catch (error) {
@@ -766,7 +772,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 检查URL参数中是否有section参数
         const urlParams = new URLSearchParams(window.location.search);
         const section = urlParams.get('section');
-        
+
         if (section) {
             loadSection(section);
         } else {
@@ -782,9 +788,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const entryId = document.getElementById('entry-id').value;
             const name = document.getElementById('checkin-type-name').value.trim();
             const met = document.getElementById('met').value;
+            const category = document.getElementById('category').value;
             const icon = document.getElementById('icon').value;
 
-            if (!name || !met || !icon) {
+            if (!name || !met || !icon || !category) {
                 alert('请填写所有必填字段');
                 return;
             }
@@ -792,6 +799,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = {
                 name: name,
                 met: parseFloat(met),
+                category: category,
                 icon: icon
             };
 
@@ -846,11 +854,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // 清空表单字段
         document.getElementById('entry-id').value = '';
         document.getElementById('current-type-id').value = '';
-        
+
         // 获取当前部分的表单元素
         const normalForm = document.getElementById('normal-form');
         const checkinTypeForm = document.getElementById('checkin-type-form');
-        
+
         if (currentSection === 'checkin-type') {
             // 重置打卡类型表单
             if (checkinTypeForm) {
@@ -858,17 +866,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 const metInput = document.getElementById('met');
                 const iconInput = document.getElementById('icon');
                 const iconPreview = document.getElementById('icon-preview');
-                
+
                 if (nameInput) nameInput.value = '';
                 if (metInput) metInput.value = '';
                 if (iconInput) iconInput.value = '';
                 if (iconPreview) iconPreview.innerHTML = '';
-                
+
                 // 重置按钮状态
                 const addButton = document.getElementById('add-button');
                 const updateButton = document.getElementById('update-button');
                 const cancelButton = document.getElementById('cancel-button');
-                
+
                 if (addButton) addButton.style.display = 'inline-block';
                 if (updateButton) updateButton.style.display = 'none';
                 if (cancelButton) cancelButton.style.display = 'none';
@@ -878,7 +886,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (normalForm) {
                 const nameInput = document.getElementById('name');
                 if (nameInput) nameInput.value = '';
-                
+
                 // 重置特定部分的下拉菜单
                 if (currentSection === 'department') {
                     const campusSelect = document.getElementById('campus-id');
@@ -892,11 +900,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (moduleSelect) moduleSelect.value = '';
                     if (typeSelect) typeSelect.value = '';
                 }
-                
+
                 // 重置按钮状态
                 const addButton = document.getElementById('add-button');
                 const updateButton = document.getElementById('update-button');
-                
+
                 if (addButton) addButton.style.display = 'inline-block';
                 if (updateButton) updateButton.style.display = 'none';
             }
@@ -909,7 +917,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 添加图标预览功能
-    document.getElementById('icon').addEventListener('input', function() {
+    document.getElementById('icon').addEventListener('input', function () {
         const previewDiv = document.getElementById('icon-preview');
         previewDiv.innerHTML = this.value;
     });
@@ -917,28 +925,28 @@ document.addEventListener('DOMContentLoaded', () => {
     // 提交表单
     async function submitForm(event) {
         event.preventDefault();
-        
+
         let formData = {};
         let url = '';
-        
+
         if (currentSection === 'checkin-type') {
             const nameInput = document.getElementById('checkin-type-name');
             const metInput = document.getElementById('met');
             const iconInput = document.getElementById('icon');
-            
+
             // 验证所有必填字段
             if (!nameInput.value || !metInput.value || !iconInput.value) {
                 alert('请填写所有必填字段');
                 return;
             }
-            
+
             // 验证Met值范围
             const metValue = parseFloat(metInput.value);
             if (isNaN(metValue) || metValue < 0 || metValue > 20) {
                 alert('Met值必须在0-20之间');
                 return;
             }
-            
+
             formData = {
                 name: nameInput.value,
                 met: metValue,
@@ -947,17 +955,17 @@ document.addEventListener('DOMContentLoaded', () => {
             url = '/api/checkin-type';
         } else {
             const nameInput = document.getElementById('name');
-            
+
             // 验证名称字段
             if (!nameInput.value) {
                 alert('请填写名称');
                 return;
             }
-            
+
             formData = { name: nameInput.value };
-            
+
             // 根据不同部分设置不同的URL
-            switch(currentSection) {
+            switch (currentSection) {
                 case 'checkin-unit': url = '/api/checkin-unit'; break;
                 case 'checkin-interval': url = '/api/checkin-interval'; break;
                 case 'groups': url = '/api/groups'; break;
@@ -966,7 +974,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 case 'position': url = '/api/position'; break;
                 case 'advice-module': url = '/api/advice-module'; break;
                 case 'advice-type': url = '/api/advice-type'; break;
-                case 'advice-module-advice-type': 
+                case 'advice-module-advice-type':
                     const moduleId = document.getElementById('advice-module-select').value;
                     const typeId = document.getElementById('advice-type-select').value;
                     if (!moduleId || !typeId) {
@@ -981,18 +989,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
             }
         }
-        
+
         try {
             const response = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData)
             });
-            
+
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
-            
+
             // 重置表单并重新加载数据
             resetForm();
             await loadData();

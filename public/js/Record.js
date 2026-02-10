@@ -18,11 +18,11 @@ document.addEventListener('DOMContentLoaded', () => {
         inline: true,
         dateFormat: "m/d/Y",
         defaultDate: currentDate, // 设置默认日期为当前日期
-        onChange: function(selectedDates, dateStr, instance) {
+        onChange: function (selectedDates, dateStr, instance) {
             console.log("Selected date:", dateStr);
             $('#dateInput').val(dateStr); // 设置隐藏输入框的值
         },
-        onReady: function(selectedDates, dateStr, instance) {
+        onReady: function (selectedDates, dateStr, instance) {
             const yesterdayElement = document.querySelector(`.flatpickr-day[data-date="${formattedYesterday}"]`);
             if (yesterdayElement) {
                 yesterdayElement.classList.add('past-date');
@@ -43,10 +43,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const checkinTypeId = parseInt(urlParams.get('checkinTypeId'), 10); // 转换为整数
     const unitId = parseInt(urlParams.get('unitId'), 10); // 转换为整数
     const phone = urlParams.get('phone');
+    const customerId = urlParams.get('customerId'); // 获取 customerId
+
     // 打印变量值
     console.log("checkinTypeId:", checkinTypeId);
     console.log("unitId:", unitId);
     console.log("phone:", phone);
+    console.log("customerId:", customerId);
 
     // 填充 checkinType 下拉菜单
     fetch('/api/checkin-type')
@@ -84,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .catch(error => console.error('Error fetching checkin units:', error));
 
-    document.getElementById('checkinForm').addEventListener('submit', function(event) {
+    document.getElementById('checkinForm').addEventListener('submit', function (event) {
         event.preventDefault();
         const dateSelected = document.getElementById('dateInput').value;
         const checkinType = parseInt(document.getElementById('checkinType').value, 10); // 转换为整数
@@ -96,6 +99,11 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log("签到单位 ID:", checkinUnit);
         console.log("数量:", quantity);
 
+        if (!customerId) {
+            alert("缺少客户ID，无法提交签到");
+            return;
+        }
+
         // 转换日期格式为 YYYY-MM-DD 09:00:00
         const [month, day, year] = dateSelected.split('/');
         const formattedDateForDatabase = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')} 09:00:00`;
@@ -106,19 +114,19 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'POST',
             contentType: 'application/json',
             data: JSON.stringify({
-                phone: phone,
+                customerId: parseInt(customerId, 10), // 使用 customerId
                 checkinTypeId: checkinType, // 确保是整数
                 quantity: quantity, // 包含 quantity 参数
                 unitId: checkinUnit, // 确保是整数
                 date: formattedDateForDatabase
             }),
-            success: function(response) {
+            success: function (response) {
                 console.log("签到记录已创建或更新:", response);
                 $('#toastMessage').text(response.message);
                 $('#toastId').text(response.id);
                 $('#toast').removeClass('d-none');
             },
-            error: function(xhr, status, error) {
+            error: function (xhr, status, error) {
                 console.error("Error creating or updating checkin record:", error);
                 alert("签到记录创建或更新失败，请重试。");
             }

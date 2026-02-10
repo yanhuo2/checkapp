@@ -202,16 +202,26 @@
             <!-- 打卡类型专用表单 -->
             <div id="checkin-type-form" style="display: none;">
               <div class="row g-3 align-items-start">
-                <div class="col-md-4">
+                <div class="col-md-3">
                   <div class="form-floating mb-3">
                     <input type="text" id="checkin-type-name" name="checkin-type-name" class="form-control" placeholder="请输入类型名称" data-required="true">
                     <label for="checkin-type-name">类型名称</label>
                   </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                   <div class="form-floating mb-3">
                     <input type="number" id="met" name="met" class="form-control" step="0.1" min="0" max="20" placeholder="请输入Met值" data-required="true">
                     <label for="met">Met值 (0-20)</label>
+                  </div>
+                </div>
+                <div class="col-md-2">
+                  <div class="form-floating mb-3">
+                    <select id="category" name="category" class="form-select" data-required="true">
+                      <option value="" selected disabled>请选择</option>
+                      <option value="exercise">运动</option>
+                      <option value="diet">饮食</option>
+                    </select>
+                    <label for="category">分类</label>
                   </div>
                 </div>
                 <div class="col-md-8">
