@@ -22,30 +22,30 @@ export class HealthSummaryService {
     private readonly healthRecordService: HealthRecordService,
     private readonly configService: ConfigService,
     private readonly httpService: HttpService,
-  ) {}
+  ) { }
 
-  async getDailySummary(phone: string, date: string): Promise<any> {
+  async getDailySummary(customerId: number, date: string): Promise<any> {
     try {
       // 1. 获取饮食总摄入
-      const dietaryIntake = await this.getDietaryIntake(phone, date);
+      const dietaryIntake = await this.getDietaryIntake(customerId, date);
 
       // 2. 获取运动总消耗
       const exerciseConsumption = await this.getExerciseConsumption(
-        phone,
+        customerId,
         date,
       );
 
       // 3. 获取还可摄入饮食
-      const remainingIntake = await this.getRemainingIntake(phone, date);
+      const remainingIntake = await this.getRemainingIntake(customerId, date);
 
       // 4. 获取运动打卡记录
-      const exerciseRecords = await this.getExerciseRecords(phone, date);
+      const exerciseRecords = await this.getExerciseRecords(customerId, date);
 
       // 5. 获取饮食打卡目标和记录
-      const dietaryGoals = await this.getDietaryGoals(phone, date);
+      const dietaryGoals = await this.getDietaryGoals(customerId, date);
 
       // 6. 获取体重信息
-      const weightInfo = await this.getWeightInfo(phone);
+      const weightInfo = await this.getWeightInfo(customerId);
 
       return {
         dietary_intake: dietaryIntake,
@@ -61,21 +61,19 @@ export class HealthSummaryService {
     }
   }
 
-  private async getDietaryIntake(phone: string, date: string): Promise<number> {
+  private async getDietaryIntake(customerId: number, date: string): Promise<number> {
     const query = `
       SELECT COALESCE(SUM(dr.calories), 0) as total_intake
       FROM Diet_Record dr
-      JOIN Customer c ON dr.Customer_ID = c.ID
-      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-      WHERE cp.Phone = ?
+      WHERE dr.Customer_ID = ?
       AND DATE(dr.record_time) = ?
     `;
-    const result = await this.customerRepository.query(query, [phone, date]);
+    const result = await this.customerRepository.query(query, [customerId, date]);
     return result[0]?.total_intake || 0;
   }
 
   private async getExerciseConsumption(
-    phone: string,
+    customerId: number,
     date: string,
   ): Promise<number> {
     try {
@@ -83,23 +81,21 @@ export class HealthSummaryService {
       const caloriesQuery = `
         SELECT COALESCE(SUM(cr.calories), 0) as total_calories
         FROM Checkin_Record cr
-        JOIN Customer c ON cr.Customer_ID = c.ID
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
+        WHERE cr.Customer_ID = ?
         AND DATE(cr.Completion_Time) = ?
       `;
       const caloriesResult = await this.checkinRecordRepository.query(caloriesQuery, [
-        phone,
+        customerId,
         date,
       ]);
-      
+
       const existingCalories = caloriesResult[0]?.total_calories || 0;
-      
+
       // 如果有卡路里消耗记录并且不为0，直接返回
       if (existingCalories > 0) {
         return existingCalories;
       }
-      
+
       // 2. 如果没有卡路里记录或为0，手动计算
       // 获取没有卡路里值的运动记录
       const recordsQuery = `
@@ -113,21 +109,19 @@ export class HealthSummaryService {
           ct.Met
         FROM Checkin_Record cr
         JOIN Checkin_Type ct ON cr.Checkin_Type_ID = ct.ID
-        JOIN Customer c ON cr.Customer_ID = c.ID
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
+        WHERE cr.Customer_ID = ?
         AND DATE(cr.Completion_Time) = ?
         AND (cr.calories IS NULL OR cr.calories = 0)
         AND ct.Met IS NOT NULL
       `;
-      
+
       const recordsResult = await this.checkinRecordRepository.query(recordsQuery, [
-        phone,
+        customerId,
         date,
       ]);
-      
+
       let calculatedCalories = 0;
-      
+
       // 如果有需要计算的记录
       if (recordsResult && recordsResult.length > 0) {
         // 获取用户最新的体重记录
@@ -138,14 +132,14 @@ export class HealthSummaryService {
           ORDER BY exam_date DESC 
           LIMIT 1
         `;
-        
+
         const weightResult = await this.customerRepository.query(
           weightQuery,
-          [recordsResult[0].Customer_ID],
+          [customerId],
         );
-        
+
         const weight = weightResult[0]?.weight || 60; // 如果没有体重记录，默认使用60kg
-        
+
         // 计算每条记录的卡路里消耗并更新
         for (const record of recordsResult) {
           // 如果有Met值和Quantity，计算卡路里
@@ -155,7 +149,7 @@ export class HealthSummaryService {
             // 卡路里计算公式：MET × 体重 × 时间
             const calories = record.Met * weight * hours;
             calculatedCalories += calories;
-            
+
             // 更新记录中的卡路里值
             await this.checkinRecordRepository.query(
               `UPDATE Checkin_Record SET calories = ? WHERE ID = ?`,
@@ -164,7 +158,7 @@ export class HealthSummaryService {
           }
         }
       }
-      
+
       // 返回已有的卡路里消耗加上新计算的卡路里消耗
       return existingCalories + calculatedCalories;
     } catch (error) {
@@ -174,7 +168,7 @@ export class HealthSummaryService {
   }
 
   private async getRemainingIntake(
-    phone: string,
+    customerId: number,
     date: string,
   ): Promise<number> {
     const query = `
@@ -182,27 +176,23 @@ export class HealthSummaryService {
         (SELECT COALESCE(SUM(cg.Quantity), 0)
          FROM Checkin_Goal cg
          JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
-         JOIN Customer c ON cg.Customer_ID = c.ID
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ? 
-         AND ct.Name LIKE '%饮食%') - 
+         WHERE cg.Customer_ID = ? 
+         AND ct.category = 'diet') - 
         (SELECT COALESCE(SUM(dr.calories), 0)
          FROM Diet_Record dr
-         JOIN Customer c ON dr.Customer_ID = c.ID
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ?
+         WHERE dr.Customer_ID = ?
          AND DATE(dr.record_time) = ?) as remaining
     `;
     const result = await this.checkinRecordRepository.query(query, [
-      phone,
-      phone,
+      customerId,
+      customerId,
       date,
     ]);
     return result[0]?.remaining || 0;
   }
 
   private async getExerciseRecords(
-    phone: string,
+    customerId: number,
     date: string,
   ): Promise<any[]> {
     const query = `
@@ -217,9 +207,7 @@ export class HealthSummaryService {
         COALESCE(
           (SELECT SUM(cr.Quantity)
            FROM Checkin_Record cr
-           JOIN Customer c2 ON cr.Customer_ID = c2.ID
-           JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-           WHERE cp2.Phone = ? 
+           WHERE cr.Customer_ID = ? 
            AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
            AND DATE(cr.Completion_Time) = ?),
           0
@@ -227,9 +215,7 @@ export class HealthSummaryService {
         COALESCE(
           (SELECT SUM(cr.calories)
            FROM Checkin_Record cr
-           JOIN Customer c2 ON cr.Customer_ID = c2.ID
-           JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-           WHERE cp2.Phone = ? 
+           WHERE cr.Customer_ID = ? 
            AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
            AND DATE(cr.Completion_Time) = ?),
           0
@@ -238,9 +224,7 @@ export class HealthSummaryService {
           WHEN (
             SELECT COALESCE(SUM(cr.Quantity), 0)
             FROM Checkin_Record cr
-            JOIN Customer c2 ON cr.Customer_ID = c2.ID
-            JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-            WHERE cp2.Phone = ? 
+            WHERE cr.Customer_ID = ? 
             AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
             AND DATE(cr.Completion_Time) = ?
           ) >= cg.Quantity THEN true 
@@ -249,16 +233,14 @@ export class HealthSummaryService {
       FROM Checkin_Goal cg
       JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
       JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
-      JOIN Customer c ON cg.Customer_ID = c.ID
-      JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-      WHERE cp.Phone = ?
+      WHERE cg.Customer_ID = ?
       AND ct.Met IS NOT NULL
       ORDER BY cg.ID ASC
     `;
-    return this.checkinRecordRepository.query(query, [phone, date, phone, date, phone, date, phone]);
+    return this.checkinRecordRepository.query(query, [customerId, date, customerId, date, customerId, date, customerId]);
   }
 
-  private async getDietaryGoals(phone: string, date: string): Promise<any[]> {
+  private async getDietaryGoals(customerId: number, date: string): Promise<any[]> {
     try {
       const query = `
         SELECT 
@@ -289,9 +271,7 @@ export class HealthSummaryService {
               COALESCE(
                 (SELECT SUM(dr2.calories)
                  FROM Diet_Record dr2
-                 JOIN Customer c2 ON dr2.Customer_ID = c2.ID
-                 JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-                 WHERE cp2.Phone = ?
+                 WHERE dr2.Customer_ID = ?
                  AND DATE(dr2.record_time) = ?),
                 0
               ) = cg.Quantity
@@ -299,9 +279,7 @@ export class HealthSummaryService {
               COALESCE(
                 (SELECT SUM(dr2.calories)
                  FROM Diet_Record dr2
-                 JOIN Customer c2 ON dr2.Customer_ID = c2.ID
-                 JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-                 WHERE cp2.Phone = ?
+                 WHERE dr2.Customer_ID = ?
                  AND DATE(dr2.record_time) = ?),
                 0
               ) >= cg.Quantity
@@ -309,9 +287,7 @@ export class HealthSummaryService {
               COALESCE(
                 (SELECT SUM(dr2.calories)
                  FROM Diet_Record dr2
-                 JOIN Customer c2 ON dr2.Customer_ID = c2.ID
-                 JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-                 WHERE cp2.Phone = ?
+                 WHERE dr2.Customer_ID = ?
                  AND DATE(dr2.record_time) = ?),
                 0
               ) <= cg.Quantity
@@ -321,25 +297,23 @@ export class HealthSummaryService {
         JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
         JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
         JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
-        JOIN Customer c ON cg.Customer_ID = c.ID
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
         LEFT JOIN Diet_Record dr ON dr.meal_type_id = ct.ID 
-          AND dr.Customer_ID = c.ID
+          AND dr.Customer_ID = cg.Customer_ID
           AND DATE(dr.record_time) = ?
-        WHERE cp.Phone = ?
-        AND ct.Name LIKE '%饮食%'
+        WHERE cg.Customer_ID = ?
+        AND ct.category = 'diet'
         GROUP BY cg.ID, ct.Name, ct.ID, cg.Quantity, cu.Name, cg.comparison_operator, ci.Name, ct.Icon
         ORDER BY cg.ID ASC
       `;
       const goals = await this.customerRepository.query(query, [
-        phone,
+        customerId,
         date,
-        phone,
+        customerId,
         date,
-        phone,
+        customerId,
         date,
         date,
-        phone,
+        customerId,
       ]);
 
       // 处理diet_records字段，将JSON字符串转换为数组
@@ -366,7 +340,7 @@ export class HealthSummaryService {
       });
     } catch (error) {
       this.logger.error(`Error getting dietary goals: ${error.message}`, {
-        phone,
+        customerId,
         date,
         error: error.stack,
       });
@@ -374,47 +348,37 @@ export class HealthSummaryService {
     }
   }
 
-  private async getWeightInfo(phone: string): Promise<any> {
+  private async getWeightInfo(customerId: number): Promise<any> {
     const query = `
       SELECT 
         (SELECT weight 
          FROM Physical_Exam_Record per
-         JOIN Customer c ON per.Customer_ID = c.ID 
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ? AND per.weight IS NOT NULL AND per.weight > 0
+         WHERE per.Customer_ID = ? AND per.weight IS NOT NULL AND per.weight > 0
          ORDER BY exam_date ASC 
          LIMIT 1) as initial_weight,
         (SELECT weight 
          FROM Physical_Exam_Record per
-         JOIN Customer c ON per.Customer_ID = c.ID 
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ? AND per.weight IS NOT NULL AND per.weight > 0
+         WHERE per.Customer_ID = ? AND per.weight IS NOT NULL AND per.weight > 0
          ORDER BY exam_date DESC 
          LIMIT 1) as current_weight,
         (SELECT height 
          FROM Physical_Exam_Record per
-         JOIN Customer c ON per.Customer_ID = c.ID 
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ? AND per.height IS NOT NULL AND per.height > 0
+         WHERE per.Customer_ID = ? AND per.height IS NOT NULL AND per.height > 0
          ORDER BY exam_date DESC 
          LIMIT 1) as height,
         (SELECT target_weight 
          FROM Weight_Target wt
-         JOIN Customer c ON wt.Customer_ID = c.ID 
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ? AND wt.target_weight IS NOT NULL AND wt.target_weight > 0) as target_weight,
+         WHERE wt.Customer_ID = ? AND wt.target_weight IS NOT NULL AND wt.target_weight > 0) as target_weight,
         (SELECT DATE_FORMAT(target_date, '%Y-%m-%d') 
          FROM Weight_Target wt
-         JOIN Customer c ON wt.Customer_ID = c.ID 
-         JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-         WHERE cp.Phone = ? AND wt.target_date IS NOT NULL) as target_date
+         WHERE wt.Customer_ID = ? AND wt.target_date IS NOT NULL) as target_date
     `;
     const result = await this.customerRepository.query(query, [
-      phone,
-      phone,
-      phone,
-      phone,
-      phone,
+      customerId,
+      customerId,
+      customerId,
+      customerId,
+      customerId,
     ]);
     const initialWeight = result[0]?.initial_weight || 0;
     const currentWeight = result[0]?.current_weight || 0;
@@ -451,7 +415,7 @@ export class HealthSummaryService {
     };
   }
 
-  async getMonthlyStats(phone: string, month: string): Promise<any[]> {
+  async getMonthlyStats(customerId: number, month: string): Promise<any[]> {
     const query = `
       WITH RECURSIVE DateRange AS (
         SELECT DATE(CONCAT(?, '-01')) as date
@@ -472,9 +436,7 @@ export class HealthSummaryService {
                     WHEN '=' THEN COALESCE(
                       (SELECT SUM(cr.Quantity)
                        FROM Checkin_Record cr
-                       JOIN Customer c2 ON cr.Customer_ID = c2.ID
-                       JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-                       WHERE cp2.Phone = ?
+                       WHERE cr.Customer_ID = ?
                        AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
                        AND DATE(cr.Completion_Time) = d.date),
                       0
@@ -482,9 +444,7 @@ export class HealthSummaryService {
                     WHEN '>=' THEN COALESCE(
                       (SELECT SUM(cr.Quantity)
                        FROM Checkin_Record cr
-                       JOIN Customer c2 ON cr.Customer_ID = c2.ID
-                       JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-                       WHERE cp2.Phone = ?
+                       WHERE cr.Customer_ID = ?
                        AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
                        AND DATE(cr.Completion_Time) = d.date),
                       0
@@ -492,9 +452,7 @@ export class HealthSummaryService {
                     WHEN '<=' THEN COALESCE(
                       (SELECT SUM(cr.Quantity)
                        FROM Checkin_Record cr
-                       JOIN Customer c2 ON cr.Customer_ID = c2.ID
-                       JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-                       WHERE cp2.Phone = ?
+                       WHERE cr.Customer_ID = ?
                        AND cr.Checkin_Type_ID = cg.Checkin_Type_ID
                        AND DATE(cr.Completion_Time) = d.date),
                       0
@@ -512,9 +470,7 @@ export class HealthSummaryService {
           COALESCE(
             (SELECT SUM(cr.calories)
              FROM Checkin_Record cr
-             JOIN Customer c2 ON cr.Customer_ID = c2.ID
-             JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-             WHERE cp2.Phone = ?
+             WHERE cr.Customer_ID = ?
              AND DATE(cr.Completion_Time) = d.date),
             0
           ) as total_calories_burned,
@@ -524,10 +480,8 @@ export class HealthSummaryService {
             (SELECT SUM(cg2.Quantity)
              FROM Checkin_Goal cg2
              JOIN Checkin_Type ct2 ON cg2.Checkin_Type_ID = ct2.ID
-             JOIN Customer c2 ON cg2.Customer_ID = c2.ID
-             JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-             WHERE cp2.Phone = ?
-             AND ct2.Name LIKE '%饮食%'),
+             WHERE cg2.Customer_ID = ?
+             AND ct2.category = 'diet'),
             0
           ) as dietary_goal,
           
@@ -535,9 +489,7 @@ export class HealthSummaryService {
           COALESCE(
             (SELECT SUM(dr.calories)
              FROM Diet_Record dr
-             JOIN Customer c2 ON dr.Customer_ID = c2.ID
-             JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-             WHERE cp2.Phone = ?
+             WHERE dr.Customer_ID = ?
              AND DATE(dr.record_time) = d.date),
             0
           ) as total_calories_intake,
@@ -547,19 +499,15 @@ export class HealthSummaryService {
             WHEN COALESCE(
               (SELECT SUM(dr.calories)
                FROM Diet_Record dr
-               JOIN Customer c2 ON dr.Customer_ID = c2.ID
-               JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-               WHERE cp2.Phone = ?
+               WHERE dr.Customer_ID = ?
                AND DATE(dr.record_time) = d.date),
               0
             ) <= COALESCE(
               (SELECT SUM(cg2.Quantity)
                FROM Checkin_Goal cg2
                JOIN Checkin_Type ct2 ON cg2.Checkin_Type_ID = ct2.ID
-               JOIN Customer c2 ON cg2.Customer_ID = c2.ID
-               JOIN Customer_Phone cp2 ON c2.ID = cp2.Customer_ID
-               WHERE cp2.Phone = ?
-               AND ct2.Name LIKE '%饮食%'),
+               WHERE cg2.Customer_ID = ?
+               AND ct2.category = 'diet'),
               0
             ) THEN true
             ELSE false
@@ -567,9 +515,7 @@ export class HealthSummaryService {
         FROM DateRange d
         CROSS JOIN Checkin_Goal cg
         JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
-        JOIN Customer c ON cg.Customer_ID = c.ID
-        JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
-        WHERE cp.Phone = ?
+        WHERE cg.Customer_ID = ?
         AND ct.Met IS NOT NULL  -- 只统计运动类型的目标
         GROUP BY d.date
       )
@@ -587,15 +533,15 @@ export class HealthSummaryService {
     return this.checkinRecordRepository.query(query, [
       month,
       month,
-      phone,
-      phone,
-      phone,
-      phone,
-      phone,
-      phone,
-      phone,
-      phone,
-      phone,
+      customerId,
+      customerId,
+      customerId,
+      customerId,
+      customerId,
+      customerId,
+      customerId,
+      customerId,
+      customerId,
     ]);
   }
 
@@ -613,13 +559,13 @@ export class HealthSummaryService {
         WHERE cp.Phone = ?
         LIMIT 1
       `;
-      
+
       const result = await this.customerRepository.query(query, [phone]);
-      
+
       if (result && result.length > 0) {
         return result[0].customer_id;
       }
-      
+
       return null;
     } catch (error) {
       this.logger.error(`通过手机号码获取客户ID失败: ${error.message}`, error.stack);
@@ -837,10 +783,10 @@ export class HealthSummaryService {
       // 这里应该调用实际的 Dify API
       // 目前返回模拟数据，实际使用时需要替换为真实的 API 调用
       this.logger.log('调用 Dify API 生成健康管理方案');
-      
+
       // 模拟 API 调用延迟
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       // 返回模拟的健康管理方案
       return {
         riskAssessment: '基于客户健康状况的${planType}风险评估',
@@ -850,7 +796,7 @@ export class HealthSummaryService {
         followUpRecommendations: '建议的复查时间和项目',
         precautions: '特别需要注意的健康事项'
       };
-      
+
       // 实际使用时，应该这样调用：
       /*
       const response = await this.httpService.post(
@@ -871,7 +817,7 @@ export class HealthSummaryService {
       
       return response.data.answer;
       */
-      
+
     } catch (error) {
       this.logger.error(`调用 Dify API 失败: ${error.message}`, error.stack);
       throw new Error(`AI 服务调用失败: ${error.message}`);
@@ -888,11 +834,11 @@ export class HealthSummaryService {
     const today = new Date();
     let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
-    
+
     if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
       age--;
     }
-    
+
     return age;
   }
 }

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>复查明细 - 移动端</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
+  <link href="/static/css/statistics/mobile-reexam-detail.css" rel="stylesheet">
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <div class="mobile-header">
+    <button class="back-btn" onclick="window.location.href='/statistics/mobile/reexam-statistics'">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title" id="headerTitle">复查明细</div>
+    <button class="info-btn" onclick="openIndicatorHelp('reexam-detail')">
+      <i class="fas fa-question-circle"></i>
+    </button>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="content">
+    <!-- 客服信息卡片 -->
+    <div class="summary-card" id="staffCard" style="display: none;">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-value" id="totalFollowups">0</div>
+          <div class="summary-label">总随访数</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="reexamCount">0</div>
+          <div class="summary-label">复查数</div>
+        </div>
+        <div class="summary-item highlight">
+          <div class="summary-value" id="reexamRate">0%</div>
+          <div class="summary-label">复查率</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="avgDays">0天</div>
+          <div class="summary-label">平均间隔</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 复查明细表格 -->
+    <div class="detail-list">
+      <div class="list-title">
+        <i class="fas fa-list"></i>
+        复查记录
+      </div>
+      <div id="tableWrapper" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+        <table id="detailTable" style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px; display: none; table-layout: fixed;">
+          <colgroup>
+            <col style="width: 52px;">
+            <col style="width: 86px;">
+            <col style="width: 118px;">
+            <col style="width: 104px;">
+            <col style="width: 92px;">
+            <col style="width: auto;">
+          </colgroup>
+          <thead style="position: sticky; top: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; z-index: 10;">
+            <tr>
+              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">序号</th>
+              <th style="padding: 10px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2);">客户</th>
+              <th style="padding: 10px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2);">阶段</th>
+              <th style="padding: 10px 8px; text-align: center; border: 1px solid rgba(255,255,255,0.2);">日期</th>
+              <th style="padding: 10px 8px; text-align: right; border: 1px solid rgba(255,255,255,0.2);">金额(元)</th>
+              <th style="padding: 10px 8px; text-align: left; border: 1px solid rgba(255,255,255,0.2);">内容/项目</th>
+            </tr>
+          </thead>
+          <tbody id="detailTableBody"></tbody>
+        </table>
+        <div id="detailContainer">
+          <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <div>暂无数据</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分页器 -->
+    <div class="pagination-container" id="pagination" style="display: none;">
+      <button class="page-btn" id="prevBtn" onclick="prevPage()">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+      <span class="page-info" id="pageInfo">1/1</span>
+      <button class="page-btn" id="nextBtn" onclick="nextPage()">
+        <i class="fas fa-chevron-right"></i>
+      </button>
+      <span class="page-jump">
+        <input class="page-jump-input" id="pageJumpInput" type="number" inputmode="numeric" min="1" placeholder="页码">
+        <button class="page-jump-btn" type="button" onclick="jumpToPage()">跳转</button>
+      </span>
+    </div>
+  </div>
+
+  <!-- Loading 遮罩 -->
+  <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+    <div class="loading-content">
+      <div class="loading-dots">
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+      </div>
+      <div class="loading-text">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/mobile-common.js"></script>
+  <script src="/static/js/statistics/mobile-reexam-detail.js"></script>
+</body>
+</html>

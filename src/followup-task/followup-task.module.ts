@@ -7,6 +7,7 @@ import { FollowupTaskController } from "./followup-task.controller";
 import { FollowupTask } from "./entities/followup-task.entity";
 import { FollowupTaskSource } from "./entities/followup-task-source.entity";
 import { FollowupTaskGenerateLog } from "./entities/followup-task-generate-log.entity";
+import { FollowupTaskOperationLog } from "./entities/followup-task-operation-log.entity";
 import { Order } from "../order/entities/order.entity";
 import { Customer } from "../customer/entities/customer.entity";
 import { HospitalSystemApi } from "../hospital/entities/hospital-system-api.entity";
@@ -36,6 +37,7 @@ import { ReviewScriptRegenerationTask } from "./tasks/review-script-regeneration
     TypeOrmModule.forFeature([
       FollowupTask,
       FollowupTaskSource,
+      FollowupTaskOperationLog,
       FollowupTaskDict,
       FollowupTaskGenerateLog,
       Order,

@@ -232,6 +232,7 @@ export class TcccSeatPoolController {
         createSeatDto.seatId,
         createSeatDto.seatName,
         createSeatDto.notes,
+        createSeatDto.serviceSource,
       );
       return {
         success: true,

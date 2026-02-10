@@ -255,6 +255,7 @@ class CommonSeatSelection {
                                             <th width="50"></th>
                                             <th>座席ID</th>
                                             <th>座席名称</th>
+                                            <th>服务来源</th>
                                             <th>最后使用用户</th>
                                             <th>最后使用时间</th>
                                         </tr>
@@ -304,12 +305,21 @@ class CommonSeatSelection {
                             <p class="mb-1"><strong>您即将选择座席：</strong></p>
                             <p class="text-primary fw-bold mb-0" id="confirm-seat-info"></p>
                         </div>
-                        <div class="alert alert-warning mb-0" style="border-radius: 8px;">
+                        <div class="alert alert-warning mb-3" style="border-radius: 8px;">
                             <div class="d-flex">
                                 <i class="fas fa-exclamation-triangle text-warning me-2 mt-1"></i>
                                 <div>
                                     <strong>重要提示：</strong>
                                     <p class="mb-0 small">如果该座席正被其他人使用中，选择后可能会<strong class="text-danger">中断对方正在进行的通话</strong>。请确认该座席当前空闲或与相关同事协调后再进行选择。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="ai-seat-warning" class="alert alert-danger d-none" style="border-radius: 8px;">
+                            <div class="d-flex">
+                                <i class="fas fa-ban me-2 mt-1"></i>
+                                <div>
+                                    <strong>AI座席使用限制：</strong>
+                                    <p class="mb-0 small">该座席属于<strong>AI服务来源</strong>，在存在<span class="text-danger">自动外呼任务</span>的时间段<strong>禁止使用</strong>，请确认自动外呼任务全部结束后再进行占用。</p>
                                 </div>
                             </div>
                         </div>
@@ -390,6 +400,7 @@ class CommonSeatSelection {
         .querySelector(`input[value="${this.selectedSeatId}"]`)
         .closest("tr");
       const seatName = seatRow.querySelector("strong").textContent;
+      const serviceSource = seatRow.dataset.serviceSource || "normal";
 
       // 更新确认弹窗中的座席信息
       document.getElementById("confirm-seat-info").textContent = 
@@ -405,6 +416,16 @@ class CommonSeatSelection {
       
       // 显示二次确认弹窗（z-index由模态框层级管理器统一处理）
       this.confirmModalInstance.show();
+
+      // 根据服务来源显示AI警告
+      const aiWarning = document.getElementById("ai-seat-warning");
+      if (aiWarning) {
+        if (serviceSource === "ai") {
+          aiWarning.classList.remove("d-none");
+        } else {
+          aiWarning.classList.add("d-none");
+        }
+      }
     } catch (error) {
       console.error("显示确认弹窗失败:", error);
     }
@@ -555,7 +576,7 @@ class CommonSeatSelection {
     if (seats.length === 0) {
       seatTableBody.innerHTML = `
                 <tr>
-                    <td colspan="5" class="text-center text-muted py-4">
+                    <td colspan="6" class="text-center text-muted py-4">
                         <i class="fas fa-info-circle me-2"></i>
                         暂无可用座席，请联系管理员添加座席
                     </td>
@@ -571,9 +592,11 @@ class CommonSeatSelection {
         ? this.formatDateTime(seat.lastUsedAt)
         : "暂无";
       const seatName = seat.seatName || seat.seatId;
+      const serviceSource = seat.serviceSource === "ai" ? "AI服务" : "普通服务";
 
       const row = document.createElement("tr");
       row.className = "seat-row";
+      row.dataset.serviceSource = seat.serviceSource;
       row.style.cursor = "pointer";
       row.innerHTML = `
                 <td class="text-center">
@@ -585,6 +608,9 @@ class CommonSeatSelection {
                 </td>
                 <td>
                     <strong>${seatName}</strong>
+                </td>
+                <td>
+                    <span class="badge ${seat.serviceSource === "ai" ? "bg-info" : "bg-secondary"}">${serviceSource}</span>
                 </td>
                 <td>
                     <span class="text-muted">${lastUsedUser}</span>

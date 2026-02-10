@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>复查情况统计表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f5f7fa;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .container-fluid {
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    /* 页面标题 */
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+    }
+
+    /* 筛选区域 */
+    .filter-section {
+      background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+      border: 1px solid #edf2f7;
+    }
+
+    .filter-section .form-label {
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    .filter-section .form-control,
+    .filter-section .form-select {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+      height: auto;
+    }
+
+    /* 统计卡片 */
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e2e8f0;
+      height: 100%;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    .stat-card .stat-icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-card .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #2d3748;
+    }
+
+    .stat-card .stat-label {
+      font-size: 0.875rem;
+      color: #718096;
+      font-weight: 500;
+    }
+
+    .stat-card.primary { border-left: 4px solid #4299e1; }
+    .stat-card.primary .stat-icon { color: #4299e1; }
+
+    .stat-card.success { border-left: 4px solid #48bb78; }
+    .stat-card.success .stat-icon { color: #48bb78; }
+
+    .stat-card.warning { border-left: 4px solid #ed8936; }
+    .stat-card.warning .stat-icon { color: #ed8936; }
+
+    .stat-card.info { border-left: 4px solid #667eea; }
+    .stat-card.info .stat-icon { color: #667eea; }
+
+    /* 卡片样式 */
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px 12px 0 0 !important;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+    }
+
+    /* 表格样式 */
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
+    .table thead th {
+      background-color: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .table tbody tr {
+      transition: background-color 0.2s;
+    }
+
+    .table tbody tr:hover {
+      background-color: #f7fafc;
+    }
+
+    /* 图表容器 */
+    .chart-container {
+      position: relative;
+      height: 350px;
+      padding: 1rem;
+    }
+
+    /* 趋势图：横向滚动容器（时间跨度大时可左右拖动查看） */
+    .chart-scroll-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .chart-scroll-container:active {
+      cursor: grabbing;
+    }
+
+    .chart-canvas-wrap {
+      height: 350px;
+      min-width: 100%;
+    }
+
+    /* 加载动画 */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .loading-spinner {
+      text-align: center;
+    }
+
+    .loading-spinner .spinner-border {
+      width: 3rem;
+      height: 3rem;
+      border-width: 0.3rem;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #a0aec0;
+    }
+
+    .empty-state i {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+
+    /* 徽章样式 */
+    .rate-badge {
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .rate-high {
+      background-color: #c6f6d5;
+      color: #22543d;
+    }
+
+    .rate-medium {
+      background-color: #feebc8;
+      color: #7c2d12;
+    }
+
+    .rate-low {
+      background-color: #fed7d7;
+      color: #742a2a;
+    }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">
+          <i class="fas fa-heartbeat me-2"></i>复查情况统计表
+        </h1>
+        <p class="text-muted mb-0" style="font-size: 0.875rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          统计客户在随访后的复查情况，判定规则：随访后产生新订单视为有效复查
+        </p>
+      </div>
+      <button id="exportBtn" class="btn btn-success">
+          <i class="fas fa-file-excel me-2"></i>导出Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- 筛选条件 -->
+    <div class="filter-section">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label for="timeRange" class="form-label">时间范围</label>
+          <select class="form-select" id="timeRange">
+            <option value="today">今天</option>
+            <option value="yesterday">昨天</option>
+            <option value="thisWeek">本周</option>
+            <option value="lastWeek">上周</option>
+            <option value="thisMonth" selected>本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="last7Days">最近7天</option>
+            <option value="last30Days">最近30天</option>
+            <option value="last90Days">最近90天</option>
+            <option value="thisQuarter">本季度</option>
+            <option value="lastQuarter">上季度</option>
+            <option value="thisYear">本年度</option>
+            <option value="lastYear">去年</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="dateRange" class="form-label">日期区间</label>
+          <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围" disabled>
+        </div>
+        <div class="col-md-2">
+          <label for="staffSelect" class="form-label">
+            客服人员 <span class="text-muted" id="staffSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="staffSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="taskTypeSelect" class="form-label">
+            任务类型 <span class="text-muted" id="taskTypeSelectLabel">(全选)</span>
+          </label>
+          <select class="form-select" id="taskTypeSelect" multiple size="1">
+            <!-- 动态加载 -->
+          </select>
+        </div>
+        <div class="col-md-1">
+          <label for="trendDimension" class="form-label">趋势维度</label>
+          <select class="form-select" id="trendDimension">
+            <option value="day" selected>按天</option>
+            <option value="month">按月</option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <button id="queryBtn" class="btn btn-primary w-100">
+            <i class="fas fa-search me-2"></i>查询
+          </button>
+        </div>
+        <div class="col-md-1">
+          <button id="resetBtn" class="btn btn-outline-secondary w-100">
+            <i class="fas fa-undo me-2"></i>重置
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 汇总数据卡片 -->
+    <div class="row mb-4">
+      <div class="col-md-3">
+        <div class="stat-card primary">
+          <div class="stat-icon">
+            <i class="fas fa-tasks"></i>
+          </div>
+          <div class="stat-value" id="totalFollowups">--</div>
+          <div class="stat-label">总随访次数</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card success">
+          <div class="stat-icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-value" id="totalReexams">--</div>
+          <div class="stat-label">复查次数</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card warning">
+          <div class="stat-icon">
+            <i class="fas fa-percentage"></i>
+          </div>
+          <div class="stat-value" id="reexamRate">--</div>
+          <div class="stat-label">复查率</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card info">
+          <div class="stat-icon">
+            <i class="fas fa-calendar-alt"></i>
+          </div>
+          <div class="stat-value" id="avgDaysToReexam">--</div>
+          <div class="stat-label">平均复查天数</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 复查率趋势图 -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-chart-line me-2"></i>复查率趋势分析
+      </div>
+      <div class="card-body">
+        <div class="chart-scroll-container" id="trendChartScroll">
+          <div class="chart-canvas-wrap" id="trendChartWrap">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 客服复查数据表格 -->
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+          <i class="fas fa-table me-2"></i>复查情况明细
+        </div>
+        <button id="showMetricsInfo" class="btn btn-sm btn-light">
+          <i class="fas fa-question-circle me-1"></i>指标说明
+        </button>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th class="text-center" style="width: 8%;">排名</th>
+                <th style="width: 15%;">客服姓名</th>
+                <th class="text-end" style="width: 15%;">随访次数</th>
+                <th class="text-end" style="width: 15%;">复查次数</th>
+                <th class="text-end" style="width: 15%;">复查率</th>
+                <th class="text-end" style="width: 17%;">平均复查天数</th>
+                <th style="width: 15%;">评级</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <tr>
+                <td colspan="7" class="text-center">
+                  <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p class="mb-0">暂无数据</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载动画 -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-3 text-primary fw-bold">数据加载中...</p>
+    </div>
+  </div>
+
+  <!-- 指标说明模态框 -->
+  <div class="modal fade" id="metricsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>复查情况指标说明</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <table class="table table-bordered">
+            <thead class="table-light">
+              <tr>
+                <th style="width: 25%;">指标名称</th>
+                <th style="width: 35%;">计算公式</th>
+                <th style="width: 40%;">数据来源及说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>有效随访次数</strong></td>
+                <td>COUNT(已提交记录 + 已完成未提交记录)</td>
+                <td>统计期间内：1) 已提交随访记录的任务；2) 任务状态为completed但未提交记录的任务</td>
+              </tr>
+              <tr>
+                <td><strong>复查次数</strong></td>
+                <td>存在后续订单的有效随访数</td>
+                <td>在有效随访后，客户产生新订单的次数</td>
+              </tr>
+              <tr>
+                <td><strong>复查率</strong></td>
+                <td>复查次数 / 有效随访次数 × 100%</td>
+                <td>有效复查占总有效随访的百分比</td>
+              </tr>
+              <tr>
+                <td><strong>平均复查天数</strong></td>
+                <td>AVG(新订单时间 - 随访时间)</td>
+                <td>从有效随访到客户产生新订单的平均间隔天数</td>
+              </tr>
+              <tr>
+                <td><strong>评级标准</strong></td>
+                <td>按复查率划分</td>
+                <td>
+                  • 优秀：复查率 ≥ 30%<br>
+                  • 良好：复查率 20%-30%<br>
+                  • 一般：复查率 < 20%
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="alert alert-info mt-3">
+            <i class="fas fa-lightbulb me-2"></i>
+            <strong>有效随访与复查判定规则：</strong>
+            <ol class="mb-0 ps-3">
+              <li><strong>有效随访：</strong>客服完成随访工作，包括：
+                <ul>
+                  <li>已提交随访记录的任务</li>
+                  <li>任务状态为completed但未提交记录的任务（客服已完成工作）</li>
+                </ul>
+              </li>
+              <li><strong>有效复查：</strong>在有效随访后，客户产生新的体检订单</li>
+              <li><strong>判定逻辑：</strong>新订单时间 > 随访时间 → 认定为有效复查</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script>
+    let trendChart = null;
+    let currentData = [];
+    let currentTrendData = [];
+    const toggleAllValue = '__toggle_all__';
+
+    $(document).ready(function() {
+      // 初始化日期选择器
+      $('#dateRange').daterangepicker({
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '从',
+          toLabel: '到',
+          customRangeLabel: '自定义',
+          weekLabel: 'W',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+        },
+        startDate: moment().startOf('month'),
+        endDate: moment(),
+      });
+
+      // 时间范围改变事件
+      $('#timeRange').change(function() {
+        const val = $(this).val();
+        let startDate, endDate;
+
+        if (val === 'custom') {
+          $('#dateRange').prop('disabled', false);
+        } else {
+          $('#dateRange').prop('disabled', true);
+          
+          // 根据选择的时间范围更新日期区间显示
+          const now = moment();
+          switch(val) {
+            case 'today':
+              startDate = moment();
+              endDate = moment();
+              break;
+            case 'yesterday':
+              startDate = moment().subtract(1, 'days');
+              endDate = moment().subtract(1, 'days');
+              break;
+            case 'thisWeek':
+              startDate = moment().startOf('week').add(1, 'days'); // 周一
+              endDate = moment();
+              break;
+            case 'lastWeek':
+              startDate = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+              endDate = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
+              break;
+            case 'thisMonth':
+              startDate = moment().startOf('month');
+              endDate = moment();
+              break;
+            case 'lastMonth':
+              startDate = moment().subtract(1, 'months').startOf('month');
+              endDate = moment().subtract(1, 'months').endOf('month');
+              break;
+            case 'last7Days':
+              startDate = moment().subtract(6, 'days');
+              endDate = moment();
+              break;
+            case 'last30Days':
+              startDate = moment().subtract(29, 'days');
+              endDate = moment();
+              break;
+            case 'last90Days':
+              startDate = moment().subtract(89, 'days');
+              endDate = moment();
+              break;
+            case 'thisQuarter':
+              startDate = moment().startOf('quarter');
+              endDate = moment();
+              break;
+            case 'lastQuarter':
+              startDate = moment().subtract(1, 'quarters').startOf('quarter');
+              endDate = moment().subtract(1, 'quarters').endOf('quarter');
+              break;
+            case 'thisYear':
+              startDate = moment().startOf('year');
+              endDate = moment();
+              break;
+            case 'lastYear':
+              startDate = moment().subtract(1, 'years').startOf('year');
+              endDate = moment().subtract(1, 'years').endOf('year');
+              break;
+            default:
+              startDate = moment().startOf('month');
+              endDate = moment();
+          }
+          
+          // 更新daterangepicker的值和显示
+          const dateRangePicker = $('#dateRange').data('daterangepicker');
+          if (dateRangePicker) {
+            dateRangePicker.setStartDate(startDate);
+            dateRangePicker.setEndDate(endDate);
+          }
+          // 更新输入框显示文本
+          $('#dateRange').val(startDate.format('YYYY-MM-DD') + ' 至 ' + endDate.format('YYYY-MM-DD'));
+        }
+      });
+
+      // 查询按钮
+      $('#queryBtn').click(function() {
+        loadData();
+      });
+
+      // 重置按钮
+      $('#resetBtn').click(function() {
+        $('#timeRange').val('thisMonth');
+        $('#staffSelect option').prop('selected', true);
+        $('#taskTypeSelect option').prop('selected', true);
+        $('#trendDimension').val('day');
+        updateStaffSelectLabel();
+        updateTaskTypeSelectLabel();
+        $('#dateRange').prop('disabled', true);
+        loadData();
+      });
+
+      // 导出按钮
+      $('#exportBtn').click(function() {
+        exportToExcel();
+      });
+
+      // 指标说明按钮
+      $('#showMetricsInfo').click(function() {
+        $('#metricsModal').modal('show');
+      });
+
+      // 客服选择器
+      $('#staffSelect').change(function() {
+        updateStaffSelectLabel();
+      });
+
+      // 任务类型选择器
+      $('#taskTypeSelect').change(function() {
+        updateTaskTypeSelectLabel();
+      });
+
+      // 加载客服列表
+      loadStaffList();
+      
+      // 加载任务类型列表
+      loadTaskTypeList();
+
+      // 初始加载数据
+      loadData();
+    });
+
+    // 加载客服列表
+    function loadStaffList() {
+      $.get('/statistics/reexam-statistics/staff-list', function(data) {
+        const $select = $('#staffSelect');
+        $select.empty();
+        $select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
+        data.forEach(function(staff) {
+          $select.append(`<option value="${staff.id}" selected>${staff.name}</option>`);
+        });
+        initToggleAllOption('staffSelect');
+      });
+    }
+
+    // 更新客服选择标签
+    function updateStaffSelectLabel() {
+      const selectedRaw = $('#staffSelect').val() || [];
+      const selected = selectedRaw.filter((v) => v !== toggleAllValue);
+      const total = $('#staffSelect option').not(`[value="${toggleAllValue}"]`).length;
+      const isAllSelected = total > 0 && selected.length === total;
+      if (isAllSelected) {
+        $('#staffSelectLabel').text('(全选)');
+        return;
+      }
+      if (selected.length > 0) {
+        $('#staffSelectLabel').text(`(已选${selected.length}个)`);
+        return;
+      }
+      $('#staffSelectLabel').text('(未选择)');
+    }
+
+    // 加载任务类型列表
+    function loadTaskTypeList() {
+      $.get('/api/followup-task-dict/active', function(data) {
+        const $select = $('#taskTypeSelect');
+        $select.empty();
+        $select.append(`<option value="${toggleAllValue}">全选/取消全选</option>`);
+        if (Array.isArray(data) && data.length > 0) {
+          data.forEach(function(type) {
+            $select.append(`<option value="${type.id}">${type.name}</option>`);
+          });
+          // 加载完成后全选
+          $select.find('option').not(`[value="${toggleAllValue}"]`).prop('selected', true);
+        }
+        initToggleAllOption('taskTypeSelect');
+      });
+    }
+
+    // 更新任务类型选择标签
+    function updateTaskTypeSelectLabel() {
+      const selectedRaw = $('#taskTypeSelect').val() || [];
+      const selected = selectedRaw.filter((v) => v !== toggleAllValue);
+      const total = $('#taskTypeSelect option').not(`[value="${toggleAllValue}"]`).length;
+      const isAllSelected = total > 0 && selected.length === total;
+      if (isAllSelected) {
+        $('#taskTypeSelectLabel').text('(全选)');
+        return;
+      }
+      if (selected.length > 0) {
+        $('#taskTypeSelectLabel').text(`(已选${selected.length}个)`);
+        return;
+      }
+      $('#taskTypeSelectLabel').text('(未选择)');
+    }
+
+    function syncToggleAllOption(selectId) {
+      const $select = $('#' + selectId);
+      const $toggle = $select.find(`option[value="${toggleAllValue}"]`);
+      const total = $select.find('option').not(`[value="${toggleAllValue}"]`).length;
+      const selectedCount = $select.find('option:selected').not(`[value="${toggleAllValue}"]`).length;
+      const isAllSelected = total > 0 && selectedCount === total;
+      $toggle.text('全选/取消全选');
+      $toggle.prop('selected', isAllSelected);
+    }
+
+    function initToggleAllOption(selectId) {
+      const $select = $('#' + selectId);
+      if ($select.find(`option[value="${toggleAllValue}"]`).length === 0) {
+        $select.prepend(`<option value="${toggleAllValue}">全选/取消全选</option>`);
+      }
+      const $toggle = $select.find(`option[value="${toggleAllValue}"]`);
+      $toggle.data('prevSelected', !!$toggle.prop('selected'));
+      let isHandling = false;
+      $select.off('change.toggleAll').on('change.toggleAll', function() {
+        if (isHandling) {
+          return;
+        }
+        const prevSelected = !!$toggle.data('prevSelected');
+        const currentSelected = !!$toggle.prop('selected');
+        const $normalOptions = $select.find('option').not(`[value="${toggleAllValue}"]`);
+        if (prevSelected !== currentSelected) {
+          // 用户点击了“全选/取消全选”
+          isHandling = true;
+          $normalOptions.prop('selected', currentSelected);
+          isHandling = false;
+        }
+        syncToggleAllOption(selectId);
+        $toggle.data('prevSelected', !!$toggle.prop('selected'));
+        if (selectId === 'staffSelect') {
+          updateStaffSelectLabel();
+        }
+        if (selectId === 'taskTypeSelect') {
+          updateTaskTypeSelectLabel();
+        }
+      });
+      syncToggleAllOption(selectId);
+      $toggle.data('prevSelected', !!$toggle.prop('selected'));
+      if (selectId === 'staffSelect') {
+        updateStaffSelectLabel();
+      }
+      if (selectId === 'taskTypeSelect') {
+        updateTaskTypeSelectLabel();
+      }
+    }
+
+    // 加载数据
+    function loadData() {
+      showLoading();
+
+      const params = getQueryParams();
+
+      // 并发请求三个接口
+      Promise.all([
+        $.get('/statistics/reexam-statistics/summary', params),
+        $.get('/statistics/reexam-statistics/data', params),
+        $.get('/statistics/reexam-statistics/trend', params)
+      ]).then(function(results) {
+        const summaryData = results[0].data;
+        const tableData = results[1].data;
+        const trendData = results[2].data;
+
+        currentData = tableData;
+        currentTrendData = trendData;
+
+        renderSummary(summaryData);
+        renderTable(tableData);
+        renderChart(trendData);
+
+        hideLoading();
+      }).catch(function(error) {
+        console.error('加载数据失败:', error);
+        hideLoading();
+        alert('加载数据失败，请重试');
+      });
+    }
+
+    // 获取查询参数
+    function getQueryParams() {
+      const params = {};
+      const timeRange = $('#timeRange').val();
+
+      if (timeRange === 'custom') {
+        const dateRange = $('#dateRange').data('daterangepicker');
+        params.startDate = dateRange.startDate.format('YYYY-MM-DD');
+        params.endDate = dateRange.endDate.format('YYYY-MM-DD');
+      } else {
+        params.timeRange = timeRange;
+      }
+
+      const staffIdsRaw = $('#staffSelect').val() || [];
+      const staffIds = staffIdsRaw.filter((v) => v !== toggleAllValue);
+      if (staffIds.length > 0) {
+        params.staffIds = staffIds.join(',');
+      }
+      
+      const taskTypeIdsRaw = $('#taskTypeSelect').val() || [];
+      const taskTypeIds = taskTypeIdsRaw.filter((v) => v !== toggleAllValue);
+      if (taskTypeIds.length > 0) {
+        params.taskTypeIds = taskTypeIds.join(',');
+      }
+      
+      params.trendDimension = $('#trendDimension').val();
+
+      return params;
+    }
+
+    function getQueryString() {
+      const params = getQueryParams();
+      const queryParts = [];
+      for (const key in params) {
+        if (params.hasOwnProperty(key)) {
+          queryParts.push(`${key}=${encodeURIComponent(params[key])}`);
+        }
+      }
+      return queryParts.join('&');
+    }
+
+    // 渲染汇总数据
+    function renderSummary(data) {
+      $('#totalFollowups').text(data.totalFollowups || 0);
+      $('#totalReexams').text(data.totalReexams || 0);
+      $('#reexamRate').text((Number(data.reexamRate || 0) || 0).toFixed(2) + '%');
+      $('#avgDaysToReexam').text((data.avgDaysToReexam || 0).toFixed(1) + '天');
+    }
+
+    // 渲染表格
+    function renderTable(data) {
+      const $tbody = $('#dataTableBody');
+      $tbody.empty();
+
+      if (!data || data.length === 0) {
+        $tbody.html(`
+          <tr>
+            <td colspan="7" class="text-center">
+              <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <p class="mb-0">暂无数据</p>
+              </div>
+            </td>
+          </tr>
+        `);
+        return;
+      }
+
+      let totalFollowupsSum = 0;
+      let totalReexamsSum = 0;
+      let weightedDaysSum = 0;
+      let weightedDaysCount = 0;
+
+      data.forEach(function(item, index) {
+        const rateClass = item.reexamRate >= 30 ? 'rate-high' : (item.reexamRate >= 20 ? 'rate-medium' : 'rate-low');
+        const rateText = item.reexamRate >= 30 ? '优秀' : (item.reexamRate >= 20 ? '良好' : '一般');
+
+        const detailUrl = `/statistics/reexam-detail?staffId=${item.staffId}&staffName=${encodeURIComponent(item.staffName)}&${getQueryString()}`;
+
+        totalFollowupsSum += Number(item.totalFollowups || 0);
+        totalReexamsSum += Number(item.reexamCount || 0);
+        if (item.avgDaysToReexam && Number(item.reexamCount || 0) > 0) {
+          weightedDaysSum += Number(item.avgDaysToReexam || 0) * Number(item.reexamCount || 0);
+          weightedDaysCount += Number(item.reexamCount || 0);
+        }
+        
+        $tbody.append(`
+          <tr style="cursor: pointer;" onclick="window.open('${detailUrl}', '_blank')" title="点击查看详情">
+            <td class="text-center"><strong>${index + 1}</strong></td>
+            <td>
+              ${item.staffName} <i class="fas fa-external-link-alt ms-1" style="font-size: 0.75rem;"></i>
+            </td>
+            <td class="text-end">${Number(item.totalFollowups || 0)}</td>
+            <td class="text-end">${Number(item.reexamCount || 0)}</td>
+            <td class="text-end"><strong>${(Number(item.reexamRate || 0) || 0).toFixed(2)}%</strong></td>
+            <td class="text-end">${item.avgDaysToReexam ? (Number(item.avgDaysToReexam || 0) || 0).toFixed(1) + '天' : '--'}</td>
+            <td>
+              <span class="rate-badge ${rateClass}">${rateText}</span>
+            </td>
+          </tr>
+        `);
+      });
+
+      const overallRate = totalFollowupsSum > 0 ? (totalReexamsSum * 100) / totalFollowupsSum : 0;
+      const overallAvgDays = weightedDaysCount > 0 ? weightedDaysSum / weightedDaysCount : 0;
+
+      $tbody.append(`
+        <tr class="table-secondary fw-bold">
+          <td class="text-center">-</td>
+          <td>合计</td>
+          <td class="text-end">${totalFollowupsSum}</td>
+          <td class="text-end">${totalReexamsSum}</td>
+          <td class="text-end"><strong>${overallRate.toFixed(2)}%</strong></td>
+          <td class="text-end">${weightedDaysCount > 0 ? overallAvgDays.toFixed(1) + '天' : '--'}</td>
+          <td>--</td>
+        </tr>
+      `);
+    }
+
+    function calculateDateRange(timeRange) {
+      if (timeRange === 'custom') {
+        const dateRange = $('#dateRange').data('daterangepicker');
+        if (dateRange) {
+          return {
+            start: dateRange.startDate.format('YYYY-MM-DD'),
+            end: dateRange.endDate.format('YYYY-MM-DD'),
+          };
+        }
+      }
+      let startDate = moment().startOf('month');
+      let endDate = moment();
+      switch (timeRange) {
+        case 'today':
+          startDate = moment();
+          endDate = moment();
+          break;
+        case 'yesterday':
+          startDate = moment().subtract(1, 'days');
+          endDate = moment().subtract(1, 'days');
+          break;
+        case 'thisWeek':
+          startDate = moment().startOf('week').add(1, 'days');
+          endDate = moment();
+          break;
+        case 'lastWeek':
+          startDate = moment().subtract(1, 'weeks').startOf('week').add(1, 'days');
+          endDate = moment().subtract(1, 'weeks').endOf('week').add(1, 'days');
+          break;
+        case 'thisMonth':
+          startDate = moment().startOf('month');
+          endDate = moment();
+          break;
+        case 'lastMonth':
+          startDate = moment().subtract(1, 'months').startOf('month');
+          endDate = moment().subtract(1, 'months').endOf('month');
+          break;
+        case 'last7Days':
+          startDate = moment().subtract(6, 'days');
+          endDate = moment();
+          break;
+        case 'last30Days':
+          startDate = moment().subtract(29, 'days');
+          endDate = moment();
+          break;
+        case 'last90Days':
+          startDate = moment().subtract(89, 'days');
+          endDate = moment();
+          break;
+        case 'thisQuarter':
+          startDate = moment().startOf('quarter');
+          endDate = moment();
+          break;
+        case 'lastQuarter':
+          startDate = moment().subtract(1, 'quarters').startOf('quarter');
+          endDate = moment().subtract(1, 'quarters').endOf('quarter');
+          break;
+        case 'thisYear':
+          startDate = moment().startOf('year');
+          endDate = moment();
+          break;
+        case 'lastYear':
+          startDate = moment().subtract(1, 'years').startOf('year');
+          endDate = moment().subtract(1, 'years').endOf('year');
+          break;
+        default:
+          startDate = moment().startOf('month');
+          endDate = moment();
+      }
+      return {
+        start: startDate.format('YYYY-MM-DD'),
+        end: endDate.format('YYYY-MM-DD'),
+      };
+    }
+
+    // 渲染图表
+    function renderChart(data) {
+      if (trendChart) {
+        trendChart.destroy();
+      }
+
+      const scrollContainer = document.getElementById('trendChartScroll');
+      const wrap = document.getElementById('trendChartWrap');
+      const canvas = document.getElementById('trendChart');
+      if (!canvas) {
+        return;
+      }
+      
+      // 获取查询的时间范围
+      const timeRange = $('#timeRange').val();
+      const trendDimension = $('#trendDimension').val();
+      const { start, end } = calculateDateRange(timeRange);
+      
+      // 生成完整的日期序列
+      const allDates = [];
+      const current = moment(start);
+      const endDate = moment(end);
+      
+      if (trendDimension === 'month') {
+        while (current.isSameOrBefore(endDate, 'month')) {
+          allDates.push(current.format('YYYY-MM'));
+          current.add(1, 'month');
+        }
+      } else {
+        while (current.isSameOrBefore(endDate, 'day')) {
+          allDates.push(current.format('YYYY-MM-DD'));
+          current.add(1, 'day');
+        }
+      }
+      
+      // 将后端数据填充到完整的日期序列中（兼容 YYYY-MM-DD / YYYY-MM / MM-DD）
+      const dataMap = {};
+      if (data && data.length > 0) {
+        data.forEach(item => {
+          if (trendDimension === 'day' && typeof item.date === 'string' && /^\\d{2}-\\d{2}$/.test(item.date)) {
+            const match = allDates.find((d) => d.endsWith(item.date));
+            if (match) {
+              dataMap[match] = item;
+              return;
+            }
+          }
+          dataMap[item.date] = item;
+        });
+      }
+      
+      // 智能日期标签：按月时显示年月，按天时不重复显示年份（仅在年份切换时显示）
+      const labels = allDates.map((date, index) => {
+        if (trendDimension === 'month') {
+          return date; // 按月直接返回 YYYY-MM
+        }
+        // 按天时，检查是否需要显示年份
+        const currentYear = moment(date).year();
+        const prevYear = index > 0 ? moment(allDates[index - 1]).year() : null;
+        // 仅在第一个日期或年份切换时显示年份
+        if (index === 0 || currentYear !== prevYear) {
+          return moment(date).format('YYYY-MM-DD'); // 显示完整日期
+        }
+        return moment(date).format('MM-DD'); // 其他只显示月日
+      });
+      const followupCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].followupCount) || 0) || 0);
+      const reexamCounts = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamCount) || 0) || 0);
+      const reexamRates = allDates.map(date => Number((dataMap[date] && dataMap[date].reexamRate) || 0) || 0);
+      const maxRate = reexamRates.reduce((max, v) => Math.max(max, Number(v || 0) || 0), 0);
+      const rateAxisMax = (() => {
+        if (maxRate <= 1) return 1;
+        if (maxRate <= 5) return 5;
+        if (maxRate <= 10) return 10;
+        if (maxRate <= 20) return 20;
+        if (maxRate <= 30) return 30;
+        if (maxRate <= 50) return 50;
+        return 100;
+      })();
+
+      // 使用柱状图展示：随访次数/复查次数/复查率（复查率走右侧坐标轴）
+      const barValueLabelPlugin = {
+        id: 'barValueLabelPlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          ctx.save();
+          ctx.font = '11px sans-serif';
+          ctx.fillStyle = '#2d3748';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          
+          // 收集所有标签位置以检测重叠
+          const labelPositions = [];
+          
+          chart.data.datasets.forEach((dataset, datasetIndex) => {
+            const meta = chart.getDatasetMeta(datasetIndex);
+            if (meta.hidden) {
+              return;
+            }
+            meta.data.forEach((element, index) => {
+              const rawValue = (dataset.data && dataset.data[index]) || 0;
+              const value = Number(rawValue || 0) || 0;
+              if (value === 0) {
+                return;
+              }
+              const isRate = dataset.label && dataset.label.indexOf('复查率') > -1;
+              const labelText = isRate ? `${value.toFixed(2)}%` : `${value}`;
+              
+              // 计算标签位置，根据数据集索引交错显示
+              let yOffset = -5;
+              if (datasetIndex === 1) {
+                yOffset = -18; // 第二个数据集（复查次数）标签上移
+              } else if (datasetIndex === 2) {
+                yOffset = -31; // 第三个数据集（复查率）标签再上移
+              }
+              
+              const x = element.x;
+              const y = element.y + yOffset;
+              
+              // 绘制标签
+              ctx.fillText(labelText, x, y);
+              labelPositions.push({ x, y, text: labelText });
+            });
+          });
+          ctx.restore();
+        }
+      };
+      // 根据点数动态设置画布宽度：跨度大时支持横向滚动查看
+      // 每个数据点的宽度：按天时至少60px（保证柱状图间距足够），按月时120px
+      const pixelsPerPoint = trendDimension === 'month' ? 120 : 60;
+      // 容器总宽度：至少占满屏幕宽度，天数多时按比例扩展
+      const targetWidth = Math.max(window.innerWidth - 80, allDates.length * pixelsPerPoint);
+      if (wrap) {
+        wrap.style.width = `${targetWidth}px`;
+      }
+      canvas.width = targetWidth;
+      canvas.height = 350;
+      if (scrollContainer) {
+        scrollContainer.scrollLeft = scrollContainer.scrollLeft;
+        // 鼠标拖动横向滚动
+        if (!scrollContainer.dataset.dragBound) {
+          let isDown = false;
+          let startX = 0;
+          let scrollLeft = 0;
+          scrollContainer.addEventListener('mousedown', (e) => {
+            isDown = true;
+            startX = e.pageX - scrollContainer.offsetLeft;
+            scrollLeft = scrollContainer.scrollLeft;
+          });
+          scrollContainer.addEventListener('mouseleave', () => {
+            isDown = false;
+          });
+          scrollContainer.addEventListener('mouseup', () => {
+            isDown = false;
+          });
+          scrollContainer.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - scrollContainer.offsetLeft;
+            const walk = x - startX;
+            scrollContainer.scrollLeft = scrollLeft - walk;
+          });
+          scrollContainer.dataset.dragBound = '1';
+        }
+      }
+      const ctx = canvas.getContext('2d');
+
+      trendChart = new Chart(ctx, {
+        type: 'bar',
+        plugins: [barValueLabelPlugin],
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: '随访次数',
+              data: followupCounts,
+              backgroundColor: 'rgba(66, 153, 225, 0.5)',
+              borderColor: '#4299e1',
+              borderWidth: 1,
+              yAxisID: 'y',
+              barPercentage: 0.7,
+              categoryPercentage: 0.8,
+            },
+            {
+              type: 'bar',
+              label: '复查次数',
+              data: reexamCounts,
+              backgroundColor: 'rgba(72, 187, 120, 0.5)',
+              borderColor: '#48bb78',
+              borderWidth: 1,
+              yAxisID: 'y',
+              barPercentage: 0.7,
+              categoryPercentage: 0.8,
+            },
+            {
+              type: 'bar',
+              label: '复查率(%)',
+              data: reexamRates,
+              backgroundColor: 'rgba(237, 137, 54, 0.35)',
+              borderColor: '#ed8936',
+              borderWidth: 1,
+              yAxisID: 'y1',
+              barPercentage: 0.7,
+              categoryPercentage: 0.8,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  let label = context.dataset.label || '';
+                  if (label) {
+                    label += ': ';
+                  }
+                  if (context.parsed.y !== null) {
+                    if (context.datasetIndex === 2) {
+                      label += (Number(context.parsed.y || 0) || 0).toFixed(2) + '%';
+                      return label;
+                    }
+                    label += context.parsed.y;
+                    if (context.datasetIndex === 2) {
+                      label += '%';
+                    }
+                  }
+                  return label;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                autoSkip: false,
+                maxRotation: 60,
+                minRotation: 60,
+              }
+            },
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: '次数'
+              },
+              beginAtZero: true,
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              title: {
+                display: true,
+                text: '复查率(%)'
+              },
+              beginAtZero: true,
+              max: rateAxisMax,
+              grid: {
+                drawOnChartArea: false,
+              },
+              ticks: {
+                callback: function(value) {
+                  return value + '%';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 导出Excel
+    function exportToExcel() {
+      if (!currentData || currentData.length === 0) {
+        alert('暂无数据可导出');
+        return;
+      }
+
+      const params = getQueryParams();
+      let dateRange = '';
+      if (params.startDate && params.endDate) {
+        dateRange = `${params.startDate} 至 ${params.endDate}`;
+      } else {
+        const timeRangeText = $('#timeRange option:selected').text();
+        dateRange = timeRangeText;
+      }
+
+      // 准备数据
+      const exportData = currentData.map((item, index) => ({
+        '排名': index + 1,
+        '客服姓名': item.staffName,
+        '随访次数': item.totalFollowups,
+        '复查次数': item.reexamCount,
+        '复查率(%)': (Number(item.reexamRate || 0) || 0).toFixed(2),
+        '平均复查天数': item.avgDaysToReexam ? item.avgDaysToReexam.toFixed(1) : '--',
+        '评级': item.reexamRate >= 30 ? '优秀' : (item.reexamRate >= 20 ? '良好' : '一般')
+      }));
+
+      // 创建工作簿
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(exportData);
+
+      // 设置列宽
+      ws['!cols'] = [
+        { wch: 8 },
+        { wch: 15 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 15 },
+        { wch: 10 }
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, '复查情况统计');
+
+      // 导出文件
+      const filename = `复查情况统计表_${dateRange}_${moment().format('YYYYMMDDHHmmss')}.xlsx`;
+      XLSX.writeFile(wb, filename);
+    }
+
+    // 显示加载动画
+    function showLoading() {
+      $('#loadingOverlay').css('display', 'flex');
+    }
+
+    // 隐藏加载动画
+    function hideLoading() {
+      $('#loadingOverlay').hide();
+    }
+  </script>
+
+  <!-- 移动端二维码模态框 -->
+  <div class="modal fade" id="mobileQRModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-mobile-alt me-2"></i>移动端扫码查看</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <div id="qrcodeContainer"></div>
+          <p class="mt-3 text-muted">使用手机扫描二维码访问移动端报表</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    $('#mobileQRModal').on('show.bs.modal', function() {
+      const container = document.getElementById('qrcodeContainer');
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: window.location.origin + '/statistics/mobile/reexam-statistics',
+        width: 256,
+        height: 256,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    });
+  </script>
+</body>
+</html>

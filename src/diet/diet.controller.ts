@@ -15,26 +15,26 @@ import { DietService } from './diet.service';
 @ApiTags('diet-records')
 @Controller('api/diet-records')
 export class DietController {
-  constructor(private readonly dietService: DietService) {}
+  constructor(private readonly dietService: DietService) { }
 
   @Get('query')
   @ApiOperation({ summary: '查询饮食记录' })
   @ApiResponse({ status: 200, description: '返回饮食记录列表' })
   async queryRecords(
-    @Query('phone') phone: string,
+    @Query('customerId') customerId: string,
     @Query('start_date') startDate?: string,
     @Query('end_date') endDate?: string,
   ) {
     try {
-      if (!phone) {
+      if (!customerId) {
         throw new HttpException(
-          'Phone number is required',
+          'Customer ID is required',
           HttpStatus.BAD_REQUEST,
         );
       }
 
       const records = await this.dietService.queryRecords(
-        phone,
+        +customerId,
         startDate,
         endDate,
       );
@@ -43,7 +43,7 @@ export class DietController {
         records: records.map((record) => ({
           id: record.id,
           meal_type_id: record.meal_type_id,
-          meal_type_name: record.meal_type?.name,
+          meal_type_name: (record as any).meal_type_name || record.meal_type?.name,
           description: record.description,
           calories: record.calories,
           record_time: record.record_time,
@@ -63,7 +63,7 @@ export class DietController {
   async submitRecord(
     @Body()
     body: {
-      phone: string;
+      customerId: number;
       meal_type_id: number;
       description: string;
       record_time: string;
@@ -71,9 +71,9 @@ export class DietController {
     },
   ) {
     try {
-      const { phone, meal_type_id, description, record_time, calories } = body;
+      const { customerId, meal_type_id, description, record_time, calories } = body;
 
-      if (!phone || !meal_type_id || !description || !record_time) {
+      if (!customerId || !meal_type_id || !description || !record_time) {
         throw new HttpException(
           'Missing required fields',
           HttpStatus.BAD_REQUEST,
@@ -81,7 +81,7 @@ export class DietController {
       }
 
       const result = await this.dietService.submitRecord(
-        phone,
+        customerId,
         meal_type_id,
         description,
         record_time,

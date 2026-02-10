@@ -525,6 +525,71 @@ export class FollowupTaskRuleController {
   }
 
   /**
+   * 手动执行规则
+   */
+  @Post(":id/execute-manual")
+  @ApiOperation({ summary: "手动执行规则" })
+  @ApiParam({ name: "id", description: "规则ID" })
+  @ApiResponse({ status: 200, description: "执行成功" })
+  async executeManualRule(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() executeDto?: { username?: string; testTime?: string }
+  ) {
+    try {
+      const rule = await this.ruleConfigService.findOne(id);
+      if (!rule) {
+        throw new HttpException(
+          {
+            success: false,
+            message: "规则不存在",
+          },
+          HttpStatus.NOT_FOUND
+        );
+      }
+
+      if (rule.trigger_type !== "MANUAL") {
+        throw new HttpException(
+          {
+            success: false,
+            message: "该规则不是手动触发类型",
+          },
+          HttpStatus.BAD_REQUEST
+        );
+      }
+
+      const { username = "manual-user", testTime } = executeDto || {};
+
+      this.logger.log(`手动执行规则 ${id}${testTime ? `，测试时间: ${testTime}` : ""}`);
+
+      const result = await this.ruleExecutor.executeManualRule(
+        id,
+        username,
+        testTime
+      );
+
+      return {
+        success: true,
+        message: "执行完成",
+        data: result,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      this.logger.error(`手动执行规则失败: ${error.message}`, error.stack);
+      throw new HttpException(
+        {
+          success: false,
+          message: "执行规则失败",
+          error: error.message,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR
+      );
+    }
+  }
+
+  /**
    * 根据任务类型ID执行规则
    */
   @Post("execute/dict/:dictId")

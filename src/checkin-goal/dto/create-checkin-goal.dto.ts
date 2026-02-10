@@ -8,13 +8,6 @@ import {
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateCheckinGoalDto {
-  @ApiProperty({
-    description: '手机号',
-    example: '13800138000',
-  })
-  @IsString()
-  @IsNotEmpty()
-  phone: string;
 
   @ApiProperty({
     description: '客户ID',

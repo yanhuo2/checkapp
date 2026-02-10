@@ -150,7 +150,9 @@ export class RuleExecutorService {
           // 加载数据
           const context = await this.dataLoader.loadForOrderSync(
             orderId,
-            rule.data_source_config
+            rule.data_source_config,
+            rule.data_source_type || "CONFIG",
+            rule.raw_sql
           );
 
           // 如果客户不存在，跳过
@@ -241,7 +243,9 @@ export class RuleExecutorService {
       // 1. 加载数据
       const context = await this.dataLoader.loadForOrderSync(
         orderId,
-        rule.data_source_config
+        rule.data_source_config,
+        rule.data_source_type || "CONFIG",
+        rule.raw_sql
       );
 
       if (!context.customer) {
@@ -363,116 +367,104 @@ export class RuleExecutorService {
               const newPriority = taskDict.merge_priority || 0;
 
               this.logger.debug(
-                `合并检查: Existing(ID=${existingTask.id}, Type=${existingTask.dict?.code}, Priority=${existingPriority}), New(Type=${taskDict.code}, Priority=${newPriority})`
+                `合并检查: Existing(ID=${existingTask.id}, Type=${existingTask.dict?.code}, Priority=${existingPriority}, Status=${existingTask.status}), New(Type=${taskDict.code}, Priority=${newPriority})`
               );
 
-              // 逻辑分支 A: 升级任务 (新触发的任务更重要)
-              if (newPriority > existingPriority) {
+              // 🔧 特殊处理：如果现有任务已完成或已取消，不合并，跳过到创建新任务
+              if (existingTask.status === 'completed' || existingTask.status === 'cancelled') {
                 this.logger.log(
-                  `升级任务: ID ${existingTask.id} 从 [${existingTask.dict?.name}] 升级为 [${taskDict.name}]`
+                  `现有任务 ${existingTask.id} 状态为 ${existingTask.status}，不合并，将创建新任务`
                 );
-
-                // 更新主任务属性
-                existingTask.dict_id = taskDict.id; // 变更为更高级的类型
-                existingTask.dict = taskDict; // 内存中也更新以便后续逻辑使用
-                existingTask.priority =
-                  taskData.priority || existingTask.priority;
-                existingTask.weight_score = taskDict.weight_score;
-
-                // 如果有图标颜色等属性，也可以在此更新
+                // 不执行合并，不 continue，让代码继续执行到创建新任务的部分
+                // 注意：这里什么都不做，跳出 if (existingTask) 块
               } else {
-                this.logger.log(
-                  `任务已存在且优先级更高或相等（Existing: ${existingPriority}, New: ${newPriority}），保持原任务类型，仅合并备注`
-                );
-                skippedCount++; // 统计上我们认为跳过了"新任务的创建"（虽然合并了）
-              }
+                // 正常合并逻辑（任务状态为 pending 或 processing）
+                // 逻辑分支 A: 升级任务 (新触发的任务更重要)
+                if (newPriority > existingPriority) {
+                  this.logger.log(
+                    `升级任务: ID ${existingTask.id} 从 [${existingTask.dict?.name}] 升级为 [${taskDict.name}]`
+                  );
 
-              // 公共逻辑: 合并备注
-              if (taskData.notes) {
-                // 提取触发的订单号用于显示（优先使用 orderCode，回退到 numeric orderId）
-                const mergeTriggerCode =
-                  context?.order?.orderCode || (orderId ? String(orderId) : 0);
-                const orderInfo = mergeTriggerCode
-                  ? `订单号: ${mergeTriggerCode}`
-                  : "";
-                let newNote = "";
+                  // 更新主任务属性
+                  existingTask.dict_id = taskDict.id; // 变更为更高级的类型
+                  existingTask.dict = taskDict; // 内存中也更新以便后续逻辑使用
+                  existingTask.priority =
+                    taskData.priority || existingTask.priority;
+                  existingTask.weight_score = taskDict.weight_score;
 
-                // 使用HTML格式化备注，样式紧凑美观
-                if (rule.merge_config?.note_template) {
-                  // 如果有自定义模板，尊重模板，但包裹在样式容器中
-                  const content = rule.merge_config.note_template
-                    .replace(/\${taskName}/g, taskDict.name)
-                    .replace(/\${note}/g, taskData.notes);
-                  newNote = `<div style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid #0d6efd;border-radius:2px;font-size:13px;">
-                    <div style="font-weight:bold;color:#495057;display:flex;justify-content:space-between;">
-                      <span>${taskDict.name}</span>
-                      <span style="font-weight:normal;color:#adb5bd;font-size:12px;">${orderInfo}</span>
-                    </div>
-                    <div style="margin-top:2px;color:#212529;">${content}</div>
-                  </div>`;
+                  // 如果有图标颜色等属性，也可以在此更新
                 } else {
-                  // 默认紧凑样式
-                  newNote = `<div style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid #0d6efd;border-radius:2px;font-size:13px;">
-                    <div style="font-weight:bold;color:#495057;display:flex;justify-content:space-between;">
-                      <span>${taskDict.name}</span>
-                      <span style="font-weight:normal;color:#adb5bd;font-size:12px;">${orderInfo}</span>
-                    </div>
-                    <div style="margin-top:2px;color:#212529;">${taskData.notes}</div>
-                  </div>`;
+                  this.logger.log(
+                    `任务已存在且优先级更高或相等（Existing: ${existingPriority}, New: ${newPriority}），保持原任务类型，仅合并备注`
+                  );
+                  skippedCount++; // 统计上我们认为跳过了"新任务的创建"（虽然合并了）
                 }
 
-                // 避免重复或产生多个不同的提示：如果已存在相同任务类型（并且可能存在相同订单信息）的备注，
-                // 则替换已有对应的备注块，而不是简单追加，保证界面只显示最新的提示。
-                const escapeRegExp = (s: string) =>
-                  s.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
-                if (existingTask.notes) {
-                  try {
-                    let notesStr: string = existingTask.notes;
-                    const taskNameEsc = escapeRegExp(taskDict.name);
-                    if (orderInfo) {
-                      const orderEsc = escapeRegExp(orderInfo);
-                      // 匹配包含 taskName 且包含订单信息的整个提示块并移除（防止重复）
-                      const pattern = new RegExp(
-                        `<div[\\s\\S]*?<span>\\s*${taskNameEsc}\\s*<\\/span>[\\s\\S]*?${orderEsc}[\\s\\S]*?<\\/div>\\s*<\\/div>`,
-                        "g"
-                      );
-                      notesStr = notesStr.replace(pattern, "");
-                    } else {
-                      // 未包含订单信息时，只按 taskName 匹配并移除旧块
-                      const pattern = new RegExp(
-                        `<div[\\s\\S]*?<span>\\s*${taskNameEsc}\\s*<\\/span>[\\s\\S]*?<\\/div>\\s*<\\/div>`,
-                        "g"
-                      );
-                      notesStr = notesStr.replace(pattern, "");
-                    }
-                    existingTask.notes = notesStr + newNote;
-                  } catch (err) {
-                    // 回退策略：如果正则替换异常，则追加（保证不阻塞合并流程）
-                    this.logger.warn(
-                      `替换旧备注时发生错误，改为追加: ${err?.message || err}`
-                    );
-                    existingTask.notes += newNote;
+                // 公共逻辑: 合并备注（按优先级排序）
+                if (taskData.notes) {
+                  // 提取触发的订单号用于显示（优先使用 orderCode，回退到 numeric orderId）
+                  const mergeTriggerCode =
+                    context?.order?.orderCode || (orderId ? String(orderId) : 0);
+                  const orderInfo = mergeTriggerCode
+                    ? `订单号: ${mergeTriggerCode}`
+                    : "";
+                  
+                  // 根据优先级设置边框颜色
+                  const borderColor = this.getBorderColorByPriority(taskDict.merge_priority);
+                  
+                  let newNote = "";
+
+                  // 使用HTML格式化备注，添加 data-priority 属性用于排序
+                  if (rule.merge_config?.note_template) {
+                    // 如果有自定义模板，尊重模板，但包裹在样式容器中
+                    const content = rule.merge_config.note_template
+                      .replace(/\${taskName}/g, taskDict.name)
+                      .replace(/\${note}/g, taskData.notes);
+                    newNote = `<div data-priority="${taskDict.merge_priority}" data-task-name="${taskDict.name}" style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid ${borderColor};border-radius:2px;font-size:13px;">
+                      <div style="font-weight:bold;color:#495057;display:flex;justify-content:space-between;">
+                        <span>${taskDict.name}</span>
+                        <span style="font-weight:normal;color:#adb5bd;font-size:12px;">${orderInfo}</span>
+                      </div>
+                      <div style="margin-top:2px;color:#212529;">${content}</div>
+                    </div>`;
+                  } else {
+                    // 默认紧凑样式
+                    newNote = `<div data-priority="${taskDict.merge_priority}" data-task-name="${taskDict.name}" style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid ${borderColor};border-radius:2px;font-size:13px;">
+                      <div style="font-weight:bold;color:#495057;display:flex;justify-content:space-between;">
+                        <span>${taskDict.name}</span>
+                        <span style="font-weight:normal;color:#adb5bd;font-size:12px;">${orderInfo}</span>
+                      </div>
+                      <div style="margin-top:2px;color:#212529;">${taskData.notes}</div>
+                    </div>`;
                   }
-                } else {
-                  existingTask.notes = newNote;
+
+                  // 合并备注并按优先级排序
+                  existingTask.notes = this.mergeAndSortNotes(
+                    existingTask.notes || "",
+                    newNote,
+                    taskDict.name,
+                    orderInfo
+                  );
                 }
-              }
 
-              // 保存主任务变更
-              await this.taskRepository.save(existingTask);
+                // 保存主任务变更
+                await this.taskRepository.save(existingTask);
 
-              // 核心: 记录来源 (无论升级与否，都记录这个任务包含了这个新来源)
-              await this.addSource(
-                existingTask.id,
-                rule,
-                taskDict,
-                uniqueDescription
-              );
+                // 核心: 记录来源 (无论升级与否，都记录这个任务包含了这个新来源)
+                await this.addSource(
+                  existingTask.id,
+                  rule,
+                  taskDict,
+                  uniqueDescription
+                );
 
-              result.tasksGenerated++; // 逻辑上算生成了一个(合并也算处理成功，用于规则统计)
-              continue; // 处理下一个任务（如果有多个）
-            }
-          }
+                result.tasksGenerated++; // 逻辑上算生成了一个(合并也算处理成功，用于规则统计)
+                continue; // 处理下一个任务（如果有多个）
+              } // 结束 else 块（任务未完成的合并逻辑）
+            } // 结束 if (existingTask) 块
+            
+            // 如果任务已完成，代码会执行到这里，继续创建新任务
+          } // 结束 if (taskData.startDateTime && taskData.endDateTime) 块
 
           // 3. 创建任务 (没有找到现有任务，创建新的)
           const newTask = await this.createTask(
@@ -517,6 +509,13 @@ export class RuleExecutorService {
         null,
         context
       );
+
+      // 6. 更新最后执行时间
+      if (result.tasksGenerated > 0) {
+        await this.ruleRepository.update(rule.id, {
+          last_executed_at: new Date(),
+        });
+      }
 
       result.executionTime = Date.now() - startTime;
 
@@ -576,8 +575,10 @@ export class RuleExecutorService {
       // 提取订单ID用于显示（如果有context.order信息）
       const taskOrderCode = context?.order?.orderCode || 0;
       const orderInfo = taskOrderCode ? `订单号: ${taskOrderCode}` : "";
-      // 默认使用紧凑的HTML样式
-      formattedNotes = `<div style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid #0d6efd;border-radius:2px;font-size:13px;">
+      // 根据优先级设置边框颜色
+      const borderColor = this.getBorderColorByPriority(taskDict.merge_priority || 0);
+      // 默认使用紧凑的HTML样式，添加 data-priority 属性
+      formattedNotes = `<div data-priority="${taskDict.merge_priority || 0}" data-task-name="${taskDict.name}" style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid ${borderColor};border-radius:2px;font-size:13px;">
         <div style="font-weight:bold;color:#495057;display:flex;justify-content:space-between;">
           <span>${taskDict.name}</span>
           <span style="font-weight:normal;color:#adb5bd;font-size:12px;">${orderInfo}</span>
@@ -780,6 +781,8 @@ export class RuleExecutorService {
       // 加载数据，传入测试时间
       const contextList = await this.dataLoader.loadForScheduled(
         rule.data_source_config,
+        rule.data_source_type || "CONFIG",
+        rule.raw_sql,
         testTime
       );
 
@@ -819,6 +822,13 @@ export class RuleExecutorService {
         );
       } else {
         this.logger.log(`规则 ${rule.id} 未匹配`);
+      }
+
+      // 更新最后执行时间
+      if (result.tasksGenerated > 0) {
+        await this.ruleRepository.update(rule.id, {
+          last_executed_at: new Date(),
+        });
       }
 
       return result;
@@ -893,6 +903,8 @@ export class RuleExecutorService {
         // 加载数据（SCHEDULED类型通常查询批量数据），传入测试时间
         const contextList = await this.dataLoader.loadForScheduled(
           rule.data_source_config,
+          rule.data_source_type || "CONFIG",
+          rule.raw_sql,
           testTime
         );
 
@@ -942,6 +954,13 @@ export class RuleExecutorService {
           { items: contextList }
         );
 
+        // 更新最后执行时间
+        if (result.tasksGenerated > 0) {
+          await this.ruleRepository.update(rule.id, {
+            last_executed_at: new Date(),
+          });
+        }
+
         result.executionTime = Date.now() - startTime;
         results.push(result);
       } catch (error) {
@@ -965,6 +984,128 @@ export class RuleExecutorService {
 
     this.logger.log(`SCHEDULED规则执行完成，共执行 ${results.length} 个规则`);
     return results;
+  }
+
+  /**
+   * 手动执行规则（用于 MANUAL 类型的规则）
+   * @param ruleId - 规则ID
+   * @param username - 执行用户
+   * @param testTime - 测试时间（可选）
+   */
+  async executeManualRule(
+    ruleId: number,
+    username: string = "manual",
+    testTime?: string
+  ): Promise<{
+    ruleId: number;
+    description: string;
+    taskDictName?: string;
+    matched: boolean;
+    tasksGenerated: number;
+    executionTime: number;
+    dataCount?: number;
+    error?: string;
+  }> {
+    this.logger.log(`手动执行规则: ${ruleId}${testTime ? `，测试时间: ${testTime}` : ""}`);
+
+    const startTime = Date.now();
+
+    try {
+      // 加载规则
+      const rule = await this.ruleRepository.findOne({
+        where: { id: ruleId },
+        relations: ["taskDict"],
+      });
+
+      if (!rule) {
+        throw new Error(`规则 ${ruleId} 不存在`);
+      }
+
+      if (rule.trigger_type !== "MANUAL") {
+        throw new Error(`规则 ${ruleId} 不是手动触发类型`);
+      }
+
+      // 加载数据
+      const contextList = await this.dataLoader.loadForScheduled(
+        rule.data_source_config,
+        rule.data_source_type || "CONFIG",
+        rule.raw_sql,
+        testTime
+      );
+
+      this.logger.log(`加载了 ${contextList.length} 条数据`);
+
+      // 执行脚本
+      const scriptResult = await this.scriptExecutor.execute(
+        rule.script,
+        { items: contextList },
+        rule.security_config
+      );
+
+      const result = {
+        ruleId: rule.id,
+        description: rule.description,
+        taskDictName: rule.taskDict?.name || `任务类型${rule.task_dict_id}`,
+        matched: scriptResult.matched,
+        tasksGenerated: 0,
+        executionTime: 0,
+        dataCount: contextList.length,
+      };
+
+      // 生成任务
+      if (scriptResult.matched && scriptResult.tasks.length > 0) {
+        const taskDict = rule.taskDict;
+        if (!taskDict) {
+          throw new Error(`任务类型 ${rule.task_dict_id} 不存在`);
+        }
+
+        for (const taskData of scriptResult.tasks) {
+          const customer = { ID: taskData.customerId };
+          await this.createTask(taskDict, customer, taskData, username);
+          result.tasksGenerated++;
+        }
+
+        this.logger.log(
+          `规则 ${rule.id} 匹配成功，生成 ${result.tasksGenerated} 个任务`
+        );
+      } else {
+        this.logger.log(`规则 ${rule.id} 未匹配或无任务生成`);
+      }
+
+      // 记录执行日志
+      await this.logExecution(
+        rule,
+        null,
+        "SUCCESS",
+        result.matched,
+        result.tasksGenerated,
+        null,
+        { items: contextList }
+      );
+
+      // 更新最后执行时间
+      if (result.tasksGenerated > 0) {
+        await this.ruleRepository.update(rule.id, {
+          last_executed_at: new Date(),
+        });
+      }
+
+      result.executionTime = Date.now() - startTime;
+      return result;
+    } catch (error) {
+      this.logger.error(
+        `手动执行规则 ${ruleId} 失败: ${error.message}`,
+        error.stack
+      );
+      return {
+        ruleId,
+        description: "",
+        matched: false,
+        tasksGenerated: 0,
+        executionTime: Date.now() - startTime,
+        error: error.message,
+      };
+    }
   }
 
   /**
@@ -1063,6 +1204,82 @@ export class RuleExecutorService {
       }
     } catch (error) {
       this.logger.error(`记录任务来源失败: ${error.message}`);
+    }
+  }
+
+  /**
+   * 根据优先级获取边框颜色
+   * @param priority 优先级数值
+   * @returns 颜色代码
+   */
+  private getBorderColorByPriority(priority: number): string {
+    if (priority >= 10) return '#dc3545'; // 红色 - 高优先级
+    if (priority >= 5) return '#ffc107';  // 黄色 - 中优先级
+    return '#0d6efd';                      // 蓝色 - 低优先级
+  }
+
+  /**
+   * 合并备注并按优先级排序
+   * @param existingNotes 现有备注HTML
+   * @param newNote 新备注HTML
+   * @param taskName 任务类型名称
+   * @param orderInfo 订单信息
+   * @returns 排序后的备注HTML
+   */
+  private mergeAndSortNotes(
+    existingNotes: string,
+    newNote: string,
+    taskName: string,
+    orderInfo: string
+  ): string {
+    try {
+      // 提取所有备注块（包含 data-priority 属性的）
+      const noteBlockRegex = /<div\s+data-priority="(\d+)"[^>]*>[\s\S]*?<\/div>\s*<\/div>/g;
+      const blocks: Array<{ priority: number; html: string; taskName: string }> = [];
+      
+      // 解析现有备注
+      let match;
+      
+      while ((match = noteBlockRegex.exec(existingNotes)) !== null) {
+        const priority = parseInt(match[1], 10);
+        const html = match[0];
+        
+        // 提取任务名称（用于去重）
+        const taskNameMatch = html.match(/data-task-name="([^"]+)"/);
+        const extractedTaskName = taskNameMatch ? taskNameMatch[1] : '';
+        
+        blocks.push({
+          priority,
+          html,
+          taskName: extractedTaskName
+        });
+      }
+      
+      // 移除旧的相同任务类型的备注（防止重复）
+      const filteredBlocks = blocks.filter(block => block.taskName !== taskName);
+      
+      // 提取新备注的优先级
+      const newPriorityMatch = newNote.match(/data-priority="(\d+)"/);
+      const newPriority = newPriorityMatch ? parseInt(newPriorityMatch[1], 10) : 0;
+      
+      // 添加新备注
+      filteredBlocks.push({
+        priority: newPriority,
+        html: newNote,
+        taskName
+      });
+      
+      // 按优先级从高到低排序
+      filteredBlocks.sort((a, b) => b.priority - a.priority);
+      
+      // 合并为HTML字符串
+      return filteredBlocks.map(b => b.html).join('\n');
+    } catch (err) {
+      // 回退策略：如果解析失败，简单追加
+      this.logger.warn(
+        `解析和排序备注时发生错误，改为简单追加: ${err?.message || err}`
+      );
+      return existingNotes + '\n' + newNote;
     }
   }
 }

@@ -10,7 +10,7 @@ import {
 /**
  * TCCC座席池实体
  */
-@Entity('TCCC_Seat_Pool')
+@Entity('tccc_seat_pool')
 export class TcccSeatPool {
   @PrimaryGeneratedColumn({ comment: '主键ID' })
   id: number;
@@ -72,6 +72,16 @@ export class TcccSeatPool {
     comment: '备注信息' 
   })
   notes: string;
+
+  @Column({ 
+    name: 'service_source', 
+    type: 'varchar',
+    length: 20,
+    default: 'normal',
+    comment: '服务来源：normal-普通服务，ai-AI服务' 
+  })
+  @Index()
+  serviceSource: string;
 
   @CreateDateColumn({ 
     name: 'created_at',

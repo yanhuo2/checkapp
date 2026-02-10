@@ -271,9 +271,11 @@ export class DeduplicationService {
           endDateTime,
         }
       )
-      .andWhere("task.status IN (:...statuses)", {
-        statuses: ["pending", "processing"],
-      })
+      // 🔧 修复：不再限制状态，即使任务已完成，同一时间段也应该合并
+      // 原来的逻辑会导致：如果任务已完成，再次执行规则时会创建重复任务
+      // .andWhere("task.status IN (:...statuses)", {
+      //   statuses: ["pending", "processing"],
+      // })
       .getMany();
 
     if (tasks.length === 0) {
@@ -281,7 +283,7 @@ export class DeduplicationService {
     }
 
     // 按优先级排序返回最高优先级的一个
-    // high > normal > low
+    // 优先返回未完成的任务，如果都已完成，则返回最高优先级的
     const priorityWeight = {
       high: 3,
       normal: 2,
@@ -289,13 +291,22 @@ export class DeduplicationService {
     };
 
     return tasks.sort((a, b) => {
+      // 优先级1: 未完成的任务优先
+      const aActive = a.status === "pending" || a.status === "processing" ? 1 : 0;
+      const bActive = b.status === "pending" || b.status === "processing" ? 1 : 0;
+      if (aActive !== bActive) {
+        return bActive - aActive;
+      }
+
+      // 优先级2: 任务优先级
       const wa = priorityWeight[a.priority] || 0;
       const wb = priorityWeight[b.priority] || 0;
-      // 如果优先级相同，比较 dict.merge_priority
-      if (wa === wb) {
-        return (b.dict?.merge_priority || 0) - (a.dict?.merge_priority || 0);
+      if (wa !== wb) {
+        return wb - wa;
       }
-      return wb - wa; // 降序
+
+      // 优先级3: merge_priority
+      return (b.dict?.merge_priority || 0) - (a.dict?.merge_priority || 0);
     })[0];
   }
 

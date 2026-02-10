@@ -2,6 +2,7 @@ import { Injectable, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, Connection } from "typeorm";
 import { Customer, CustomerPhone } from "./entities/customer.entity";
+
 import * as ExcelJS from "exceljs";
 
 @Injectable()
@@ -11,8 +12,8 @@ export class CustomerService {
   constructor(
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
-    private readonly connection: Connection
-  ) {}
+    private readonly connection: Connection,
+  ) { }
 
   async create(customer: Partial<Customer>): Promise<Customer> {
     const newCustomer = this.customerRepository.create(customer);
@@ -339,7 +340,112 @@ export class CustomerService {
     }
   }
 
-  async verifyCustomer(phone: string, password: string): Promise<any> {
+  async getCheckinGoalAndAdviceIdByCustomer(customerId: number): Promise<any> {
+    try {
+      const rows = await this.customerRepository.query(
+        `SELECT
+          c.ID,
+          c.Customer_Number,
+          cp.Phone AS Customer_Phone,
+          am.Name AS Advice_Module_Name,
+          at.Name AS Advice_Type_Name,
+          a.Advice_Text,
+          a.Advice_User_ID,
+          a.datetime,
+          ct.Name AS Checkin_Type_Name,
+          ct.ID AS Checkin_Type_ID
+         FROM Customer c
+         LEFT JOIN Customer_Phone cp ON c.ID = cp.Customer_ID
+         LEFT JOIN Advice a ON c.ID = a.Customer_ID
+         LEFT JOIN Advice_Module am ON a.Advice_Module_ID = am.ID
+         LEFT JOIN Advice_Type at ON a.Advice_Type_ID = at.ID
+         LEFT JOIN Checkin_Type ct ON at.ID = ct.ID
+         WHERE c.ID = ?`,
+        [customerId]
+      );
+
+      if (!rows || rows.length === 0) {
+        return {
+          Customer_ID: null,
+          Customer_Phone: null,
+          Records: [],
+          Advices: [],
+          Goals: [],
+        };
+      }
+
+      const advicesMap = new Map();
+
+      rows.forEach((row) => {
+        const {
+          Advice_Module_Name,
+          Advice_Type_Name,
+          Advice_Text,
+          Advice_User_ID,
+          datetime,
+          Checkin_Type_Name,
+          Checkin_Type_ID,
+        } = row;
+
+        if (Advice_Text && !advicesMap.has(Advice_Text)) {
+          advicesMap.set(Advice_Text, {
+            Advice_Module_Name,
+            Advice_Type_Name,
+            Advice_Text,
+            Advice_User_ID,
+            datetime,
+          });
+        }
+      });
+
+      const advices = Array.from(advicesMap.values());
+
+      const goalRows = await this.customerRepository.query(
+        `SELECT
+          cg.Quantity,
+          cu.Name AS Unit_Name,
+          ci.Name AS Interval_Name,
+          ct.Name AS Checkin_Type_Name,
+          ct.ID AS Checkin_Type_ID,
+          cu.ID AS Unit_ID,
+          ci.ID AS Interval_ID
+         FROM Checkin_Goal cg
+         JOIN Customer c ON cg.Customer_ID = c.ID
+         JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
+         JOIN Checkin_Unit cu ON cg.Unit_ID = cu.ID
+         JOIN Checkin_Interval ci ON cg.Interval_ID = ci.ID
+         WHERE c.ID = ?`,
+        [customerId]
+      );
+
+      const goals = goalRows.map((row) => ({
+        Checkin_Type_Name: row.Checkin_Type_Name,
+        Quantity: row.Quantity,
+        Unit_Name: row.Unit_Name,
+        Interval_Name: row.Interval_Name,
+        Checkin_Type_ID: row.Checkin_Type_ID,
+        Unit_ID: row.Unit_ID,
+        Interval_ID: row.Interval_ID,
+      }));
+
+      return {
+        Customer_ID: rows[0].Customer_Number,
+        Customer_Phone: rows[0].Customer_Phone,
+        Records: [],
+        Advices: advices,
+        Goals: goals,
+      };
+    } catch (err) {
+      console.error(
+        "Error fetching checkin goal and advice ID by customer ID:",
+        err.message,
+        err.stack
+      );
+      throw err;
+    }
+  }
+
+  async verifyCustomer(phone: string, password: string, name?: string): Promise<any> {
     try {
       // 通过Customer_Phone表关联查询客户信息
       const customerQuery = `
@@ -363,14 +469,55 @@ export class CustomerService {
         );
       }
 
-      const customer = customers[0];
+      let targetCustomers = customers;
+      if (name) {
+        targetCustomers = customers.filter(c => c.name === name);
+        if (targetCustomers.length === 0) {
+          throw new HttpException(
+            {
+              code: 404, // 或者 400
+              message: "未找到该姓名对应的用户",
+              data: null,
+            },
+            HttpStatus.NOT_FOUND
+          );
+        }
+      }
 
-      // 获取身份证后6位作为密码，并转换为大写
-      const correctPassword = customer.customerNumber.slice(-6).toUpperCase();
+      let customer = null;
+      let passwordMatched = false;
       const inputPassword = password.toUpperCase();
 
-      // 验证密码
-      if (inputPassword !== correctPassword) {
+      // 遍历所有找到的客户，尝试匹配密码
+      for (const cust of targetCustomers) {
+        // 原始 customerId
+        const rawCustomerId = cust.customerId;
+        // 去除空格后的 customerId
+        const trimmedCustomerId = rawCustomerId ? rawCustomerId.trim() : '';
+
+        // 尝试两种取值方式：原始最后6位 和 去除空格后最后6位
+        const passwordFromRaw = rawCustomerId.slice(-6).toUpperCase();
+        const passwordFromTrimmed = trimmedCustomerId.slice(-6).toUpperCase();
+
+        // 我们先试着用 trim() 后的匹配，看行不行
+        if (inputPassword === passwordFromTrimmed) {
+          customer = cust;
+          passwordMatched = true;
+          break;
+        }
+
+        // 兼容旧逻辑（如果不 trim）
+        if (inputPassword === passwordFromRaw) {
+          console.log(`[认证调试] 密码匹配（使用原始值）客户ID: ${cust.ID}`);
+          customer = cust;
+          passwordMatched = true;
+          break;
+        }
+      }
+      // 如果所有账户都不匹配密码
+      if (!passwordMatched) {
+
+
         throw new HttpException(
           {
             code: 401,
@@ -380,6 +527,8 @@ export class CustomerService {
           HttpStatus.UNAUTHORIZED
         );
       }
+
+
 
       if (customer.status === 0) {
         throw new HttpException(
@@ -451,16 +600,19 @@ export class CustomerService {
       }
 
       // 返回用户信息时删除敏感字段
-      delete customer.customerNumber;
+      delete customer.customerId;
 
       // 添加文章URL到返回数据
       customer.articleUrl = articleUrl;
+
+
 
       return customer;
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
       }
+      this.logger.error(`verifyCustomer 错误: ${error.message}`, error.stack);
       throw new HttpException(
         {
           code: 500,
@@ -714,9 +866,9 @@ export class CustomerService {
         const examCountParams =
           examCountMin || examCountMax
             ? [
-                examCountMin ? parseInt(examCountMin) : 0,
-                examCountMax ? parseInt(examCountMax) : 999999,
-              ]
+              examCountMin ? parseInt(examCountMin) : 0,
+              examCountMax ? parseInt(examCountMax) : 999999,
+            ]
             : [];
         const timeParams = startDate ? [startDate, endDate] : [endDate];
         countParams = [...examCountParams, ...timeParams, ...queryParams];
@@ -897,9 +1049,9 @@ export class CustomerService {
         const examCountParams =
           examCountMin || examCountMax
             ? [
-                examCountMin ? parseInt(examCountMin) : 0,
-                examCountMax ? parseInt(examCountMax) : 999999,
-              ]
+              examCountMin ? parseInt(examCountMin) : 0,
+              examCountMax ? parseInt(examCountMax) : 999999,
+            ]
             : [];
         const timeParams = startDate ? [startDate, endDate] : [endDate];
         dataParams = [
@@ -940,7 +1092,7 @@ export class CustomerService {
         // 获取诊断信息
         orderIds.length > 0
           ? this.customerRepository.query(
-              `
+            `
           SELECT 
             o.Customer_ID,
             GROUP_CONCAT(DISTINCT s.diagnosisName SEPARATOR ', ') as diagnosisNames
@@ -950,14 +1102,14 @@ export class CustomerService {
           WHERE o.ID IN (${orderIds.map(() => "?").join(",")})
           GROUP BY o.Customer_ID
         `,
-              orderIds
-            )
+            orderIds
+          )
           : Promise.resolve([]),
 
         // 获取建议信息
         customerIds.length > 0
           ? this.customerRepository.query(
-              `
+            `
           SELECT 
             a.Customer_ID,
             a.Advice_Module_ID,
@@ -978,8 +1130,8 @@ export class CustomerService {
             WHERE a2.Customer_ID = a.Customer_ID
           )
         `,
-              customerIds
-            )
+            customerIds
+          )
           : Promise.resolve([]),
       ]);
 

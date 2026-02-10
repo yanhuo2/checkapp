@@ -11,6 +11,7 @@ import {
 } from "./dto/followup-task-statistics.dto";
 import { BatchAssignDto } from "./dto/batch-assign.dto";
 import { FollowupTask } from "./entities/followup-task.entity";
+import { FollowupTaskOperationLog } from "./entities/followup-task-operation-log.entity";
 import { FollowupRecordService } from "../followup-record/followup-record.service";
 import { CreateFollowupRecordDto } from "../followup-record/dto/create-followup-record.dto";
 
@@ -22,8 +23,11 @@ export class FollowupTaskService {
     @InjectRepository(FollowupTask)
     private FollowupTaskRepository: Repository<FollowupTask>,
     private readonly followupRecordService: FollowupRecordService,
-    private readonly dataSource: DataSource
-  ) {}
+    private readonly dataSource: DataSource,
+    @InjectRepository(FollowupTaskOperationLog)
+    private followupTaskOperationLogRepository: Repository<FollowupTaskOperationLog>,
+  ) { }
+
 
   async create(
     createFollowupTaskDto: CreateFollowupTaskDto
@@ -186,23 +190,23 @@ export class FollowupTaskService {
         latest_order_id: row.latest_order_id || null,
         customer: row.customer_ID
           ? {
-              ID: row.customer_ID,
-              customerId: row.customer_Customer_Number,
-              name: row.customer_name,
-              gender: row.customer_gender,
-              birthday: row.customer_birthday,
-              status: row.customer_status,
-              email: row.customer_email,
-              address: row.customer_address,
-              occupation: row.customer_occupation,
-              marital_status: row.customer_marital_status,
-              insurance_type: row.customer_insurance_type,
-              blood_type: row.customer_blood_type,
-              emergency_contact: row.customer_emergency_contact,
-              emergency_phone: row.customer_emergency_phone,
-              phone: row.customer_phone,
-              groupName: row.coalesced_group_name || "-",
-            }
+            ID: row.customer_ID,
+            customerId: row.customer_Customer_Number,
+            name: row.customer_name,
+            gender: row.customer_gender,
+            birthday: row.customer_birthday,
+            status: row.customer_status,
+            email: row.customer_email,
+            address: row.customer_address,
+            occupation: row.customer_occupation,
+            marital_status: row.customer_marital_status,
+            insurance_type: row.customer_insurance_type,
+            blood_type: row.customer_blood_type,
+            emergency_contact: row.customer_emergency_contact,
+            emergency_phone: row.customer_emergency_phone,
+            phone: row.customer_phone,
+            groupName: row.coalesced_group_name || "-",
+          }
           : null,
       };
 
@@ -438,7 +442,7 @@ export class FollowupTaskService {
           '-'
         ) AS recent_group_name,
         fr.create_time as last_call_time,
-        fr.call_duration as latest_call_duration,
+        COALESCE(fr.call_duration, tr.duration) as latest_call_duration,
         fr.contact_result as latest_contact_result,
         fr.customer_cooperation,
         latest_script.updated_at as script_updated_at
@@ -478,6 +482,7 @@ export class FollowupTaskService {
             FROM Followup_Record fr2 
             WHERE fr2.task_id = t.id
           )
+        LEFT JOIN Tel_Record tr ON fr.session_id = tr.session_id
         LEFT JOIN (
           SELECT 
             o2.Customer_ID, 
@@ -626,7 +631,7 @@ export class FollowupTaskService {
         // log but don't fail whole request
         this.logger.debug(
           "Error querying Orders for bizType fallback: " +
-            (err && err.message ? err.message : String(err))
+          (err && err.message ? err.message : String(err))
         );
       }
 
@@ -682,23 +687,23 @@ export class FollowupTaskService {
         _debug_main_row_subbiz: row.subBizType || null,
         customer: row.customer_ID
           ? {
-              ID: row.customer_ID,
-              customerId: row.customer_Customer_Number,
-              name: row.customer_name,
-              gender: row.customer_gender,
-              birthday: row.customer_birthday,
-              status: row.customer_status,
-              email: row.customer_email,
-              address: row.customer_address,
-              occupation: row.customer_occupation,
-              marital_status: row.customer_marital_status,
-              insurance_type: row.customer_insurance_type,
-              blood_type: row.customer_blood_type,
-              emergency_contact: row.customer_emergency_contact,
-              emergency_phone: row.customer_emergency_phone,
-              phone: row.customer_phone,
-              groupName: row.recent_group_name || "-",
-            }
+            ID: row.customer_ID,
+            customerId: row.customer_Customer_Number,
+            name: row.customer_name,
+            gender: row.customer_gender,
+            birthday: row.customer_birthday,
+            status: row.customer_status,
+            email: row.customer_email,
+            address: row.customer_address,
+            occupation: row.customer_occupation,
+            marital_status: row.customer_marital_status,
+            insurance_type: row.customer_insurance_type,
+            blood_type: row.customer_blood_type,
+            emergency_contact: row.customer_emergency_contact,
+            emergency_phone: row.customer_emergency_phone,
+            phone: row.customer_phone,
+            groupName: row.recent_group_name || "-",
+          }
           : null,
       };
 
@@ -883,9 +888,16 @@ export class FollowupTaskService {
 
   async update(
     id: number,
-    updateFollowupTaskDto: UpdateFollowupTaskDto
+    updateFollowupTaskDto: UpdateFollowupTaskDto,
+    operatorName?: string,
+    operatorRole?: string,
+    clientIp?: string,
+    userAgent?: string,
+    operatorId?: number
   ): Promise<FollowupTask> {
     const task = await this.findOne(id);
+    // old snapshot for diff
+    const oldSnapshot = { ...task };
 
     // 验证时间字段
     if (
@@ -942,12 +954,253 @@ export class FollowupTaskService {
       }
     }
 
-    Object.assign(task, {
+    // apply updates
+    const newTaskData = {
+      ...task,
       ...updateFollowupTaskDto,
       update_time: new Date(),
-    });
+    };
 
-    return this.FollowupTaskRepository.save(task);
+    const savedTask = await this.FollowupTaskRepository.save(newTaskData);
+
+    // build description of changes
+    try {
+      // helper to normalize values for comparison (strip HTML, normalize dates)
+      const normalizeForCompare = (v: any): string => {
+        if (v === undefined || v === null) return "";
+        if (v instanceof Date) return v.toISOString();
+        if (typeof v === "string") {
+          const stripped = v.replace(/<[^>]*>/g, "").trim();
+          // if it's a date string, parse to ISO
+          if (!isNaN(Date.parse(stripped))) return new Date(stripped).toISOString();
+          return stripped;
+        }
+        try {
+          return String(v);
+        } catch (e) {
+          return "";
+        }
+      };
+
+      const changedKeys = Object.keys(updateFollowupTaskDto).filter((k) => {
+        const oldVal = (oldSnapshot as any)[k];
+        const newVal = (updateFollowupTaskDto as any)[k];
+        const oldStr = normalizeForCompare(oldVal);
+        const newStr = normalizeForCompare(newVal instanceof Date ? new Date(newVal) : newVal);
+        return oldStr !== newStr;
+      });
+
+      let description = "";
+      if (changedKeys.length > 0) {
+        const parts: string[] = [];
+        for (const key of changedKeys) {
+          const oldVal = (oldSnapshot as any)[key];
+          const newVal = (updateFollowupTaskDto as any)[key];
+          // If this is a date-like field, compare by minute to avoid second/formatting differences
+          const dateKeys = new Set([
+            "startDateTime",
+            "start_date",
+            "start_time",
+            "endDateTime",
+            "end_date",
+            "end_time",
+          ]);
+          if (dateKeys.has(key)) {
+            const parseDate = (val: any): Date | null => {
+              try {
+                if (val === undefined || val === null || val === "") return null;
+                const d = new Date(val);
+                return isNaN(d.getTime()) ? null : d;
+              } catch (e) {
+                return null;
+              }
+            };
+            const dOld = parseDate(oldVal);
+            const dNew = parseDate(newVal);
+            if (dOld && dNew) {
+              const mOld = Math.floor(dOld.getTime() / 60000);
+              const mNew = Math.floor(dNew.getTime() / 60000);
+              if (mOld === mNew) {
+                continue;
+              }
+            }
+          }
+          // Final normalized comparison to avoid false positives (strip HTML, normalize dates)
+          const normalizedOldFinal = ((): string => {
+            if (oldVal === undefined || oldVal === null) return "";
+            if (oldVal instanceof Date) return oldVal.toISOString();
+            if (typeof oldVal === "string") {
+              const s = oldVal.replace(/<[^>]*>/g, "").replace(/\u00A0/g, " ").trim();
+              return !isNaN(Date.parse(s)) ? new Date(s).toISOString() : s.replace(/\s+/g, " ");
+            }
+            return String(oldVal);
+          })();
+          const normalizedNewFinal = ((): string => {
+            const v = newVal instanceof Date ? newVal : newVal;
+            if (v === undefined || v === null) return "";
+            if (v instanceof Date) return v.toISOString();
+            if (typeof v === "string") {
+              const s = v.replace(/<[^>]*>/g, "").replace(/\u00A0/g, " ").trim();
+              return !isNaN(Date.parse(s)) ? new Date(s).toISOString() : s.replace(/\s+/g, " ");
+            }
+            return String(v);
+          })();
+          if (normalizedOldFinal === normalizedNewFinal) {
+            continue;
+          }
+          // format values
+          const formatValue = (v: any) => {
+            if (v === undefined || v === null) return "";
+            if (v instanceof Date) return v.toLocaleString("zh-CN");
+            // try parse ISO date string
+            if (typeof v === "string" && !isNaN(Date.parse(v))) {
+              return new Date(v).toLocaleString("zh-CN");
+            }
+            return String(v);
+          };
+
+          const oldStr = formatValue(oldVal);
+          const newStr = formatValue(newVal);
+          // normalize whitespace for robust comparison and skip if equal after normalization
+          const normalizeWhitespace = (s: string) => s.replace(/\s+/g, " ").trim();
+          if (normalizeWhitespace(oldStr) === normalizeWhitespace(newStr)) {
+            // treat as unchanged, skip recording this field
+            continue;
+          }
+
+          // Map common keys to Chinese phrases
+          // Special handling for numeric weight to avoid false positives
+          if (key === "weight_score" || key === "weightScore") {
+            const oldNum = Number(oldVal);
+            const newNum = Number(newVal);
+            if (!Number.isNaN(oldNum) && !Number.isNaN(newNum) && oldNum === newNum) {
+              continue;
+            }
+            parts.push(`权重由${formatValue(oldVal)}修改为${formatValue(newVal)}`);
+            continue;
+          }
+          if (key === "status") {
+            const statusLabelMap: Record<string, string> = {
+              pending: "待处理",
+              processing: "进行中",
+              "处理中": "进行中",
+              completed: "已完成",
+              cancelled: "已取消",
+              "待处理": "待处理",
+              "已完成": "已完成",
+              "已取消": "已取消",
+              "进行中": "进行中",
+            };
+            const oldLabel = statusLabelMap[String(oldVal)] || (oldVal === undefined || oldVal === null ? "" : String(oldVal));
+            const newLabel = statusLabelMap[String(newVal)] || (newVal === undefined || newVal === null ? "" : String(newVal));
+            parts.push(`状态由${oldLabel}修改为${newLabel}`);
+          } else if (key === "staff_id" || key === "staffId") {
+            // resolve old and new staff names
+            //let oldName = formatValue(oldVal);
+            let oldName = "无";
+            let newName = formatValue(newVal);
+            try {
+              if (oldVal) {
+                const rowsOld: any[] = await this.dataSource.query(
+                  "SELECT Name FROM User WHERE ID = ? LIMIT 1",
+                  [oldVal]
+                );
+                if (rowsOld && rowsOld.length > 0 && rowsOld[0].Name) oldName = rowsOld[0].Name;
+              }
+            } catch (e) { }
+            try {
+              if (newVal) {
+                const rowsNew: any[] = await this.dataSource.query(
+                  "SELECT Name FROM User WHERE ID = ? LIMIT 1",
+                  [newVal]
+                );
+                if (rowsNew && rowsNew.length > 0 && rowsNew[0].Name) newName = rowsNew[0].Name;
+              }
+            } catch (e) { }
+            parts.push(`客服人员由${oldName}修改为${newName}`);
+          } else if (key === "dict_id" || key === "dictId") {
+            // resolve dict name for old and new
+            let oldDictName = formatValue(oldVal);
+            let newDictName = formatValue(newVal);
+            try {
+              if (oldVal) {
+                const rowsOld: any[] = await this.dataSource.query(
+                  "SELECT name FROM Followup_Task_Dict WHERE id = ? LIMIT 1",
+                  [oldVal]
+                );
+                if (rowsOld && rowsOld.length > 0 && rowsOld[0].name) oldDictName = rowsOld[0].name;
+              }
+            } catch (e) { }
+            try {
+              if (newVal) {
+                const rowsNew: any[] = await this.dataSource.query(
+                  "SELECT name FROM Followup_Task_Dict WHERE id = ? LIMIT 1",
+                  [newVal]
+                );
+                if (rowsNew && rowsNew.length > 0 && rowsNew[0].name) newDictName = rowsNew[0].name;
+              }
+            } catch (e) { }
+            parts.push(`随访任务类型由${oldDictName}修改为${newDictName}`);
+          } else if (key === "startDateTime" || key === "start_date" || key === "start_time") {
+            parts.push(`任务开始时间由${oldStr}修改为${newStr}`);
+          } else if (key === "endDateTime" || key === "end_date" || key === "end_time") {
+            parts.push(`任务截止时间由${oldStr}修改为${newStr}`);
+          } else if (key === "contact_method") {
+            parts.push(`联系方式修改为${newStr}`);
+          } else if (key === "contact_result") {
+            parts.push(`联系结果修改为${newStr}`);
+          } else if (key === "notes" || key === "description" || key === "taskNotes") {
+            parts.push(`任务备注由${oldStr}修改为${newStr}`);
+          } else if (key === "order_id" || key === "orderId") {
+            parts.push(`关联订单ID由${oldStr}修改为${newStr}`);
+          } else if (key === "priority") {
+            // priority map for old and new
+            const priorityMap: Record<string, string> = {
+              high: "高",
+              normal: "中",
+              low: "低",
+              "高": "高",
+              "中": "中",
+              "低": "低",
+            };
+            const oldLabel = priorityMap[String(oldVal)] || oldStr;
+            const newLabel = priorityMap[String(newVal)] || newStr;
+            parts.push(`优先级由${oldLabel}修改为${newLabel}`);
+          } else if (key === "weight_score" || key === "weightScore") {
+            const oldNum = Number(oldVal);
+            const newNum = Number(newVal);
+            if (!Number.isNaN(oldNum) && !Number.isNaN(newNum) && oldNum === newNum) {
+              continue;
+            }
+            parts.push(`权重由${formatValue(oldVal)}修改为${formatValue(newVal)}`);
+          } else if (key === "priority") {
+            parts.push(`优先级修改为${newStr}`);
+          } else {
+            // fallback: show field name and new value
+            parts.push(`字段(${key})修改为${newStr}`);
+          }
+        }
+        description = parts.join("； ");
+      } else {
+        description = "未改变任何字段";
+      }
+
+      // persist operation log (only allowed columns)
+      const op = this.followupTaskOperationLogRepository.create({
+        taskId: savedTask.id,
+        operatorId: operatorId || null,
+        operatorName: operatorName || null,
+        description: description,
+        createTime: new Date(),
+      });
+
+      await this.followupTaskOperationLogRepository.save(op);
+      this.logger.log(`🔒 已记录随访任务编辑日志: task=${savedTask.id}, operator=${operatorName || operatorId}`);
+    } catch (err) {
+      this.logger.error("记录随访任务编辑日志失败: " + (err && err.message ? err.message : String(err)));
+    }
+
+    return savedTask;
   }
 
   /**
@@ -963,7 +1216,11 @@ export class FollowupTaskService {
     id: number,
     status: string,
     currentUserId?: number,
-    sessionId?: string
+    sessionId?: string,
+    operatorName?: string,
+    operatorRole?: string,
+    clientIp?: string,
+    userAgent?: string
   ): Promise<FollowupTask> {
     const task = await this.findOne(id);
     const oldStatus = task.status;
@@ -976,6 +1233,29 @@ export class FollowupTaskService {
 
     // 如果状态发生了变化，检查是否需要自动创建随访记录
     if (oldStatus !== status) {
+      // 记录操作审计（尽量在最开始记录，保证即使后续出错也有审计）
+      try {
+        const statusLabelMap: Record<string, string> = {
+          pending: "待处理",
+          processing: "进行中",
+          completed: "已完成",
+          cancelled: "已取消",
+          "处理中": "进行中",
+        };
+        const oldLabel = statusLabelMap[String(oldStatus)] || String(oldStatus || "");
+        const newLabel = statusLabelMap[String(status)] || String(status || "");
+        const op = this.followupTaskOperationLogRepository.create({
+          taskId: task.id,
+          operatorId: currentUserId || null,
+          operatorName: operatorName || null,
+          description: `状态由${oldLabel}修改为${newLabel}`,
+          createTime: new Date(),
+        });
+        await this.followupTaskOperationLogRepository.save(op);
+        this.logger.log(`🔒 已记录随访任务操作日志: task=${task.id}, operator=${operatorName || currentUserId}`);
+      } catch (err) {
+        this.logger.error("记录随访任务操作日志失败: " + (err && err.message ? err.message : String(err)));
+      }
       this.logger.log(
         `任务 ${id} 状态从 ${oldStatus} 变更为 ${status}，检查是否需要自动创建随访记录`
       );
@@ -2358,3 +2638,4 @@ export class FollowupTaskService {
     }
   }
 }
+

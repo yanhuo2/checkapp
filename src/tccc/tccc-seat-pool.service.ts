@@ -60,7 +60,8 @@ export class TcccSeatPoolService {
   async create(
     seatId: string,
     seatName?: string,
-    notes?: string
+    notes?: string,
+    serviceSource?: string
   ): Promise<TcccSeatPool> {
     // 检查座席ID是否已存在
     const existing = await this.seatPoolRepository.findOne({
@@ -75,11 +76,12 @@ export class TcccSeatPoolService {
       seatId,
       seatName: seatName || seatId,
       notes,
+      serviceSource: serviceSource || 'normal',
       isActive: true,
     });
 
     await this.seatPoolRepository.save(seat);
-    this.logger.log(`创建新座席: ${seatId}`);
+    this.logger.log(`创建新座席: ${seatId}, 服务来源: ${serviceSource || 'normal'}`);
 
     return seat;
   }
@@ -89,14 +91,14 @@ export class TcccSeatPoolService {
    */
   async update(
     id: number,
-    updateData: Partial<Pick<TcccSeatPool, "seatName" | "isActive" | "notes">>
+    updateData: Partial<Pick<TcccSeatPool, "seatName" | "isActive" | "notes" | "serviceSource">>
   ): Promise<TcccSeatPool> {
     const seat = await this.findOne(id);
 
     Object.assign(seat, updateData);
     await this.seatPoolRepository.save(seat);
 
-    this.logger.log(`更新座席 ID: ${id}, 座席ID: ${seat.seatId}`);
+    this.logger.log(`更新座席 ID: ${id}, 座席ID: ${seat.seatId}, 服务来源: ${seat.serviceSource}`);
     return seat;
   }
 
@@ -140,6 +142,7 @@ export class TcccSeatPoolService {
       id: seat.id,
       seatId: seat.seatId,
       seatName: seat.seatName,
+      serviceSource: seat.serviceSource,
       lastUsedByUserName: seat.lastUsedUserName || null,
       lastUsedAt: seat.lastUsedAt,
     }));
@@ -180,6 +183,15 @@ export class TcccSeatPoolService {
 
     this.logger.log(`用户 ${userId} 成功选择座席: ${seatId}`);
     return true;
+  }
+
+  async getSeatById(seatId: string) {
+    return this.seatPoolRepository.findOne({
+      where: {
+        seatId,
+        isActive: true,
+      },
+    });
   }
 
   /**

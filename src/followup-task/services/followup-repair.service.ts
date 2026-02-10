@@ -54,7 +54,7 @@ export class FollowupRepairService {
     @InjectQueue(getQueueNames().FOLLOWUP_TASK_GENERATION)
     private readonly followupTaskGenerationQueue: Queue<FollowupTaskGenerationJob>,
     private readonly ruleExecutor: RuleExecutorService,
-  ) {}
+  ) { }
 
   /**
    * 查询需要修复的订单
@@ -285,5 +285,107 @@ export class FollowupRepairService {
       );
       throw error;
     }
+  }
+  /**
+   * 修复单个订单
+   * @param orderId 订单ID
+   * @param dryRun 是否只查询不修复
+   */
+  async repairSingleOrder(orderId: number, dryRun: boolean = true): Promise<any> {
+    this.logger.log(`开始修复单个订单 (orderId=${orderId}, dryRun=${dryRun})`);
+
+    // 1. 查询订单状态
+    const results = await this.orderRepository
+      .createQueryBuilder('o')
+      .select([
+        'o.ID as order_id',
+        'o.Customer_ID as customer_id',
+        'c.name as customer_name',
+        'o.Order_Time as order_time',
+        'CASE WHEN asr.id IS NOT NULL THEN 1 ELSE 0 END as has_script',
+        'CASE WHEN ft.id IS NOT NULL THEN 1 ELSE 0 END as has_task'
+      ])
+      .leftJoin('Customer', 'c', 'o.Customer_ID = c.ID')
+      .leftJoin(
+        'Ai_Script_Records',
+        'asr',
+        'o.Customer_ID = asr.customer_id AND asr.generated_content IS NOT NULL AND asr.generated_content != :emptyString',
+        { emptyString: '' }
+      )
+      .leftJoin('Followup_Task', 'ft', 'o.ID = ft.order_id')
+      .where('o.ID = :orderId', { orderId })
+      .getRawOne();
+
+    if (!results) {
+      throw new Error(`未找到订单 ${orderId}`);
+    }
+
+    const order = {
+      order_id: results.order_id,
+      customer_id: results.customer_id,
+      customer_name: results.customer_name,
+      order_time: results.order_time,
+      has_script: Number(results.has_script) === 1,
+      has_task: Number(results.has_task) === 1,
+    };
+
+    const result = {
+      order,
+      action: 'NONE',
+      message: '无需修复',
+      dryRun
+    };
+
+    const { has_script, has_task, customer_name } = order;
+
+    // 状态3: 有任务无话术（异常状态）
+    if (!has_script && has_task) {
+      result.action = 'ABNORMAL';
+      result.message = `异常状态：订单${orderId}(${customer_name})有任务但无话术，需人工检查`;
+      this.logger.warn(result.message);
+      return result;
+    }
+
+    // 状态2: 有话术无任务
+    if (has_script && !has_task) {
+      result.action = 'REPAIR_TASK';
+      result.message = `订单${orderId}(${customer_name})有话术但无任务，需要生成任务`;
+      this.logger.log(result.message);
+
+      if (!dryRun) {
+        await this.triggerTaskGeneration(orderId, 0);
+        result.message += '（已触发任务生成队列）';
+      } else {
+        result.message += '（DryRun模式，未触发队列）';
+      }
+      return result;
+    }
+
+    // 状态4: 都没有
+    if (!has_script && !has_task) {
+      // 先判断规则
+      const hasMatchingRules = await this.ruleExecutor.checkRulesMatch(orderId);
+
+      if (!hasMatchingRules) {
+        result.action = 'SKIPPED';
+        result.message = `订单${orderId}(${customer_name})不匹配任何随访规则，跳过`;
+        this.logger.log(result.message);
+        return result;
+      }
+
+      result.action = 'REPAIR_SCRIPT';
+      result.message = `订单${orderId}(${customer_name})匹配规则但无话术和任务，需要重新生成`;
+      this.logger.log(result.message);
+
+      if (!dryRun) {
+        await this.triggerScriptGeneration(orderId, 0);
+        result.message += '（已触发话术生成队列）';
+      } else {
+        result.message += '（DryRun模式，未触发队列）';
+      }
+      return result;
+    }
+
+    return result;
   }
 }

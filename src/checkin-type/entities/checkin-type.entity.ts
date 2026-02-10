@@ -22,6 +22,15 @@ export class CheckinType {
   })
   met: number;
 
+  @Column({
+    name: 'category',
+    length: 20,
+    nullable: true,
+    default: 'diet',
+    comment: '分类：exercise=运动, diet=饮食',
+  })
+  category: string;
+
   @OneToMany(() => CheckinGoal, (checkinGoal) => checkinGoal.checkinType)
   checkinGoals: CheckinGoal[];
 

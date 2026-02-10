@@ -36,7 +36,8 @@
         }
 
         #script-editor,
-        #data-source-editor {
+        #data-source-editor,
+        #sql-editor {
             height: 400px;
         }
 
@@ -211,6 +212,7 @@
                                 <select class="form-select" id="trigger-type" required>
                                     <option value="ORDER_SYNC">订单同步</option>
                                     <option value="SCHEDULED">定时任务</option>
+                                    <option value="MANUAL">手动触发</option>
                                 </select>
                             </div>
                             <div class="col-md-3">
@@ -326,27 +328,40 @@
                         <div class="form-section-title">
                             <i class="fas fa-database me-2"></i>数据源配置
                         </div>
-                        <div class="row">
+                        <div class="row mb-3">
                             <div class="col-12">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <label class="form-label required mb-0">数据源配置 (JSON)</label>
-                                    <button type="button" class="btn btn-sm btn-outline-info"
-                                        id="btn-show-datasource-example">
-                                        <i class="fas fa-lightbulb me-1"></i>查看示例
-                                    </button>
-                                </div>
-                                <div class="editor-container">
-                                    <div id="data-source-editor"></div>
-                                </div>
-                                <div class="help-text">定义如何加载规则执行所需的数据</div>
+                                <label class="form-label required">数据源类型</label>
+                                <select class="form-select" id="data-source-type" required>
+                                    <option value="CONFIG">配置式查询（JSON配置）</option>
+                                    <option value="SQL">原生SQL查询</option>
+                                </select>
+                                <div class="help-text">选择数据加载方式</div>
                             </div>
                         </div>
+                        
+                        <!-- 配置式查询 -->
+                        <div id="config-data-source-section">
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label required mb-0">数据源配置 (JSON)</label>
+                                        <button type="button" class="btn btn-sm btn-outline-info"
+                                            id="btn-show-datasource-example">
+                                            <i class="fas fa-lightbulb me-1"></i>查看示例
+                                        </button>
+                                    </div>
+                                    <div class="editor-container">
+                                        <div id="data-source-editor"></div>
+                                    </div>
+                                    <div class="help-text">定义如何加载规则执行所需的数据</div>
+                                </div>
+                            </div>
 
-                        <!-- 示例展开区域 -->
-                        <div class="collapse" id="datasource-examples">
-                            <div class="example-box">
-                                <h6>示例1：订单同步 - 查询订单和客户</h6>
-                                <pre><code>{
+                            <!-- 示例展开区域 -->
+                            <div class="collapse" id="datasource-examples">
+                                <div class="example-box">
+                                    <h6>示例1：订单同步 - 查询订单和客户</h6>
+                                    <pre><code>{
   "baseEntity": "Order",
   "alias": "o",
   "relations": [
@@ -359,6 +374,76 @@
   ],
   "fields": ["o.*", "c.ID as customerId", "c.Customer_Number"]
 }</code></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SQL查询 -->
+                        <div id="sql-data-source-section" style="display: none;">
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label required mb-0">SQL 查询语句</label>
+                                        <button type="button" class="btn btn-sm btn-outline-info"
+                                            id="btn-show-sql-example">
+                                            <i class="fas fa-lightbulb me-1"></i>查看示例
+                                        </button>
+                                    </div>
+                                    <div class="editor-container">
+                                        <div id="sql-editor"></div>
+                                    </div>
+                                    <div class="help-text">
+                                        编写原生SQL查询语句。支持占位符：<code>:orderId</code>（订单同步时使用）
+                                        <br>对于定时任务，可使用 <code>NOW()</code>、<code>CURDATE()</code> 等时间函数
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SQL示例 -->
+                            <div class="collapse" id="sql-examples">
+                                <div class="example-box">
+                                    <h6>示例：查询有阳性指标但近期未体检的客户</h6>
+                                    <pre><code>SELECT DISTINCT
+    c.ID AS Customer_ID,
+    c.name AS Customer_Name,
+    c.gender AS Gender,
+    c.birthday AS Birthday,
+    c.email AS Email,
+    c.address AS Address,
+    o.ID AS Order_ID,
+    o.Order_Code,
+    o.Order_Time,
+    o.Charge,
+    GROUP_CONCAT(DISTINCT ed.Item_Name SEPARATOR '; ') AS Risk_Items
+FROM 
+    Customer c
+INNER JOIN 
+    Orders o ON c.ID = o.Customer_ID
+INNER JOIN 
+    Order_Exam oe ON o.ID = oe.OrderID
+INNER JOIN 
+    Exam e ON oe.ExamID = e.ID
+INNER JOIN 
+    Exam_Details ed ON e.ID = ed.Exam_Main_ID
+WHERE 
+    -- 订单在指定时间段
+    o.Order_Time >= '2024-12-01 00:00:00' 
+    AND o.Order_Time < '2025-07-01 00:00:00'
+    -- 有阳性指标
+    AND ed.Is_Risk = 1
+    -- 客户近期没有订单
+    AND c.ID NOT IN (
+        SELECT Customer_ID
+        FROM Orders
+        WHERE Order_Time >= '2025-07-01 00:00:00' 
+          AND Order_Time <= NOW()
+    )
+GROUP BY 
+    c.ID, c.name, c.gender, c.birthday, c.email, c.address,
+    o.ID, o.Order_Code, o.Order_Time, o.Charge
+ORDER BY 
+    o.Order_Time DESC, c.ID;</code></pre>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -373,6 +458,10 @@
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <label class="form-label required mb-0">JavaScript 脚本</label>
                                     <div>
+                                        <button type="button" class="btn btn-sm btn-outline-success"
+                                            id="btn-preview-data">
+                                            <i class="fas fa-eye me-1"></i>预览数据结构
+                                        </button>
                                         <button type="button" class="btn btn-sm btn-outline-info"
                                             id="btn-show-script-example">
                                             <i class="fas fa-lightbulb me-1"></i>查看示例
@@ -481,6 +570,30 @@ return {
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
                         <button type="button" class="btn btn-primary" id="btn-copy-result">
                             <i class="fas fa-copy me-1"></i>复制结果
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据预览模态框 -->
+        <div class="modal fade" id="dataPreviewModal" tabindex="-1" aria-labelledby="dataPreviewModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="dataPreviewModalLabel">
+                            <i class="fas fa-database me-2"></i>数据结构预览
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="data-preview-content"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                        <button type="button" class="btn btn-primary" id="btn-copy-data-structure">
+                            <i class="fas fa-copy me-1"></i>复制数据结构
                         </button>
                     </div>
                 </div>

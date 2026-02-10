@@ -1,0 +1,23 @@
+/**
+ * 复查明细 - 移动端专属样式
+ */
+
+.cooperation-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+}
+
+.coop-5 { background: #10b981; }
+.coop-4 { background: #3b82f6; }
+.coop-3 { background: #f59e0b; }
+.coop-2 { background: #ef4444; }
+.coop-1 { background: #991b1b; }
+.coop-0 { background: #6b7280; }
+
+.highlight {
+  color: #667eea;
+  font-weight: 700;
+}

@@ -99,6 +99,7 @@ import { ScriptPromptTemplateModule } from "./script-prompt-template/script-prom
 import { PromptEditorAuthModule } from "./prompt-editor-auth/prompt-editor-auth.module";
 import { PasswordModule } from "./common/password/password.module";
 import { AbnormalClassificationModule } from "./abnormal-classification/abnormal-classification.module";
+import { UserActivityLogModule } from "./user-activity-log/user-activity-log.module";
 import { HealthCheckModule } from "./gzh";
 
 @Module({
@@ -229,6 +230,7 @@ import { HealthCheckModule } from "./gzh";
     PromptEditorAuthModule,
     PasswordModule,
     AbnormalClassificationModule,
+    UserActivityLogModule,
     HealthCheckModule,
   ],
   controllers: [

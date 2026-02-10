@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>复查情况统计表 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/vendor/font-awesome/css/all.min.css" rel="stylesheet">
+  <link href="/static/css/mobile-common.css" rel="stylesheet">
+  <link href="/static/css/statistics/mobile-reexam-statistics.css" rel="stylesheet">
+  <script src="/static/js/chart.js"></script>
+</head>
+<body>
+  <div class="mobile-header">
+    <button class="back-btn" onclick="window.location.href='/statistics/mobile/index'">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <div class="header-title">复查情况统计表</div>
+    <button class="info-btn" onclick="openIndicatorHelp('reexam-statistics')">
+      <i class="fas fa-question-circle"></i>
+    </button>
+  </div>
+
+  <div class="content">
+    <div class="filter-card">
+      <div class="filter-label">时间范围</div>
+      <select class="filter-select" id="timeRange">
+        <option value="today">今天</option>
+        <option value="yesterday">昨天</option>
+        <option value="thisWeek">本周</option>
+        <option value="lastWeek">上周</option>
+        <option value="thisMonth" selected>本月</option>
+        <option value="lastMonth">上月</option>
+        <option value="last7Days">最近7天</option>
+        <option value="last30Days">最近30天</option>
+        <option value="last90Days">最近90天</option>
+        <option value="thisQuarter">本季度</option>
+        <option value="lastQuarter">上季度</option>
+        <option value="thisYear">本年度</option>
+        <option value="lastYear">去年</option>
+        <option value="custom">自定义</option>
+      </select>
+
+      <div class="filter-label" style="margin-top: 12px;">客服人员</div>
+      <select id="staffSelect" class="filter-select" multiple>
+        <option value="">加载中...</option>
+      </select>
+
+      <div class="filter-label" style="margin-top: 12px;">任务类型</div>
+      <select id="taskTypeSelect" class="filter-select" multiple>
+        <option value="">加载中...</option>
+      </select>
+
+      <div class="filter-label" style="margin-top: 12px;">趋势维度</div>
+      <select class="filter-select" id="trendDimension">
+        <option value="none" selected>不显示趋势</option>
+        <option value="day">按日</option>
+        <option value="week">按周</option>
+        <option value="month">按月</option>
+      </select>
+
+      <button class="btn-search" onclick="loadData()">
+        <i class="fas fa-search me-2"></i>查询
+      </button>
+      <button class="btn-reset" onclick="resetFilters()">
+        <i class="fas fa-redo me-2"></i>重置
+      </button>
+    </div>
+
+    <div class="summary-card" id="summaryCard" style="display: none;">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-value" id="totalFollowups">0</div>
+          <div class="summary-label">总随访数</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="reexamCount">0</div>
+          <div class="summary-label">复查数</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="reexamRate">0%</div>
+          <div class="summary-label">复查率</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-value" id="avgDays">0</div>
+          <div class="summary-label">平均间隔(天)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reexam-list" style="margin-bottom: 12px;">
+      <div class="list-title">复查率对比图</div>
+      <canvas id="reexamChart" style="height: 220px; max-height: 220px;"></canvas>
+    </div>
+
+    <div class="reexam-list">
+      <div class="list-title">复查统计</div>
+      <div id="reexamList">
+        <div class="empty-state">点击查询按钮加载数据</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+    <div class="loading-content">
+      <div class="loading-dots">
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+        <div class="loading-dot"></div>
+      </div>
+      <div class="loading-text">加载中...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/mobile-common.js"></script>
+  <script src="/static/js/statistics/mobile-reexam-statistics.js"></script>
+</body>
+</html>

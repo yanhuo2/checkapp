@@ -29,10 +29,10 @@ export class FollowupTaskRule {
 
   @Column({
     type: "enum",
-    enum: ["ORDER_SYNC", "SCHEDULED"],
-    comment: "触发类型：订单同步/定时任务",
+    enum: ["ORDER_SYNC", "SCHEDULED", "MANUAL"],
+    comment: "触发类型：订单同步/定时任务/手动触发",
   })
-  trigger_type: "ORDER_SYNC" | "SCHEDULED";
+  trigger_type: "ORDER_SYNC" | "SCHEDULED" | "MANUAL";
 
   @Column({ type: "int", default: 100, comment: "执行优先级（越小越优先）" })
   priority: number;
@@ -81,11 +81,29 @@ export class FollowupTaskRule {
     note_template?: string;
   };
 
-  @Column({ type: "json", comment: "数据源配置" })
+  @Column({
+    type: "enum",
+    enum: ["CONFIG", "SQL"],
+    default: "CONFIG",
+    comment: "数据源类型：CONFIG=配置式查询，SQL=原生SQL查询",
+  })
+  data_source_type: "CONFIG" | "SQL";
+
+  @Column({ type: "json", nullable: true, comment: "数据源配置" })
   data_source_config: any;
+
+  @Column({ type: "text", nullable: true, comment: "原生SQL查询语句" })
+  raw_sql: string;
 
   @Column({ type: "text", comment: "JavaScript脚本" })
   script: string;
+
+  @Column({
+    type: "datetime",
+    nullable: true,
+    comment: "最后执行时间",
+  })
+  last_executed_at: Date;
 
   @Column({
     type: "json",

@@ -248,9 +248,20 @@ export class FollowupTaskController {
         throw new ForbiddenException("只有管理员可以编辑随访任务");
       }
 
+      const operatorName = req.session?.userName || req.session?.Name || null;
+      const operatorRole = req.session?.userRole || null;
+      const clientIp = req.ip || (req.headers && (req.headers["x-forwarded-for"] || req.connection?.remoteAddress)) || null;
+      const userAgent = (req.headers && (req.headers["user-agent"] as string)) || null;
+      const operatorId = req.session?.userId || null;
+
       const updatedTask = await this.FollowupTaskService.update(
         +id,
-        updateFollowupTaskDto
+        updateFollowupTaskDto,
+        operatorName,
+        operatorRole,
+        clientIp,
+        userAgent,
+        operatorId
       );
       return {
         code: 200,
@@ -303,11 +314,21 @@ export class FollowupTaskController {
       throw new UnauthorizedException("用户未登录或会话已失效");
     }
 
+    // 传递更多上下文（操作人姓名/角色、客户端IP、UA）以便后端记录审计日志
+    const operatorName = req.session?.userName || req.session?.Name || null;
+    const operatorRole = req.session?.userRole || null;
+    const clientIp = req.ip || (req.headers && (req.headers["x-forwarded-for"] || req.connection?.remoteAddress)) || null;
+    const userAgent = (req.headers && (req.headers["user-agent"] as string)) || null;
+
     return this.FollowupTaskService.updateStatus(
       +id,
       status,
       currentUserId,
-      sessionId
+      sessionId,
+      operatorName,
+      operatorRole,
+      clientIp,
+      userAgent
     );
   }
 

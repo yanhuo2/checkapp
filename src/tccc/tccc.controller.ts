@@ -66,7 +66,7 @@ export class TcccController {
 
       if (!user.canCallOut) {
         throw new HttpException({
-          errMsg: '您没有呼出权限，请联系管理员开通',
+          message: '您没有呼出权限，请联系管理员开通',
           code: 'NoCallOutPermission',
           type: 'PermissionDenied',
         }, HttpStatus.FORBIDDEN);
@@ -75,18 +75,10 @@ export class TcccController {
       const tcccUserId = await this.userService.getTcccUserIdByUserId(sessionUserId);
       if (!tcccUserId) {
         throw new HttpException({
-          errMsg: '当前账号未配置TCCC座席，请联系管理员',
+          message: '当前账号未配置TCCC座席，请联系管理员',
           code: 'NoBoundSeat',
           type: 'ResourceUnavailable',
         }, HttpStatus.SERVICE_UNAVAILABLE);
-      }
-
-      if (!this.tcccService.validateConfig()) {
-        throw new HttpException({
-          errMsg: 'TCCC服务配置不完整，请检查系统配置',
-          code: 'ConfigNotInitialized',
-          type: 'NotInitialized',
-        }, HttpStatus.INTERNAL_SERVER_ERROR);
       }
 
       this.logger.log(`用户 ${sessionUserId} 使用座席 ${tcccUserId} 登录TCCC`);
@@ -101,7 +93,7 @@ export class TcccController {
       // 处理其他类型的错误，确保错误信息能传递到前端
       throw new HttpException(
         {
-          errMsg: error.message || 'TCCC登录过程中发生未知错误',
+          message: error.message || 'TCCC登录过程中发生未知错误',
           code: error.code || 'TCCC_ERROR',
           type: 'InternalError',
         },
@@ -109,30 +101,6 @@ export class TcccController {
       );
     }
   }
-
-  /**
-   * 获取 TCCC 配置信息
-   */
-  @Get('config')
-  getConfig() {
-    return {
-      config: this.tcccService.getConfigInfo(),
-      isValid: this.tcccService.validateConfig(),
-    };
-  }
-
-  /**
-   * 健康检查接口
-   */
-  @Get('health')
-  healthCheck() {
-    return {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      tcccConfigValid: this.tcccService.validateConfig(),
-    };
-  }
-
 
   /**
    * 创建自动外呼任务

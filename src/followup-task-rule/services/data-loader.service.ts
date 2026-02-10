@@ -27,12 +27,25 @@ export class DataLoaderService {
    * 为订单同步触发加载数据
    * @param orderId - 订单ID
    * @param dataSourceConfig - 数据源配置
+   * @param dataSourceType - 数据源类型（CONFIG 或 SQL）
+   * @param rawSql - 原生SQL查询语句（当 dataSourceType 为 SQL 时使用）
    * @returns 加载的数据上下文
    */
-  async loadForOrderSync(orderId: number, dataSourceConfig: any): Promise<any> {
-    this.logger.debug(`加载订单 ${orderId} 的数据`);
+  async loadForOrderSync(
+    orderId: number,
+    dataSourceConfig: any,
+    dataSourceType: "CONFIG" | "SQL" = "CONFIG",
+    rawSql?: string
+  ): Promise<any> {
+    this.logger.debug(`加载订单 ${orderId} 的数据，数据源类型: ${dataSourceType}`);
 
     try {
+      // 如果是 SQL 类型，直接执行原生 SQL
+      if (dataSourceType === "SQL" && rawSql) {
+        return await this.loadWithRawSql(rawSql, { orderId });
+      }
+
+      // 以下是原有的 CONFIG 类型逻辑
       // 加载基础订单数据
       const order = await this.orderRepository.findOne({
         where: { ID: orderId },
@@ -95,18 +108,29 @@ export class DataLoaderService {
   /**
    * 为定时任务触发加载数据
    * @param dataSourceConfig - 数据源配置
+   * @param dataSourceType - 数据源类型（CONFIG 或 SQL）
+   * @param rawSql - 原生SQL查询语句（当 dataSourceType 为 SQL 时使用）
    * @param testTime - 测试时间（可选，用于测试场景）
    * @returns 加载的数据列表
    */
   async loadForScheduled(
     dataSourceConfig: any,
+    dataSourceType: "CONFIG" | "SQL" = "CONFIG",
+    rawSql?: string,
     testTime?: string
   ): Promise<any[]> {
     this.logger.debug(
-      `加载定时任务数据${testTime ? `，测试时间: ${testTime}` : ""}`
+      `加载定时任务数据，数据源类型: ${dataSourceType}${testTime ? `，测试时间: ${testTime}` : ""}`
     );
 
     try {
+      // 如果是 SQL 类型，直接执行原生 SQL
+      if (dataSourceType === "SQL" && rawSql) {
+        const results = await this.loadWithRawSql(rawSql, { testTime });
+        return results;
+      }
+
+      // 以下是原有的 CONFIG 类型逻辑
       // 支持 baseAlias 或 alias 字段（向后兼容）
       const {
         baseEntity,
@@ -433,6 +457,97 @@ export class DataLoaderService {
     } catch (error) {
       this.logger.error(`加载普通复查数据失败: ${error.message}`);
       return [];
+    }
+  }
+
+  /**
+   * 使用原生 SQL 加载数据
+   * @param rawSql - 原生 SQL 查询语句
+   * @param params - 参数对象（用于替换 SQL 中的占位符）
+   * @returns 查询结果
+   */
+  private async loadWithRawSql(
+    rawSql: string,
+    params: { orderId?: number; testTime?: string } = {}
+  ): Promise<any> {
+    try {
+      this.logger.debug(`执行原生 SQL 查询`);
+
+      // 替换 SQL 中的占位符
+      let processedSql = rawSql;
+
+      // 替换 :orderId 占位符
+      if (params.orderId) {
+        processedSql = processedSql.replace(
+          /:orderId/g,
+          params.orderId.toString()
+        );
+      }
+
+      // 替换时间相关的占位符（用于测试场景）
+      if (params.testTime) {
+        // 替换 NOW() 为测试时间
+        processedSql = processedSql.replace(
+          /NOW\(\)/gi,
+          `'${params.testTime}'`
+        );
+        // 替换 CURDATE() 为测试日期
+        processedSql = processedSql.replace(
+          /CURDATE\(\)/gi,
+          `DATE('${params.testTime}')`
+        );
+        // 替换 CURRENT_DATE 为测试日期
+        processedSql = processedSql.replace(
+          /CURRENT_DATE/gi,
+          `DATE('${params.testTime}')`
+        );
+        // 替换 CURRENT_TIMESTAMP 为测试时间
+        processedSql = processedSql.replace(
+          /CURRENT_TIMESTAMP/gi,
+          `'${params.testTime}'`
+        );
+      }
+
+      this.logger.debug(`处理后的 SQL:\n${processedSql}`);
+
+      // 执行查询
+      const results = await this.dataSource.query(processedSql);
+
+      this.logger.debug(`SQL 查询返回 ${results.length} 条记录`);
+
+      // 对于 ORDER_SYNC 类型，如果返回的是单条记录，包装成上下文对象
+      if (params.orderId && results.length > 0) {
+        // 假设 SQL 返回的第一条记录包含订单和客户信息
+        const firstRow = results[0];
+        
+        // 尝试从结果中提取客户信息
+        const context: any = {
+          order: {
+            ID: firstRow.Order_ID || firstRow.order_id || params.orderId,
+            orderCode: firstRow.Order_Code || firstRow.order_code,
+            orderTime: firstRow.Order_Time || firstRow.order_time,
+            charge: firstRow.Charge || firstRow.charge,
+          },
+          customer: {
+            ID: firstRow.Customer_ID || firstRow.customer_id,
+            name: firstRow.Customer_Name || firstRow.customer_name,
+            gender: firstRow.Gender || firstRow.gender,
+            birthday: firstRow.Birthday || firstRow.birthday,
+            email: firstRow.Email || firstRow.email,
+            address: firstRow.Address || firstRow.address,
+          },
+          // 将所有查询结果也放入上下文，供脚本使用
+          queryResults: results,
+        };
+
+        return context;
+      }
+
+      // 对于 SCHEDULED 类型，直接返回结果数组
+      return results;
+    } catch (error) {
+      this.logger.error(`执行原生 SQL 查询失败: ${error.message}`);
+      throw error;
     }
   }
 }

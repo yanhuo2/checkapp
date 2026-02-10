@@ -26,7 +26,7 @@
         </div>
     </div>
     
-    <!-- 打卡目标设置 -->
+    <!-- 打卡目标设置和推荐目标模板（已注释，后续可恢复使用）
     <div class="action-section">
         <div class="section-header">
             <h4><i class="fas fa-bullseye me-2"></i>打卡目标设置</h4>
@@ -35,14 +35,12 @@
             </button>
         </div>
         
-        <!-- 推荐目标模板 -->
         <div class="preset-goals-section">
             <h6 class="preset-goals-title">
                 <i class="fas fa-lightbulb me-2"></i>
                 推荐目标模板
             </h6>
             <div class="preset-goals-grid">
-                <!-- 血压监测目标 -->
                 <div class="preset-goal-card blood-pressure" onclick="usePresetGoal('blood-pressure')">
                     <div class="goal-header">
                         <i class="fas fa-heartbeat" style="color: #dc2626; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -55,7 +53,6 @@
                     </div>
                 </div>
                 
-                <!-- 按时服药目标 -->
                 <div class="preset-goal-card medication" onclick="usePresetGoal('medication')">
                     <div class="goal-header">
                         <i class="fas fa-pills" style="color: #059669; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -68,7 +65,6 @@
                     </div>
                 </div>
                 
-                <!-- 步行锻炼目标 -->
                 <div class="preset-goal-card walking" onclick="usePresetGoal('walking')">
                     <div class="goal-header">
                         <i class="fas fa-walking" style="color: #d97706; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -81,7 +77,6 @@
                     </div>
                 </div>
                 
-                <!-- 饮食控制目标 -->
                 <div class="preset-goal-card diet-control" onclick="usePresetGoal('diet-control')">
                     <div class="goal-header">
                         <i class="fas fa-apple-alt" style="color: #be185d; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -94,7 +89,6 @@
                     </div>
                 </div>
                 
-                <!-- 体重管理目标 -->
                 <div class="preset-goal-card weight-loss" onclick="usePresetGoal('weight-loss')">
                     <div class="goal-header">
                         <i class="fas fa-weight" style="color: #6366f1; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -107,7 +101,6 @@
                     </div>
                 </div>
                 
-                <!-- 睡眠规律目标 -->
                 <div class="preset-goal-card sleep-regular" onclick="usePresetGoal('sleep-regular')">
                     <div class="goal-header">
                         <i class="fas fa-moon" style="color: #475569; margin-right: 8px; font-size: 1.1rem;"></i>
@@ -121,20 +114,290 @@
                 </div>
             </div>
         </div>
+    </div>
+    -->
         
         <!-- 当前进行的目标 -->
         <div class="checkin-goals">
-            <h6 class="current-goals-title">
-                <i class="fas fa-target me-2"></i>
-                当前进行中的目标
-            </h6>
-            <div id="current-goals-container">
-                <!-- 动态生成当前目标 -->
+            <div class="section-header" style="margin-bottom: 15px;">
+                <h6 class="current-goals-title" style="margin: 0;">
+                    <i class="fas fa-list-check me-2"></i>
+                    客户打卡目标管理
+                </h6>
+                <button class="btn btn-primary btn-sm" onclick="addCheckinGoal()">
+                    <i class="fas fa-plus me-1"></i>新增目标
+                </button>
             </div>
-            <div id="current-checkin-goals">
+            <p class="text-muted mb-3" style="font-size: 0.85rem;">
+                <i class="fas fa-info-circle me-1"></i>
+                查看和管理客户的打卡目标，客户通过移动端应用进行实际打卡操作
+            </p>
+            <!-- 卡片式目标列表容器 -->
+            <div id="checkin-goals-cards" class="checkin-goals-cards-container">
+                <div class="text-center text-muted py-4" id="goals-loading">
+                    <i class="fas fa-spinner fa-spin me-2"></i>正在加载打卡目标...
+                </div>
+            </div>
+            <div id="current-checkin-goals" style="display: none;">
                 <!-- 用于兼容原始JS -->
             </div>
         </div>
-    </div>
     </div> <!-- 关闭 checkin-stats 容器 -->
 </div>
+
+<!-- 打卡目标详情弹窗 -->
+<div class="modal fade" id="goalDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-bullseye me-2"></i>打卡目标详情
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="goalDetailContent">
+                <!-- 动态填充 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-warning" id="editGoalBtn">
+                    <i class="fas fa-edit me-1"></i>编辑目标
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑打卡目标弹窗 -->
+<div class="modal fade" id="editGoalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-edit me-2"></i>编辑打卡目标
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-goal-id">
+                <div class="mb-3">
+                    <label class="form-label">目标类型</label>
+                    <select class="form-select" id="edit-goal-type" disabled>
+                        <option value="">请选择</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">目标数量</label>
+                    <input type="number" class="form-control" id="edit-goal-quantity" placeholder="例：8000">
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">单位</label>
+                        <select class="form-select" id="edit-goal-unit">
+                            <option value="">请选择</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">频率</label>
+                        <select class="form-select" id="edit-goal-interval">
+                            <option value="">请选择</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">比较符</label>
+                    <select class="form-select" id="edit-goal-operator">
+                        <option value=">=">大于等于 (>=)</option>
+                        <option value=">">大于 (>)</option>
+                        <option value="=">等于 (=)</option>
+                        <option value="<=">小于等于 (<=)</option>
+                        <option value="<">小于 (<)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="updateCheckinGoal()">
+                    <i class="fas fa-save me-1"></i>保存
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* 打卡目标卡片样式 */
+.checkin-goals-cards-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.checkin-goal-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.checkin-goal-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.goal-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+}
+
+.goal-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.goal-card-title .goal-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.goal-card-title .goal-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: #1e293b;
+}
+
+.goal-status-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.goal-status-badge.active {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.goal-status-badge.completed {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.goal-status-badge.expired {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.goal-card-details {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+}
+
+.goal-card-progress {
+    margin-bottom: 12px;
+}
+
+.progress-bar-custom {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.progress-bar-custom .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #34d399);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.progress-text {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.goal-card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.goal-action-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.goal-action-btn.view {
+    background: #eff6ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+
+.goal-action-btn.view:hover {
+    background: #dbeafe;
+}
+
+.goal-action-btn.edit {
+    background: #fef3c7;
+    color: #d97706;
+    border-color: #fcd34d;
+}
+
+.goal-action-btn.edit:hover {
+    background: #fde68a;
+}
+
+.goal-action-btn.delete {
+    background: #fee2e2;
+    color: #dc2626;
+    border-color: #fca5a5;
+}
+
+.goal-action-btn.delete:hover {
+    background: #fecaca;
+}
+
+.empty-goals-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #94a3b8;
+}
+
+.empty-goals-state i {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    color: #cbd5e1;
+}
+
+/* 详情弹窗内部样式 */
+.goal-detail-info .detail-row {
+    display: flex;
+    margin-bottom: 12px;
+}
+
+.goal-detail-info .detail-label {
+    font-weight: 500;
+    color: #64748b;
+    min-width: 100px;
+}
+
+.goal-detail-info .detail-value {
+    color: #1e293b;
+}
+</style>

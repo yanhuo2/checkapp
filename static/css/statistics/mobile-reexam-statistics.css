@@ -1,0 +1,88 @@
+/**
+ * 复查情况统计表 - 移动端专属样式
+ */
+
+/* 复查项整体布局 */
+.reexam-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: white;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  border-left: 3px solid #667eea;
+  transition: all 0.2s;
+}
+
+.reexam-item:active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.reexam-content {
+  flex: 1;
+}
+
+/* 复查列表项头部 */
+.reexam-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+/* 任务名称 */
+.task-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.reexam-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 复查统计信息 - 紧凑布局 */
+.reexam-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  font-size: 12px;
+  color: #718096;
+}
+
+/* 箭头图标 */
+.reexam-arrow {
+  color: #a0aec0;
+  font-size: 14px;
+  padding-left: 12px;
+  display: flex;
+  align-items: center;
+}
+
+/* 评估徽章 */
+.eval-badge {
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.eval-badge.excellent {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.eval-badge.good {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.eval-badge.average {
+  background: #fee2e2;
+  color: #b91c1c;
+}

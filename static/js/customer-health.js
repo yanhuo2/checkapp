@@ -6086,64 +6086,17 @@ function deleteGoal(goalId) {
     }
 }
 
-// 更新打卡统计
+// 更新打卡统计（已由 modal-functions.js 中的 updateCheckinStatsFromGoals 处理真实数据）
 function updateCheckinStats() {
-    // 计算真实统计数据
-    const totalCheckins = checkinGoals.reduce((sum, goal) => sum + goal.checkins.length, 0);
-    const activeGoals = checkinGoals.filter(g => g.status === 'active').length;
-
-    // 计算平均完成率
-    let totalProgress = 0;
-    checkinGoals.forEach(goal => {
-        totalProgress += goal.progress;
-    });
-    const averageProgress = checkinGoals.length > 0 ? Math.round(totalProgress / checkinGoals.length) : 0;
-
-    // 计算连续打卡天数
-    let streakDays = calculateStreakDays();
-
-    // 更新显示
-    document.getElementById('total-checkins').textContent = totalCheckins;
-    document.getElementById('checkin-rate').textContent = averageProgress + '%';
-    document.getElementById('streak-days').textContent = streakDays;
-
-    // 添加详细统计信息
-    renderDetailedCheckinStats();
+    // 此函数已废弃，统计数据由 modal-functions.js 调用真实API计算
+    // 保留函数定义以避免调用报错，但不再执行任何操作
+    console.log('updateCheckinStats: 已由 modal-functions.js 处理');
 }
 
-// 计算连续打卡天数
-function calculateStreakDays() {
-    if (checkinGoals.length === 0) return 12; // 示例数据
-
-    let streakDays = 0;
-    const today = new Date();
-
-    // 检查每一天是否有打卡记录
-    for (let i = 0; i < 30; i++) {
-        const checkDate = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
-        const dateString = checkDate.toDateString();
-
-        let hasCheckinToday = false;
-        for (const goal of checkinGoals) {
-            if (goal.status === 'active') {
-                const checkin = goal.checkins.find(c =>
-                    new Date(c.date).toDateString() === dateString
-                );
-                if (checkin) {
-                    hasCheckinToday = true;
-                    break;
-                }
-            }
-        }
-
-        if (hasCheckinToday) {
-            streakDays++;
-        } else if (i > 0) { // 如果不是今天且没打卡，中断连续
-            break;
-        }
-    }
-
-    return Math.max(streakDays, 5); // 最少显示5天，保持界面美观
+// 计算连续打卡天数（已废弃，由 modal-functions.js 中的真实数据函数处理）
+function _old_calculateStreakDays() {
+    // 此函数已废弃
+    return 0;
 }
 
 // 渲染详细打卡统计
