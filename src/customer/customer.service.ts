@@ -2,7 +2,7 @@ import { Injectable, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, Connection } from "typeorm";
 import { Customer, CustomerPhone } from "./entities/customer.entity";
-import { UserActivityLogService } from "../user-activity-log/user-activity-log.service";
+
 import * as ExcelJS from "exceljs";
 
 @Injectable()
@@ -13,7 +13,6 @@ export class CustomerService {
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
     private readonly connection: Connection,
-    private readonly userActivityLogService: UserActivityLogService
   ) { }
 
   async create(customer: Partial<Customer>): Promise<Customer> {
@@ -341,7 +340,7 @@ export class CustomerService {
     }
   }
 
-  async verifyCustomer(phone: string, password: string): Promise<any> {
+  async verifyCustomer(phone: string, password: string, name?: string): Promise<any> {
     try {
       // 通过Customer_Phone表关联查询客户信息
       const customerQuery = `
@@ -365,12 +364,27 @@ export class CustomerService {
         );
       }
 
+      let targetCustomers = customers;
+      if (name) {
+        targetCustomers = customers.filter(c => c.name === name);
+        if (targetCustomers.length === 0) {
+          throw new HttpException(
+            {
+              code: 404, // 或者 400
+              message: "未找到该姓名对应的用户",
+              data: null,
+            },
+            HttpStatus.NOT_FOUND
+          );
+        }
+      }
+
       let customer = null;
       let passwordMatched = false;
       const inputPassword = password.toUpperCase();
 
       // 遍历所有找到的客户，尝试匹配密码
-      for (const cust of customers) {
+      for (const cust of targetCustomers) {
         // 原始 customerId
         const rawCustomerId = cust.customerId;
         // 去除空格后的 customerId
@@ -397,20 +411,12 @@ export class CustomerService {
       }
       // 如果所有账户都不匹配密码
       if (!passwordMatched) {
-        // 记录登录失败日志
-        this.userActivityLogService.create({
-          phone: phone,
-          actionType: 'login',
-          actionContent: '登录失败：密码错误',
-          status: 0,
-          platform: 'miniprogram',
-          extraData: { reason: '密码不匹配' }
-        });
+
 
         throw new HttpException(
           {
             code: 401,
-            message: "密码错误_身份证后6位",
+            message: "密码错误",
             data: null,
           },
           HttpStatus.UNAUTHORIZED
@@ -494,16 +500,7 @@ export class CustomerService {
       // 添加文章URL到返回数据
       customer.articleUrl = articleUrl;
 
-      // 记录登录成功日志
-      this.userActivityLogService.create({
-        customerId: customer.ID,
-        phone: phone,
-        actionType: 'login',
-        actionContent: '登录成功',
-        status: 1,
-        platform: 'miniprogram',
-        extraData: { customerName: customer.name }
-      });
+
 
       return customer;
     } catch (error) {

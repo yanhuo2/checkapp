@@ -137,7 +137,6 @@ async function saveCheckinGoal() {
     }
 
     const goalData = {
-        phone: phone,
         customerId: parseInt(customerId),
         checkinTypeId: parseInt(document.getElementById('goal-type').value),
         quantity: parseFloat(document.getElementById('goal-quantity').value) || 0,
@@ -158,6 +157,10 @@ async function saveCheckinGoal() {
     }
     if (!goalData.intervalId) {
         alert('请选择频率');
+        return;
+    }
+    if (!goalData.quantity) {
+        alert('请输入数量');
         return;
     }
 

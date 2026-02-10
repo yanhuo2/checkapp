@@ -14,17 +14,20 @@ export class UserActivityLog {
     @Column({ name: 'action_type', type: 'varchar', length: 50, comment: '行为类型' })
     actionType: string;
 
-    @Column({ name: 'action_content', type: 'text', nullable: true, comment: '行为具体内容' })
-    actionContent: string;
+    @Column({ type: 'varchar', length: 30, nullable: true, comment: '平台' })
+    platform: string;
 
-    @Column({ type: 'tinyint', default: 1, comment: '操作状态: 1成功, 0失败' })
-    status: number;
+    @Column({ name: 'page_path', type: 'varchar', length: 255, nullable: true, comment: '页面路径' })
+    pagePath: string;
+
+    @Column({ type: 'varchar', length: 255, nullable: true, comment: '来源页面' })
+    referrer: string;
 
     @Column({ name: 'extra_data', type: 'json', nullable: true, comment: '扩展数据' })
     extraData: any;
 
-    @Column({ type: 'varchar', length: 30, nullable: true, comment: '平台' })
-    platform: string;
+    @Column({ name: 'action_time', type: 'datetime', default: () => 'CURRENT_TIMESTAMP', comment: '操作时间' })
+    actionTime: Date;
 
     @CreateDateColumn({ name: 'created_at', comment: '记录时间' })
     createdAt: Date;

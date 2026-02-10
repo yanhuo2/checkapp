@@ -28,7 +28,7 @@ import { UpdateCustomerBasicInfoDto } from './dto/update-customer-basic-info.dto
 @ApiTags('customer')
 @Controller()
 export class CustomerController {
-  constructor(private readonly customerService: CustomerService) {}
+  constructor(private readonly customerService: CustomerService) { }
 
   @Post('api/customer')
   @ApiOperation({ summary: 'Create a new customer' })
@@ -199,11 +199,18 @@ export class CustomerController {
   @ApiResponse({ status: 403, description: '账户未获得邀请' })
   @ApiResponse({ status: 404, description: '客户不存在' })
   async verifyCustomer(
+    @Body('phone') phone: string,
     @Body('username') username: string,
     @Body('password') password: string,
+    @Body('name') name?: string,
   ) {
+    // 兼容逻辑：优先使用 phone 作为手机号；如果没有 phone，则使用 username 作为手机号
+    const phoneNumber = phone || username;
+    // 兼容逻辑：优先使用 name 作为姓名；如果没有 name，且 phone 存在（说明 username 可能被用作姓名），则尝试使用 username 作为姓名
+    const verifyName = name || (phone ? username : undefined);
+
     try {
-      if (!username) {
+      if (!phoneNumber) {
         throw new HttpException(
           {
             code: 400,
@@ -226,8 +233,9 @@ export class CustomerController {
       }
 
       const customer = await this.customerService.verifyCustomer(
-        username,
+        phoneNumber,
         password,
+        verifyName,
       );
 
       return {
@@ -501,7 +509,7 @@ export class CustomerController {
     console.log('搜索客户接口被调用，参数:');
     try {
       console.log('搜索客户接口被调用，参数:', { keyword, limit });
-      
+
       if (!keyword || keyword.trim().length === 0) {
         return {
           success: true,
@@ -513,11 +521,11 @@ export class CustomerController {
       // 更严格的参数验证
       const numericLimit = Number(limit);
       const parsedLimit = isNaN(numericLimit) ? 10 : Math.max(1, Math.min(numericLimit, 100));
-      
+
       console.log('处理后的参数:', { keyword: keyword.trim(), parsedLimit });
-      
+
       const result = await this.customerService.searchCustomers(keyword.trim(), parsedLimit);
-      
+
       return {
         success: true,
         message: '搜索成功',
@@ -542,7 +550,7 @@ export class CustomerController {
   ) {
     try {
       console.log('测试搜索接口被调用');
-      
+
       return {
         success: true,
         message: '测试成功',
@@ -601,13 +609,13 @@ export class CustomerController {
   @ApiResponse({ status: 200, description: '更新成功' })
   @ApiResponse({ status: 404, description: '客户不存在' })
   async updateEnterpriseWechatSetting(
-    @Param('id') id: string, 
+    @Param('id') id: string,
     @Body() updateData: { hasEnterpriseWechat: boolean }
   ) {
     try {
       const customerId = parseInt(id);
       const result = await this.customerService.updateEnterpriseWechatSetting(
-        customerId, 
+        customerId,
         updateData.hasEnterpriseWechat
       );
       return result;
@@ -647,8 +655,8 @@ export class CustomerController {
       }
     }
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: '更新成功',
     schema: {
       properties: {
@@ -687,7 +695,7 @@ export class CustomerController {
   ) {
     try {
       const customerId = parseInt(id);
-      
+
       if (isNaN(customerId)) {
         throw new HttpException('无效的客户ID', HttpStatus.BAD_REQUEST);
       }
@@ -696,15 +704,15 @@ export class CustomerController {
       return result;
     } catch (error) {
       console.error('更新客户基本信息失败:', error);
-      
+
       if (error.message.includes('身份证号已存在') || error.message.includes('手机号已存在')) {
         throw new HttpException(error.message, HttpStatus.CONFLICT);
       }
-      
+
       if (error.message.includes('客户不存在')) {
         throw new HttpException(error.message, HttpStatus.NOT_FOUND);
       }
-      
+
       throw new HttpException(
         '更新客户基本信息失败: ' + error.message,
         HttpStatus.INTERNAL_SERVER_ERROR

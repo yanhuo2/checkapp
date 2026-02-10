@@ -28,25 +28,25 @@ async function bootstrap() {
 
   let logger: Logger;
 
- if (isProduction()) {
-   // 使用Winston日志
-   logger = app.get(WINSTON_MODULE_NEST_PROVIDER);
-   app.useLogger(logger);
-   app.flushLogs();
-   logger.log("应用程序启动中...", "Bootstrap");
+  if (isProduction()) {
+    // 使用Winston日志
+    logger = app.get(WINSTON_MODULE_NEST_PROVIDER);
+    app.useLogger(logger);
+    app.flushLogs();
+    logger.log("应用程序启动中...", "Bootstrap");
 
-   app.useGlobalFilters(new AllExceptionsFilter(logger));
+    app.useGlobalFilters(new AllExceptionsFilter(logger));
 
-   process.on("unhandledRejection", (reason: any) => {
-     const msg = reason instanceof Error ? reason.message : String(reason);
-     const stack = reason instanceof Error ? reason.stack : undefined;
-     logger.error(`UnhandledRejection: ${msg}`, stack, "Process");
-   });
+    process.on("unhandledRejection", (reason: any) => {
+      const msg = reason instanceof Error ? reason.message : String(reason);
+      const stack = reason instanceof Error ? reason.stack : undefined;
+      logger.error(`UnhandledRejection: ${msg}`, stack, "Process");
+    });
 
-   process.on("uncaughtException", (err: Error) => {
-     logger.error(`UncaughtException: ${err.message}`, err.stack, "Process");
-   });
- }
+    process.on("uncaughtException", (err: Error) => {
+      logger.error(`UncaughtException: ${err.message}`, err.stack, "Process");
+    });
+  }
 
   // 全局管道，启用类型转换
   app.useGlobalPipes(
@@ -71,7 +71,7 @@ async function bootstrap() {
   app.use('/css', express.static(join(__dirname, '..', 'public', 'css')));
   // 为JavaScript文件添加直接访问路由
   app.use('/js', express.static(join(__dirname, '..', 'public', 'js')));
-  
+
   // 删除自定义 favicon 路由，使用 /public 静态映射
 
   // 配置跨域
@@ -85,20 +85,20 @@ async function bootstrap() {
   app.use((req, res, next) => {
     // 保存原始的 send 方法
     const originalSend = res.send;
-    
+
     // 重写 send 方法
-    res.send = function(body) {
+    res.send = function (body) {
       // 只处理HTML响应
       if (typeof body === 'string' && res.getHeader('content-type')?.toString().includes('text/html')) {
         // 在</body>标签前注入脚本
         const scriptTag = '<script src="/public/js/auto-session-check.js"></script>';
         body = body.replace('</body>', `${scriptTag}</body>`);
       }
-      
+
       // 调用原始的 send 方法
       return originalSend.call(this, body);
     };
-    
+
     next();
   });
 
@@ -122,7 +122,7 @@ async function bootstrap() {
     deepScanRoutes: true, // 启用深度扫描路由
     extraModels: [], // 如果有额外的模型需要添加到Swagger文档
   });
-  
+
   // 优化Swagger UI配置
   SwaggerModule.setup('swagger', app, document, {
     swaggerOptions: {
@@ -163,3 +163,4 @@ async function bootstrap() {
   console.log('应用程序已启动：http://localhost:3000')
 }
 bootstrap();
+// Force reload for new module registration
