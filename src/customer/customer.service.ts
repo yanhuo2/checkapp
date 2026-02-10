@@ -2,6 +2,7 @@ import { Injectable, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository, Connection } from "typeorm";
 import { Customer, CustomerPhone } from "./entities/customer.entity";
+import { UserActivityLogService } from "../user-activity-log/user-activity-log.service";
 import * as ExcelJS from "exceljs";
 
 @Injectable()
@@ -11,7 +12,8 @@ export class CustomerService {
   constructor(
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
-    private readonly connection: Connection
+    private readonly connection: Connection,
+    private readonly userActivityLogService: UserActivityLogService
   ) { }
 
   async create(customer: Partial<Customer>): Promise<Customer> {
@@ -378,23 +380,8 @@ export class CustomerService {
         const passwordFromRaw = rawCustomerId.slice(-6).toUpperCase();
         const passwordFromTrimmed = trimmedCustomerId.slice(-6).toUpperCase();
 
-        console.log(`[Auth Debug] Customer ID: ${cust.ID}, Name: ${cust.name}`);
-        console.log(`[Auth Debug] Raw CustomerId: '${rawCustomerId}', length: ${rawCustomerId.length}`);
-        console.log(`[Auth Debug] Trimmed CustomerId: '${trimmedCustomerId}', length: ${trimmedCustomerId.length}`);
-        console.log(`[Auth Debug] Password from Raw: '${passwordFromRaw}'`);
-        console.log(`[Auth Debug] Password from Trimmed: '${passwordFromTrimmed}'`);
-        console.log(`[Auth Debug] Input Password: '${inputPassword}'`);
-
-        // 打印字符编码以排查隐藏字符
-        const rawCodes = [];
-        for (let i = 0; i < rawCustomerId.length; i++) {
-          rawCodes.push(rawCustomerId.charCodeAt(i));
-        }
-        console.log(`[Auth Debug] Character Codes: ${JSON.stringify(rawCodes)}`);
-
         // 我们先试着用 trim() 后的匹配，看行不行
         if (inputPassword === passwordFromTrimmed) {
-          console.log(`[Auth Debug] Password matched (using trimmed) for customer ID: ${cust.ID}`);
           customer = cust;
           passwordMatched = true;
           break;
@@ -402,23 +389,35 @@ export class CustomerService {
 
         // 兼容旧逻辑（如果不 trim）
         if (inputPassword === passwordFromRaw) {
-          console.log(`[Auth Debug] Password matched (using raw) for customer ID: ${cust.ID}`);
+          console.log(`[认证调试] 密码匹配（使用原始值）客户ID: ${cust.ID}`);
           customer = cust;
           passwordMatched = true;
           break;
         }
       }
-
+      // 如果所有账户都不匹配密码
       if (!passwordMatched) {
+        // 记录登录失败日志
+        this.userActivityLogService.create({
+          phone: phone,
+          actionType: 'login',
+          actionContent: '登录失败：密码错误',
+          status: 0,
+          platform: 'miniprogram',
+          extraData: { reason: '密码不匹配' }
+        });
+
         throw new HttpException(
           {
             code: 401,
-            message: "密码错误",
+            message: "密码错误_身份证后6位",
             data: null,
           },
           HttpStatus.UNAUTHORIZED
         );
       }
+
+
 
       if (customer.status === 0) {
         throw new HttpException(
@@ -494,6 +493,17 @@ export class CustomerService {
 
       // 添加文章URL到返回数据
       customer.articleUrl = articleUrl;
+
+      // 记录登录成功日志
+      this.userActivityLogService.create({
+        customerId: customer.ID,
+        phone: phone,
+        actionType: 'login',
+        actionContent: '登录成功',
+        status: 1,
+        platform: 'miniprogram',
+        extraData: { customerName: customer.name }
+      });
 
       return customer;
     } catch (error) {
