@@ -177,7 +177,7 @@ export class HealthSummaryService {
          FROM Checkin_Goal cg
          JOIN Checkin_Type ct ON cg.Checkin_Type_ID = ct.ID
          WHERE cg.Customer_ID = ? 
-         AND ct.Name LIKE '%饮食%') - 
+         AND ct.category = 'diet') - 
         (SELECT COALESCE(SUM(dr.calories), 0)
          FROM Diet_Record dr
          WHERE dr.Customer_ID = ?
@@ -301,7 +301,7 @@ export class HealthSummaryService {
           AND dr.Customer_ID = cg.Customer_ID
           AND DATE(dr.record_time) = ?
         WHERE cg.Customer_ID = ?
-        AND ct.Name LIKE '%饮食%'
+        AND ct.category = 'diet'
         GROUP BY cg.ID, ct.Name, ct.ID, cg.Quantity, cu.Name, cg.comparison_operator, ci.Name, ct.Icon
         ORDER BY cg.ID ASC
       `;
@@ -481,7 +481,7 @@ export class HealthSummaryService {
              FROM Checkin_Goal cg2
              JOIN Checkin_Type ct2 ON cg2.Checkin_Type_ID = ct2.ID
              WHERE cg2.Customer_ID = ?
-             AND ct2.Name LIKE '%饮食%'),
+             AND ct2.category = 'diet'),
             0
           ) as dietary_goal,
           
@@ -507,7 +507,7 @@ export class HealthSummaryService {
                FROM Checkin_Goal cg2
                JOIN Checkin_Type ct2 ON cg2.Checkin_Type_ID = ct2.ID
                WHERE cg2.Customer_ID = ?
-               AND ct2.Name LIKE '%饮食%'),
+               AND ct2.category = 'diet'),
               0
             ) THEN true
             ELSE false
