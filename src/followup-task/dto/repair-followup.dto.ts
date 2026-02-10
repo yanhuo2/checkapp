@@ -26,3 +26,21 @@ export class RepairFollowupDto {
   @IsOptional()
   dryRun?: boolean = false;
 }
+
+export class RepairSingleFollowupDto {
+  @ApiProperty({
+    description: '订单ID',
+    example: 12345,
+    required: true,
+  })
+  @IsInt()
+  orderId: number;
+
+  @ApiProperty({
+    description: '是否执行修复（true时只查询不修复）',
+    example: true,
+    required: false,
+  })
+  @IsOptional()
+  dryRun?: boolean = true;
+}

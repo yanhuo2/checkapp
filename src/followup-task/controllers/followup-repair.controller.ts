@@ -1,7 +1,7 @@
 import { Controller, Post, Body, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { FollowupRepairService, RepairStats } from '../services/followup-repair.service';
-import { RepairFollowupDto } from '../dto/repair-followup.dto';
+import { RepairFollowupDto, RepairSingleFollowupDto } from '../dto/repair-followup.dto';
 // import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard'; // 根据实际情况引入
 
 /**
@@ -11,7 +11,7 @@ import { RepairFollowupDto } from '../dto/repair-followup.dto';
 @Controller('followup-repair')
 // @UseGuards(JwtAuthGuard) // 根据需要启用认证
 export class FollowupRepairController {
-  constructor(private readonly repairService: FollowupRepairService) {}
+  constructor(private readonly repairService: FollowupRepairService) { }
 
   /**
    * 查询需要修复的订单（不执行修复）
@@ -53,6 +53,21 @@ export class FollowupRepairController {
       success: true,
       message: dto.dryRun ? '查询完成（未执行修复）' : '修复任务已提交到队列',
       data: stats,
+    };
+  }
+
+  /**
+   * 修复单个订单
+   */
+  @Post('repair-one')
+  @ApiOperation({ summary: '修复单个订单' })
+  @ApiResponse({ status: 200, description: '操作成功' })
+  async repairOne(@Body() dto: RepairSingleFollowupDto) {
+    const result = await this.repairService.repairSingleOrder(dto.orderId, dto.dryRun);
+
+    return {
+      success: true,
+      data: result,
     };
   }
 
