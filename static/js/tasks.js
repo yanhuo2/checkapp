@@ -16,11 +16,30 @@ const TASK_STATUS_MAP = {
  * 格式化通话时长
  */
 function formatCallDuration(seconds) {
-    if (!seconds) return '';
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    return [hours, minutes, secs].map(v => v.toString().padStart(2, '0')).join(':');
+    if (!seconds || seconds <= 0) return '-';
+
+    seconds = parseInt(seconds);
+    if (isNaN(seconds)) return '-';
+
+    if (seconds < 60) {
+        return `${seconds}秒`;
+    }
+
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+
+    if (minutes < 60) {
+        return remainingSeconds > 0 ? `${minutes}分${remainingSeconds}秒` : `${minutes}分`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+
+    let result = `${hours}小时`;
+    if (remainingMinutes > 0) result += `${remainingMinutes}分`;
+    if (remainingSeconds > 0) result += `${remainingSeconds}秒`;
+
+    return result;
 }
 
 /**
@@ -693,8 +712,7 @@ async function switchDataSource(useLocalAPI = true) {
                 bizType: savedState.filters.bizType || '',
                 subBizType: savedState.filters.subBizType || '',
                 groupId: savedState.filters.groupId || '',
-                groupName: savedState.filters.groupName || '',
-                tag: savedState.filters.tag || ''
+                groupName: savedState.filters.groupName || ''
             };
             // 同步到表单输入（如果元素已存在）
             try {
@@ -761,8 +779,7 @@ async function switchDataSource(useLocalAPI = true) {
                 bizType: '',
                 subBizType: '',
                 groupId: '',
-                groupName: '',
-                tag: ''
+                groupName: ''
             };
         }
 
@@ -1271,11 +1288,6 @@ function buildQueryParams(options = {}) {
         params.append('groupName', options.groupName);
     }
 
-    // 🔧 添加标签筛选参数（模糊搜索）
-    if (options.tag) {
-        params.append('tag', options.tag);
-    }
-
     // 添加分页参数
     if (options.page !== undefined && options.page !== null) {
         params.append('page', options.page.toString());
@@ -1330,7 +1342,6 @@ async function fetchTaskList(options = {}) {
             subBizType: currentFilters.subBizType,
             groupId: currentFilters.groupId,
             groupName: currentFilters.groupName,
-            tag: currentFilters.tag,  // 🔧 添加标签筛选参数
             ...options  // 传入的 options 会覆盖上面的默认值
         };
 
@@ -1376,7 +1387,6 @@ function buildStatisticsQueryParams(filters = {}) {
         customerPhone: filters.customerPhone,
         bizType: filters.bizType,
         subBizType: filters.subBizType,
-        tag: filters.tag,  // 🔧 添加标签筛选参数
         useDefaultDateRange: true  // 统计接口需要默认日期范围
     });
     console.log('🔧 buildStatisticsQueryParams 输出:', queryString);
@@ -2273,7 +2283,6 @@ async function renderTaskList(tasks, taskCategory = null) {
             'phone',
             // bizType / subBizType 默认不显示（用户可选）
             'status',
-            'tags',
             'lastCallTime',
             'callDuration',
             'staff',
@@ -2337,12 +2346,6 @@ async function renderTaskList(tasks, taskCategory = null) {
                 if (visibleColumns.includes('status')) {
                     cells.push(`<td><span class="status-badge ${status.class}"><i class="fas fa-circle"></i> ${status.text}</span></td>`);
                 }
-                if (visibleColumns.includes('tags')) {
-                    const tagsHtml = task.tags && Array.isArray(task.tags) && task.tags.length > 0
-                        ? task.tags.map(tag => `<span class="task-tag-badge">${tag}</span>`).join('')
-                        : '<span class="text-muted small">无标签</span>';
-                    cells.push(`<td class="task-tags-cell"><div class="task-tags-container">${tagsHtml}</div></td>`);
-                }
                 if (visibleColumns.includes('lastCallTime')) {
                     cells.push(`<td>${formatDateTime(task.last_call_time)}</td>`);
                 }
@@ -2396,7 +2399,6 @@ async function renderTaskList(tasks, taskCategory = null) {
             bizType: '体检类型',
             subBizType: '体检类别',
             status: '任务状态',
-            tags: '标签',
             lastCallTime: '上次拨打时间',
             callDuration: '通话时长',
             staff: '健管师',
@@ -3302,8 +3304,7 @@ function clearFilters() {
         bizType: '',
         subBizType: '',
         groupId: '',
-        groupName: '',
-        tag: ''
+        groupName: ''
     };
 
     // 清除卡片筛选条件
