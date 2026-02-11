@@ -436,4 +436,84 @@ export class FollowupTaskController {
   async generateFollowupTask(@Body() body: { orderId: number }) {
     return this.followupTaskGeneratorService.generateFollowupTask(body.orderId);
   }
+
+  @Post("check-merged-task-priority")
+  @ApiOperation({ summary: "检查合并任务的优先级问题（不修复，仅查看）" })
+  @ApiResponse({
+    status: 200,
+    description: "检查成功",
+    schema: {
+      type: "object",
+      properties: {
+        totalMergedTasks: { type: "number", description: "合并任务总数" },
+        inconsistentCount: { type: "number", description: "优先级不一致的任务数" },
+        details: {
+          type: "array",
+          description: "不一致的任务详情",
+          items: {
+            type: "object",
+            properties: {
+              taskId: { type: "number" },
+              customerId: { type: "number" },
+              currentDictId: { type: "number" },
+              currentDictName: { type: "string" },
+              currentPriority: { type: "number" },
+              highestPriorityDictId: { type: "number" },
+              highestPriorityDictName: { type: "string" },
+              highestPriority: { type: "number" },
+              sourceCount: { type: "number" },
+              sources: { type: "array" },
+            },
+          },
+        },
+      },
+    },
+  })
+  async checkMergedTaskPriority(): Promise<{
+    totalMergedTasks: number;
+    inconsistentCount: number;
+    details: any[];
+  }> {
+    return this.FollowupTaskService.checkMergedTaskPriority();
+  }
+
+  @Post("fix-merged-task-priority")
+  @ApiOperation({ summary: "修复合并任务的优先级 - 将dict_id更新为最高优先级的任务类型" })
+  @ApiResponse({
+    status: 200,
+    description: "修复成功",
+    schema: {
+      type: "object",
+      properties: {
+        checkedCount: { type: "number", description: "检查的任务数量" },
+        fixedCount: { type: "number", description: "修复的任务数量" },
+        details: {
+          type: "array",
+          description: "修复详情",
+          items: {
+            type: "object",
+            properties: {
+              taskId: { type: "number" },
+              customerId: { type: "number" },
+              oldDictId: { type: "number" },
+              oldDictName: { type: "string" },
+              oldPriority: { type: "number" },
+              newDictId: { type: "number" },
+              newDictName: { type: "string" },
+              newPriority: { type: "number" },
+              sourceCount: { type: "number" },
+            },
+          },
+        },
+      },
+    },
+  })
+  @ApiResponse({ status: 403, description: "权限不足" })
+  async fixMergedTaskPriority(): Promise<{
+    checkedCount: number;
+    fixedCount: number;
+    details: any[];
+  }> {
+    return this.FollowupTaskService.fixMergedTaskPriority();
+  }
 }
