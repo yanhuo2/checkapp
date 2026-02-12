@@ -180,14 +180,26 @@
           <i class="fas fa-edit"></i> 提示词配置
         </div>
         <div class="version-select-group">
-          <div class="prompt-label"><i class="fas fa-list"></i> 选择版本</div>
-          <div class="version-actions">
-            <select id="versionSelect" class="version-select" style="flex: 1;">
-              <option value="">请选择已保存的版本...</option>
-            </select>
-            <button id="deleteVersionBtn" class="btn-delete" style="display: none;" title="删除版本">
-              <i class="fas fa-trash"></i>
-            </button>
+          <div style="display: flex; gap: 15px;">
+            <div style="flex: 1;">
+              <div class="prompt-label"><i class="fas fa-list"></i> 选择版本</div>
+              <div class="version-actions">
+                <select id="versionSelect" class="version-select" style="flex: 1;">
+                  <option value="">请选择已保存的版本...</option>
+                </select>
+                <button id="deleteVersionBtn" class="btn-delete" style="display: none;" title="删除版本">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+            
+            <div style="flex: 1;">
+              <div class="prompt-label"><i class="fas fa-robot"></i> 选择模型</div>
+              <select id="modelSelect" class="version-select" style="flex: 1;">
+                <option value="deepseek">DeepSeek (默认)</option>
+                <option value="baichuan">百川模型</option>
+              </select>
+            </div>
           </div>
         </div>
         <div class="prompt-group">
@@ -323,7 +335,10 @@
       if(previewEditor){previewEditor.setContent('');}
       // 关闭预览模态框（如果打开着）
       document.getElementById('previewModal').classList.remove('show');
-      const stylePrompt=document.getElementById('stylePrompt').value.trim();const requestData={orderId:selectedCustomer.orderId,customerId:selectedCustomer.customerId,source:'manual_click',fieldsInfo:'',skipSave:true,customPrompts:{mainPrompt:mainPrompt||'请生成专业的随访话术',stylePrompt:stylePrompt||'语气要温和亲切'},features:{skipHealthAnalysis:true,skipReferral:true}};console.log('调用工作流参数:',requestData);showLoading();try{const response=await fetch('/api/workflow/process-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestData)});if(!response.ok){throw new Error('生成话术请求失败');}const result=await response.json();console.log('工作流返回结果:',result);if(result.success&&result.followupScript?.data){generatedScript=result.followupScript.data;document.getElementById('previewBtn').classList.add('show');showSuccess('话术生成成功！点击「预览话术」查看');}else{showError(result.message||'生成失败，请重试');}}catch(error){console.error('生成话术失败:',error);showError('网络错误：'+error.message);}finally{hideLoading();}}
+      const stylePrompt=document.getElementById('stylePrompt').value.trim();
+      // 获取选择的模型类型
+      const modelType = document.getElementById('modelSelect').value;
+      const requestData={orderId:selectedCustomer.orderId,customerId:selectedCustomer.customerId,source:'manual_click',fieldsInfo:'',skipSave:true,customPrompts:{mainPrompt:mainPrompt||'请生成专业的随访话术',stylePrompt:stylePrompt||'语气要温和亲切'},features:{skipHealthAnalysis:true,skipReferral:true},modelType:modelType};console.log('调用工作流参数:',requestData);showLoading();try{const response=await fetch('/api/workflow/process-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestData)});if(!response.ok){throw new Error('生成话术请求失败');}const result=await response.json();console.log('工作流返回结果:',result);if(result.success&&result.followupScript?.data){generatedScript=result.followupScript.data;document.getElementById('previewBtn').classList.add('show');showSuccess('话术生成成功！点击「预览话术」查看');}else{showError(result.message||'生成失败，请重试');}}catch(error){console.error('生成话术失败:',error);showError('网络错误：'+error.message);}finally{hideLoading();}}
     function openPreview(){if(!generatedScript){showError('没有可预览的话术');return;}if(previewEditor){previewEditor.setContent(generatedScript);}document.getElementById('previewModal').classList.add('show');}
     function closePreview(){document.getElementById('previewModal').classList.remove('show');}
     async function loadTemplateVersions(){try{const response=await fetch('/api/script-prompt-template');if(!response.ok){throw new Error('获取版本列表失败');}const result=await response.json();if(result.success){templateVersions=result.data||[];renderVersionSelect();}else{showError(result.message||'获取版本列表失败');}}catch(error){console.error('加载版本列表失败:',error);showError('加载版本列表失败：'+error.message);}}

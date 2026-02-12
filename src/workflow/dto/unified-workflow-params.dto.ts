@@ -113,6 +113,15 @@ export class UnifiedWorkflowParams {
   source: WorkflowCallSource;
 
   @ApiProperty({
+    description: '模型类型',
+    example: 'deepseek',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  modelType?: string;
+
+  @ApiProperty({
     description: '是否跳过数据库保存（只生成结果不保存）',
     example: false,
     required: false,

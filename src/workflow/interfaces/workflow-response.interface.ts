@@ -22,12 +22,20 @@ export interface ReferralReason {
  * 统一工作流响应数据结构接口
  */
 export interface WorkflowResponse {
-  /** 健康分析结果 */
-  text?: any;
-  /** 随访话术内容 */
-  scriptText?: string;
-  /** 一建转诊 原因 */
-  referral_reasons?: string;
+  text?: string; // 健康分析文本
+  scriptText?: string; // 随访话术文本
+  referral_reasons?: string; // 转诊原因
+
+  // AB类异常分类数据(新格式)
+  ABJSON?: string | {
+    abnormal_a_lab?: string | any; // A类检验异常
+    abnormal_a_imaging?: string | any; // A类影像异常
+    abnormal_b_lab?: string | any; // B类检验异常
+    abnormal_b_imaging?: string | any; // B类影像异常
+  };
+
+  // 允许其他动态字段
+  [key: string]: any;
 }
 
 /**

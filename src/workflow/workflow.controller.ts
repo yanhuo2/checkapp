@@ -18,7 +18,7 @@ import { UnifiedWorkflowResult } from './dto/unified-workflow-result.dto';
 export class WorkflowController {
   private readonly logger = new Logger(WorkflowController.name);
 
-  constructor(private readonly workflowService: WorkflowService) {}
+  constructor(private readonly workflowService: WorkflowService) { }
 
   /**
    * 处理订单的统一工作流
@@ -56,6 +56,38 @@ export class WorkflowController {
         orderId: params.orderId?.toString() || 'unknown',
         error: error.message,
         message: `统一工作流处理失败: ${error.message}`,
+      };
+    }
+  }
+
+  /**
+   * 处理订单的AB类异常检测
+   */
+  @ApiOperation({
+    summary: '处理订单的AB类异常检测',
+    description: '专门用于生成AB类异常数据，使用独立的API Key',
+  })
+  @ApiResponse({
+    status: 200,
+    description: '处理成功',
+    type: UnifiedWorkflowResult,
+  })
+  @Post('process-ab-detection')
+  async processAbDetection(
+    @Body() params: UnifiedWorkflowParams
+  ): Promise<UnifiedWorkflowResult> {
+    try {
+      this.logger.log(`接收到AB类异常检测请求，订单ID: ${params.orderId}，调用来源: ${params.source}`);
+      const result = await this.workflowService.processAbnormalDetection(params);
+      this.logger.log(`AB类异常检测处理完成: ${JSON.stringify(result)}`);
+      return result;
+    } catch (error) {
+      this.logger.error(`AB类异常检测处理异常: ${error.message}`, error.stack);
+      return {
+        success: false,
+        orderId: params.orderId?.toString() || 'unknown',
+        error: error.message,
+        message: `AB类异常检测处理失败: ${error.message}`,
       };
     }
   }
