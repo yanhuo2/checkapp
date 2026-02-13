@@ -434,17 +434,11 @@ export class WorkflowService {
       // 先解析ABJSON字段
       let abData: any;
       if (typeof results.ABJSON === 'string') {
-        try {
-          abData = JSON.parse(results.ABJSON);
-        } catch (parseError) {
-          this.logger.error(`解析ABJSON失败: ${parseError.message}`);
-          return;
-        }
+        abData = JSON.parse(results.ABJSON); // 解析失败直接抛出，触发重试
       } else if (typeof results.ABJSON === 'object') {
         abData = results.ABJSON;
       } else {
-        this.logger.warn('ABJSON字段不存在或格式不正确');
-        return;
+        throw new Error('ABJSON字段不存在或格式不正确');
       }
 
       this.logger.log('开始处理AB类异常数据');
@@ -455,6 +449,9 @@ export class WorkflowService {
         { key: 'abnormal_b_lab', type: 'B' as const, category: 'lab' as const },
         { key: 'abnormal_b_imaging', type: 'B' as const, category: 'imaging' as const },
       ];
+
+      // 收集处理失败的分类，循环结束后统一抛出
+      const failedCategories: string[] = [];
 
       for (const { key, type, category } of categories) {
         const data = abData[key];
@@ -503,8 +500,14 @@ export class WorkflowService {
             `处理${type}类${category}异常失败: ${error.message}`,
             error.stack,
           );
-          // 继续处理其他类型,不抛出异常
+          // 记录失败但继续处理其他类型，最后统一抛出
+          failedCategories.push(`${type}类${category}`);
         }
+      }
+
+      // 如果有任何分类处理失败，抛出错误以触发队列重试
+      if (failedCategories.length > 0) {
+        throw new Error(`以下分类处理失败: ${failedCategories.join(', ')}`);
       }
     } catch (error) {
       this.logger.error(`处理AB类异常分类失败: ${error.message}`, error.stack);
@@ -563,10 +566,11 @@ export class WorkflowService {
 
       // 5. 只处理AB类异常分类结果
       if (workflowResult?.ABJSON) {
+        const targetCustomerId = params.customerId || await this.getCustomerIdFromOrder(params.orderId);
         await this.processAbnormalClassifications(
           { ...workflowResult, text: '', scriptText: '', referral_reasons: [] }, // 构造一个只包含ABJSON的响应对象
           params.orderId,
-          params.customerId
+          targetCustomerId
         );
       } else {
         this.logger.warn(`AB检测工作流未返回ABJSON数据`);
