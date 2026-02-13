@@ -2637,5 +2637,271 @@ export class FollowupTaskService {
       return `${year}年${month}月${day}日 周${weekDay}`;
     }
   }
-}
 
+  /**
+   * 检查合并任务的优先级问题（不修复，仅查看）
+   * 查找那些有多个来源（发生过合并）但 dict_id 不是最高优先级的任务
+   */
+  async checkMergedTaskPriority(): Promise<{
+    totalMergedTasks: number;
+    inconsistentCount: number;
+    details: any[];
+  }> {
+    this.logger.log('开始检查合并任务的优先级问题...');
+
+    try {
+      // 查询所有有多个来源的任务（即发生过合并的任务）
+      const query = `
+        SELECT 
+          ft.id AS task_id,
+          ft.customer_id,
+          ft.dict_id AS current_dict_id,
+          ftd.name AS current_dict_name,
+          ftd.code AS current_dict_code,
+          COALESCE(ftd.merge_priority, 0) AS current_priority,
+          COUNT(fts.id) AS source_count,
+          GROUP_CONCAT(fts.task_dict_code ORDER BY fts.create_time SEPARATOR ', ') AS source_codes,
+          GROUP_CONCAT(fts.task_dict_name ORDER BY fts.create_time SEPARATOR ', ') AS source_names,
+          GROUP_CONCAT(CONCAT(fts.task_dict_code, ':', fts.task_dict_name) ORDER BY fts.create_time SEPARATOR ' | ') AS source_details
+        FROM Followup_Task ft
+        INNER JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+        INNER JOIN Followup_Task_Source fts ON ft.id = fts.task_id
+        WHERE ft.notes IS NOT NULL 
+          AND ft.notes LIKE '%data-priority%'
+        GROUP BY ft.id, ft.customer_id, ft.dict_id, ftd.name, ftd.code, COALESCE(ftd.merge_priority, 0)
+        HAVING source_count > 1
+        ORDER BY ft.create_time DESC
+      `;
+
+      const mergedTasks = await this.FollowupTaskRepository.query(query);
+      this.logger.log(`找到 ${mergedTasks.length} 个合并任务`);
+
+      const inconsistentTasks = [];
+
+      // 对每个合并任务，检查其来源中是否有更高优先级的任务类型
+      for (const task of mergedTasks) {
+        // 获取该任务所有来源的任务类型及其优先级
+        // 排序规则：merge_priority 从大到小，NULL 视为 0（最低优先级）
+        const sourcesQuery = `
+          SELECT DISTINCT
+            fts.task_dict_code,
+            fts.task_dict_name,
+            COALESCE(ftd.merge_priority, 0) AS merge_priority
+          FROM Followup_Task_Source fts
+          LEFT JOIN Followup_Task_Dict ftd ON fts.task_dict_code COLLATE utf8mb4_unicode_ci = ftd.code COLLATE utf8mb4_unicode_ci
+          WHERE fts.task_id = ?
+          ORDER BY COALESCE(ftd.merge_priority, 0) DESC
+        `;
+
+        const sources = await this.FollowupTaskRepository.query(sourcesQuery, [
+          task.task_id,
+        ]);
+
+        // 找出最高优先级（排序后第一个就是最高优先级）
+        // 注意：merge_priority 已经通过 COALESCE 转换，NULL 变成了 0
+        const highestPrioritySource = sources[0];
+        const highestPriority = parseInt(highestPrioritySource?.merge_priority) || 0;
+        const currentPriority = parseInt(task.current_priority) || 0;
+
+        // 如果当前任务的优先级不是最高的，说明存在问题
+        if (highestPriority > currentPriority) {
+          inconsistentTasks.push({
+            taskId: task.task_id,
+            customerId: task.customer_id,
+            currentDictId: task.current_dict_id,
+            currentDictName: task.current_dict_name,
+            currentDictCode: task.current_dict_code,
+            currentPriority: currentPriority,
+            highestPriorityDictCode: highestPrioritySource.task_dict_code,
+            highestPriorityDictName: highestPrioritySource.task_dict_name,
+            highestPriority: highestPriority,
+            sourceCount: task.source_count,
+            sources: sources.map(s => ({
+              code: s.task_dict_code,
+              name: s.task_dict_name,
+              priority: parseInt(s.merge_priority) || 0,
+            })),
+          });
+        }
+      }
+
+      this.logger.log(
+        `检查完成：总合并任务数=${mergedTasks.length}，优先级不一致=${inconsistentTasks.length}`
+      );
+
+      return {
+        totalMergedTasks: mergedTasks.length,
+        inconsistentCount: inconsistentTasks.length,
+        details: inconsistentTasks,
+      };
+    } catch (error) {
+      this.logger.error(`检查合并任务优先级失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 修复合并任务的优先级
+   * 将 dict_id 更新为来源中最高优先级的任务类型
+   * 同时会重新排序备注，确保高优先级的备注显示在前面
+   */
+  async fixMergedTaskPriority(): Promise<{
+    checkedCount: number;
+    fixedCount: number;
+    details: any[];
+  }> {
+    this.logger.log('开始修复合并任务的优先级...');
+
+    try {
+      // 先检查有哪些任务需要修复
+      const checkResult = await this.checkMergedTaskPriority();
+
+      if (checkResult.inconsistentCount === 0) {
+        this.logger.log('没有需要修复的任务');
+        return {
+          checkedCount: checkResult.totalMergedTasks,
+          fixedCount: 0,
+          details: [],
+        };
+      }
+
+      const fixedDetails = [];
+
+      // 逐个修复
+      for (const task of checkResult.details) {
+        try {
+          // 查找最高优先级的任务字典
+          const highestDictQuery = `
+            SELECT id, code, name, merge_priority
+            FROM Followup_Task_Dict
+            WHERE code = ?
+            LIMIT 1
+          `;
+
+          const highestDictResult = await this.FollowupTaskRepository.query(
+            highestDictQuery,
+            [task.highestPriorityDictCode]
+          );
+
+          if (!highestDictResult || highestDictResult.length === 0) {
+            this.logger.warn(
+              `未找到任务类型: ${task.highestPriorityDictCode}，跳过任务 ${task.taskId}`
+            );
+            continue;
+          }
+
+          const highestDict = highestDictResult[0];
+
+          // 确保 merge_priority 是有效的数字
+          const mergePriority = parseInt(highestDict.merge_priority) || 0;
+
+          // 更新任务的 dict_id 和 weight_score
+          const updateQuery = `
+            UPDATE Followup_Task
+            SET 
+              dict_id = ?,
+              weight_score = ?,
+              update_time = NOW()
+            WHERE id = ?
+          `;
+
+          await this.FollowupTaskRepository.query(updateQuery, [
+            highestDict.id,
+            mergePriority,
+            task.taskId,
+          ]);
+
+          // 重新排序备注（如果有备注的话）
+          await this.resortTaskNotes(task.taskId);
+
+          fixedDetails.push({
+            taskId: task.taskId,
+            customerId: task.customerId,
+            oldDictId: task.currentDictId,
+            oldDictName: task.currentDictName,
+            oldPriority: task.currentPriority,
+            newDictId: highestDict.id,
+            newDictName: highestDict.name,
+            newPriority: highestDict.merge_priority,
+            sourceCount: task.sourceCount,
+          });
+
+          this.logger.log(
+            `✅ 修复任务 ${task.taskId}: ${task.currentDictName}(${task.currentPriority}) -> ${highestDict.name}(${highestDict.merge_priority})`
+          );
+        } catch (error) {
+          this.logger.error(
+            `修复任务 ${task.taskId} 失败: ${error.message}`,
+            error.stack
+          );
+        }
+      }
+
+      this.logger.log(
+        `修复完成：检查了 ${checkResult.totalMergedTasks} 个合并任务，修复了 ${fixedDetails.length} 个`
+      );
+
+      return {
+        checkedCount: checkResult.totalMergedTasks,
+        fixedCount: fixedDetails.length,
+        details: fixedDetails,
+      };
+    } catch (error) {
+      this.logger.error(`修复合并任务优先级失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 重新排序任务的备注，按 merge_priority 从高到低排序
+   * @param taskId 任务ID
+   */
+  private async resortTaskNotes(taskId: number): Promise<void> {
+    try {
+      // 获取任务及其备注
+      const task = await this.FollowupTaskRepository.findOne({
+        where: { id: taskId },
+      });
+
+      if (!task || !task.notes || !task.notes.includes('data-priority')) {
+        return; // 没有备注或没有新格式备注，跳过
+      }
+
+      // 解析备注块
+      const noteBlockRegex = /<div\s+data-priority="(\d+)"[^>]*>[\s\S]*?<\/div>\s*<\/div>/g;
+      const blocks: Array<{ priority: number; html: string }> = [];
+      let match;
+
+      while ((match = noteBlockRegex.exec(task.notes)) !== null) {
+        blocks.push({
+          priority: parseInt(match[1], 10),
+          html: match[0],
+        });
+      }
+
+      if (blocks.length <= 1) {
+        return; // 只有一个或没有备注块，无需排序
+      }
+
+      // 按优先级从高到低排序
+      blocks.sort((a, b) => b.priority - a.priority);
+
+      // 重新组合备注
+      const sortedNotes = blocks.map(b => b.html).join('\n');
+
+      // 更新任务备注
+      await this.FollowupTaskRepository.update(taskId, {
+        notes: sortedNotes,
+        update_time: new Date(),
+      });
+
+      this.logger.debug(`任务 ${taskId} 的备注已重新排序`);
+    } catch (error) {
+      this.logger.error(
+        `重新排序任务 ${taskId} 的备注失败: ${error.message}`,
+        error.stack
+      );
+      // 不抛出错误，避免影响主流程
+    }
+  }
+}
