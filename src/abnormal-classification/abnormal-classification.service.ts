@@ -38,8 +38,8 @@ export class AbnormalClassificationService {
         items: Array<{ itemName: string; result: string; reason: string }>,
     ): Promise<AbnormalClassificationBatch> {
         try {
-            // 1. 检查是否已存在相同的批次记录
-            const existingBatch = await this.batchRepository.findOne({
+            // 1. 检查是否已存在相同的批次记录，如果存在则先删除（级联删除item）
+            const existingBatches = await this.batchRepository.find({
                 where: {
                     orderId,
                     customerId,
@@ -48,11 +48,14 @@ export class AbnormalClassificationService {
                 },
             });
 
-            if (existingBatch) {
+            if (existingBatches.length > 0) {
+                const batchIds = existingBatches.map(b => b.id);
                 this.logger.warn(
-                    `批次已存在，跳过保存: OrderID=${orderId}, Type=${classificationType}, Category=${examCategory}, BatchID=${existingBatch.id}`,
+                    `发现${existingBatches.length}条重复批次 [${batchIds.join(',')}]，将先删除再重新创建: OrderID=${orderId}, Type=${classificationType}, Category=${examCategory}`,
                 );
-                return existingBatch;
+                // 删除batch即可，item会通过ON DELETE CASCADE自动删除
+                await this.batchRepository.remove(existingBatches);
+                this.logger.log(`已删除旧批次 [${batchIds.join(',')}] 及其关联明细`);
             }
 
             // 2. 创建批次记录
