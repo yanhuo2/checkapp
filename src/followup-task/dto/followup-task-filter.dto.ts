@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsOptional, IsString, IsDateString, IsNumber, IsInt, Min, IsArray } from "class-validator";
+import { IsOptional, IsString, IsDateString, IsNumber, IsInt, Min, IsArray, ValidateIf } from "class-validator";
 import { Transform, Type } from "class-transformer";
 
 /**
@@ -138,6 +138,19 @@ export class FollowupTaskFilterDto {
   @IsOptional()
   @IsString()
   contactMethod?: string;
+
+  @ApiProperty({
+    description: "AB类筛选",
+    required: false,
+    example: ["A", "B"],
+  })
+  @IsOptional()
+  @ValidateIf((dto: FollowupTaskFilterDto) => typeof dto.abnormalClass === "string")
+  @IsString()
+  @ValidateIf((dto: FollowupTaskFilterDto) => Array.isArray(dto.abnormalClass))
+  @IsArray()
+  @IsString({ each: true })
+  abnormalClass?: string | string[];
 
   @ApiProperty({
     description: "页码",

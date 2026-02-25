@@ -86,9 +86,9 @@ export class ReferralReasonAnalysis {
    */
   @Column({
     type: "enum",
-    enum: ["manual", "ai", "system"],
+    enum: ["manual", "ai", "system", "ab_classification"],
     default: "manual",
-    comment: "来源：manual-手动, ai-AI生成, system-系统自动",
+    comment: "来源：manual-手动, ai-AI生成, system-系统自动, ab_classification-AB类异常判定",
   })
   source: string;
 

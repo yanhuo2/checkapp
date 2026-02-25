@@ -28,6 +28,15 @@ export class FollowupTaskService {
     private followupTaskOperationLogRepository: Repository<FollowupTaskOperationLog>,
   ) { }
 
+  /**
+   * 规范化 AB 类筛选参数，兼容 string / string[] / 逗号分隔。
+   */
+  private normalizeAbnormalClass(input?: string | string[]): string[] {
+    if (!input) return [];
+    const values = Array.isArray(input) ? input : String(input).split(",");
+    return values.map((v) => String(v).trim()).filter((v) => v === "A" || v === "B");
+  }
+
 
   async create(
     createFollowupTaskDto: CreateFollowupTaskDto
@@ -347,6 +356,19 @@ export class FollowupTaskService {
       queryParams.push(filterDto.contactMethod);
     }
 
+    // AB类筛选
+    const abnormalClassValues = this.normalizeAbnormalClass(filterDto.abnormalClass);
+    if (abnormalClassValues.length > 0) {
+      const placeholders = abnormalClassValues.map(() => "?").join(", ");
+      whereConditions.push(`EXISTS (
+        SELECT 1 FROM abnormal_classification_batch acb
+        WHERE acb.customer_id = t.customer_id
+        AND acb.order_id = t.order_id
+        AND acb.classification_type IN (${placeholders})
+      )`);
+      queryParams.push(...abnormalClassValues);
+    }
+
     const whereClause =
       whereConditions.length > 0
         ? "WHERE " + whereConditions.join(" AND ")
@@ -445,7 +467,13 @@ export class FollowupTaskService {
         COALESCE(fr.call_duration, tr.duration) as latest_call_duration,
         fr.contact_result as latest_contact_result,
         fr.customer_cooperation,
-        latest_script.updated_at as script_updated_at
+        latest_script.updated_at as script_updated_at,
+        (SELECT COUNT(DISTINCT acb.id) FROM abnormal_classification_batch acb 
+         WHERE acb.customer_id = t.customer_id AND acb.order_id = t.order_id 
+         AND acb.classification_type = 'A') as abnormal_a_count,
+        (SELECT COUNT(DISTINCT acb.id) FROM abnormal_classification_batch acb 
+         WHERE acb.customer_id = t.customer_id AND acb.order_id = t.order_id 
+         AND acb.classification_type = 'B') as abnormal_b_count
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
         LEFT JOIN Orders o ON t.order_id = o.ID
@@ -675,6 +703,9 @@ export class FollowupTaskService {
         last_audit_time: row.last_audit_time,
         last_audit_approved: row.last_audit_approved,
         script_updated_at: row.script_updated_at,
+        // AB类异常统计
+        abnormal_a_count: row.abnormal_a_count || 0,
+        abnormal_b_count: row.abnormal_b_count || 0,
         // 订单相关的体检类型/类别（优先主订单，其次客户最新订单）
         bizType: biz,
         subBizType: subBiz,
@@ -2488,6 +2519,19 @@ export class FollowupTaskService {
           "(o.Check_Group_Name LIKE ? OR recent_groups.group1 LIKE ? OR recent_groups.group2 LIKE ?)"
         );
         queryParams.push(likePattern, likePattern, likePattern);
+      }
+
+      // AB类筛选（与列表接口保持一致）
+      const abnormalClassValues = this.normalizeAbnormalClass(filterDto.abnormalClass);
+      if (abnormalClassValues.length > 0) {
+        const placeholders = abnormalClassValues.map(() => "?").join(", ");
+        whereConditions.push(`EXISTS (
+          SELECT 1 FROM abnormal_classification_batch acb
+          WHERE acb.customer_id = t.customer_id
+          AND acb.order_id = t.order_id
+          AND acb.classification_type IN (${placeholders})
+        )`);
+        queryParams.push(...abnormalClassValues);
       }
 
       const whereClause =

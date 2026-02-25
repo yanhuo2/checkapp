@@ -170,6 +170,51 @@ export class ReferralReasonService {
   }
 
   /**
+   * 检查订单是否已有 AB 类来源的转诊原因（避免重复）
+   */
+  async hasAbClassificationReasons(orderId: number): Promise<boolean> {
+    const count = await this.reasonRepository.count({
+      where: { orderId, source: "ab_classification" },
+    });
+    return count > 0;
+  }
+
+  /**
+   * 从 AB 类异常批次同步转诊原因（幂等，已存在则跳过）
+   */
+  async syncABClassificationReasons(
+    orderId: number,
+    batches: Array<{
+      classificationType: string;
+      examCategory: string;
+      items: Array<{ itemName: string; result: string; reason: string }>;
+    }>
+  ): Promise<void> {
+    const exists = await this.hasAbClassificationReasons(orderId);
+    if (exists) {
+      return;
+    }
+    const entities = batches.flatMap((batch) => {
+      const severity = batch.classificationType === "A" ? "high" : "medium";
+      const categoryName = batch.examCategory === "lab" ? "检验" : "影像";
+      return batch.items.map((item) =>
+        this.reasonRepository.create({
+          orderId,
+          source: "ab_classification",
+          severity,
+          healthIndicatorType: item.itemName,
+          healthIndicatorValue: item.result,
+          reasonDescription: `【${batch.classificationType}类${categoryName}异常】${item.itemName}：${item.result}`,
+          suggestion: item.reason || undefined,
+        })
+      );
+    });
+    if (entities.length > 0) {
+      await this.reasonRepository.save(entities);
+    }
+  }
+
+  /**
    * 批量为订单创建转诊原因（不删除既有数据）
    */
   async createReasonsForOrder(
@@ -199,6 +244,23 @@ export class ReferralReasonService {
       .update(ReferralReasonAnalysis)
       .set({ referralId })
       .where("orderId = :orderId", { orderId })
+      .execute();
+  }
+
+  /**
+   * 将指定 ID 的转诊原因挂接到转诊记录（支持勾选部分原因）
+   * 若 selectedIds 为空数组，则不挂接任何原因
+   */
+  async attachSelectedReasonsToReferral(
+    referralId: number,
+    selectedIds: number[]
+  ): Promise<void> {
+    if (selectedIds.length === 0) return;
+    await this.reasonRepository
+      .createQueryBuilder()
+      .update(ReferralReasonAnalysis)
+      .set({ referralId })
+      .where("id IN (:...ids)", { ids: selectedIds })
       .execute();
   }
 }

@@ -1167,8 +1167,9 @@
             padding: 6px 8px;
             background: #ffffff;
             border-radius: 6px;
-            /* min-width: 0; */
+            min-width: 0;
             border: 1px solid #e8eaed;
+            overflow: hidden;
         }
 
         .summary-label {
@@ -2076,6 +2077,11 @@
                                                 window.referralUI.loadReferralHistory();
                                             }
                                         }, 500);
+
+                                        // 转诊管理器初始化后，检查 AB 类判定是否需要显示转诊提醒
+                                        if (orderId) {
+                                            checkAndShowReferralAlert();
+                                        }
                                     })
                                     .catch(error => {
                                         console.error('获取订单失败，使用null作为订单ID:', error);
@@ -3416,31 +3422,29 @@
                             }, 1000);
                         });
 
-                        // 检查客户是否需要转诊并显示提醒标签
-                        function checkAndShowReferralAlert() {
+                        // 检查客户是否需要转诊并显示提醒标签（基于 AB 类判定结果）
+                        async function checkAndShowReferralAlert() {
                             try {
-                                console.log('🔍 开始检查转诊提醒条件...');
-
-                                // 获取当前客户ID
-                                const urlParams = new URLSearchParams(window.location.search);
-                                const customerId = urlParams.get('customerId');
-
-                                console.log('当前客户ID:', customerId);
-
-                                if (!customerId) {
-                                    console.warn('没有客户ID，跳过转诊检查');
+                                console.log('🔍 开始检查转诊提醒条件（AB类）...');
+                                const orderId = window.referralManager && window.referralManager.currentOrderId;
+                                if (!orderId) {
+                                    console.warn('没有订单ID，跳过转诊检查');
                                     return;
                                 }
-
-                                // 检查转诊条件
-                                const needsReferral = checkReferralConditions();
-                                console.log('是否需要转诊:', needsReferral);
-
-                                if (needsReferral) {
-                                    console.log('✅ 客户需要转诊，显示提醒标签');
+                                const resp = await fetch(`/api/abnormal-statistics/order/${orderId}/details`, {
+                                    credentials: 'same-origin'
+                                });
+                                if (!resp.ok) return;
+                                const json = await resp.json();
+                                const batches = json.data || json;
+                                const hasABClass = Array.isArray(batches) && batches.length > 0 &&
+                                    batches.some(b => Array.isArray(b.items) && b.items.length > 0);
+                                console.log('AB类判定结果存在:', hasABClass, '批次数:', batches.length);
+                                if (hasABClass) {
+                                    console.log('✅ 存在AB类判定结果，需要转诊');
                                     showReferralAlert();
                                 } else {
-                                    console.log('❌ 客户不需要转诊');
+                                    console.log('❌ 无AB类判定结果，不需要显示转诊提醒');
                                 }
                             } catch (error) {
                                 console.error('检查转诊条件失败:', error);

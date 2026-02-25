@@ -50,7 +50,7 @@ export class WorkflowService {
     ) { }
 
     /**
-     * 处理AB类异常分类结果
+     * 处理AB类异常分类结果，并将 AB 类判定依据同步到转诊原因表
      */
     private async processAbnormalClassifications(
         results: WorkflowResponse,
@@ -65,6 +65,13 @@ export class WorkflowService {
                 { key: 'abnormal_b_imaging', type: 'B' as const, category: 'imaging' as const },
             ];
 
+            /** 收集本次成功保存的批次，用于同步转诊原因 */
+            const savedBatches: Array<{
+                classificationType: string;
+                examCategory: string;
+                items: Array<{ itemName: string; result: string; reason: string }>;
+            }> = [];
+
             for (const { key, type, category } of categories) {
                 const data = results[key];
                 if (!data) continue;
@@ -72,13 +79,8 @@ export class WorkflowService {
                 this.logger.log(`处理${type}类${category === 'lab' ? '检验' : '影像'}异常数据`);
 
                 try {
-                    // 解析JSON数据(可能是字符串或对象)
                     const parsed = typeof data === 'string' ? JSON.parse(data) : data;
-
-                    // 提取思考过程(支持中英文字段名)
                     const thinkingProcess = parsed.thinking_process || parsed.思考过程 || '';
-
-                    // 提取项目列表(支持中英文字段名)
                     const items = parsed.items || parsed.检查项目 || [];
 
                     if (!Array.isArray(items) || items.length === 0) {
@@ -86,14 +88,12 @@ export class WorkflowService {
                         continue;
                     }
 
-                    // 格式化项目数据
                     const formattedItems = items.map(item => ({
                         itemName: item.Item || item.检查名称 || item.item_name || '',
                         result: item.result || item.检查结果 || '',
                         reason: item.reason || item.原因 || '',
                     }));
 
-                    // 保存到数据库
                     await this.abnormalClassificationService.saveBatchWithItems(
                         orderId,
                         customerId,
@@ -102,6 +102,12 @@ export class WorkflowService {
                         thinkingProcess,
                         formattedItems,
                     );
+
+                    savedBatches.push({
+                        classificationType: type,
+                        examCategory: category,
+                        items: formattedItems,
+                    });
 
                     this.logger.log(
                         `成功保存${type}类${category === 'lab' ? '检验' : '影像'}异常 ` +
@@ -112,7 +118,22 @@ export class WorkflowService {
                         `处理${type}类${category}异常失败: ${error.message}`,
                         error.stack,
                     );
-                    // 继续处理其他类型,不抛出异常
+                }
+            }
+
+            // 将 AB 类判定依据同步到转诊原因（幂等）
+            if (savedBatches.length > 0) {
+                try {
+                    await this.referralReasonService.syncABClassificationReasons(
+                        orderId,
+                        savedBatches,
+                    );
+                    this.logger.log(`AB类判定已同步到转诊原因，订单ID: ${orderId}`);
+                } catch (error) {
+                    this.logger.error(
+                        `同步AB类判定到转诊原因失败: ${error.message}`,
+                        error.stack,
+                    );
                 }
             }
         } catch (error) {
