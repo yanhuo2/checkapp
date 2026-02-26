@@ -19,6 +19,7 @@ import { FollowupTaskDictService } from 'src/followup-task-dict/followup-task-di
 import { ReferralReasonService } from '../referral/services/referral-reason.service';
 import { CreateReferralReasonDto } from '../referral/dto';
 import { AbnormalClassificationService } from '../abnormal-classification/abnormal-classification.service';
+import { SystemConfigService } from '../system-config/system-config.service';
 
 /**
  * 统一工作流处理服务
@@ -47,6 +48,7 @@ export class WorkflowService {
     private readonly aiScriptRecordRepository: Repository<AiScriptRecord>,
     private readonly referralReasonService: ReferralReasonService,
     private readonly abnormalClassificationService: AbnormalClassificationService,
+    private readonly systemConfigService: SystemConfigService,
   ) { }
 
   /**
@@ -519,6 +521,13 @@ export class WorkflowService {
   async processAbnormalDetection(
     params: UnifiedWorkflowParams
   ): Promise<UnifiedWorkflowResult> {
+    // 功能开关：从系统配置读取 followup.enable_ab_classification
+    const isEnabled = await this.systemConfigService.getConfigValue('followup.enable_ab_classification') !== false;
+    if (!isEnabled) {
+      this.logger.log('AB类异常判定功能已禁用（System_Config: followup.enable_ab_classification=false），跳过处理');
+      return { success: true, orderId: params.orderId.toString(), message: 'AB类异常判定已禁用' };
+    }
+
     try {
       this.logger.log(`开始处理订单 ${params.orderId} 的AB类异常检测，调用来源: ${params.source}`);
 

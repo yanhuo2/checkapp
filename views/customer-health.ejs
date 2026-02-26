@@ -3406,10 +3406,7 @@
                                 });
                             }
 
-                            // 延迟检查转诊提醒标签，确保页面完全加载
-                            setTimeout(function () {
-                                checkAndShowReferralAlert();
-                            }, 2000);
+                            // 转诊提醒已在 referralManager 初始化后调用，此处不重复
 
                             // 页面加载时自动加载转诊历史
                             setTimeout(function () {
@@ -3536,45 +3533,37 @@
                         }
 
                         // 显示转诊提醒标签
+                        // 防止并发调用重复创建徽章
+                        let _referralAlertShown = false;
+
                         function showReferralAlert() {
-                            console.log('🚨 显示转诊提醒标签');
+                            if (_referralAlertShown) return;
+                            _referralAlertShown = true;
 
                             // 检查是否已有多条任务提醒显示，如果有则不显示转诊提醒
                             const multipleTasksAlert = document.getElementById('multiple-tasks-alert');
                             if (multipleTasksAlert && multipleTasksAlert.style.display !== 'none') {
-                                console.log('🔔 多条任务提醒已显示，转诊提醒优先级较低，不显示');
+                                _referralAlertShown = false;
                                 return;
                             }
 
                             let badge = document.getElementById('referral-alert-badge');
-                            console.log('转诊提醒标签元素:', badge);
 
                             if (!badge) {
-                                console.log('❌ 标签不存在，尝试创建转诊提醒标签');
-
-                                // 查找客户档案标题
                                 const customerTitle = document.querySelector('h3');
                                 if (customerTitle && customerTitle.textContent.includes('客户档案')) {
-                                    console.log('找到客户档案标题，创建转诊提醒标签');
-
-                                    // 创建转诊提醒标签
                                     badge = document.createElement('span');
                                     badge.id = 'referral-alert-badge';
                                     badge.className = 'badge bg-danger ms-2';
                                     badge.style.display = 'inline-block';
                                     badge.innerHTML = '<i class="fas fa-hospital-alt me-1"></i>需要转诊';
-
-                                    // 将标签添加到标题后面
                                     customerTitle.appendChild(badge);
-
-                                    console.log('✅ 转诊提醒标签已创建并添加');
                                 } else {
-                                    console.error('❌ 找不到客户档案标题，无法创建转诊提醒标签');
+                                    _referralAlertShown = false;
                                     return;
                                 }
                             } else {
                                 badge.style.display = 'inline-block';
-                                console.log('✅ 转诊提醒标签已显示');
                             }
 
                             // 添加点击事件，点击后直接跳转到转诊管理

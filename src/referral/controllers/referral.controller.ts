@@ -250,10 +250,8 @@ export class ReferralController {
       }
     }
 
-    // 按订单维度汇总转诊原因（不再依赖 referralId）
-    const reasonsByOrder = referral.orderId
-      ? await this.reasonService.findAllByOrderId(referral.orderId)
-      : [];
+    // 只取本转诊单关联的原因（referralId 匹配），体现勾选结果
+    const reasonsByOrder = referral.reasons || [];
 
     return {
       referral: {
@@ -304,9 +302,11 @@ export class ReferralController {
         id: reason.id,
         reasonDescription: reason.reasonDescription || "",
         severity: reason.severity || "low",
+        source: reason.source || "manual",
         healthIndicatorType: reason.healthIndicatorType || "",
         healthIndicatorValue: reason.healthIndicatorValue || "",
-        referenceRange: "", // ReferralReasonAnalysis 实体中没有此字段
+        suggestion: reason.suggestion || "",
+        referenceRange: "",
       })),
     };
   }

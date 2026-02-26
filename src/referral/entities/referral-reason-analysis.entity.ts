@@ -109,10 +109,9 @@ export class ReferralReasonAnalysis {
    */
   @Column({
     name: "health_indicator_value",
-    type: "varchar",
-    length: 100,
+    type: "text",
     nullable: true,
-    comment: "健康指标值",
+    comment: "健康指标值（支持长文本，如影像报告结论）",
   })
   healthIndicatorValue: string;
 
