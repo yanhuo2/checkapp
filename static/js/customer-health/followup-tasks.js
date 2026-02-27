@@ -304,6 +304,9 @@ function renderTaskList(tasks, containerId, type) {
     console.log(`📄 生成的HTML长度:`, html.length, '字符');
     container.innerHTML = html;
     console.log(`✅ ${type} 任务渲染完成，容器内容:`, container.innerHTML.length, '字符');
+
+    // 异步填充重要异常结果任务的 AB 类明细（不阻塞渲染）
+    loadABDetailsForCriticalCards(container).catch(e => console.warn('加载AB明细失败', e));
 }
 
 /**
@@ -313,6 +316,7 @@ function generateTaskCard(task, type) {
     const now = new Date();
     const startTime = new Date(task.startDateTime);
     const endTime = task.endDateTime ? new Date(task.endDateTime) : null;
+    const isCriticalAbnormal = task.dict_id === 15 || task.dict_id === '15';
 
     // 计算时间状态
     let timeStatus = '';
@@ -331,15 +335,28 @@ function generateTaskCard(task, type) {
         timeStatus = `已逾期 ${diffHours}小时`;
     }
 
+    // 结束时间展示
+    const endTimeHtml = endTime
+        ? `<div class="task-end-time text-muted" style="font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding-top:2px;">截止：${formatTime(endTime)}</div>`
+        : '';
+
+    // 重要异常结果任务：注入 AB 类展示占位符，数据异步填充
+    const orderId = task.order_id || task.orderId;
+    const abSectionHtml = isCriticalAbnormal && orderId
+        ? `<div class="ab-detail-section" id="ab-detail-task-${task.id}" data-order-id="${orderId}" style="margin-top:6px;font-size:0.8rem;"></div>`
+        : '';
+
     return `
-        <div class="task-card ${type}-task" data-task-id="${task.id}">
-            <div class="task-header">
-                <div class="task-type">
-                    <i class="fas fa-calendar-check"></i>
+        <div class="task-card ${type}-task${isCriticalAbnormal ? ' critical-abnormal-card' : ''}" data-task-id="${task.id}">
+            <div class="task-header" style="display:flex;align-items:flex-start;gap:4px;">
+                <div class="task-type" style="flex:1;min-width:0;">
+                    <i class="fas ${isCriticalAbnormal ? 'fa-exclamation-triangle' : 'fa-calendar-check'}"></i>
                     ${task.followup_type_name || '随访任务'}
+                    ${isCriticalAbnormal ? '<span style="font-size:0.7rem;background:#ef4444;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:middle;">紧急</span>' : ''}
                 </div>
-                <div class="task-time ${timeClass}">
-                    ${formatTime(startTime)}
+                <div class="task-time-block" style="text-align:right;min-width:0;flex-shrink:0;">
+                    <div class="task-time ${timeClass}" style="white-space:nowrap;">${formatTime(startTime)}</div>
+                    ${endTimeHtml}
                 </div>
             </div>
             <div class="task-info">
@@ -363,11 +380,67 @@ function generateTaskCard(task, type) {
                 </div>
             </div>
             ${task.notes ? `<div class="task-notes">"${task.notes}"</div>` : ''}
+            ${abSectionHtml}
             <div class="task-actions">
                 ${generateTaskActionButtons(task, type)}
             </div>
         </div>
     `;
+}
+
+/**
+ * 异步填充重要异常结果任务卡片中的 AB 类明细
+ * 在 renderTaskItems 之后调用
+ */
+async function loadABDetailsForCriticalCards(container) {
+    const sections = (container || document).querySelectorAll('.ab-detail-section[data-order-id]');
+    if (!sections.length) return;
+
+    const fetchCache = {};
+    const fetchOrder = async (orderId) => {
+        if (fetchCache[orderId]) return fetchCache[orderId];
+        try {
+            const resp = await fetch(`/api/abnormal-statistics/order/${orderId}/details`);
+            if (!resp.ok) { fetchCache[orderId] = []; return []; }
+            const json = await resp.json();
+            fetchCache[orderId] = (json.success && Array.isArray(json.data)) ? json.data : [];
+        } catch (e) {
+            fetchCache[orderId] = [];
+        }
+        return fetchCache[orderId];
+    };
+
+    for (const section of sections) {
+        const orderId = section.dataset.orderId;
+        const batches = await fetchOrder(orderId);
+        if (!batches.length) {
+            section.remove();
+            continue;
+        }
+        let html = `<div style="border-top:1px dashed #fca5a5;padding-top:6px;margin-top:4px;">`;
+        batches.forEach(batch => {
+            const isA = (batch.classificationType || '').toUpperCase() === 'A';
+            const color = isA ? '#ef4444' : '#f59e0b';
+            const label = isA ? 'A类' : 'B类';
+            html += `<div style="margin-bottom:4px;">
+                <span style="font-weight:700;color:${color};margin-right:4px;">${label}</span>
+                <span style="color:#64748b;">${batch.examCategoryName || ''}</span>`;
+            if (Array.isArray(batch.items) && batch.items.length) {
+                html += `<ul style="margin:2px 0 0 12px;padding:0;list-style:disc;color:#374151;">`;
+                batch.items.forEach(item => {
+                    html += `<li style="margin-bottom:2px;">
+                        <span style="font-weight:600;">${item.itemName || ''}</span>
+                        ${item.result ? `<span style="color:#6b7280;"> - ${item.result}</span>` : ''}
+                        ${item.reason ? `<div style="color:#9ca3af;font-size:0.75rem;margin-left:2px;">依据：${item.reason}</div>` : ''}
+                    </li>`;
+                });
+                html += `</ul>`;
+            }
+            html += `</div>`;
+        });
+        html += `</div>`;
+        section.innerHTML = html;
+    }
 }
 
 /**

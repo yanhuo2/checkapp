@@ -8,6 +8,7 @@ import {
   ValidateNested,
   IsEnum,
   MaxLength,
+  IsInt,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty } from "@nestjs/swagger";
@@ -38,12 +39,12 @@ export class CreateReferralReasonDto {
 
   @ApiProperty({
     description: "来源",
-    enum: ["manual", "ai", "system"],
+    enum: ["manual", "ai", "system", "ab_classification"],
     example: "manual",
     required: false,
   })
-  @IsEnum(["manual", "ai", "system"], {
-    message: "来源只能是manual、ai或system",
+  @IsEnum(["manual", "ai", "system", "ab_classification"], {
+    message: "来源只能是manual、ai、system或ab_classification",
   })
   @IsOptional()
   source?: string;
@@ -196,4 +197,14 @@ export class CreateReferralDto {
   @Type(() => CreateReferralReasonDto)
   @IsOptional()
   reasons?: CreateReferralReasonDto[];
+
+  @ApiProperty({
+    description: "勾选的转诊原因ID列表（不传则关联订单所有原因）",
+    type: [Number],
+    required: false,
+  })
+  @IsArray()
+  @IsInt({ each: true })
+  @IsOptional()
+  selectedReasonIds?: number[];
 }

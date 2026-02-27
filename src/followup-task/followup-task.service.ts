@@ -28,6 +28,15 @@ export class FollowupTaskService {
     private followupTaskOperationLogRepository: Repository<FollowupTaskOperationLog>,
   ) { }
 
+  /**
+   * 规范化 AB 类筛选参数，兼容 string / string[] / 逗号分隔。
+   */
+  private normalizeAbnormalClass(input?: string | string[]): string[] {
+    if (!input) return [];
+    const values = Array.isArray(input) ? input : String(input).split(",");
+    return values.map((v) => String(v).trim()).filter((v) => v === "A" || v === "B");
+  }
+
 
   async create(
     createFollowupTaskDto: CreateFollowupTaskDto
@@ -347,6 +356,19 @@ export class FollowupTaskService {
       queryParams.push(filterDto.contactMethod);
     }
 
+    // AB类筛选
+    const abnormalClassValues = this.normalizeAbnormalClass(filterDto.abnormalClass);
+    if (abnormalClassValues.length > 0) {
+      const placeholders = abnormalClassValues.map(() => "?").join(", ");
+      whereConditions.push(`EXISTS (
+        SELECT 1 FROM abnormal_classification_batch acb
+        WHERE acb.customer_id = t.customer_id
+        AND acb.order_id = t.order_id
+        AND acb.classification_type IN (${placeholders})
+      )`);
+      queryParams.push(...abnormalClassValues);
+    }
+
     const whereClause =
       whereConditions.length > 0
         ? "WHERE " + whereConditions.join(" AND ")
@@ -445,7 +467,13 @@ export class FollowupTaskService {
         COALESCE(fr.call_duration, tr.duration) as latest_call_duration,
         fr.contact_result as latest_contact_result,
         fr.customer_cooperation,
-        latest_script.updated_at as script_updated_at
+        latest_script.updated_at as script_updated_at,
+        (SELECT COUNT(DISTINCT acb.id) FROM abnormal_classification_batch acb 
+         WHERE acb.customer_id = t.customer_id AND acb.order_id = t.order_id 
+         AND acb.classification_type = 'A') as abnormal_a_count,
+        (SELECT COUNT(DISTINCT acb.id) FROM abnormal_classification_batch acb 
+         WHERE acb.customer_id = t.customer_id AND acb.order_id = t.order_id 
+         AND acb.classification_type = 'B') as abnormal_b_count
         FROM Followup_Task t
         LEFT JOIN User u ON t.staff_id = u.ID
         LEFT JOIN Orders o ON t.order_id = o.ID
@@ -675,6 +703,9 @@ export class FollowupTaskService {
         last_audit_time: row.last_audit_time,
         last_audit_approved: row.last_audit_approved,
         script_updated_at: row.script_updated_at,
+        // AB类异常统计
+        abnormal_a_count: row.abnormal_a_count || 0,
+        abnormal_b_count: row.abnormal_b_count || 0,
         // 订单相关的体检类型/类别（优先主订单，其次客户最新订单）
         bizType: biz,
         subBizType: subBiz,
@@ -2490,6 +2521,19 @@ export class FollowupTaskService {
         queryParams.push(likePattern, likePattern, likePattern);
       }
 
+      // AB类筛选（与列表接口保持一致）
+      const abnormalClassValues = this.normalizeAbnormalClass(filterDto.abnormalClass);
+      if (abnormalClassValues.length > 0) {
+        const placeholders = abnormalClassValues.map(() => "?").join(", ");
+        whereConditions.push(`EXISTS (
+          SELECT 1 FROM abnormal_classification_batch acb
+          WHERE acb.customer_id = t.customer_id
+          AND acb.order_id = t.order_id
+          AND acb.classification_type IN (${placeholders})
+        )`);
+        queryParams.push(...abnormalClassValues);
+      }
+
       const whereClause =
         whereConditions.length > 0
           ? "WHERE " + whereConditions.join(" AND ")
@@ -2903,5 +2947,159 @@ export class FollowupTaskService {
       );
       // 不抛出错误，避免影响主流程
     }
+  }
+
+  /**
+   * 为包含 AB 类异常的客户创建或合并重要异常结果随访任务（Web API 版）
+   *
+   * 逻辑：
+   * 1. 从 System_Config 读取功能开关与 AB 类任务 dict code
+   * 2. 按 merge_priority 将 AB 类任务合并到同日已有任务，或新建任务
+   * 3. 支持指定 orderId 处理单条，或不传全量扫描
+   */
+  async generateABClassTasks(orderId?: number): Promise<{
+    success: boolean;
+    processed: number;
+    created: number;
+    merged: number;
+    skipped: number;
+    details: Array<{ customerId: number; customerName: string; orderId: number; action: string; taskId: number }>;
+  }> {
+    // ── 读系统配置 ────────────────────────────────────────────────────
+    const enableRows = await this.dataSource.query<{ config_value: string }[]>(
+      `SELECT config_value FROM System_Config WHERE config_key = 'followup.enable_ab_classification' AND is_enable = 1 LIMIT 1`,
+    );
+    const isEnabled = enableRows.length > 0
+      ? (enableRows[0].config_value !== 'false' && enableRows[0].config_value !== '0')
+      : true;
+
+    if (!isEnabled) {
+      this.logger.warn('AB类异常判定功能已禁用（System_Config: followup.enable_ab_classification=false）');
+      return { success: false, processed: 0, created: 0, merged: 0, skipped: 0, details: [] };
+    }
+
+    const codeRows = await this.dataSource.query<{ config_value: string }[]>(
+      `SELECT config_value FROM System_Config WHERE config_key = 'followup.ab_task_dict_code' AND is_enable = 1 LIMIT 1`,
+    );
+    const abDictCode = (codeRows.length > 0 && codeRows[0].config_value)
+      ? codeRows[0].config_value.trim()
+      : 'critical_abnormal_followup';
+
+    const dictRows = await this.dataSource.query<{
+      id: number; code: string; name: string; merge_priority: number; weight_score: number;
+    }[]>(
+      `SELECT id, code, name, COALESCE(merge_priority,0) AS merge_priority, COALESCE(weight_score,10) AS weight_score
+       FROM Followup_Task_Dict WHERE code = ? AND is_active = 1 LIMIT 1`,
+      [abDictCode],
+    );
+
+    if (dictRows.length === 0) {
+      throw new Error(`Followup_Task_Dict 中未找到 code='${abDictCode}'，请检查系统配置 followup.ab_task_dict_code`);
+    }
+
+    const abDict = dictRows[0];
+
+    // ── 查询待处理记录 ────────────────────────────────────────────────
+    const params: unknown[] = [abDict.id];
+    const orderFilter = orderId ? 'AND acb.order_id = ?' : '';
+    if (orderId) params.push(orderId);
+
+    const records = await this.dataSource.query<{
+      customer_id: number; order_id: number; Order_Time: Date; customer_name: string; ab_types: string;
+    }[]>(`
+      SELECT DISTINCT
+        acb.customer_id, acb.order_id, o.Order_Time,
+        c.name AS customer_name,
+        GROUP_CONCAT(DISTINCT acb.classification_type ORDER BY acb.classification_type) AS ab_types
+      FROM abnormal_classification_batch acb
+      LEFT JOIN Orders o ON acb.order_id = o.ID
+      LEFT JOIN Customer c ON acb.customer_id = c.ID
+      WHERE acb.classification_type IN ('A','B')
+      ${orderFilter}
+      AND NOT EXISTS (
+        SELECT 1 FROM Followup_Task ft WHERE ft.customer_id = acb.customer_id
+        AND ft.order_id = acb.order_id AND ft.dict_id = ?
+      )
+      GROUP BY acb.customer_id, acb.order_id, o.Order_Time, c.name
+      ORDER BY o.Order_Time DESC
+    `, [...(orderId ? [orderId] : []), abDict.id]);
+
+    let created = 0;
+    let merged = 0;
+    const details: Array<{ customerId: number; customerName: string; orderId: number; action: string; taskId: number }> = [];
+
+    for (const record of records) {
+      try {
+        const orderDate = new Date(record.Order_Time);
+        const dayStart = new Date(orderDate); dayStart.setHours(0, 0, 0, 0);
+        const dayEnd = new Date(orderDate); dayEnd.setHours(23, 59, 59, 0);
+        const notes = `系统自动创建 - 包含${record.ab_types}类重要异常结果`;
+
+        // 查找同一订单下 startDateTime 最早的待处理/处理中任务（排除 AB 类自身）
+        // 不限制日期范围，因为任务日期可能与 Order_Time 相差一天
+        const existingTasks = await this.dataSource.query<{
+          id: number; dict_id: number; dict_code: string; dict_name: string;
+          merge_priority: number; status: string; current_notes: string;
+        }[]>(`
+          SELECT ft.id, ft.dict_id, ftd.code AS dict_code, ftd.name AS dict_name,
+            COALESCE(ftd.merge_priority,0) AS merge_priority, ft.status, ft.notes AS current_notes
+          FROM Followup_Task ft
+          INNER JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
+          WHERE ft.customer_id = ? AND ft.order_id = ?
+            AND ft.status IN ('pending','processing')
+            AND ftd.code != ?
+          ORDER BY ft.startDateTime ASC, COALESCE(ftd.merge_priority,0) DESC LIMIT 1
+        `, [record.customer_id, record.order_id, abDictCode]);
+
+        if (existingTasks.length > 0) {
+          const existing = existingTasks[0];
+          const borderColor = '#dc3545';
+          const newNote = `<div data-priority="${abDict.merge_priority}" data-task-name="${abDict.name}" style="margin-top:4px;padding:4px 8px;background:#f8f9fa;border-left:3px solid ${borderColor};border-radius:2px;font-size:13px;"><div style="font-weight:bold;color:#495057;">${abDict.name}</div><div style="margin-top:2px;color:#212529;">${notes}</div></div>`;
+          const mergedNotes = existing.current_notes ? existing.current_notes + newNote : newNote;
+
+          if (Number(abDict.merge_priority) > Number(existing.merge_priority)) {
+            await this.dataSource.query(
+              `UPDATE Followup_Task SET dict_id=?, weight_score=?, notes=?, update_time=NOW() WHERE id=?`,
+              [abDict.id, abDict.weight_score, mergedNotes, existing.id],
+            );
+          } else {
+            await this.dataSource.query(
+              `UPDATE Followup_Task SET notes=?, update_time=NOW() WHERE id=?`,
+              [mergedNotes, existing.id],
+            );
+          }
+          await this.dataSource.query(
+            `INSERT INTO Followup_Task_Source (task_id,trigger_type,task_dict_code,task_dict_name,description,create_time) VALUES (?,?,?,?,?,NOW())`,
+            [existing.id, 'API_MERGE', abDict.code, abDict.name, `API合并-包含${record.ab_types}类重要异常结果(订单:${record.order_id})`],
+          );
+          merged++;
+          details.push({ customerId: record.customer_id, customerName: record.customer_name, orderId: record.order_id, action: `合并到任务${existing.id}(${existing.dict_name})`, taskId: existing.id });
+        } else {
+          const result = await this.dataSource.query<{ insertId: number }[]>(
+            `INSERT INTO Followup_Task (dict_id,customer_id,order_id,status,priority,contact_method,notes,startDateTime,endDateTime,weight_score,create_time,update_time) VALUES (?,?,?,'pending','high','phone',?,?,?,?,NOW(),NOW())`,
+            [abDict.id, record.customer_id, record.order_id, notes, dayStart, dayEnd, abDict.weight_score],
+          );
+          const newTaskId = result[0]?.insertId || 0;
+          await this.dataSource.query(
+            `INSERT INTO Followup_Task_Source (task_id,trigger_type,task_dict_code,task_dict_name,description,create_time) VALUES (?,?,?,?,?,NOW())`,
+            [newTaskId, 'API_CREATE', abDict.code, abDict.name, `API创建-包含${record.ab_types}类重要异常结果(订单:${record.order_id})`],
+          );
+          created++;
+          details.push({ customerId: record.customer_id, customerName: record.customer_name, orderId: record.order_id, action: '新建任务', taskId: newTaskId });
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.error(`处理客户 ${record.customer_name}(${record.customer_id}) 失败: ${msg}`);
+      }
+    }
+
+    return {
+      success: true,
+      processed: records.length,
+      created,
+      merged,
+      skipped: 0,
+      details,
+    };
   }
 }

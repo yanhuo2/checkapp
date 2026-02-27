@@ -86,9 +86,9 @@ export class ReferralReasonAnalysis {
    */
   @Column({
     type: "enum",
-    enum: ["manual", "ai", "system"],
+    enum: ["manual", "ai", "system", "ab_classification"],
     default: "manual",
-    comment: "来源：manual-手动, ai-AI生成, system-系统自动",
+    comment: "来源：manual-手动, ai-AI生成, system-系统自动, ab_classification-AB类异常判定",
   })
   source: string;
 
@@ -109,10 +109,9 @@ export class ReferralReasonAnalysis {
    */
   @Column({
     name: "health_indicator_value",
-    type: "varchar",
-    length: 100,
+    type: "text",
     nullable: true,
-    comment: "健康指标值",
+    comment: "健康指标值（支持长文本，如影像报告结论）",
   })
   healthIndicatorValue: string;
 

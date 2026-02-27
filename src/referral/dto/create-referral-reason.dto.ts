@@ -38,8 +38,8 @@ export class CreateReferralReasonDto {
     example: "manual",
     required: false,
   })
-  @IsEnum(["manual", "ai", "system"], {
-    message: "来源只能是manual、ai或system",
+  @IsEnum(["manual", "ai", "system", "ab_classification"], {
+    message: "来源只能是manual、ai、system或ab_classification",
   })
   @IsOptional()
   source?: string;

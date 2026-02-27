@@ -404,16 +404,12 @@ class ReferralUI {
             if (!referralDateValue) {
                 throw new Error('请选择转诊日期');
             }
-            if (!expectedVisitDateValue) {
-                throw new Error('请选择期望就诊时间');
-            }
             const formattedReferralDate = this.formatDateTimeForApi(referralDateValue);
-            const formattedExpectedVisitDate = this.formatDateTimeForApi(expectedVisitDateValue);
+            const formattedExpectedVisitDate = expectedVisitDateValue
+                ? this.formatDateTimeForApi(expectedVisitDateValue)
+                : null;
             if (!selectedDeptInput || !selectedDeptInput.value) {
                 throw new Error('请选择转入科室');
-            }
-            if (!descriptionInput || !descriptionValue) {
-                throw new Error('请填写转诊描述');
             }
 
             let result;
@@ -422,12 +418,12 @@ class ReferralUI {
                 // 构建更新载荷
                 const updatePayload = {
                     departmentName: selectedDeptInput.value.trim(),
-                    doctor: referralDoctorInput.value.trim(), // 确保更新医生姓名
-                    referralDescription: descriptionValue,
+                    doctor: referralDoctorInput.value.trim(),
+                    ...(descriptionValue ? { referralDescription: descriptionValue } : {}),
                     notes: notesValue,
                     priority: priorityValue,
                     referralDate: formattedReferralDate,
-                    expectedVisitDate: formattedExpectedVisitDate
+                    ...(formattedExpectedVisitDate ? { expectedVisitDate: formattedExpectedVisitDate } : {})
                 };
                 console.log('📤 更新转诊数据:', updatePayload, 'ID:', this.currentReferralId);
                 result = await this.manager.updateReferral(this.currentReferralId, updatePayload);
@@ -444,16 +440,26 @@ class ReferralUI {
                 const userId = window.currentUserId || window.user?.userId || 1;
 
                 // 转诊单号由后端自动生成，前端不再传递
+                // 收集用户勾选的原因 ID（未勾选的不进入转诊单）
+                const checkedCheckboxes = document.querySelectorAll(
+                    '#referral-analysis .reason-select-checkbox:checked'
+                );
+                const selectedReasonIds = Array.from(checkedCheckboxes).map(
+                    cb => parseInt(cb.getAttribute('data-reason-id'), 10)
+                ).filter(id => !isNaN(id));
+                console.log('📋 用户选择的转诊原因 IDs:', selectedReasonIds);
+
                 const referralData = {
                     orderId: this.manager.currentOrderId,
                     customerId: this.manager.currentCustomerId,
                     departmentName: selectedDeptInput.value.trim(),
-                    doctor: referralDoctorInput.value.trim(), // 使用填写的医生姓名
+                    doctor: referralDoctorInput.value.trim(),
                     referralDate: formattedReferralDate,
-                    expectedVisitDate: formattedExpectedVisitDate,
-                    referralDescription: descriptionValue,
+                    ...(formattedExpectedVisitDate ? { expectedVisitDate: formattedExpectedVisitDate } : {}),
+                    ...(descriptionValue ? { referralDescription: descriptionValue } : {}),
                     notes: notesValue,
-                    priority: priorityValue
+                    priority: priorityValue,
+                    selectedReasonIds: selectedReasonIds.length > 0 ? selectedReasonIds : undefined
                 };
 
                 console.log('📤 提交转诊数据:', referralData);
@@ -1058,11 +1064,28 @@ class ReferralUI {
     /**
      * 按严重程度排序转诊原因
      */
+    /**
+     * 提取原因的 AB 类型（'A'|'B'|''）
+     */
+    getABType(reason) {
+        if (!reason || reason.source !== 'ab_classification') return '';
+        const m = (reason.reasonDescription || '').match(/【([AB])类/);
+        return m ? m[1] : '';
+    }
+
+    /**
+     * 获取排序优先级：A类(0) > B类(1) > 其他异常(2+基于severity)
+     */
+    getReasonSortPriority(reason) {
+        const abType = this.getABType(reason);
+        if (abType === 'A') return 0;
+        if (abType === 'B') return 1;
+        return 2 + this.getSeverityPriority(reason.severity);
+    }
+
     sortReasonsBySeverity(reasons) {
         if (!Array.isArray(reasons)) return [];
-        return [...reasons].sort((a, b) => {
-            return this.getSeverityPriority(a.severity) - this.getSeverityPriority(b.severity);
-        });
+        return [...reasons].sort((a, b) => this.getReasonSortPriority(a) - this.getReasonSortPriority(b));
     }
 
     /**
@@ -1134,10 +1157,18 @@ class ReferralUI {
                 <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                     <span class="text-muted small">
                         <i class="fas fa-clipboard-list me-1"></i>转诊原因
+                        <span class="ms-1" style="font-size:0.72rem;color:#9ca3af;">勾选后进入转诊单，默认全选</span>
                     </span>
-                    <button class="btn btn-sm btn-outline-primary" type="button" onclick="window.referralUI?.addReason()">
-                        <i class="fas fa-plus me-1"></i>新增转诊原因
-                    </button>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary" type="button"
+                            onclick="(function(){const cs=document.querySelectorAll('#referral-analysis .reason-select-checkbox');const allChecked=[...cs].every(c=>c.checked);cs.forEach(c=>c.checked=!allChecked);})()"
+                            title="切换全选/取消全选">
+                            <i class="fas fa-check-square me-1"></i>全选/取消
+                        </button>
+                        <button class="btn btn-sm btn-outline-primary" type="button" onclick="window.referralUI?.addReason()">
+                            <i class="fas fa-plus me-1"></i>新增转诊原因
+                        </button>
+                    </div>
                 </div>
             `;
 
@@ -1146,55 +1177,55 @@ class ReferralUI {
             // 按严重程度排序：重度 > 中度 > 轻度
             savedReasons = this.sortReasonsBySeverity(savedReasons);
 
-            // 统一渲染"原因卡片"，提供编辑/删除
-            const toClass = (sev) => {
-                const s = (sev || '').toLowerCase();
-                return s === 'high' || s === 'severe' || s === 'critical' ? 'severe' :
-                    s === 'medium' || s === 'moderate' ? 'moderate' : 'mild';
-            };
+            // 编辑模式下：已链接到当前转诊单的原因 ID 集合（用于恢复勾选状态）
+            const linkedReasonIds = this.isEditMode && this.editingReferral
+                ? new Set((this.editingReferral.reasons || []).map(r => r.id))
+                : null;
 
             (savedReasons || []).forEach((r) => {
-                const severity = this.getSeverityFromReason(r);
-                const normalizedSev = (severity || '').toLowerCase();
+                const abType = this.getABType(r);
+                const isABClass = r.source === 'ab_classification';
 
-                const sevClass = toClass(severity);
+                // 卡片 class：A类→severe(红), B类→moderate(黄), 其他→other-abnormal(灰)
+                const cardClass = abType === 'A' ? 'severe' : abType === 'B' ? 'moderate' : 'other-abnormal';
 
-                let badgeText = '轻度异常';
-                let badgeClass = 'bg-success';
-
-                if (normalizedSev === 'high' || normalizedSev === 'severe' || normalizedSev === 'critical') {
-                    badgeText = '重度异常';
-                    badgeClass = 'bg-danger';
-                } else if (normalizedSev === 'medium' || normalizedSev === 'moderate') {
-                    badgeText = '中度异常';
-                    badgeClass = 'bg-warning';
+                // 徽章：A类红、B类黄、其他灰
+                let badge = '';
+                if (abType === 'A') {
+                    badge = '<span class="badge" style="background:#dc3545;">A类异常</span>';
+                } else if (abType === 'B') {
+                    badge = '<span class="badge" style="background:#f59e0b;color:#fff;">B类异常</span>';
+                } else {
+                    badge = '<span class="badge" style="background:#94a3b8;color:#fff;">其他异常</span>';
                 }
 
-                const desc = r.reasonDescription || '——';
-                const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
-
-                // 根据严重程度选择图标（颜色由CSS控制）
-                const suggestionIcon = (normalizedSev === 'high' || normalizedSev === 'severe')
-                    ? '<i class="fas fa-exclamation-triangle me-1"></i>'
-                    : (normalizedSev === 'medium' || normalizedSev === 'moderate')
-                        ? '<i class="fas fa-info-circle me-1"></i>'
-                        : '<i class="fas fa-info-circle me-1"></i>';
-
-                // 健康指标类型作为标题
                 const healthType = r.healthIndicatorType || '转诊原因';
                 const healthValue = r.healthIndicatorValue || '';
-
-                // 建议文本
                 const suggestion = r.suggestion || '';
+                const desc = r.reasonDescription || '';
+                const showDesc = !isABClass && desc && desc !== healthType;
+                const suggestionIcon = abType === 'A'
+                    ? '<i class="fas fa-exclamation-triangle me-1"></i>'
+                    : '<i class="fas fa-info-circle me-1"></i>';
+
+                // 编辑模式：只勾选已链接原因；新建模式：默认全勾选
+                const isChecked = linkedReasonIds ? linkedReasonIds.has(r.id) : true;
 
                 html += `
-                    <div class="clinical-finding-item saved-reason ${sevClass}" data-reason-id="${r.id}">
+                    <div class="clinical-finding-item saved-reason ${cardClass}" data-reason-id="${r.id}">
                         <div class="d-flex justify-content-between align-items-start mb-2">
-                            <div class="flex-grow-1">
-                                <strong class="text-dark">${this.escapeHtml(healthType)}异常</strong>
+                            <div class="flex-grow-1 d-flex align-items-center gap-1 flex-wrap">
+                                <input type="checkbox"
+                                    class="reason-select-checkbox form-check-input flex-shrink-0"
+                                    id="reason-cb-${r.id}"
+                                    data-reason-id="${r.id}"
+                                    ${isChecked ? 'checked' : ''}
+                                    title="勾选此原因进入转诊单"
+                                    style="width:1rem;height:1rem;cursor:pointer;margin-top:1px;">
+                                <strong>${this.escapeHtml(healthType)}</strong>
                             </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="badge ${badgeClass}">${badgeText}</span>
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-2">
+                                ${badge}
                                 <button class="btn btn-sm btn-link text-primary p-0" onclick="window.referralUI?.editReason(${r.id})" title="编辑">
                                     <i class="fas fa-edit"></i>
                                 </button>
@@ -1203,21 +1234,19 @@ class ReferralUI {
                                 </button>
                             </div>
                         </div>
-                        ${healthValue ? `<div class="text-muted small mb-1">检查结果: ${this.escapeHtml(healthValue)}</div>` : ''}
-                        ${desc && desc !== healthType ? `<div class="text-muted small mb-1">${this.escapeHtml(desc)}</div>` : ''}
+                        ${healthValue ? `<div class="text-muted small mb-1">检查结果：${this.escapeHtml(healthValue.length > 120 ? healthValue.slice(0, 120) + '…' : healthValue)}</div>` : ''}
+                        ${showDesc ? `<div class="text-muted small mb-1">${this.escapeHtml(desc)}</div>` : ''}
                         ${suggestion ? `
                             <div class="suggestion-text">
                                 ${suggestionIcon}
-                                <span>${this.escapeHtml(suggestion)}</span>
-                            </div>
-                        ` : ''}
+                                <span>${this.escapeHtml(suggestion.length > 120 ? suggestion.slice(0, 120) + '…' : suggestion)}</span>
+                            </div>` : ''}
                     </div>
                 `;
             });
 
             container.innerHTML = html;
             this.updateReasonsCount();
-            // 在编辑模式下，不自动更新优先级，保持数据库中的原始值
             if (!this.isEditMode) {
                 this.updatePriorityBasedOnReasons();
             }
@@ -1742,18 +1771,15 @@ class ReferralUI {
      * 逻辑：如果有异常数据且没有转诊历史，显示图标；否则隐藏
      */
     updateReferralSuggestionIcon() {
-        const icon = document.getElementById('referral-suggestion-icon');
-        console.log(icon, 'icon')
-        if (!icon) return;
+        const badge = document.getElementById('referral-alert-badge');
+        if (!badge) return;
 
-        // 检查是否有异常数据（abnormalCount 需要在 loadReferralReasonsToAbnormalOverview 中维护）
         const hasAbnormal = (this.abnormalCount || 0) > 0;
-        // 检查是否有转诊历史
         const hasHistory = (this.referralHistoryCount || 0) > 0;
 
-        if (hasAbnormal && !hasHistory) {
-            // 显示图标（绝对定位元素）
-            icon.style.display = 'block';
+        if (hasAbnormal) {
+            badge.style.display = 'inline-block';
+            const icon = badge; // 统一使用 referral-alert-badge
 
             // 绑定点击事件（如果还没绑定）
             if (!icon.dataset.clickBound) {
@@ -1773,9 +1799,8 @@ class ReferralUI {
                 });
                 icon.dataset.clickBound = 'true';
             }
-        } else {
-            icon.style.display = 'none';
         }
+        // 有转诊历史时不强制隐藏，避免覆盖 AB 类数据触发的显示
     }
 
     /**
@@ -2653,47 +2678,52 @@ class ReferralUI {
                 return;
             }
 
-            // 使用与一键转诊模态框相同的样式渲染转诊原因
-            const toClass = (sev) => (sev === 'high' ? 'severe' : sev === 'medium' ? 'moderate' : 'mild');
+            // 排序：A类 > B类 > 其他异常
+            const sortedReasons = this.sortReasonsBySeverity(savedReasons);
             let html = '';
 
-            savedReasons.forEach((r) => {
-                const sevClass = toClass(r.severity || 'medium');
-                const badgeText = (r.severity === 'high' ? '重度异常' : r.severity === 'medium' ? '中度异常' : '轻度异常');
-                const badgeClass = (r.severity === 'high' ? 'bg-danger' : r.severity === 'medium' ? 'bg-warning' : 'bg-success');
-                const desc = r.reasonDescription || '——';
-                const sourceBadge = (r.source === 'ai' ? '<span class="badge bg-info ms-2">AI</span>' : '');
+            sortedReasons.forEach((r) => {
+                const abType = this.getABType(r);
+                const isABClass = r.source === 'ab_classification';
 
-                // 根据严重程度选择图标（颜色由CSS控制）
-                const suggestionIcon = r.severity === 'high'
+                const cardClass = abType === 'A' ? 'severe' : abType === 'B' ? 'moderate' : 'other-abnormal';
+
+                let badge = '';
+                if (abType === 'A') {
+                    badge = '<span class="badge" style="background:#dc3545;">A类异常</span>';
+                } else if (abType === 'B') {
+                    badge = '<span class="badge" style="background:#f59e0b;color:#fff;">B类异常</span>';
+                } else {
+                    badge = '<span class="badge" style="background:#94a3b8;color:#fff;">其他异常</span>';
+                }
+
+                const suggestionIcon = abType === 'A'
                     ? '<i class="fas fa-exclamation-triangle me-1"></i>'
-                    : r.severity === 'medium'
-                        ? '<i class="fas fa-info-circle me-1"></i>'
-                        : '<i class="fas fa-info-circle me-1"></i>';
+                    : '<i class="fas fa-info-circle me-1"></i>';
 
-                // 健康指标类型作为标题
                 const healthType = r.healthIndicatorType || '转诊原因';
                 const healthValue = r.healthIndicatorValue || '';
                 const suggestion = r.suggestion || '';
+                const desc = r.reasonDescription || '';
+                const showDesc = !isABClass && desc && desc !== healthType;
 
                 html += `
-                    <div class="clinical-finding-item saved-reason ${sevClass}" data-reason-id="${r.id}">
+                    <div class="clinical-finding-item saved-reason ${cardClass}" data-reason-id="${r.id}">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <div class="flex-grow-1">
-                                <strong class="text-dark">${this.escapeHtml(healthType)}异常</strong>
+                                <strong class="text-dark">${this.escapeHtml(healthType)}</strong>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <span class="badge ${badgeClass}">${badgeText}</span>
+                                ${badge}
                             </div>
                         </div>
-                        ${healthValue ? `<div class="text-muted small mb-1">检查结果: ${this.escapeHtml(healthValue)}</div>` : ''}
-                        ${desc && desc !== healthType ? `<div class="text-muted small mb-1">${this.escapeHtml(desc)}</div>` : ''}
+                        ${healthValue ? `<div class="text-muted small mb-1">检查结果：${this.escapeHtml(healthValue.length > 120 ? healthValue.slice(0, 120) + '…' : healthValue)}</div>` : ''}
+                        ${showDesc ? `<div class="text-muted small mb-1">${this.escapeHtml(desc)}</div>` : ''}
                         ${suggestion ? `
                             <div class="suggestion-text">
                                 ${suggestionIcon}
-                                <span>${this.escapeHtml(suggestion)}</span>
-                            </div>
-                        ` : ''}
+                                <span>${this.escapeHtml(suggestion.length > 120 ? suggestion.slice(0, 120) + '…' : suggestion)}</span>
+                            </div>` : ''}
                     </div>
                 `;
             });
@@ -2706,7 +2736,7 @@ class ReferralUI {
                 badge.textContent = savedReasons.length.toString();
             }
 
-            console.log('✅ 转诊异常概览已更新，共', savedReasons.length, '条转诊原因');
+            console.log('✅ 转诊异常概览已更新，共', sortedReasons.length, '条转诊原因');
         } catch (error) {
             console.error('❌ 加载转诊异常概览失败:', error);
             container.innerHTML = `

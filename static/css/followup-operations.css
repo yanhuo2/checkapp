@@ -3164,7 +3164,7 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* 重度异常 - 浅红/粉色渐变背景 */
+/* A类异常 - 浅红/粉色渐变背景 */
 .clinical-finding-item.severe {
     background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
 }
@@ -3178,13 +3178,13 @@
     font-weight: 500;
 }
 
-/* 中度异常 - 浅黄/橙色渐变背景 */
+/* B类异常 - 浅黄色渐变背景 */
 .clinical-finding-item.moderate {
-    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    background: linear-gradient(135deg, #fef9c3 0%, #fef08a 100%);
 }
 
 .clinical-finding-item.moderate .badge {
-    background-color: #ff9800 !important;
+    background-color: #f59e0b !important;
     color: white !important;
     border-radius: 4px;
     padding: 4px 8px;
@@ -3192,7 +3192,7 @@
     font-weight: 500;
 }
 
-/* 轻度异常 - 浅黄色背景 */
+/* 轻度异常 - 保留原样（备用） */
 .clinical-finding-item.mild {
     background: linear-gradient(135deg, #fff3cd 0%, #fcf4a3 100%);
 }
@@ -3204,6 +3204,31 @@
     padding: 4px 8px;
     font-size: 12px;
     font-weight: 500;
+}
+
+/* 其他异常 - 浅灰色背景，弱化优先级 */
+.clinical-finding-item.other-abnormal {
+    background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+}
+
+.clinical-finding-item.other-abnormal .badge {
+    background-color: #94a3b8 !important;
+    color: white !important;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.clinical-finding-item.other-abnormal .suggestion-text {
+    color: #64748b;
+    border-top-color: rgba(148, 163, 184, 0.2);
+}
+
+.clinical-finding-item.other-abnormal .suggestion-text .fas {
+    color: #94a3b8;
+    font-size: 14px;
+    margin-top: 2px;
 }
 
 /* 建议文本样式 */
@@ -3224,8 +3249,8 @@
 }
 
 .clinical-finding-item.moderate .suggestion-text {
-    color: #ff9800;
-    border-top-color: rgba(255, 152, 0, 0.2);
+    color: #d97706;
+    border-top-color: rgba(245, 158, 11, 0.2);
 }
 
 .clinical-finding-item.mild .suggestion-text {
@@ -3247,7 +3272,7 @@
 }
 
 .clinical-finding-item.moderate .suggestion-text .fas.fa-info-circle {
-    color: #ff9800;
+    color: #f59e0b;
 }
 
 .clinical-finding-item.mild .suggestion-text .fas.fa-info-circle {
