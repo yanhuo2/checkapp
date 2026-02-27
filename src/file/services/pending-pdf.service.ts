@@ -139,15 +139,23 @@ export class PendingPdfService {
 
   /**
    * 获取所有待处理的记录（24小时内的）
+   * 包括：状态为PENDING的记录 + 状态为FAILED但重试次数未超过最大值的记录
    */
   async getPendingRecords(): Promise<PendingPdfUpload[]> {
+    const maxRetryCount = 10; // 最多重试10次
     const oneDayAgo = new Date();
     oneDayAgo.setDate(oneDayAgo.getDate() - 1);
 
     return await this.pendingPdfRepository.find({
-      where: {
-        status: PendingPdfStatus.PENDING,
-      },
+      where: [
+        {
+          status: PendingPdfStatus.PENDING,
+        },
+        {
+          status: PendingPdfStatus.FAILED,
+          retryCount: LessThan(maxRetryCount),
+        },
+      ],
       order: {
         uploadTime: "ASC",
       },
