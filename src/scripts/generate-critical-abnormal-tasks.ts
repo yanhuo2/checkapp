@@ -121,11 +121,11 @@ async function bootstrap(): Promise<void> {
                 const dayStart = new Date(orderDate);
                 dayStart.setHours(0, 0, 0, 0);
                 const dayEnd = new Date(orderDate);
-                dayEnd.setHours(23, 59, 59, 999);
-
+                dayEnd.setHours(23, 59, 59, 0);
                 const notes = `系统自动创建 - 包含${ab_types}类重要异常结果`;
 
-                // ── 5. 查找同日已有的其他任务（按 merge_priority 降序取最高） ──
+                // ── 5. 查找同一订单下 startDateTime 最早的待处理/处理中任务（排除 AB 类自身）──
+                // 不限制日期范围，因为任务日期可能与 Order_Time 相差一天
                 const existingTasks = await dataSource.query<{
                     id: number;
                     dict_id: number;
@@ -147,18 +147,16 @@ async function bootstrap(): Promise<void> {
                     INNER JOIN Followup_Task_Dict ftd ON ft.dict_id = ftd.id
                     WHERE ft.customer_id = ?
                     AND ft.order_id = ?
-                    AND ft.startDateTime >= ?
-                    AND ft.startDateTime <= ?
                     AND ft.status IN ('pending', 'processing')
                     AND ft.dict_id != ?
-                    ORDER BY COALESCE(ftd.merge_priority, 0) DESC
+                    ORDER BY ft.startDateTime ASC, COALESCE(ftd.merge_priority, 0) DESC
                     LIMIT 1
-                `, [customer_id, order_id, dayStart, dayEnd, abDict.id]);
+                `, [customer_id, order_id, abDict.id]);
 
                 if (existingTasks.length > 0) {
                     const existing = existingTasks[0];
                     // AB类（merge_priority=100）几乎必然高于其他任务，执行合并
-                    if (abDict.merge_priority > existing.merge_priority) {
+                    if (Number(abDict.merge_priority) > Number(existing.merge_priority)) {
                         // 升级任务类型为 AB 类
                         await dataSource.query(
                             `UPDATE Followup_Task SET dict_id = ?, weight_score = ?, notes = ?, update_time = NOW() WHERE id = ?`,

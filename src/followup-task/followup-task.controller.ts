@@ -516,4 +516,23 @@ export class FollowupTaskController {
   }> {
     return this.FollowupTaskService.fixMergedTaskPriority();
   }
+
+  @Post("generate-ab-class-tasks")
+  @ApiOperation({
+    summary: "为 AB 类异常客户创建或合并重要异常结果随访任务",
+    description: "扫描 abnormal_classification_batch，为尚未创建 AB 类随访任务的订单创建任务，或将 AB 类合并到同日已有任务（根据 merge_priority 升级）。可传 orderId 只处理单条。",
+  })
+  @ApiResponse({ status: 200, description: "处理完成" })
+  async generateABClassTasks(
+    @Body() body: { orderId?: number } = {}
+  ): Promise<{
+    success: boolean;
+    processed: number;
+    created: number;
+    merged: number;
+    skipped: number;
+    details: Array<{ customerId: number; customerName: string; orderId: number; action: string; taskId: number }>;
+  }> {
+    return this.FollowupTaskService.generateABClassTasks(body.orderId);
+  }
 }
