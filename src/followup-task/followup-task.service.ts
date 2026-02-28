@@ -3107,6 +3107,9 @@ export class FollowupTaskService {
           created++;
           details.push({ customerId: record.customer_id, customerName: record.customer_name, orderId: record.order_id, action: '新建任务', taskId: newTaskId });
         }
+
+        // 同步 AB 类异常到转诊原因
+        await this.syncABReferralReasonsByOrderId(record.order_id);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         this.logger.error(`处理客户 ${record.customer_name}(${record.customer_id}) 失败: ${msg}`);
@@ -3121,5 +3124,72 @@ export class FollowupTaskService {
       skipped: 0,
       details,
     };
+  }
+
+  /**
+   * 为单个订单同步 AB 类异常到转诊原因（幂等，已存在则跳过）
+   */
+  private async syncABReferralReasonsByOrderId(orderId: number): Promise<void> {
+    const existsRows = await this.dataSource.query<{ cnt: number }[]>(
+      `SELECT COUNT(*) AS cnt FROM referral_reason_analysis WHERE order_id = ? AND source = 'ab_classification'`,
+      [orderId],
+    );
+    if (existsRows[0]?.cnt > 0) {
+      return;
+    }
+    const items = await this.dataSource.query<{
+      classification_type: string;
+      exam_category: string;
+      item_name: string;
+      result: string;
+      reason: string;
+    }[]>(`
+      SELECT acb.classification_type, acb.exam_category,
+             aci.item_name, aci.result, aci.reason
+      FROM abnormal_classification_batch acb
+      INNER JOIN abnormal_classification_item aci ON aci.batch_id = acb.id
+      WHERE acb.order_id = ?
+      ORDER BY acb.classification_type ASC, acb.exam_category ASC
+    `, [orderId]);
+    if (items.length === 0) {
+      return;
+    }
+    const values = items.map((item) => {
+      const severity = item.classification_type === 'A' ? 'high' : 'medium';
+      const categoryLabel = item.exam_category === 'lab' ? '检验' : '影像';
+      const reasonDesc = `【${item.classification_type}类${categoryLabel}异常】${item.item_name}：${item.result}`;
+      return [orderId, 'ab_classification', severity, item.item_name, item.result, reasonDesc, item.reason || null];
+    });
+    for (const v of values) {
+      await this.dataSource.query(
+        `INSERT INTO referral_reason_analysis (order_id, source, severity, health_indicator_type, health_indicator_value, reason_description, suggestion, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+        v,
+      );
+    }
+  }
+
+  /**
+   * 为所有已有 AB 类判定数据的订单补录转诊原因（幂等，已存在则跳过）
+   */
+  async syncAllABReferralReasons(): Promise<{ synced: number; skipped: number }> {
+    const orders = await this.dataSource.query<{ order_id: number }[]>(
+      `SELECT DISTINCT order_id FROM abnormal_classification_batch`,
+    );
+    let synced = 0;
+    let skipped = 0;
+    for (const row of orders) {
+      const existsRows = await this.dataSource.query<{ cnt: number }[]>(
+        `SELECT COUNT(*) AS cnt FROM referral_reason_analysis WHERE order_id = ? AND source = 'ab_classification'`,
+        [row.order_id],
+      );
+      if (existsRows[0]?.cnt > 0) {
+        skipped++;
+        continue;
+      }
+      await this.syncABReferralReasonsByOrderId(row.order_id);
+      synced++;
+    }
+    return { synced, skipped };
   }
 }

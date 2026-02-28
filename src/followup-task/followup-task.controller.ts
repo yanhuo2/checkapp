@@ -535,4 +535,14 @@ export class FollowupTaskController {
   }> {
     return this.FollowupTaskService.generateABClassTasks(body.orderId);
   }
+
+  @Post("sync-ab-referral-reasons")
+  @ApiOperation({
+    summary: "为所有 AB 类异常订单补录转诊原因",
+    description: "扫描 abnormal_classification_batch，为尚未同步转诊原因（source=ab_classification）的订单补录对应转诊原因，幂等操作。",
+  })
+  @ApiResponse({ status: 200, description: "同步完成" })
+  async syncAbReferralReasons(): Promise<{ synced: number; skipped: number }> {
+    return this.FollowupTaskService.syncAllABReferralReasons();
+  }
 }
