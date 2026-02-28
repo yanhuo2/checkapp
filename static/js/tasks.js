@@ -1,6 +1,25 @@
 // 任务管理相关函数
 
 // ================================
+// AB类任务配置（从系统配置动态加载）
+// ================================
+window.abTaskDictCode = window.abTaskDictCode || 'critical_abnormal_followup';
+
+(async function loadAbTaskDictCode() {
+    try {
+        const resp = await fetch('/system-config/value/followup.ab_task_dict_code');
+        if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.value) {
+                window.abTaskDictCode = data.value;
+            }
+        }
+    } catch (e) {
+        console.warn('加载 AB 类任务配置失败，使用默认值:', window.abTaskDictCode);
+    }
+})();
+
+// ================================
 // 常量定义
 // ================================
 
@@ -1611,7 +1630,7 @@ function renderTaskCategories(options = {}) {
                 }
 
                 // 检查是否是"重要异常结果随访任务"（dict_id = 15）
-                const isCriticalAbnormal = category.dictId === 15 || category.dictCode === 'critical_abnormal_followup';
+                const isCriticalAbnormal = category.code === (window.abTaskDictCode || 'critical_abnormal_followup');
                 const criticalClass = isCriticalAbnormal ? 'critical-abnormal-task' : '';
                 
                 html += `

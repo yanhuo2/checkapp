@@ -356,9 +356,18 @@ export class FollowupTaskService {
       queryParams.push(filterDto.contactMethod);
     }
 
-    // AB类筛选
+    // AB类筛选：仅展示 AB 类任务类型，并要求订单存在对应分类的判定数据
     const abnormalClassValues = this.normalizeAbnormalClass(filterDto.abnormalClass);
     if (abnormalClassValues.length > 0) {
+      const abDictCodeRows = await this.FollowupTaskRepository.query(
+        `SELECT config_value FROM System_Config WHERE config_key = 'followup.ab_task_dict_code' AND is_enable = 1 LIMIT 1`
+      );
+      const abDictCode = abDictCodeRows?.[0]?.config_value || 'critical_abnormal_followup';
+      whereConditions.push(`EXISTS (
+        SELECT 1 FROM Followup_Task_Dict ftd2
+        WHERE ftd2.id = t.dict_id AND ftd2.code = ?
+      )`);
+      queryParams.push(abDictCode);
       const placeholders = abnormalClassValues.map(() => "?").join(", ");
       whereConditions.push(`EXISTS (
         SELECT 1 FROM abnormal_classification_batch acb
@@ -795,7 +804,8 @@ export class FollowupTaskService {
       SELECT 
         t.*,
         u.Name as staff_name,
-        d.name as followup_type_name
+        d.name as followup_type_name,
+        d.code as dict_code
       FROM Followup_Task t
       LEFT JOIN User u ON t.staff_id = u.ID
       LEFT JOIN Followup_Task_Dict d ON t.dict_id = d.id
@@ -826,6 +836,7 @@ export class FollowupTaskService {
       endDateTime: row.endDateTime,
       group_id: row.group_id,
       followup_type_name: row.followup_type_name,
+      dict_code: row.dict_code,
     }));
   }
 
@@ -2521,9 +2532,18 @@ export class FollowupTaskService {
         queryParams.push(likePattern, likePattern, likePattern);
       }
 
-      // AB类筛选（与列表接口保持一致）
+      // AB类筛选：仅展示 AB 类任务类型，并要求订单存在对应分类的判定数据
       const abnormalClassValues = this.normalizeAbnormalClass(filterDto.abnormalClass);
       if (abnormalClassValues.length > 0) {
+        const abDictCodeRows = await this.FollowupTaskRepository.query(
+          `SELECT config_value FROM System_Config WHERE config_key = 'followup.ab_task_dict_code' AND is_enable = 1 LIMIT 1`
+        );
+        const abDictCode = abDictCodeRows?.[0]?.config_value || 'critical_abnormal_followup';
+        whereConditions.push(`EXISTS (
+          SELECT 1 FROM Followup_Task_Dict ftd2
+          WHERE ftd2.id = t.dict_id AND ftd2.code = ?
+        )`);
+        queryParams.push(abDictCode);
         const placeholders = abnormalClassValues.map(() => "?").join(", ");
         whereConditions.push(`EXISTS (
           SELECT 1 FROM abnormal_classification_batch acb

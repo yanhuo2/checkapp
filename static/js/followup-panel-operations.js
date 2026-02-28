@@ -12,6 +12,20 @@
     document.addEventListener('DOMContentLoaded', async function () {
         console.log('🚀 直接初始化随访任务功能');
 
+        // 从系统配置加载 AB 类任务 dict code（若 tasks.js 尚未加载则独立获取）
+        if (!window.abTaskDictCode) {
+            window.abTaskDictCode = 'critical_abnormal_followup';
+            try {
+                const resp = await fetch('/system-config/value/followup.ab_task_dict_code');
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data && data.value) window.abTaskDictCode = data.value;
+                }
+            } catch (e) {
+                console.warn('加载 AB 类任务配置失败，使用默认值');
+            }
+        }
+
         const urlParams = new URLSearchParams(window.location.search);
         const customerId = parseInt(urlParams.get('customerId'));
 
@@ -755,7 +769,7 @@
             recordsHTML = ''; // 不显示暂无随访记录的提示
         }
 
-        const isCriticalAbnormal = (task.dict_id === 15 || task.dict_id === '15') && !isOrphan;
+        const isCriticalAbnormal = task.dict_code === (window.abTaskDictCode || 'critical_abnormal_followup') && !isOrphan;
         const orderId = task.order_id || task.orderId;
 
         return `
