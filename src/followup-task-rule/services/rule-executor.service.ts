@@ -47,7 +47,7 @@ export class RuleExecutorService {
     private readonly scriptExecutor: ScriptExecutorService,
     private readonly dataLoader: DataLoaderService,
     private readonly deduplicationService: DeduplicationService
-  ) {}
+  ) { }
 
   /**
    * 执行订单同步触发的规则
@@ -159,6 +159,9 @@ export class RuleExecutorService {
           if (!context.customer) {
             continue;
           }
+
+          // 注入 taskDict 到 context（与 executeRule 保持一致）
+          context.taskDict = rule.taskDict;
 
           // 执行脚本判断是否匹配
           const scriptResult = await this.scriptExecutor.execute(
@@ -408,10 +411,10 @@ export class RuleExecutorService {
                   const orderInfo = mergeTriggerCode
                     ? `订单号: ${mergeTriggerCode}`
                     : "";
-                  
+
                   // 根据优先级设置边框颜色
                   const borderColor = this.getBorderColorByPriority(taskDict.merge_priority);
-                  
+
                   let newNote = "";
 
                   // 使用HTML格式化备注，添加 data-priority 属性用于排序
@@ -462,7 +465,7 @@ export class RuleExecutorService {
                 continue; // 处理下一个任务（如果有多个）
               } // 结束 else 块（任务未完成的合并逻辑）
             } // 结束 if (existingTask) 块
-            
+
             // 如果任务已完成，代码会执行到这里，继续创建新任务
           } // 结束 if (taskData.startDateTime && taskData.endDateTime) 块
 
@@ -657,10 +660,10 @@ export class RuleExecutorService {
         error_message,
         context_data: context_data
           ? JSON.stringify({
-              order_id: context_data.order?.ID,
-              customer_id: context_data.customer?.ID,
-              summary_count: context_data.summaries?.length || 0,
-            })
+            order_id: context_data.order?.ID,
+            customer_id: context_data.customer?.ID,
+            summary_count: context_data.summaries?.length || 0,
+          })
           : null,
         execution_time: new Date(),
       });
@@ -708,8 +711,8 @@ export class RuleExecutorService {
       match_rate:
         recentLogs.length > 0
           ? (recentLogs.filter((log) => log.matched).length /
-              recentLogs.length) *
-            100
+            recentLogs.length) *
+          100
           : 0,
     };
   }
@@ -1236,42 +1239,42 @@ export class RuleExecutorService {
       // 提取所有备注块（包含 data-priority 属性的）
       const noteBlockRegex = /<div\s+data-priority="(\d+)"[^>]*>[\s\S]*?<\/div>\s*<\/div>/g;
       const blocks: Array<{ priority: number; html: string; taskName: string }> = [];
-      
+
       // 解析现有备注
       let match;
-      
+
       while ((match = noteBlockRegex.exec(existingNotes)) !== null) {
         const priority = parseInt(match[1], 10);
         const html = match[0];
-        
+
         // 提取任务名称（用于去重）
         const taskNameMatch = html.match(/data-task-name="([^"]+)"/);
         const extractedTaskName = taskNameMatch ? taskNameMatch[1] : '';
-        
+
         blocks.push({
           priority,
           html,
           taskName: extractedTaskName
         });
       }
-      
+
       // 移除旧的相同任务类型的备注（防止重复）
       const filteredBlocks = blocks.filter(block => block.taskName !== taskName);
-      
+
       // 提取新备注的优先级
       const newPriorityMatch = newNote.match(/data-priority="(\d+)"/);
       const newPriority = newPriorityMatch ? parseInt(newPriorityMatch[1], 10) : 0;
-      
+
       // 添加新备注
       filteredBlocks.push({
         priority: newPriority,
         html: newNote,
         taskName
       });
-      
+
       // 按优先级从高到低排序
       filteredBlocks.sort((a, b) => b.priority - a.priority);
-      
+
       // 合并为HTML字符串
       return filteredBlocks.map(b => b.html).join('\n');
     } catch (err) {
