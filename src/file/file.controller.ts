@@ -11,6 +11,7 @@ import {
   Param,
   Res,
   NotFoundException,
+  BadRequestException,
 } from "@nestjs/common";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import { ApiTags, ApiConsumes, ApiOperation } from "@nestjs/swagger";
@@ -35,7 +36,7 @@ export class FileController {
     private readonly batchPdfHandler: BatchPdfHandler,
     private readonly pendingPdfService: PendingPdfService,
     private readonly pendingPdfProcessorService: PendingPdfProcessorService
-  ) {}
+  ) { }
 
   @Get("batch-upload-page")
   @Render("batch-pdf-upload")
@@ -172,5 +173,42 @@ export class FileController {
   }> {
     // 直接调用 Service 的统一处理方法
     return await this.pendingPdfProcessorService.processAll();
+  }
+
+  @Post("report-push")
+  @ApiOperation({ summary: "接收第三方同步程序推送的体检报告PDF" })
+  @ApiConsumes("multipart/form-data")
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
+    })
+  )
+  async uploadPushReport(
+    @UploadedFile() file: Express.Multer.File,
+    @Body("orderId") orderId: string
+  ): Promise<{ path: string }> {
+    if (!orderId) {
+      throw new BadRequestException("orderId is required");
+    }
+
+    // 生成当前日期字符串，比如 20260303
+    const now = new Date();
+    const dateDir = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+
+    const uploadDir = path.join(
+      process.cwd(),
+      "uploads",
+      "exam-reports",
+      dateDir
+    );
+    const fs = require("fs");
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    const finalPath = path.join(uploadDir, `${orderId}.pdf`);
+
+    fs.writeFileSync(finalPath, file.buffer);
+
+    return { path: `/uploads/exam-reports/${dateDir}/${orderId}.pdf` };
   }
 }
