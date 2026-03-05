@@ -60,29 +60,56 @@
             <i class="fas fa-chart-bar me-2"></i>统计数据
           </a>
           <div class="dropdown-menu">
-            <h6 class="dropdown-header">打卡统计</h6>
-            <a class="dropdown-item" href="/statistics/daily-checkin">每日打卡客户统计</a>
-            <a class="dropdown-item" href="/statistics/checkin-record">打卡数据统计详情</a>
-            <a class="dropdown-item" href="/Statistics">活跃度统计</a>
+            <h6 class="dropdown-header collapsible-header expanded" data-target="checkinStatsMenu">
+              <span>打卡统计</span>
+              <i class="fas fa-chevron-down toggle-icon"></i>
+            </h6>
+            <div class="submenu-collapse show" id="checkinStatsMenu">
+              <a class="dropdown-item submenu-item" href="/statistics/daily-checkin">每日打卡客户统计</a>
+              <a class="dropdown-item submenu-item" href="/statistics/checkin-record">打卡数据统计详情</a>
+              <a class="dropdown-item submenu-item" href="/Statistics">活跃度统计</a>
+            </div>
           <div class="dropdown-divider"></div>
-          <h6 class="dropdown-header">随访统计</h6>
-          <a class="dropdown-item" href="/statistics/customer-service-workload">客服工作量汇总表</a>
-          <a class="dropdown-item" href="/statistics/task-completion">任务完成情况统计报表</a>
-          <a class="dropdown-item" href="/statistics/call-connection">电话接通率分析报表</a>
-          <a class="dropdown-item" href="/statistics/followup-quality">随访质量评估报表</a>
-          <a class="dropdown-item" href="/statistics/followup-detail">随访明细表</a>
-          <a class="dropdown-item" href="/statistics/performance-comparison">客服绩效对比报表</a>
-          <a class="dropdown-item" href="/statistics/time-trend">任务趋势分析表</a>
-          <a class="dropdown-item" href="/statistics/audit-report">审核报表统计</a>
+          <h6 class="dropdown-header collapsible-header expanded" data-target="followupStatsMenu">
+            <span>随访统计</span>
+            <i class="fas fa-chevron-down toggle-icon"></i>
+          </h6>
+          <div class="submenu-collapse show" id="followupStatsMenu">
+            <a class="dropdown-item submenu-item" href="/statistics/customer-service-workload">客服工作量汇总表</a>
+            <a class="dropdown-item submenu-item" href="/statistics/task-completion">任务完成情况统计报表</a>
+            <a class="dropdown-item submenu-item" href="/statistics/call-connection">电话接通率分析报表</a>
+            <a class="dropdown-item submenu-item" href="/statistics/followup-quality">随访质量评估报表</a>
+            <a class="dropdown-item submenu-item" href="/statistics/followup-detail">随访明细表</a>
+            <a class="dropdown-item submenu-item" href="/statistics/performance-comparison">客服绩效对比报表</a>
+            <a class="dropdown-item submenu-item" href="/statistics/time-trend">任务趋势分析表</a>
+            <a class="dropdown-item submenu-item" href="/statistics/audit-report">审核报表统计</a>
+          </div>
           <div class="dropdown-divider"></div>
-          <h6 class="dropdown-header">复查统计</h6>
-          <a class="dropdown-item" href="/statistics/reexam-statistics">复查情况统计表</a>
+          <h6 class="dropdown-header collapsible-header expanded" data-target="reexamStatsMenu">
+            <span>复查统计</span>
+            <i class="fas fa-chevron-down toggle-icon"></i>
+          </h6>
+          <div class="submenu-collapse show" id="reexamStatsMenu">
+            <a class="dropdown-item submenu-item" href="/statistics/reexam-statistics">复查情况统计表</a>
+          </div>
           <div class="dropdown-divider"></div>
-          <h6 class="dropdown-header">移动端报表</h6>
-          <a class="dropdown-item" href="/statistics/index">移动端报表</a>
+
+          <h6 class="dropdown-header collapsible-header expanded" data-target="mobileStatsMenu">
+            <span>移动端报表</span>
+            <i class="fas fa-chevron-down toggle-icon"></i>
+          </h6>
+          <div class="submenu-collapse show" id="mobileStatsMenu">
+            <a class="dropdown-item submenu-item" href="/statistics/index">移动端报表</a>
+          </div>
           <div class="dropdown-divider"></div>
-          <h6 class="dropdown-header">检后统计</h6>
-          <a class="dropdown-item" href="/statistics/abnormal-detection-report"><i class="fas fa-exclamation-triangle me-2"></i>AB类异常检出率报表</a>
+          
+          <h6 class="dropdown-header collapsible-header expanded" data-target="postExamStatsMenu">
+            <span>检后统计</span>
+            <i class="fas fa-chevron-down toggle-icon"></i>
+          </h6>
+          <div class="submenu-collapse show" id="postExamStatsMenu">
+            <a class="dropdown-item submenu-item" href="/statistics/abnormal-detection-report"><i class="fas fa-exclamation-triangle me-2"></i>AB类异常检出率报表</a>
+          </div>
           </div>
           </div>
           <% } %>
@@ -96,26 +123,37 @@
                   <i class="fas fa-cogs me-2"></i>管理后台
                 </a>
                 <div class="dropdown-menu">
-                  <h6 class="dropdown-header">系统管理</h6>
-                  <a class="dropdown-item" href="/Setup">后台配置</a>
-                  <a class="dropdown-item" href="/Users">用户管理</a>
-                  <a class="dropdown-item" href="/system-config/management"><i class="fas fa-cog me-2"></i>系统配置管理</a>
-                  <a class="dropdown-item" href="/tccc-seat-pool-management">TCCC座席池管理</a>
-                  <a class="dropdown-item" href="/api/batch-sync/page">批量数据同步</a>
+                  <h6 class="dropdown-header collapsible-header expanded" data-target="systemManageMenu">
+                    <span>系统管理</span>
+                    <i class="fas fa-chevron-down toggle-icon"></i>
+                  </h6>
+                  <div class="submenu-collapse show" id="systemManageMenu">
+                    <a class="dropdown-item submenu-item" href="/Setup">后台配置</a>
+                    <a class="dropdown-item submenu-item" href="/Users">用户管理</a>
+                    <a class="dropdown-item submenu-item" href="/system-config/management"><i class="fas fa-cog me-2"></i>系统配置管理</a>
+                    <a class="dropdown-item submenu-item" href="/tccc-seat-pool-management">TCCC座席池管理</a>
+                    <a class="dropdown-item submenu-item" href="/api/batch-sync/page">批量数据同步</a>
+                  </div>
                   <div class="dropdown-divider"></div>
-                  <h6 class="dropdown-header">业务配置</h6>
-                  <a class="dropdown-item" href="/ai-agent-config">
-                    <i class="fas fa-robot me-2"></i>AI智能体配置
-                  </a>
-                  <a class="dropdown-item" href="/followup-task-dict-settings">
-                    <i class="fas fa-cog me-2"></i>随访任务类别设置
-                  </a>
-                  <a class="dropdown-item" href="/followup-quick-options">
-                    <i class="fas fa-list-ul me-2"></i>随访快捷选项管理
-                  </a>
-                  <a class="dropdown-item" href="/customer-script-generator">
-                    <i class="fas fa-comments me-2"></i>话术提示词管理
-                  </a>
+
+                  <h6 class="dropdown-header collapsible-header expanded" data-target="bizConfigMenu">
+                    <span>业务配置</span>
+                    <i class="fas fa-chevron-down toggle-icon"></i>
+                  </h6>
+                  <div class="submenu-collapse show" id="bizConfigMenu">
+                    <a class="dropdown-item submenu-item" href="/ai-agent-config">
+                      <i class="fas fa-robot me-2"></i>AI智能体配置
+                    </a>
+                    <a class="dropdown-item submenu-item" href="/followup-task-dict-settings">
+                      <i class="fas fa-cog me-2"></i>随访任务类别设置
+                    </a>
+                    <a class="dropdown-item submenu-item" href="/followup-quick-options">
+                      <i class="fas fa-list-ul me-2"></i>随访快捷选项管理
+                    </a>
+                    <a class="dropdown-item submenu-item" href="/customer-script-generator">
+                      <i class="fas fa-comments me-2"></i>话术提示词管理
+                    </a>
+                  </div>
                 </div>
               </div>
               <% } %>
@@ -399,10 +437,92 @@
     letter-spacing: 0.5px;
     white-space: nowrap;
   }
+
+  /* 随访统计展开收缩样式 */
+  .collapsible-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    border-radius: 6px;
+    margin: 2px 8px;
+    padding: 8px 12px;
+  }
+  
+  .collapsible-header:hover {
+    color: #667eea;
+    background-color: #f8f9fa;
+  }
+  
+  .collapsible-header .toggle-icon {
+    font-size: 0.7rem;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .collapsible-header.expanded .toggle-icon {
+    transform: rotate(180deg);
+  }
+  
+  .submenu-collapse {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .submenu-collapse.show {
+    max-height: 400px; /* 足够容纳所有子项的高度 */
+  }
+  
+  .submenu-item {
+    padding-left: 32px !important;
+    font-size: 13.5px;
+    position: relative;
+  }
+  
+  .submenu-item::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: #cbd5e1;
+    transition: background-color 0.15s ease;
+  }
+  
+  .submenu-item:hover::before {
+    background-color: #667eea;
+  }
 </style>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // 通用菜单展开收缩处理
+    const collapsibleHeaders = document.querySelectorAll('.collapsible-header');
+    collapsibleHeaders.forEach(header => {
+      header.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation(); // 阻止事件冒泡到下拉菜单外层导致菜单关闭
+        
+        const targetId = this.getAttribute('data-target');
+        const targetMenu = document.getElementById(targetId);
+        
+        if (targetMenu) {
+          const isExpanded = targetMenu.classList.contains('show');
+          if (isExpanded) {
+            targetMenu.classList.remove('show');
+            this.classList.remove('expanded');
+          } else {
+            targetMenu.classList.add('show');
+            this.classList.add('expanded');
+          }
+        }
+      });
+    });
+
     // 修改密码链接处理
     const changePasswordLink = document.getElementById('change-password-link');
     if (changePasswordLink) {
