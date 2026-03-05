@@ -524,11 +524,11 @@ export class WorkflowService {
   async processAbnormalDetection(
     params: UnifiedWorkflowParams
   ): Promise<UnifiedWorkflowResult> {
-    // 功能开关：从系统配置读取 followup.enable_ab_classification
-    const isEnabled = await this.systemConfigService.getConfigValue('followup.enable_ab_classification') !== false;
+    // 功能开关：从系统配置读取 followup.enable_ab_generator (控制是否调用大模型生成AB类JSON)
+    const isEnabled = await this.systemConfigService.getConfigValue('followup.enable_ab_generator') !== false;
     if (!isEnabled) {
-      this.logger.log('AB类异常判定功能已禁用（System_Config: followup.enable_ab_classification=false），跳过处理');
-      return { success: true, orderId: params.orderId.toString(), message: 'AB类异常判定已禁用' };
+      this.logger.log('AB类异常生成功能已禁用（System_Config: followup.enable_ab_generator=false），跳过大模型调用');
+      return { success: true, orderId: params.orderId.toString(), message: 'AB类异常生成已禁用' };
     }
 
     try {
