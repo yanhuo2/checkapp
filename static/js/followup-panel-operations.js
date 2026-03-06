@@ -12,6 +12,20 @@
     document.addEventListener('DOMContentLoaded', async function () {
         console.log('🚀 直接初始化随访任务功能');
 
+        // 从系统配置加载 AB 类任务 dict code（若 tasks.js 尚未加载则独立获取）
+        if (!window.abTaskDictCode) {
+            window.abTaskDictCode = 'critical_abnormal_followup';
+            try {
+                const resp = await fetch('/system-config/value/followup.ab_task_dict_code');
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data && data.value) window.abTaskDictCode = data.value;
+                }
+            } catch (e) {
+                console.warn('加载 AB 类任务配置失败，使用默认值');
+            }
+        }
+
         const urlParams = new URLSearchParams(window.location.search);
         const customerId = parseInt(urlParams.get('customerId'));
 
@@ -755,9 +769,12 @@
             recordsHTML = ''; // 不显示暂无随访记录的提示
         }
 
+        const isCriticalAbnormal = task.dict_code === (window.abTaskDictCode || 'critical_abnormal_followup') && !isOrphan;
+        const orderId = task.order_id || task.orderId;
+
         return `
             <div 
-                class="task-record-card ${type}-task ${isOrphan ? 'orphan-record' : ''} ${isOverdue ? 'overdue-task' : ''}"
+                class="task-record-card ${type}-task ${isOrphan ? 'orphan-record' : ''} ${isOverdue ? 'overdue-task' : ''}${isCriticalAbnormal ? ' critical-abnormal-panel-card' : ''}"
                 data-task-id="${task.id}"
                 data-task-type="${(task.followup_type_name || '随访任务').replace(/"/g, '&quot;')}"
                 data-task-status="${(task.status || '').toString()}"
@@ -765,9 +782,9 @@
                 data-staff-name="${(task.staff_name || '').replace(/"/g, '&quot;')}"
             >
                 <!-- 随访任务信息 -->
-                <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}" onclick="toggleTaskCard('${task.id}')">
+                <div class="task-card-header ${isOrphan ? 'orphan-header' : ''}${isCriticalAbnormal ? ' critical-abnormal-header' : ''}" onclick="toggleTaskCard('${task.id}')">
                     <div class="task-title">
-                        <i class="${isOrphan ? 'fas fa-file-medical' : 'fas fa-calendar-check'}"></i>
+                        <i class="${isOrphan ? 'fas fa-file-medical' : (isCriticalAbnormal ? 'fas fa-exclamation-triangle' : 'fas fa-calendar-check')}" style="${isCriticalAbnormal ? 'color:#ef4444;' : ''}"></i>
                         <span>${task.followup_type_name || '随访任务'}</span>
                         ${isOrphan ? '<span class="orphan-badge">独立记录</span>' : ''}
                     </div>
@@ -851,6 +868,16 @@
                                 <tr>
                                     <td>任务描述</td>
                                     <td>${task.notes}</td>
+                                </tr>
+                            ` : ''}
+                            ${isCriticalAbnormal && orderId ? `
+                                <tr>
+                                    <td style="vertical-align:top;padding-top:8px;">AB类明细</td>
+                                    <td>
+                                        <div class="ab-detail-panel-section" id="ab-panel-task-${task.id}" data-order-id="${orderId}" style="font-size:0.82rem;color:#374151;">
+                                            <span style="color:#94a3b8;"><i class="fas fa-spinner fa-spin me-1"></i>加载中...</span>
+                                        </div>
+                                    </td>
                                 </tr>
                             ` : ''}
                         </table>
@@ -6990,6 +7017,87 @@
     window.openOperationLogs = openOperationLogs;
 
     console.log('✅ 随访操作面板功能模块加载完成 - 使用新的统一渲染方案');
+})();
+
+// 异步填充重要异常结果任务面板卡片内的 AB 类明细
+// 在任务卡片渲染后调用，不阻塞主流程
+(function initABDetailForPanelCards() {
+    const _abPanelCache = {};
+
+    async function fetchABDetails(orderId) {
+        if (_abPanelCache[orderId] !== undefined) return _abPanelCache[orderId];
+        try {
+            const resp = await fetch(`/api/abnormal-statistics/order/${orderId}/details`);
+            if (!resp.ok) { _abPanelCache[orderId] = []; return []; }
+            const json = await resp.json();
+            _abPanelCache[orderId] = (json.success && Array.isArray(json.data)) ? json.data : [];
+        } catch (e) {
+            _abPanelCache[orderId] = [];
+        }
+        return _abPanelCache[orderId];
+    }
+
+    function renderABDetail(batches) {
+        if (!batches.length) return '<span style="color:#94a3b8;">暂无AB类异常明细</span>';
+        let html = '';
+        batches.forEach(batch => {
+            const isA = (batch.classificationType || '').toUpperCase() === 'A';
+            const color = isA ? '#ef4444' : '#f59e0b';
+            const label = isA ? 'A类' : 'B类';
+            html += `<div style="margin-bottom:5px;">
+                <span style="font-weight:700;color:${color};margin-right:4px;">${label}</span>
+                <span style="color:#64748b;font-size:0.78rem;">${batch.examCategoryName || ''}</span>`;
+            if (Array.isArray(batch.items) && batch.items.length) {
+                html += `<ul style="margin:3px 0 0 10px;padding:0;list-style:disc;color:#374151;">`;
+                batch.items.forEach(item => {
+                    html += `<li style="margin-bottom:2px;line-height:1.4;">
+                        <span style="font-weight:600;">${item.itemName || ''}</span>
+                        ${item.result ? `<span style="color:#6b7280;"> — ${item.result}</span>` : ''}
+                        ${item.reason ? `<div style="color:#9ca3af;font-size:0.75rem;margin-left:2px;">依据：${item.reason}</div>` : ''}
+                    </li>`;
+                });
+                html += `</ul>`;
+            }
+            html += `</div>`;
+        });
+        return html;
+    }
+
+    async function loadABDetailsForPanelCards(container) {
+        const sections = (container || document).querySelectorAll('.ab-detail-panel-section[data-order-id]');
+        if (!sections.length) return;
+        for (const section of sections) {
+            const orderId = section.dataset.orderId;
+            const batches = await fetchABDetails(orderId);
+            section.innerHTML = renderABDetail(batches);
+        }
+    }
+
+    // 暴露给外部以便在渲染完成后调用
+    window.loadABDetailsForPanelCards = loadABDetailsForPanelCards;
+
+    // 使用 MutationObserver 监听 DOM，自动填充新增的 ab-detail-panel-section
+    const observer = new MutationObserver((mutations) => {
+        let hasSections = false;
+        mutations.forEach(mutation => {
+            mutation.addedNodes.forEach(node => {
+                if (node.nodeType === 1) {
+                    if (node.classList && node.classList.contains('ab-detail-panel-section')) hasSections = true;
+                    else if (node.querySelectorAll && node.querySelectorAll('.ab-detail-panel-section[data-order-id]').length) hasSections = true;
+                }
+            });
+        });
+        if (hasSections) {
+            setTimeout(() => loadABDetailsForPanelCards(document), 100);
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const observeTarget = document.body || document.documentElement;
+        observer.observe(observeTarget, { childList: true, subtree: true });
+        // 页面初始加载时也尝试填充
+        loadABDetailsForPanelCards(document).catch(() => {});
+    });
 })();
 
 // 注：为操作记录按钮增加更明显的灰色边框、阴影，并修复与其他按钮对齐问题

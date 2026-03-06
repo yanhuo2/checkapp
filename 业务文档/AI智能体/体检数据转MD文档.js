@@ -57,13 +57,10 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false, displ
         markdown += `## 📋 基本信息\n\n`;
         markdown += `| 项目 | 内容 |\n`;
         markdown += `|------|------|\n`;
-        // 如果提供了displayName，使用displayName，否则使用原名
-        const nameToShow = displayName || customer.name || "N/A";
+        const nameToShow = displayName ||  "N/A";
         markdown += `| 姓名 | ${nameToShow} |\n`;
-        markdown += `| 客户编号 | ${customer.customerNumber || "N/A"} |\n`;
         markdown += `| 性别 | ${mapGender(customer.gender)} |\n`;
         markdown += `| 出生日期 | ${formatDate(customer.birthday)} |\n`;
-        markdown += `| 联系电话 | ${customer.phone || "N/A"} |\n`;
         markdown += `\n`;
     }
 
@@ -145,9 +142,6 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false, displ
             markdown += `|------|------|\n`;
             markdown += `| 订单编号 | ${order.Order_Code || "N/A"} |\n`;
             markdown += `| 体检时间 | ${formatDate(order.Order_Time)} |\n`;
-            markdown += `| 订单类型 | ${order.Order_Type || "N/A"} |\n`;
-            markdown += `| 套餐名称 | ${order.pkg_name || "N/A"} |\n`;
-            markdown += `| 体检组合 | ${order.Check_Group_Name || "N/A"} |\n`;
             markdown += `\n`;
 
             // 体格测量数据
@@ -305,6 +299,7 @@ function convertExamDataToMarkdown(examComparisonData, latestOnly = false, displ
     }
 
     markdown += `> **注意**: 本报告由系统自动生成，仅供参考。如有疑问，请咨询专业医护人员。\n\n`;
+    markdown += `**报告生成时间**: ${new Date().toLocaleString("zh-CN")}\n`;
 
     return markdown;
 }

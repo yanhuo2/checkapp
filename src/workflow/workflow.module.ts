@@ -14,6 +14,8 @@ import { FollowupTaskRuleModule } from "src/followup-task-rule/followup-task-rul
 import { FollowupTaskDictModule } from "src/followup-task-dict/followup-task-dict.module";
 import { ReferralModule } from "../referral/referral.module";
 import { ScriptPromptTemplateModule } from '../script-prompt-template/script-prompt-template.module';
+import { AbnormalClassificationModule } from '../abnormal-classification/abnormal-classification.module';
+import { SystemConfigModule } from '../system-config/system-config.module';
 
 /**
  * 统一工作流模块
@@ -26,13 +28,15 @@ import { ScriptPromptTemplateModule } from '../script-prompt-template/script-pro
     ExamModule,
     ReferralModule,
     ScriptPromptTemplateModule,
+    AbnormalClassificationModule,
     forwardRef(() => OrderModule),
     forwardRef(() => AiScriptModule),
     forwardRef(() => FollowupTaskRuleModule),
     forwardRef(() => FollowupTaskDictModule),
+    SystemConfigModule,
   ],
   controllers: [WorkflowController],
   providers: [WorkflowService],
   exports: [WorkflowService],
 })
-export class WorkflowModule {}
+export class WorkflowModule { }

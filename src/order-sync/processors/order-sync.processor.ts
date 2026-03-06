@@ -13,6 +13,7 @@ import {
 } from "../../common/queue/queue.constants";
 import { OrderSyncJobData, OrderSyncAction } from "../order-sync.types";
 import { HealthRecordProcessJob } from "../../order/processors/health-record.processor";
+import { AbDetectionJob } from "./ab-detection.processor";
 import { QueueConfigService } from "../../queue-config/queue-config.service";
 import { SystemConfigService } from "../../system-config/system-config.service";
 
@@ -29,6 +30,8 @@ export class OrderSyncProcessor extends WorkerHost {
   constructor(
     @InjectQueue(getQueueNames().HEALTH_RECORD_PROCESSING)
     private readonly healthRecordProcessingQueue: Queue<HealthRecordProcessJob>,
+    @InjectQueue(getQueueNames().AB_DETECTION)
+    private readonly abDetectionQueue: Queue<AbDetectionJob>,
     private readonly queueConfigService: QueueConfigService,
     private readonly systemConfigService: SystemConfigService
   ) {
@@ -126,6 +129,12 @@ export class OrderSyncProcessor extends WorkerHost {
           order.id,
           order.action,
           apiId
+        );
+
+        // 订单同步成功后，添加AB类异常检测队列
+        await this.addAbDetectionIfNeeded(
+          order.id,
+          order.action,
         );
 
         this.logger.log(
@@ -337,6 +346,69 @@ export class OrderSyncProcessor extends WorkerHost {
         `❌ [订单同步] 为订单${orderId}添加健康记录处理队列失败: ${error.message}`,
         error.stack
       );
+    }
+  }
+
+  /**
+   * 根据action类型决定是否创建AB类异常检测队列任务
+   * new/updated/force_updated都创建, unchanged不创建
+   * @param orderId 订单ID
+   * @param action 操作类型
+   */
+  private async addAbDetectionIfNeeded(
+    orderId: number,
+    action: string,
+  ): Promise<void> {
+    try {
+      let shouldCreate = false;
+
+      switch (action as OrderSyncAction) {
+        case "new":
+        case "updated":
+        case "force_updated":
+          shouldCreate = true;
+          break;
+        case "unchanged":
+          shouldCreate = false;
+          break;
+        default:
+          shouldCreate = false;
+          break;
+      }
+
+      if (!shouldCreate) {
+        this.logger.log(
+          `⏭️ [订单同步] 订单${orderId}的action为${action}，跳过AB类异常检测队列创建`
+        );
+        return;
+      }
+
+      const job = await this.abDetectionQueue.add(
+        JOB_TYPES.PROCESS_AB_DETECTION,
+        {
+          orderId,
+        },
+        {
+          removeOnComplete: 10,
+          removeOnFail: 50,
+          attempts: QUEUE_CONFIG.AB_DETECTION_ATTEMPTS + 1,
+          backoff: {
+            type: "exponential",
+            delay: QUEUE_CONFIG.RETRY_DELAY,
+          },
+          delay: QUEUE_CONFIG.DEFAULT_DELAY,
+        }
+      );
+
+      this.logger.log(
+        `🔍 [订单同步] 已为订单${orderId}添加AB类异常检测队列 (action: ${action}) [任务ID: ${job.id}]`
+      );
+    } catch (error) {
+      this.logger.error(
+        `❌ [订单同步] 为订单${orderId}添加AB类异常检测队列失败: ${error.message}`,
+        error.stack
+      );
+      // AB检测队列添加失败不影响主流程
     }
   }
 

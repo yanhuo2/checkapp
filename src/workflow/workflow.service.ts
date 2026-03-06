@@ -18,6 +18,8 @@ import { RuleExecutorService } from 'src/followup-task-rule/services/rule-execut
 import { FollowupTaskDictService } from 'src/followup-task-dict/followup-task-dict.service';
 import { ReferralReasonService } from '../referral/services/referral-reason.service';
 import { CreateReferralReasonDto } from '../referral/dto';
+import { AbnormalClassificationService } from '../abnormal-classification/abnormal-classification.service';
+import { SystemConfigService } from '../system-config/system-config.service';
 
 /**
  * 统一工作流处理服务
@@ -44,7 +46,9 @@ export class WorkflowService {
     private readonly summaryRecheckRepository: Repository<SummaryRecheck>,
     @InjectRepository(AiScriptRecord)
     private readonly aiScriptRecordRepository: Repository<AiScriptRecord>,
-    private readonly referralReasonService: ReferralReasonService
+    private readonly referralReasonService: ReferralReasonService,
+    private readonly abnormalClassificationService: AbnormalClassificationService,
+    private readonly systemConfigService: SystemConfigService,
   ) { }
 
   /**
@@ -69,7 +73,7 @@ export class WorkflowService {
       const workflowInputs = await this.buildWorkflowInputs(params, healthRecordData);
 
       // 4. 调用统一工作流
-      const workflowResponse = await this.callUnifiedWorkflow(workflowInputs);
+      const workflowResponse = await this.callUnifiedWorkflow(workflowInputs, params.modelType);
 
       // 5. 处理工作流结果
       const processResult = await this.processWorkflowResults(
@@ -89,6 +93,9 @@ export class WorkflowService {
       };
 
     } catch (error) {
+
+      console.log('工作流失败', error)
+
       this.logger.error(`统一工作流处理失败: ${error.message}`, error.stack);
       // 抛出异常，让调用方处理（队列会进入失败队列，HTTP会返回错误）
       throw error;
@@ -159,7 +166,7 @@ export class WorkflowService {
     params: UnifiedWorkflowParams,
     healthRecordData: any
   ): Promise<Record<string, any>> {
-    const unifiedApiKey = this.getUnifiedApiKey();
+    const unifiedApiKey = this.getUnifiedApiKey(params.modelType);
 
     // 上传整合后的健康记录数据文件（包含体检对比数据）
     const healthRecordFileId = await this.difyApiService.uploadFile(
@@ -237,8 +244,8 @@ export class WorkflowService {
   /**
    * 调用统一工作流
    */
-  private async callUnifiedWorkflow(inputs: Record<string, any>): Promise<WorkflowResponse> {
-    const unifiedApiKey = this.getUnifiedApiKey();
+  private async callUnifiedWorkflow(inputs: Record<string, any>, modelType?: string): Promise<WorkflowResponse> {
+    const unifiedApiKey = this.getUnifiedApiKey(modelType);
 
     this.logger.log(`调用统一工作流，API Key: ${unifiedApiKey}`);
 
@@ -247,7 +254,8 @@ export class WorkflowService {
     return {
       text: workflowResult?.text,
       scriptText: workflowResult?.scriptText,
-      referral_reasons: workflowResult?.referral_reasons
+      referral_reasons: workflowResult?.referral_reasons,
+      ABJSON: workflowResult?.ABJSON
     };
   }
 
@@ -306,6 +314,8 @@ export class WorkflowService {
         };
       }
     }
+
+
 
     // 处理转诊结果
     if (results.referral_reasons) {
@@ -373,20 +383,7 @@ export class WorkflowService {
     return order.userId; // Order实体中的Customer_ID字段映射为userId
   }
 
-  /**
-   * 获取统一工作流API Key
-   */
-  private getUnifiedApiKey(): string {
-    const apiKey = this.configService.get<string>('DIFY_UNIFIED_WORKFLOW_API_KEY');
 
-    if (!apiKey) {
-      throw new Error(
-        '统一工作流API Key未配置，请在环境变量中设置 DIFY_UNIFIED_WORKFLOW_API_KEY'
-      );
-    }
-
-    return apiKey;
-  }
 
   /**
    * 处理一建转诊结果
@@ -425,5 +422,208 @@ export class WorkflowService {
       this.logger.error(`保存转诊原因失败: ${error.message}`, error.stack);
       throw error;
     }
+  }
+
+  /**
+   * 处理AB类异常分类结果(从ABJSON字段中提取)
+   */
+  private async processAbnormalClassifications(
+    results: WorkflowResponse,
+    orderId: number,
+    customerId: number,
+  ): Promise<void> {
+    try {
+      // 先解析ABJSON字段
+      let abData: any;
+      if (typeof results.ABJSON === 'string') {
+        abData = JSON.parse(results.ABJSON); // 解析失败直接抛出，触发重试
+      } else if (typeof results.ABJSON === 'object') {
+        abData = results.ABJSON;
+      } else {
+        throw new Error('ABJSON字段不存在或格式不正确');
+      }
+
+      this.logger.log('开始处理AB类异常数据');
+
+      const categories = [
+        { key: 'abnormal_a_lab', type: 'A' as const, category: 'lab' as const },
+        { key: 'abnormal_a_imaging', type: 'A' as const, category: 'imaging' as const },
+        { key: 'abnormal_b_lab', type: 'B' as const, category: 'lab' as const },
+        { key: 'abnormal_b_imaging', type: 'B' as const, category: 'imaging' as const },
+      ];
+
+      // 收集处理失败的分类，循环结束后统一抛出
+      const failedCategories: string[] = [];
+
+      for (const { key, type, category } of categories) {
+        const data = abData[key];
+        if (!data) continue;
+
+        this.logger.log(`处理${type}类${category === 'lab' ? '检验' : '影像'}异常数据`);
+
+        try {
+          // 解析JSON数据(可能是字符串或对象)
+          const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+
+          // 提取思考过程(支持中英文字段名)
+          const thinkingProcess = parsed.thinking_process || parsed.思考过程 || '';
+
+          // 提取项目列表(支持中英文字段名)
+          const items = parsed.items || parsed.检查项目 || [];
+
+          if (!Array.isArray(items) || items.length === 0) {
+            this.logger.warn(`${type}类${category}异常数据中没有项目列表`);
+            continue;
+          }
+
+          // 格式化项目数据
+          const formattedItems = items.map(item => ({
+            itemName: item.Item || item.检查名称 || item.item_name || item.item || '',
+            result: item.result || item.检查结果 || '',
+            reason: item.reason || item.原因 || '',
+          }));
+
+          // 保存到数据库
+          await this.abnormalClassificationService.saveBatchWithItems(
+            orderId,
+            customerId,
+            type,
+            category,
+            thinkingProcess,
+            formattedItems,
+          );
+
+          this.logger.log(
+            `成功保存${type}类${category === 'lab' ? '检验' : '影像'}异常 ` +
+            `${formattedItems.length}条记录`,
+          );
+        } catch (error) {
+          this.logger.error(
+            `处理${type}类${category}异常失败: ${error.message}`,
+            error.stack,
+          );
+          // 记录失败但继续处理其他类型，最后统一抛出
+          failedCategories.push(`${type}类${category}`);
+        }
+      }
+
+      // 如果有任何分类处理失败，抛出错误以触发队列重试
+      if (failedCategories.length > 0) {
+        throw new Error(`以下分类处理失败: ${failedCategories.join(', ')}`);
+      }
+    } catch (error) {
+      this.logger.error(`处理AB类异常分类失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 处理AB类异常检测工作流
+   * 专门用于生成AB类异常数据，使用独立的API Key
+   */
+  async processAbnormalDetection(
+    params: UnifiedWorkflowParams
+  ): Promise<UnifiedWorkflowResult> {
+    // 功能开关：从系统配置读取 followup.enable_ab_generator (控制是否调用大模型生成AB类JSON)
+    const configValue = await this.systemConfigService.getConfigValue('followup.enable_ab_generator');
+    const isEnabled = configValue !== 'false' && configValue !== '0' && configValue !== false;
+
+    if (!isEnabled) {
+      this.logger.log('AB类异常生成功能已禁用（System_Config: followup.enable_ab_generator=false），跳过大模型调用');
+      return { success: true, orderId: params.orderId.toString(), message: 'AB类异常生成已禁用' };
+    }
+
+    try {
+      this.logger.log(`开始处理订单 ${params.orderId} 的AB类异常检测，调用来源: ${params.source}`);
+
+      // 1. 获取健康档案数据
+      const healthRecordData = await this.getHealthRecordData(params);
+
+      // 2. 获取体检对比数据并整合到健康档案中
+      const examComparisonData = await this.getExamComparisonData(params);
+      if (examComparisonData) {
+        healthRecordData.examComparisonData = examComparisonData;
+      }
+
+      // 3. 构造工作流输入参数
+      // 注意：这里使用AB检测专用的API Key上传文件和运行工作流
+      const abApiKey = this.getAbApiKey();
+
+      // 上传文件
+      const healthRecordFileId = await this.difyApiService.uploadFile(
+        healthRecordData,
+        `health-record-${params.orderId}-ab.json`,
+        abApiKey
+      );
+
+      this.logger.log(`AB检测数据已上传，文件ID: ${healthRecordFileId}`);
+
+      // 构建输入参数
+      const inputs: Record<string, any> = {
+        customerFileJson: {
+          transfer_method: "local_file",
+          upload_file_id: healthRecordFileId,
+          type: "custom",
+        },
+        order_id: params.orderId.toString(),
+        task_type: "ab_detection", // 任务类型标记
+        fieldsInfo: params.fieldsInfo || "",
+        source: params.source,
+      };
+
+      // 4. 调用工作流
+      this.logger.log(`调用AB检测工作流，API Key: ${abApiKey}`);
+      const workflowResult = await this.difyApiService.runWorkflow(inputs, abApiKey);
+
+      // 5. 只处理AB类异常分类结果
+      if (workflowResult?.ABJSON) {
+        const targetCustomerId = params.customerId || await this.getCustomerIdFromOrder(params.orderId);
+        await this.processAbnormalClassifications(
+          { ...workflowResult, text: '', scriptText: '', referral_reasons: [] }, // 构造一个只包含ABJSON的响应对象
+          params.orderId,
+          targetCustomerId
+        );
+      } else {
+        this.logger.warn(`AB检测工作流未返回ABJSON数据`);
+      }
+
+      return {
+        success: true,
+        orderId: params.orderId.toString(),
+        message: "AB类异常检测处理完成"
+      };
+
+    } catch (error) {
+      this.logger.error(`AB类异常检测处理失败: ${error.message}`, error.stack);
+      throw error;
+    }
+  }
+
+  /**
+   * 获取统一工作流API Key
+   */
+  private getUnifiedApiKey(modelType?: string): string {
+    if (modelType === 'baichuan') {
+      const apiKey = this.configService.get<string>('DIFY_UNIFIED_WORKFLOW_API_KEY_baichuan');
+      if (apiKey) return apiKey;
+      this.logger.warn('未配置百川模型API Key (DIFY_UNIFIED_WORKFLOW_API_KEY_baichuan)，将使用默认Key');
+    }
+
+    const apiKey = this.configService.get<string>('DIFY_UNIFIED_WORKFLOW_API_KEY');
+    if (!apiKey) {
+      throw new Error('未配置 DIFY_UNIFIED_WORKFLOW_API_KEY 环境变量');
+    }
+    return apiKey;
+  }
+
+  /**
+   * 获取AB类异常检测专用的API Key
+   */
+  private getAbApiKey(): string {
+    const apiKey = this.configService.get<string>('DIFY_AB_API_KEY');
+    if (!apiKey) {
+      throw new Error('未配置 DIFY_AB_API_KEY 环境变量');
+    }
+    return apiKey;
   }
 }

@@ -9,6 +9,8 @@ export const getQueueNames = () =>
     ORDER_SYNC: process.env.ORDER_SYNC_QUEUE_NAME || "order-sync",
     FOLLOWUP_TASK_GENERATION:
       process.env.FOLLOWUP_TASK_GENERATION || "followup-task-generation",
+    AB_DETECTION:
+      process.env.AB_DETECTION_QUEUE_NAME || "ab-detection",
   }) as const;
 
 /**
@@ -24,6 +26,7 @@ export const JOB_TYPES = {
   PROCESS_ORDER_HEALTH_RECORD: "process-order-health-record",
   SYNC_ORDER_DATA: "process-batch-order-sync",
   GENERATE_FOLLOWUP_TASK: "generate-followup-task",
+  PROCESS_AB_DETECTION: "process-ab-detection",
 } as const;
 
 /**
@@ -36,4 +39,5 @@ export const QUEUE_CONFIG = {
   RETRY_DELAY: 2000, // 重试延迟2秒
   PROCESS_ORDER_HEALTH_RECORD_ATTEMPTS: 1, // 健康记录处理重试次数：1次（即总共执行2次：首次+1次重试）
   GENERATE_FOLLOWUP_TASK_ATTEMPTS: 0, // 生成随访任务处理重试次数：0次（即总共执行1次）
+  AB_DETECTION_ATTEMPTS: 1, // AB类异常检测重试次数：1次（即总共执行2次：首次+1次重试）
 } as const;

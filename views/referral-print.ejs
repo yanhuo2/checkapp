@@ -122,14 +122,22 @@
             word-break: break-word;
         }
 
+        /* A类异常 - 红色 */
         .finding-item.severe {
             border-left-color: #dc3545;
             background-color: #f8d7da;
         }
 
+        /* B类异常 - 黄色 */
         .finding-item.moderate {
-            border-left-color: #fd7e14;
-            background-color: #fff3cd;
+            border-left-color: #f59e0b;
+            background-color: #fef9c3;
+        }
+
+        /* 其他异常 - 灰色（弱化） */
+        .finding-item.other {
+            border-left-color: #94a3b8;
+            background-color: #f1f5f9;
         }
 
         .finding-item.mild {
@@ -151,13 +159,21 @@
             margin-left: 8px;
         }
 
+        /* A类异常徽章 - 红色 */
         .severity-severe {
             background-color: #dc3545;
             color: white;
         }
 
+        /* B类异常徽章 - 黄色 */
         .severity-moderate {
-            background-color: #fd7e14;
+            background-color: #f59e0b;
+            color: white;
+        }
+
+        /* 其他异常徽章 - 灰色 */
+        .severity-other {
+            background-color: #94a3b8;
             color: white;
         }
 
@@ -576,23 +592,36 @@
         }
 
         /**
-         * 格式化严重程度
+         * 提取 AB 类型（'A'|'B'|''）
          */
-        function formatSeverity(severity) {
-            const normalized = (severity || '').toString().toLowerCase();
-            if (normalized === 'critical' || normalized === 'severe' || normalized === 'high') {
-                return { text: '重度异常', class: 'severe', badgeClass: 'severity-severe' };
+        function getABType(reason) {
+            if (!reason || reason.source !== 'ab_classification') return '';
+            const m = (reason.reasonDescription || '').match(/【([AB])类/);
+            return m ? m[1] : '';
+        }
+
+        /**
+         * 格式化体检异常发现：AB类显示 A类/B类，其他显示"其他异常"
+         */
+        function formatSeverity(severity, reason) {
+            const abType = reason ? getABType(reason) : '';
+            if (abType === 'A') {
+                return { text: 'A类异常', class: 'severe', badgeClass: 'severity-severe' };
             }
-            if (normalized === 'moderate' || normalized === 'medium') {
-                return { text: '中度异常', class: 'moderate', badgeClass: 'severity-moderate' };
+            if (abType === 'B') {
+                return { text: 'B类异常', class: 'moderate', badgeClass: 'severity-moderate' };
             }
-            if (normalized === 'mild' || normalized === 'low') {
-                return { text: '轻度异常', class: 'mild', badgeClass: 'severity-low' };
-            }
-            if (normalized === 'normal') {
-                return { text: '临床正常', class: 'normal', badgeClass: 'severity-normal' };
-            }
-            return { text: '异常', class: '', badgeClass: '' };
+            return { text: '其他异常', class: 'other', badgeClass: 'severity-other' };
+        }
+
+        /**
+         * 获取排序优先级：A类(0) > B类(1) > 其他(2)
+         */
+        function getReasonSortPriority(reason) {
+            const abType = getABType(reason);
+            if (abType === 'A') return 0;
+            if (abType === 'B') return 1;
+            return 2;
         }
 
         /**
@@ -807,26 +836,21 @@
                 return;
             }
 
-            // 按严重程度排序：重度 > 中度 > 轻度
-            const sortedReasons = [...reasons].sort((a, b) => {
-                const sevA = a.severity || a.Severity;
-                const sevB = b.severity || b.Severity;
-                const priorityDiff = getSeverityPriority(sevA) - getSeverityPriority(sevB);
-                if (priorityDiff !== 0) return priorityDiff;
-                return (b.id || 0) - (a.id || 0);
-            });
+            // 排序：A类 > B类 > 其他异常
+            const sortedReasons = [...reasons].sort((a, b) => getReasonSortPriority(a) - getReasonSortPriority(b));
 
             sortedReasons.forEach(reason => {
-                const severity = formatSeverity(reason.severity || reason.Severity);
+                const severity = formatSeverity(reason.severity || reason.Severity, reason);
                 const findingItem = document.createElement('div');
                 findingItem.className = `finding-item ${severity.class}`;
+                const isABClass = reason.source === 'ab_classification';
                 findingItem.innerHTML = `
-                    <strong>${reason.healthIndicatorType || '健康指标'}异常</strong>
+                    <strong>${reason.healthIndicatorType || '健康指标'}${isABClass ? '' : '异常'}</strong>
                     ${severity.badgeClass ? `<span class="severity-badge ${severity.badgeClass}">${severity.text}</span>` : ''}
                     <div style="margin-top: 5px;">
                         <strong>检查结果：</strong>${reason.healthIndicatorValue || '-'}<br>
                         ${reason.referenceRange ? `<strong>参考范围：</strong>${reason.referenceRange}<br>` : ''}
-                        <strong>描述：</strong>${reason.reasonDescription || '-'}
+                        ${!isABClass && reason.reasonDescription ? `<strong>描述：</strong>${reason.reasonDescription}<br>` : ''}
                     </div>
                 `;
                 container.appendChild(findingItem);

@@ -150,7 +150,7 @@ export class ReferralService {
     operatorName?: string,
     ipAddress?: string
   ): Promise<ReferralRecord> {
-    const { reasons, ...referralData } = createDto;
+    const { reasons, selectedReasonIds, ...referralData } = createDto;
     const referralNo = await this.generateReferralNo();
     const referral = this.referralRepository.create({
       ...referralData,
@@ -159,9 +159,10 @@ export class ReferralService {
       submittedAt: new Date(),
     });
     const savedReferral = await this.referralRepository.save(referral);
-    // 仅按订单维度保存转诊原因；不写入 referralId
+
+    // 若前端传入了新的原因条目，先保存到订单维度
     if (reasons && reasons.length > 0) {
-      const reasonEntities = reasons.map((reason, index) =>
+      const reasonEntities = reasons.map((reason) =>
         this.reasonRepository.create({
           ...reason,
           orderId: referralData.orderId,
@@ -171,10 +172,40 @@ export class ReferralService {
       await this.reasonRepository.save(reasonEntities);
     }
 
+    // 将订单的原因关联到本转诊单：优先使用勾选的 ID，否则关联全部
+    if (selectedReasonIds && selectedReasonIds.length > 0) {
+      const existingByOrder = await this.reasonRepository.find({
+        where: { orderId: referralData.orderId },
+        select: ["id"],
+      });
+      const validIds = selectedReasonIds.filter((id) =>
+        existingByOrder.some((r) => r.id === id)
+      );
+      if (validIds.length > 0) {
+        await this.reasonRepository
+          .createQueryBuilder()
+          .update()
+          .set({ referralId: savedReferral.id })
+          .where("id IN (:...ids)", { ids: validIds })
+          .execute();
+      }
+    } else {
+      // 默认将订单所有原因关联到本转诊单
+      await this.reasonRepository
+        .createQueryBuilder()
+        .update()
+        .set({ referralId: savedReferral.id })
+        .where("orderId = :orderId AND (referralId IS NULL OR referralId = :rid)", {
+          orderId: referralData.orderId,
+          rid: savedReferral.id,
+        })
+        .execute();
+    }
+
     await this.logOperation({
       referralId: savedReferral.id,
       operationType: "create",
-      operationContent: JSON.stringify(createDto),
+      operationContent: JSON.stringify({ ...createDto, selectedReasonIds }),
       operatorId,
       operatorName,
       ipAddress,

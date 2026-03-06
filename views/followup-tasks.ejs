@@ -99,15 +99,31 @@
                                             </div>
                                         </div>
                                         <div class="row align-items-center mt-3">
-                                            <div class="col-md-3">
-                                                <label class="form-label fw-500">客户姓名</label>
+                                            <div class="col-md-2">
+                                                <label class="form-label fw-500">客户</label>
                                                 <input type="text" class="form-control" id="filter-customer-name"
                                                     placeholder="请输入客户姓名">
                                             </div>
-                                            <div class="col-md-3">
-                                                <label class="form-label fw-500">手机号码</label>
+                                            <div class="col-md-2">
+                                                <label class="form-label fw-500">手机</label>
                                                 <input type="text" class="form-control" id="filter-customer-phone"
                                                     placeholder="请输入手机号码">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label fw-500">重要异常AB类</label>
+                                                <!-- 自定义多选下拉容器 -->
+                                                <div class="custom-multiselect" id="filter-abnormal-class-container">
+                                                    <div class="custom-multiselect-input" tabindex="0">
+                                                        <span class="custom-multiselect-placeholder">全部</span>
+                                                    </div>
+                                                    <i class="fas fa-chevron-down custom-multiselect-arrow"></i>
+                                                    <div class="custom-multiselect-dropdown"></div>
+                                                </div>
+                                                <select class="form-select" id="filter-abnormal-class" multiple style="display: none;">
+                                                    <option value="">全部</option>
+                                                    <option value="A">A类</option>
+                                                    <option value="B">B类</option>
+                                                </select>
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label fw-500">体检类型</label>
@@ -204,16 +220,16 @@
                                                     <label class="form-check">
                                                         <input class="form-check-input column-toggle" type="checkbox"
                                                             data-key="customerName"> <span
-                                                            class="form-check-label">客户姓名</span>
+                                                            class="form-check-label">客户</span>
                                                     </label>
                                                     <label class="form-check">
                                                         <input class="form-check-input column-toggle" type="checkbox"
-                                                            data-key="phone"> <span class="form-check-label">手机号码</span>
+                                                            data-key="phone"> <span class="form-check-label">手机</span>
                                                     </label>
                                                     <label class="form-check">
                                                         <input class="form-check-input column-toggle" type="checkbox"
                                                             data-key="groupName"> <span
-                                                            class="form-check-label">团检单位名称</span>
+                                                            class="form-check-label">团检单位</span>
                                                     </label>
                                                     <label class="form-check">
                                                         <input class="form-check-input column-toggle" type="checkbox"
@@ -229,6 +245,11 @@
                                                         <input class="form-check-input column-toggle" type="checkbox"
                                                             data-key="status"> <span
                                                             class="form-check-label">任务状态</span>
+                                                    </label>
+                                                    <label class="form-check">
+                                                        <input class="form-check-input column-toggle" type="checkbox"
+                                                            data-key="abnormalClass"> <span
+                                                            class="form-check-label">AB类</span>
                                                     </label>
                                                     <label class="form-check">
                                                         <input class="form-check-input column-toggle" type="checkbox"
@@ -460,6 +481,7 @@
         <script src="/static/js/followup-script-data.js"></script>
         <script src="/static/js/tasks.js"></script>
         <script src="/static/js/dashboard.js"></script>
+        <script src="/static/js/ab-abnormal-display.js"></script>
         <script src="/static/js/main.js"></script>
 
         <script>

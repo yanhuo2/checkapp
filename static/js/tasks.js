@@ -1,6 +1,25 @@
 // 任务管理相关函数
 
 // ================================
+// AB类任务配置（从系统配置动态加载）
+// ================================
+window.abTaskDictCode = window.abTaskDictCode || 'critical_abnormal_followup';
+
+(async function loadAbTaskDictCode() {
+    try {
+        const resp = await fetch('/system-config/value/followup.ab_task_dict_code');
+        if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.value) {
+                window.abTaskDictCode = data.value;
+            }
+        }
+    } catch (e) {
+        console.warn('加载 AB 类任务配置失败，使用默认值:', window.abTaskDictCode);
+    }
+})();
+
+// ================================
 // 常量定义
 // ================================
 
@@ -231,6 +250,7 @@ function savePageState() {
                 endDateTime: currentFilters.endDateTime ? (currentFilters.endDateTime instanceof Date ? currentFilters.endDateTime.toISOString() : currentFilters.endDateTime) : null,
                 status: Array.isArray(currentFilters.status) ? currentFilters.status : (currentFilters.status ? [currentFilters.status] : []),
                 taskType: Array.isArray(currentFilters.taskType) ? currentFilters.taskType : (currentFilters.taskType ? [currentFilters.taskType] : []),
+                abnormalClass: Array.isArray(currentFilters.abnormalClass) ? currentFilters.abnormalClass : (currentFilters.abnormalClass ? [currentFilters.abnormalClass] : []),
                 customerName: currentFilters.customerName || '',
                 customerPhone: currentFilters.customerPhone || '',
                 staffId: currentFilters.staffId || '',
@@ -393,7 +413,8 @@ function initFilterMultiselect() {
     try {
         const multiselects = [
             { selectId: 'filter-status', containerId: 'filter-status-container', storageKey: 'followup_filter_status', placeholder: '全部状态', allLabel: '全部状态' },
-            { selectId: 'filter-task-type', containerId: 'filter-task-type-container', storageKey: 'followup_filter_task_type', placeholder: '全部类型', allLabel: '全部类型' }
+            { selectId: 'filter-task-type', containerId: 'filter-task-type-container', storageKey: 'followup_filter_task_type', placeholder: '全部类型', allLabel: '全部类型' },
+            { selectId: 'filter-abnormal-class', containerId: 'filter-abnormal-class-container', storageKey: 'followup_filter_abnormal_class', placeholder: '全部', allLabel: '全部' }
         ];
 
         multiselects.forEach(cfg => {
@@ -481,6 +502,8 @@ function initFilterMultiselect() {
                     currentFilters.status = selectedValues;
                 } else if (cfg.selectId === 'filter-task-type') {
                     currentFilters.taskType = selectedValues;
+                } else if (cfg.selectId === 'filter-abnormal-class') {
+                    currentFilters.abnormalClass = selectedValues;
                 }
 
                 // 保存到 localStorage
@@ -638,7 +661,10 @@ function initFilterMultiselect() {
                 try {
                     const pageState = restorePageState();
                     if (pageState && pageState.filters) {
-                        const arr = cfg.selectId === 'filter-status' ? pageState.filters.status : pageState.filters.taskType;
+                        let arr = null;
+                        if (cfg.selectId === 'filter-status') arr = pageState.filters.status;
+                        else if (cfg.selectId === 'filter-task-type') arr = pageState.filters.taskType;
+                        else if (cfg.selectId === 'filter-abnormal-class') arr = pageState.filters.abnormalClass;
                         if (Array.isArray(arr) && arr.length > 0) {
                             // 过滤空值
                             restored = arr.filter(v => v !== '' && v !== null && v !== undefined);
@@ -701,11 +727,17 @@ async function switchDataSource(useLocalAPI = true) {
                 restoredTaskType = restoredTaskType ? [restoredTaskType] : [];
             }
 
+            let restoredAbnormalClass = savedState.filters.abnormalClass || [];
+            if (!Array.isArray(restoredAbnormalClass)) {
+                restoredAbnormalClass = restoredAbnormalClass ? [restoredAbnormalClass] : [];
+            }
+
             currentFilters = {
                 startDateTime: restoredStartDateTime,
                 endDateTime: restoredEndDateTime,
                 status: restoredStatus,
                 taskType: restoredTaskType,
+                abnormalClass: restoredAbnormalClass,
                 customerName: savedState.filters.customerName || '',
                 customerPhone: savedState.filters.customerPhone || '',
                 staffId: savedState.filters.staffId || '',
@@ -728,11 +760,15 @@ async function switchDataSource(useLocalAPI = true) {
                     // 否则手动标记原始 select 的选中状态（以保证后续查询使用）
                     const statusSelect = document.getElementById('filter-status');
                     const taskTypeSelect = document.getElementById('filter-task-type');
+                    const abnormalClassSelect = document.getElementById('filter-abnormal-class');
                     if (statusSelect && Array.isArray(restoredStatus)) {
                         Array.from(statusSelect.options).forEach(opt => { opt.selected = restoredStatus.includes(opt.value); });
                     }
                     if (taskTypeSelect && Array.isArray(restoredTaskType)) {
                         Array.from(taskTypeSelect.options).forEach(opt => { opt.selected = restoredTaskType.includes(opt.value); });
+                    }
+                    if (abnormalClassSelect && Array.isArray(restoredAbnormalClass)) {
+                        Array.from(abnormalClassSelect.options).forEach(opt => { opt.selected = restoredAbnormalClass.includes(opt.value); });
                     }
                 }
             } catch (e) {
@@ -1288,6 +1324,17 @@ function buildQueryParams(options = {}) {
         params.append('groupName', options.groupName);
     }
 
+    // 添加AB类筛选（支持数组）
+    if (options.abnormalClass && options.abnormalClass.length > 0) {
+        if (Array.isArray(options.abnormalClass)) {
+            options.abnormalClass.forEach(ac => {
+                if (ac === 'A' || ac === 'B') params.append('abnormalClass', ac);
+            });
+        } else {
+            params.append('abnormalClass', options.abnormalClass);
+        }
+    }
+
     // 添加分页参数
     if (options.page !== undefined && options.page !== null) {
         params.append('page', options.page.toString());
@@ -1335,6 +1382,7 @@ async function fetchTaskList(options = {}) {
             endDateTime: currentFilters.endDateTime,
             status: currentFilters.status,
             taskType: currentFilters.taskType,
+            abnormalClass: currentFilters.abnormalClass,
             customerName: currentFilters.customerName,
             customerPhone: currentFilters.customerPhone,
             staffId: currentFilters.staffId,
@@ -1380,6 +1428,7 @@ function buildStatisticsQueryParams(filters = {}) {
         endDateTime: filters.endDateTime,
         status: filters.status,
         taskType: filters.taskType,
+        abnormalClass: filters.abnormalClass,
         staffId: filters.staffId,
         groupId: filters.groupId,
         groupName: filters.groupName, // 包含团检单位名称以便统计接口也能按该字段筛选
@@ -1580,8 +1629,12 @@ function renderTaskCategories(options = {}) {
                     }, 100);
                 }
 
+                // 检查是否是"重要异常结果随访任务"（dict_id = 15）
+                const isCriticalAbnormal = category.code === (window.abTaskDictCode || 'critical_abnormal_followup');
+                const criticalClass = isCriticalAbnormal ? 'critical-abnormal-task' : '';
+                
                 html += `
-                    <div class="task-category-item ${isActive}" 
+                    <div class="task-category-item ${isActive} ${criticalClass}" 
                          data-unique-id="${uniqueId}" 
                          data-dict-id="${category.dictId}" 
                          data-date-key="${dateKey}"
@@ -1591,7 +1644,7 @@ function renderTaskCategories(options = {}) {
                                 <i class="${category.icon}"></i>
                             </div>
                             <div class="category-content">
-                                <h6 class="category-title">${category.name}</h6>
+                                <h6 class="category-title">${category.name}${isCriticalAbnormal ? ' <span class="badge bg-danger ms-1" style="font-size:0.7rem;">紧急</span>' : ''}</h6>
                                 <div class="category-stats">
                                     <span class="task-progress">${completedCount}/${totalCount} (${completionPercentage}%)</span>
                                 </div>
@@ -1605,7 +1658,7 @@ function renderTaskCategories(options = {}) {
         }
     });
 
-    // 添加样式以支持新的层级结构
+    // 添加样式以支持新的层级结构和重要异常任务高亮
     if (!document.getElementById('task-categories-styles')) {
         const style = document.createElement('style');
         style.id = 'task-categories-styles';
@@ -1630,6 +1683,19 @@ function renderTaskCategories(options = {}) {
                 position: static !important; /* 覆盖date-header的sticky定位 */
                 top: auto !important;
                 z-index: auto !important;
+            }
+            /* 重要异常结果随访任务的特殊样式 - 简化版，只改图标颜色和动画 */
+            .task-category-item.critical-abnormal-task .category-icon {
+                color: #dc2626;
+                font-size: 1.2em;
+                animation: pulse-red 2s infinite;
+            }
+            .task-category-item.critical-abnormal-task.active .category-icon {
+                color: white;
+            }
+            @keyframes pulse-red {
+                0%, 100% { transform: scale(1); opacity: 1; }
+                50% { transform: scale(1.15); opacity: 0.85; }
             }
         `;
         document.head.appendChild(style);
@@ -2283,6 +2349,7 @@ async function renderTaskList(tasks, taskCategory = null) {
             'phone',
             // bizType / subBizType 默认不显示（用户可选）
             'status',
+            'abnormalClass',
             'lastCallTime',
             'callDuration',
             'staff',
@@ -2299,6 +2366,19 @@ async function renderTaskList(tasks, taskCategory = null) {
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     if (Array.isArray(parsed) && parsed.length > 0) {
+                        // 自动迁移：如果保存的配置不包含abnormalClass，自动添加它
+                        if (!parsed.includes('abnormalClass')) {
+                            console.log('🔄 自动迁移：添加abnormalClass列到可见列配置');
+                            // 在status之后插入abnormalClass
+                            const statusIndex = parsed.indexOf('status');
+                            if (statusIndex >= 0) {
+                                parsed.splice(statusIndex + 1, 0, 'abnormalClass');
+                            } else {
+                                parsed.push('abnormalClass');
+                            }
+                            // 保存更新后的配置
+                            localStorage.setItem('followup_task_visible_columns', JSON.stringify(parsed));
+                        }
                         return parsed;
                     }
                 }
@@ -2309,6 +2389,7 @@ async function renderTaskList(tasks, taskCategory = null) {
         }
 
         const visibleColumns = getVisibleColumns();
+        console.log('📊 当前可见列:', visibleColumns);
 
         // 创建任务列表表格 - 根据可见列动态生成行
         const tableRows = tasks.map((task, index) => {
@@ -2320,6 +2401,19 @@ async function renderTaskList(tasks, taskCategory = null) {
                 const taskCount = task.customer_task_count || 1;
                 const customerNameDisplay = taskCount > 1 ? `${customer.name} (${taskCount})` : customer.name;
                 const rowNumber = startIndex + index + 1;
+
+                // 调试：检查AB类数据（兼容 snake_case / camelCase）
+                const debugAbnormalACount = Number(task.abnormal_a_count ?? task.abnormalACount ?? 0);
+                const debugAbnormalBCount = Number(task.abnormal_b_count ?? task.abnormalBCount ?? 0);
+                if (index === 0 && (debugAbnormalACount > 0 || debugAbnormalBCount > 0)) {
+                    console.log('第一条任务的AB类数据:', {
+                        task_id: task.id,
+                        abnormal_a_count: task.abnormal_a_count,
+                        abnormal_b_count: task.abnormal_b_count,
+                        abnormalACount: task.abnormalACount,
+                        abnormalBCount: task.abnormalBCount
+                    });
+                }
 
                 const cells = [];
 
@@ -2346,6 +2440,19 @@ async function renderTaskList(tasks, taskCategory = null) {
                 if (visibleColumns.includes('status')) {
                     cells.push(`<td><span class="status-badge ${status.class}"><i class="fas fa-circle"></i> ${status.text}</span></td>`);
                 }
+                if (visibleColumns.includes('abnormalClass')) {
+                    const aCount = Number(task.abnormal_a_count ?? task.abnormalACount ?? 0);
+                    const bCount = Number(task.abnormal_b_count ?? task.abnormalBCount ?? 0);
+                    const orderId = task.order_id || task.orderId;
+                    let abnormalBadges = '';
+                    if (aCount > 0) {
+                        abnormalBadges += `<span class="ab-badge ab-badge-a" data-order-id="${orderId}" data-type="A" tabindex="0">A&nbsp;<em>${aCount}</em></span>`;
+                    }
+                    if (bCount > 0) {
+                        abnormalBadges += `<span class="ab-badge ab-badge-b" data-order-id="${orderId}" data-type="B" tabindex="0">B&nbsp;<em>${bCount}</em></span>`;
+                    }
+                    cells.push(`<td>${abnormalBadges || '<span class="text-muted small">-</span>'}</td>`);
+                }
                 if (visibleColumns.includes('lastCallTime')) {
                     cells.push(`<td>${formatDateTime(task.last_call_time)}</td>`);
                 }
@@ -2371,7 +2478,9 @@ async function renderTaskList(tasks, taskCategory = null) {
                     cells.push(`<td>${contactHtml}</td>`);
                 }
                 if (visibleColumns.includes('cooperation')) {
-                    cells.push(`<td><div class="cooperation-level">${cooperationStars}</div></td>`);
+                    // 修改：客户配合度改为数字显示
+                    const cooperationText = cooperationLevel > 0 ? cooperationLevel : '-';
+                    cells.push(`<td><div class="cooperation-level text-center"><strong>${cooperationText}</strong></div></td>`);
                 }
                 if (visibleColumns.includes('actions')) {
                     cells.push(`<td class="actions"><button class="btn btn-primary btn-sm" onclick="openCustomerHealth(${task.customer_id}, 'customers', '${task.id}')"><i class="fas fa-user-md"></i> 健康管理</button></td>`);
@@ -2393,19 +2502,20 @@ async function renderTaskList(tasks, taskCategory = null) {
 
         const COLUMN_TITLES = {
             serialNumber: '序号',
-            customerName: '客户姓名',
-            phone: '手机号码',
-            groupName: '团检单位名称',
+            customerName: '客户',
+            phone: '手机',
+            groupName: '团检单位',
             bizType: '体检类型',
             subBizType: '体检类别',
             status: '任务状态',
+            abnormalClass: 'AB类',
             lastCallTime: '上次拨打时间',
             callDuration: '通话时长',
             staff: '健管师',
             lastAuditor: '最后审批人',
             lastAuditStatus: '最后审批状态',
             contactResult: '上次接入状态',
-            cooperation: '客户配合度',
+            cooperation: '配合度',
             actions: '操作'
         };
 
@@ -2433,6 +2543,9 @@ async function renderTaskList(tasks, taskCategory = null) {
         console.log('设置表格HTML到容器');
         smoothUpdateContent(container, tableHtml);
         console.log('任务列表渲染完成');
+
+        // 渲染完成后初始化 AB 类徽章 popover
+        initABBadgePopovers(container);
 
         // 更新分页信息
         updateTaskPagination();
@@ -3153,11 +3266,17 @@ async function applyFilters() {
         ? Array.from(taskTypeSelect.selectedOptions).map(o => o.value).filter(v => v !== '' && v !== null && v !== undefined)
         : [];
 
+    const abnormalClassSelect = document.getElementById('filter-abnormal-class');
+    const abnormalClassValues = abnormalClassSelect
+        ? Array.from(abnormalClassSelect.selectedOptions).map(o => o.value).filter(v => v !== '' && v !== null && v !== undefined)
+        : [];
+
     currentFilters = {
         startDateTime: startDateTime,
         endDateTime: endDateTime,
         status: statusValues,
         taskType: taskTypeValues,
+        abnormalClass: abnormalClassValues,
         customerName: customerNameInput ? customerNameInput.value.trim() : '',
         customerPhone: customerPhoneInput ? customerPhoneInput.value.trim() : '',
         staffId: staffSelect ? staffSelect.value : '',
@@ -3171,8 +3290,8 @@ async function applyFilters() {
 
     // 检查是否有筛选条件
     const hasFilters = currentFilters.startDateTime || currentFilters.endDateTime ||
-        currentFilters.status || currentFilters.taskType || currentFilters.customerName ||
-        currentFilters.customerPhone || currentFilters.staffId ||
+        currentFilters.status || currentFilters.taskType || currentFilters.abnormalClass?.length ||
+        currentFilters.customerName || currentFilters.customerPhone || currentFilters.staffId ||
         currentFilters.bizType || currentFilters.subBizType;
 
     if (!hasFilters) {
@@ -3239,6 +3358,10 @@ function clearFilters() {
     if (taskTypeSelectEl) {
         Array.from(taskTypeSelectEl.options).forEach(opt => { opt.selected = false; });
     }
+    const abnormalClassSelectEl = document.getElementById('filter-abnormal-class');
+    if (abnormalClassSelectEl) {
+        Array.from(abnormalClassSelectEl.options).forEach(opt => { opt.selected = false; });
+    }
 
     // 重置自定义 multi-select 的显示（占位文本、checkbox、selected class）
     function clearCustomMultiselect(containerId, placeholderText) {
@@ -3263,11 +3386,13 @@ function clearFilters() {
     }
     clearCustomMultiselect('filter-status-container', '全部状态');
     clearCustomMultiselect('filter-task-type-container', '全部类型');
+    clearCustomMultiselect('filter-abnormal-class-container', '全部');
 
     // 清除与筛选相关的本地存储（避免恢复已清空的筛选）
     try {
         localStorage.removeItem('followup_filter_status');
         localStorage.removeItem('followup_filter_task_type');
+        localStorage.removeItem('followup_filter_abnormal_class');
     } catch (e) {
         console.warn('清除 localStorage 失败', e);
     }
@@ -3507,6 +3632,11 @@ function getFilterInfo() {
         } else {
             filterParts.push(`类型: ${names.join('、')}`);
         }
+    }
+
+    if (currentFilters.abnormalClass && currentFilters.abnormalClass.length > 0) {
+        const abNames = currentFilters.abnormalClass.map(ac => ac === 'A' ? 'A类' : ac === 'B' ? 'B类' : ac);
+        filterParts.push(`AB类: ${abNames.join('、')}`);
     }
 
     if (filterParts.length > 0) {
@@ -4244,10 +4374,194 @@ if (typeof document !== 'undefined') {
         document.addEventListener('DOMContentLoaded', function () {
             initializeTaskUpdateListener();
             loadHistoricalTagsToDatalist();
+            injectABBadgeStyles();
         });
     } else {
         // DOM 已经加载完成，直接初始化
         initializeTaskUpdateListener();
         loadHistoricalTagsToDatalist();
+        injectABBadgeStyles();
     }
+}
+
+// ================================
+// AB 类徽章样式注入 & popover
+// ================================
+
+/**
+ * 注入 AB 类徽章的 CSS 样式（只注入一次）
+ */
+function injectABBadgeStyles() {
+    if (document.getElementById('ab-badge-style')) return;
+    const style = document.createElement('style');
+    style.id = 'ab-badge-style';
+    style.textContent = `
+        .ab-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            line-height: 1;
+            padding: 3px 7px;
+            border-radius: 20px;
+            cursor: pointer;
+            user-select: none;
+            vertical-align: middle;
+            margin-right: 4px;
+            transition: opacity .15s;
+        }
+        .ab-badge em {
+            font-style: normal;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.35);
+            border-radius: 10px;
+            padding: 0 5px;
+        }
+        .ab-badge-a {
+            background: #ef4444;
+            color: #fff;
+            border: 1px solid #dc2626;
+        }
+        .ab-badge-a:hover { opacity: 0.85; }
+        .ab-badge-b {
+            background: #f59e0b;
+            color: #fff;
+            border: 1px solid #d97706;
+        }
+        .ab-badge-b:hover { opacity: 0.85; }
+
+        /* popover 内容样式 */
+        .ab-popover-content { min-width: 260px; max-width: 360px; font-size: 0.82rem; }
+        .ab-popover-content .ab-pop-item { padding: 4px 0; border-bottom: 1px solid #f0f0f0; }
+        .ab-popover-content .ab-pop-item:last-child { border-bottom: none; }
+        .ab-popover-content .ab-pop-name { font-weight: 600; color: #1e293b; }
+        .ab-popover-content .ab-pop-result { color: #475569; margin: 1px 0; }
+        .ab-popover-content .ab-pop-reason { color: #64748b; font-size: 0.78rem; }
+        .ab-popover-content .ab-pop-empty { color: #94a3b8; text-align: center; padding: 8px 0; }
+        .ab-popover-content .ab-pop-loading { color: #94a3b8; text-align: center; padding: 8px 0; }
+    `;
+    document.head.appendChild(style);
+}
+
+/** 全局 popover 元素（复用单例） */
+let _abPopoverEl = null;
+let _abPopoverHideTimer = null;
+/** 已加载的订单 AB 详情缓存：orderId -> { A: items, B: items } */
+const _abDetailCache = {};
+
+/**
+ * 初始化 AB 类徽章的 hover popover（事件委托到 container）
+ * @param {HTMLElement} container
+ */
+function initABBadgePopovers(container) {
+    if (!container) return;
+
+    container.addEventListener('mouseenter', handleABBadgeHover, true);
+    container.addEventListener('mouseleave', handleABBadgeLeave, true);
+}
+
+function ensureABPopoverEl() {
+    if (!_abPopoverEl) {
+        _abPopoverEl = document.createElement('div');
+        _abPopoverEl.id = 'ab-global-popover';
+        _abPopoverEl.style.cssText = `
+            position: fixed; z-index: 9999;
+            background: #fff; border: 1px solid #e2e8f0;
+            border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.12);
+            padding: 10px 14px; display: none; cursor: text; user-select: text;
+        `;
+        _abPopoverEl.addEventListener('mouseenter', () => {
+            clearTimeout(_abPopoverHideTimer);
+        });
+        _abPopoverEl.addEventListener('mouseleave', () => {
+            _abPopoverHideTimer = setTimeout(() => {
+                _abPopoverEl.style.display = 'none';
+            }, 150);
+        });
+        document.body.appendChild(_abPopoverEl);
+    }
+    return _abPopoverEl;
+}
+
+async function handleABBadgeHover(e) {
+    const badge = e.target.closest('.ab-badge');
+    if (!badge) return;
+
+    clearTimeout(_abPopoverHideTimer);
+
+    const orderId = badge.dataset.orderId;
+    const type = badge.dataset.type; // 'A' or 'B'
+
+    const popover = ensureABPopoverEl();
+    popover.innerHTML = `<div class="ab-popover-content"><div class="ab-pop-loading"><i class="fas fa-spinner fa-spin me-1"></i>加载中...</div></div>`;
+    positionABPopover(popover, badge);
+    popover.style.display = 'block';
+
+    try {
+        if (!_abDetailCache[orderId]) {
+            const resp = await fetch(`/api/abnormal-statistics/order/${orderId}/details`);
+            if (resp.ok) {
+                const json = await resp.json();
+                const byType = { A: [], B: [] };
+                if (json.success && Array.isArray(json.data)) {
+                    json.data.forEach(batch => {
+                        const t = (batch.classificationType || '').toUpperCase();
+                        if (byType[t] !== undefined && Array.isArray(batch.items)) {
+                            byType[t].push(...batch.items);
+                        }
+                    });
+                }
+                _abDetailCache[orderId] = byType;
+            } else {
+                _abDetailCache[orderId] = { A: [], B: [] };
+            }
+        }
+
+        const items = (_abDetailCache[orderId] || {})[type] || [];
+        let html = `<div class="ab-popover-content">`;
+        html += `<div style="font-weight:700;color:${type==='A'?'#dc2626':'#d97706'};margin-bottom:6px;">${type}类重要异常依据</div>`;
+        if (items.length === 0) {
+            html += `<div class="ab-pop-empty">暂无明细数据</div>`;
+        } else {
+            items.forEach(item => {
+                html += `<div class="ab-pop-item">
+                    <div class="ab-pop-name">${item.itemName || '-'}</div>
+                    <div class="ab-pop-result">检查结果：${item.result || '-'}</div>
+                    <div class="ab-pop-reason">判断依据：${item.reason || '-'}</div>
+                </div>`;
+            });
+        }
+        html += `</div>`;
+        popover.innerHTML = html;
+        positionABPopover(popover, badge);
+    } catch (err) {
+        popover.innerHTML = `<div class="ab-popover-content"><div class="ab-pop-empty">加载失败</div></div>`;
+    }
+}
+
+function handleABBadgeLeave(e) {
+    const badge = e.target.closest('.ab-badge');
+    if (!badge) return;
+    _abPopoverHideTimer = setTimeout(() => {
+        if (_abPopoverEl) _abPopoverEl.style.display = 'none';
+    }, 150);
+}
+
+function positionABPopover(popover, anchor) {
+    const rect = anchor.getBoundingClientRect();
+    const winW = window.innerWidth;
+    const winH = window.innerHeight;
+    let top = rect.bottom + 6;
+    let left = rect.left;
+
+    // 如果下方空间不足，显示在上方
+    if (top + 200 > winH) top = rect.top - 220;
+    // 右侧边界
+    if (left + 370 > winW) left = winW - 380;
+    if (left < 8) left = 8;
+
+    popover.style.top = top + 'px';
+    popover.style.left = left + 'px';
 }

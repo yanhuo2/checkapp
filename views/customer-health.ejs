@@ -1169,6 +1169,7 @@
             border-radius: 6px;
             /* min-width: 0; */
             border: 1px solid #e8eaed;
+            /* overflow: hidden; */
         }
 
         .summary-label {
@@ -2076,6 +2077,11 @@
                                                 window.referralUI.loadReferralHistory();
                                             }
                                         }, 500);
+
+                                        // 转诊管理器初始化后，检查 AB 类判定是否需要显示转诊提醒
+                                        if (orderId) {
+                                            checkAndShowReferralAlert();
+                                        }
                                     })
                                     .catch(error => {
                                         console.error('获取订单失败，使用null作为订单ID:', error);
@@ -2555,6 +2561,106 @@
                                 }
                             }
                         })();
+
+                        /**
+                         * 选择号码并发起外呼：获取客户所有号码，多号码时弹出选择框
+                         */
+                        async function selectPhoneAndCall() {
+                            try {
+                                const urlParams = new URLSearchParams(window.location.search);
+                                const customerId = parseInt(urlParams.get('customerId'));
+                                if (!customerId) {
+                                    showMessage('无法获取客户ID', 'error');
+                                    return;
+                                }
+                                const phonesResponse = await fetch(`/api/customer-phone/customer/${customerId}`);
+                                if (!phonesResponse.ok) {
+                                    throw new Error('获取客户手机号码失败');
+                                }
+                                const phonesResult = await phonesResponse.json();
+                                const customerPhones = phonesResult.data || [];
+                                if (!customerPhones || customerPhones.length === 0) {
+                                    showMessage('未找到客户手机号码，无法发起呼叫', 'warning');
+                                    return;
+                                }
+                                if (customerPhones.length === 1) {
+                                    await initializeAndCall(customerPhones[0].phone);
+                                    return;
+                                }
+                                const lastSelectedPhone = localStorage.getItem(`lastSelectedPhone_${customerId}`);
+                                const phoneOptions = customerPhones.map(p => {
+                                    const isPrimary = p.isPrimary === 1;
+                                    const label = p.label || '本人';
+                                    return {
+                                        value: p.phone,
+                                        text: `${p.phone} (${label})${isPrimary ? ' [主要]' : ''}`,
+                                        isLast: p.phone === lastSelectedPhone
+                                    };
+                                });
+                                if (lastSelectedPhone) {
+                                    phoneOptions.sort((a, b) => {
+                                        if (a.isLast) return -1;
+                                        if (b.isLast) return 1;
+                                        return 0;
+                                    });
+                                }
+                                const optionsHtml = phoneOptions.map(opt =>
+                                    `<option value="${opt.value}" ${opt.isLast ? 'selected' : ''}>${opt.text}${opt.isLast ? ' [上次选择]' : ''}</option>`
+                                ).join('');
+                                const selectedPhone = await new Promise((resolve) => {
+                                    const modalHtml = `
+                                        <div class="modal fade" id="contactPhoneSelectModal" tabindex="-1" aria-hidden="true">
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content">
+                                                    <div class="modal-header border-0 pb-2">
+                                                        <h6 class="modal-title fw-bold text-dark">
+                                                            <i class="fas fa-phone me-2"></i>选择拨打号码
+                                                        </h6>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                                                    </div>
+                                                    <div class="modal-body pt-2">
+                                                        <select id="contact-phone-select-dropdown" class="form-select form-select-lg">
+                                                            ${optionsHtml}
+                                                        </select>
+                                                    </div>
+                                                    <div class="modal-footer border-0 pt-2">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                                            <i class="fas fa-times me-1"></i>取消
+                                                        </button>
+                                                        <button type="button" class="btn btn-primary" id="contact-confirm-call-btn">
+                                                            <i class="fas fa-phone me-1"></i>拨打
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                    document.body.insertAdjacentHTML('beforeend', modalHtml);
+                                    const modalElement = document.getElementById('contactPhoneSelectModal');
+                                    const modal = new bootstrap.Modal(modalElement);
+                                    document.getElementById('contact-confirm-call-btn').addEventListener('click', () => {
+                                        const select = document.getElementById('contact-phone-select-dropdown');
+                                        resolve(select.value);
+                                        modal.hide();
+                                    });
+                                    modalElement.addEventListener('hidden.bs.modal', () => {
+                                        modalElement.remove();
+                                        if (!document.getElementById('contact-phone-select-dropdown')) {
+                                            resolve(null);
+                                        }
+                                    });
+                                    modal.show();
+                                });
+                                if (!selectedPhone) {
+                                    return;
+                                }
+                                localStorage.setItem(`lastSelectedPhone_${customerId}`, selectedPhone);
+                                await initializeAndCall(selectedPhone);
+                            } catch (error) {
+                                console.error('选择号码并发起外呼失败:', error);
+                                showMessage(`外呼失败: ${error.message}`, 'error');
+                            }
+                        }
 
                         // 新的拨号函数：在拨号前初始化TCCC
                         async function initializeAndCall(phoneNumber = null) {
@@ -3400,10 +3506,7 @@
                                 });
                             }
 
-                            // 延迟检查转诊提醒标签，确保页面完全加载
-                            setTimeout(function () {
-                                checkAndShowReferralAlert();
-                            }, 2000);
+                            // 转诊提醒已在 referralManager 初始化后调用，此处不重复
 
                             // 页面加载时自动加载转诊历史
                             setTimeout(function () {
@@ -3416,31 +3519,29 @@
                             }, 1000);
                         });
 
-                        // 检查客户是否需要转诊并显示提醒标签
-                        function checkAndShowReferralAlert() {
+                        // 检查客户是否需要转诊并显示提醒标签（基于 AB 类判定结果）
+                        async function checkAndShowReferralAlert() {
                             try {
-                                console.log('🔍 开始检查转诊提醒条件...');
-
-                                // 获取当前客户ID
-                                const urlParams = new URLSearchParams(window.location.search);
-                                const customerId = urlParams.get('customerId');
-
-                                console.log('当前客户ID:', customerId);
-
-                                if (!customerId) {
-                                    console.warn('没有客户ID，跳过转诊检查');
+                                console.log('🔍 开始检查转诊提醒条件（AB类）...');
+                                const orderId = window.referralManager && window.referralManager.currentOrderId;
+                                if (!orderId) {
+                                    console.warn('没有订单ID，跳过转诊检查');
                                     return;
                                 }
-
-                                // 检查转诊条件
-                                const needsReferral = checkReferralConditions();
-                                console.log('是否需要转诊:', needsReferral);
-
-                                if (needsReferral) {
-                                    console.log('✅ 客户需要转诊，显示提醒标签');
+                                const resp = await fetch(`/api/abnormal-statistics/order/${orderId}/details`, {
+                                    credentials: 'same-origin'
+                                });
+                                if (!resp.ok) return;
+                                const json = await resp.json();
+                                const batches = json.data || json;
+                                const hasABClass = Array.isArray(batches) && batches.length > 0 &&
+                                    batches.some(b => Array.isArray(b.items) && b.items.length > 0);
+                                console.log('AB类判定结果存在:', hasABClass, '批次数:', batches.length);
+                                if (hasABClass) {
+                                    console.log('✅ 存在AB类判定结果，需要转诊');
                                     showReferralAlert();
                                 } else {
-                                    console.log('❌ 客户不需要转诊');
+                                    console.log('❌ 无AB类判定结果，不需要显示转诊提醒');
                                 }
                             } catch (error) {
                                 console.error('检查转诊条件失败:', error);
@@ -3532,45 +3633,37 @@
                         }
 
                         // 显示转诊提醒标签
+                        // 防止并发调用重复创建徽章
+                        let _referralAlertShown = false;
+
                         function showReferralAlert() {
-                            console.log('🚨 显示转诊提醒标签');
+                            if (_referralAlertShown) return;
+                            _referralAlertShown = true;
 
                             // 检查是否已有多条任务提醒显示，如果有则不显示转诊提醒
                             const multipleTasksAlert = document.getElementById('multiple-tasks-alert');
                             if (multipleTasksAlert && multipleTasksAlert.style.display !== 'none') {
-                                console.log('🔔 多条任务提醒已显示，转诊提醒优先级较低，不显示');
+                                _referralAlertShown = false;
                                 return;
                             }
 
                             let badge = document.getElementById('referral-alert-badge');
-                            console.log('转诊提醒标签元素:', badge);
 
                             if (!badge) {
-                                console.log('❌ 标签不存在，尝试创建转诊提醒标签');
-
-                                // 查找客户档案标题
                                 const customerTitle = document.querySelector('h3');
                                 if (customerTitle && customerTitle.textContent.includes('客户档案')) {
-                                    console.log('找到客户档案标题，创建转诊提醒标签');
-
-                                    // 创建转诊提醒标签
                                     badge = document.createElement('span');
                                     badge.id = 'referral-alert-badge';
                                     badge.className = 'badge bg-danger ms-2';
                                     badge.style.display = 'inline-block';
                                     badge.innerHTML = '<i class="fas fa-hospital-alt me-1"></i>需要转诊';
-
-                                    // 将标签添加到标题后面
                                     customerTitle.appendChild(badge);
-
-                                    console.log('✅ 转诊提醒标签已创建并添加');
                                 } else {
-                                    console.error('❌ 找不到客户档案标题，无法创建转诊提醒标签');
+                                    _referralAlertShown = false;
                                     return;
                                 }
                             } else {
                                 badge.style.display = 'inline-block';
-                                console.log('✅ 转诊提醒标签已显示');
                             }
 
                             // 添加点击事件，点击后直接跳转到转诊管理

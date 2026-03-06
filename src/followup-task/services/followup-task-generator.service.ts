@@ -357,7 +357,7 @@ export class FollowupTaskGeneratorService {
   private getNextDayEnd(date: Date): Date {
     const nextDay = new Date(date);
     nextDay.setDate(nextDay.getDate() + 1);
-    nextDay.setHours(23, 59, 59, 999);
+    nextDay.setHours(23, 59, 59, 0);
     return nextDay;
   }
 }
