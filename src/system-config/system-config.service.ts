@@ -177,7 +177,7 @@ export class SystemConfigService {
     if (!config) {
       return null;
     }
-
+    console.log(config, 'config')
     return this.parseConfigValue(config);
   }
 
@@ -224,8 +224,20 @@ export class SystemConfigService {
       case 'json':
         try {
           return JSON.parse(value);
-        } catch {
-          return null;
+        } catch (error) {
+          // 尝试修复常见的 JSON 格式问题
+          try {
+            // 1. 移除末尾的逗号（在 } 或 ] 之前）
+            let fixedValue = value.replace(/,(\s*[}\]])/g, '$1');
+            
+            // 2. 为没有引号的属性名添加引号
+            fixedValue = fixedValue.replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)(\s*:)/g, '$1"$2"$3');
+            
+            return JSON.parse(fixedValue);
+          } catch {
+            console.error('JSON 解析失败:', error);
+            return null;
+          }
         }
       case 'string':
       case 'text':

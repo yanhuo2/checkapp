@@ -46,6 +46,83 @@ export class DifyApiService {
   }
 
   /**
+   * 上传PDF文件到Dify（支持3次重试）
+   * @param pdfBuffer PDF文件的Buffer
+   * @param filename 文件名（可选，默认为document.pdf）
+   * @param apiKey API密钥
+   * @returns 文件ID
+   */
+  async uploadPdfFile(
+    pdfBuffer: Buffer,
+    filename: string = "document.pdf",
+    apiKey?: string
+  ): Promise<string> {
+    this.logger.log(`开始上传PDF文件到Dify: ${filename}`);
+
+    return retry(
+      async () => {
+        return this.performPdfFileUpload(pdfBuffer, filename, apiKey);
+      },
+      RETRY_CONFIGS.FILE_UPLOAD,
+      this.logger,
+      `上传PDF文件 ${filename}`
+    );
+  }
+
+  /**
+   * 执行实际的PDF文件上传操作
+   * @param pdfBuffer PDF文件的Buffer
+   * @param filename 文件名
+   * @param apiKey API密钥
+   * @returns 文件ID
+   */
+  private async performPdfFileUpload(
+    pdfBuffer: Buffer,
+    filename: string,
+    apiKey?: string
+  ): Promise<string> {
+    try {
+      // 创建FormData
+      const formData = new FormData();
+      formData.append("file", pdfBuffer, {
+        filename,
+        contentType: "application/pdf",
+      });
+      formData.append("user", "system"); // 默认用户
+
+      const uploadUrl = this.configService.get(
+        "DIFY_UPLOAD_URL",
+        "https://api.dify.ai/v1/files/upload"
+      );
+
+      const effectiveApiKey = apiKey;
+      const response = await this.httpClient.post(uploadUrl, formData, {
+        headers: {
+          ...formData.getHeaders(),
+          Authorization: `Bearer ${effectiveApiKey}`,
+        },
+      });
+
+      if (response.data && response.data.id) {
+        this.logger.log(`PDF文件上传成功，文件ID: ${response.data.id}`);
+        return response.data.id;
+      } else {
+        throw new Error("上传响应中没有文件ID");
+      }
+    } catch (error) {
+      this.logger.error(`上传PDF文件失败: ${error.message}`);
+      if (error.response) {
+        this.logger.error(
+          `Dify API响应: ${JSON.stringify(error.response.data)}`
+        );
+      }
+
+      // 重新抛出错误，让重试机制处理
+      throw error;
+    }
+  }
+
+  /**
    * 执行实际的文件上传操作
    * @param jsonData 要上传的JSON数据
    * @param filename 文件名

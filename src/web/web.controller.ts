@@ -706,7 +706,7 @@ export class WebController {
       // 从系统配置中获取 PDF 用户数据
       const configValue =
         await this.systemConfigService.getConfigValue("system.pdf_user");
-
+      console.log(configValue, 'configValue')
       if (!configValue) {
         return {
           success: false,

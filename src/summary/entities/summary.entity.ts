@@ -30,6 +30,15 @@ export class Summary {
   })
   sort: number;
 
+  @Column({ name: "hospital_id", default: 1 })
+  hospitalId: number;
+
+  @Column({ name: "system_id", default: 1 })
+  systemId: number;
+
+  @Column({ name: "api_id" })
+  apiId: number;
+
   @OneToMany(() => ReviewSummary, (reviewSummary) => reviewSummary.summary)
   reviewSummaries: ReviewSummary[];
 

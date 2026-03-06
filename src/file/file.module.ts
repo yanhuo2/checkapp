@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { Module, forwardRef } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { FileController } from "./file.controller";
 import { FileService } from "./file.service";
@@ -18,6 +18,7 @@ import { PdfParserService } from "./services/pdf-parser.service";
 import { PendingPdfUpload } from "./entities/pending-pdf-upload.entity";
 import { PendingPdfService } from "./services/pending-pdf.service";
 import { PendingPdfProcessorService } from "./services/pending-pdf-processor.service";
+import { OrderModule } from "../order/order.module";
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { PendingPdfProcessorService } from "./services/pending-pdf-processor.ser
       HospitalSystemApi,
       PendingPdfUpload,
     ]),
+    forwardRef(() => OrderModule),
   ],
   controllers: [FileController],
   providers: [
