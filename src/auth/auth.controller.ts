@@ -10,6 +10,7 @@ import {
   HttpStatus,
   Req,
   Res,
+  Query,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -39,6 +40,37 @@ export class AuthController {
         return '健康管家';
       default:
         return '普通用户';
+    }
+  }
+
+  @Get('sso')
+  @ApiOperation({ summary: 'SSO 免登录入口（由项目管理系统携带签名令牌跳转）' })
+  @ApiResponse({ status: 302, description: '验证通过，重定向到首页' })
+  @ApiResponse({ status: 401, description: '令牌无效、已过期或已使用' })
+  async ssoLogin(
+    @Query('username') username: string,
+    @Query('timestamp') timestamp: string,
+    @Query('nonce') nonce: string,
+    @Query('token') token: string,
+    @Req() req,
+    @Res() res,
+  ): Promise<void> {
+    try {
+      const user = await this.authService.validateSsoToken({
+        username,
+        timestamp,
+        nonce,
+        token,
+      });
+      req.session.userId = user.ID;
+      req.session.positionId = user.PositionID;
+      req.session.userName = user.Name;
+      req.session.userRole = this.getUserRoleByPosition(user.PositionID);
+      res.redirect('/followup-tasks');
+    } catch (error) {
+      res
+        .status(error.status || HttpStatus.UNAUTHORIZED)
+        .json({ message: error.message || 'SSO 登录失败' });
     }
   }
 
