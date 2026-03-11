@@ -20,7 +20,7 @@ import { PendingPdfService } from "../services/pending-pdf.service";
 import { ReviewBusinessService } from "../services/review-business.service";
 import { calculateFileHash } from "../../common/utils/file-hash.util";
 import moment from "moment";
-import { PdfToOrderService } from "../../order/services/pdf-to-order.service";
+import { PdfDifyProcessorService } from "../services/pdf-dify-processor.service";
 
 /**
  * 批量PDF处理器
@@ -36,7 +36,7 @@ export class BatchPdfHandler {
     private readonly fileService: FileService,
     private readonly pendingPdfService: PendingPdfService,
     private readonly reviewBusinessService: ReviewBusinessService,
-    private readonly pdfToOrderService: PdfToOrderService,
+    private readonly pdfDifyProcessorService: PdfDifyProcessorService,
   ) {}
 
   /**
@@ -199,6 +199,210 @@ export class BatchPdfHandler {
   }
 
   /**
+   * 创建Multer文件对象
+   */
+  private createMulterFile(filename: string, buffer: Buffer): Express.Multer.File {
+    return {
+      fieldname: "file",
+      originalname: filename,
+      encoding: "7bit",
+      mimetype: "application/pdf",
+      buffer: buffer,
+      size: buffer.length,
+      stream: null,
+      destination: "",
+      filename: filename,
+      path: "",
+    };
+  }
+
+  /**
+   * 检查文件是否已上传
+   */
+  private async isFileAlreadyUploaded(fileHash: string, filename: string): Promise<boolean> {
+    const existingReview = await this.reviewBusinessService.checkFileHashExists(fileHash);
+    if (existingReview) {
+      this.logger.log(`⏭️ 跳过已上传的文件: ${filename} (hash: ${fileHash})`);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * 处理PDF转订单模式
+   */
+  private async processPdfToOrder(
+    file: Express.Multer.File,
+    buffer: Buffer,
+    filename: string
+  ): Promise<PdfProcessResult> {
+    this.logger.log(`PDF转订单功能已启用，使用Dify解析: ${filename}`);
+    const hospitalName = await this.pdfDifyProcessorService.getSystemName();
+
+    try {
+      const createResult = await this.pdfDifyProcessorService.createOrderFromPdf(
+        buffer,
+        hospitalName,
+        filename
+      );
+
+      // 如果是重复文件，直接返回
+      if (createResult.isDuplicate) {
+        this.logger.log(`⏭️ PDF文件已处理过: ${filename}`);
+        return {
+          filename,
+          success: true,
+          customerName: createResult.customerName,
+          orderCode: createResult.orderCode,
+          message: createResult.message || '文件已处理过，返回已有订单信息',
+        };
+      }
+
+      if (createResult.success) {
+        this.logger.log(`✅ 通过Dify成功创建订单: ${filename}, 订单ID: ${createResult.orderId}`);
+
+        // 订单创建成功后，尝试上传review
+        try {
+          const filePath = await this.fileService.uploadFile(file, {
+            type: FileType.RREVIEW,
+            customerName: createResult.customerName,
+            orderCode: createResult.orderCode,
+          });
+
+          return {
+            filename,
+            success: true,
+            customerName: createResult.customerName,
+            orderCode: createResult.orderCode,
+            filePath,
+            message: '通过Dify自动解析并创建订单成功',
+          };
+        } catch (uploadError) {
+          this.logger.error(`订单创建成功但上传review失败: ${uploadError.message}`);
+          return {
+            filename,
+            success: true,
+            customerName: createResult.customerName,
+            orderCode: createResult.orderCode,
+            message: `订单创建成功，但上传review失败: ${uploadError.message}`,
+          };
+        }
+      } else {
+        this.logger.warn(`通过Dify创建订单失败: ${createResult.error}`);
+        return {
+          filename,
+          success: false,
+          error: `无法解析PDF并创建订单: ${createResult.error}`,
+        };
+      }
+    } catch (pdfToOrderError) {
+      this.logger.error(`PDF转订单过程出错: ${pdfToOrderError.message}`, pdfToOrderError.stack);
+      return {
+        filename,
+        success: false,
+        error: `PDF转订单失败: ${pdfToOrderError.message}`,
+      };
+    }
+  }
+
+  /**
+   * 处理传统解析模式
+   */
+  private async processTraditionalParsing(
+    file: Express.Multer.File,
+    buffer: Buffer,
+    filename: string,
+    fileHash: string,
+    existingPending: any
+  ): Promise<PdfProcessResult> {
+    this.logger.log(`使用现有解析逻辑处理: ${filename}`);
+    const info = await this.pdfParserService.extractInfo(buffer);
+
+    if (!info.customerName || !info.orderCode) {
+      return {
+        filename,
+        success: false,
+        customerName: info.customerName,
+        orderCode: info.orderCode,
+        error: "无法解析PDF：未能提取完整的姓名或订单号",
+      };
+    }
+
+    // 尝试验证订单和客户是否存在
+    try {
+      await this.reviewBusinessService.validateOrderAndCustomer(
+        info.orderCode,
+        info.customerName
+      );
+
+      // 订单存在，正常上传
+      const filePath = await this.fileService.uploadFile(file, {
+        type: FileType.RREVIEW,
+        customerName: info.customerName,
+        orderCode: info.orderCode,
+      });
+
+      // 如果待处理列表中有记录，标记为成功
+      if (existingPending) {
+        await this.pendingPdfService.markAsSuccess(existingPending.id);
+        this.logger.log(`✅ 待处理记录已匹配成功: ${filename} (ID: ${existingPending.id})`);
+      } else {
+        // 上传成功时也创建一条成功状态的记录
+        const pendingFilePath = await this.savePendingFile(buffer, fileHash, filename);
+        const successRecord = await this.pendingPdfService.createSuccessRecord({
+          filename,
+          filePath: pendingFilePath,
+          fileHash,
+          customerName: info.customerName,
+          orderCode: info.orderCode,
+        });
+        this.logger.log(`✅ 创建上传成功记录: ${filename} (ID: ${successRecord.id})`);
+      }
+
+      return {
+        filename,
+        success: true,
+        customerName: info.customerName,
+        orderCode: info.orderCode,
+        filePath,
+      };
+    } catch (orderError) {
+      // 订单或客户不存在，保存到待处理列表
+      if (existingPending) {
+        await this.pendingPdfService.updateUploadTime(existingPending.id);
+        this.logger.log(`🔄 更新待处理记录上传时间: ${filename} (ID: ${existingPending.id})`);
+        return {
+          filename,
+          success: false,
+          customerName: info.customerName,
+          orderCode: info.orderCode,
+          error: `订单暂未同步，已更新待处理记录: ${orderError.message}`,
+        };
+      } else {
+        const pendingFilePath = await this.savePendingFile(buffer, fileHash, filename);
+        const pendingRecord = await this.pendingPdfService.create({
+          filename,
+          filePath: pendingFilePath,
+          fileHash,
+          customerName: info.customerName,
+          orderCode: info.orderCode,
+        });
+
+        this.logger.log(`💾 保存到待处理列表: ${filename} (ID: ${pendingRecord.id})`);
+
+        return {
+          filename,
+          success: true,
+          customerName: info.customerName,
+          orderCode: info.orderCode,
+          message: "订单暂未同步，已保存到待处理列表，系统会自动处理",
+          isPending: true,
+        };
+      }
+    }
+  }
+
+  /**
    * 保存文件到临时目录
    */
   private async savePendingFile(
@@ -225,9 +429,6 @@ export class BatchPdfHandler {
 
   /**
    * 处理单个PDF文件
-   * @param filename 文件名
-   * @param buffer PDF文件buffer
-   * @returns 处理结果
    */
   private async processSinglePdf(
     filename: string,
@@ -237,27 +438,14 @@ export class BatchPdfHandler {
       // 1. 验证PDF格式
       this.validatePdfFormat(filename);
 
-      // 2. 构造文件对象（用于计算hash）
-      const file: Express.Multer.File = {
-        fieldname: "file",
-        originalname: filename,
-        encoding: "7bit",
-        mimetype: "application/pdf",
-        buffer: buffer,
-        size: buffer.length,
-        stream: null,
-        destination: "",
-        filename: filename,
-        path: "",
-      };
+      // 2. 构造文件对象
+      const file = this.createMulterFile(filename, buffer);
 
       // 3. 计算文件hash
       const fileHash = calculateFileHash(file);
 
-      // 4. 检查是否已经上传过review（无论是否启用PDF转订单功能，都要检查）
-      const existingReview = await this.reviewBusinessService.checkFileHashExists(fileHash);
-      if (existingReview) {
-        this.logger.log(`⏭️ 跳过已上传的文件: ${filename} (hash: ${fileHash})`);
+      // 4. 检查是否已经上传过review
+      if (await this.isFileAlreadyUploaded(fileHash, filename)) {
         return {
           filename,
           success: false,
@@ -269,191 +457,15 @@ export class BatchPdfHandler {
       const existingPending = await this.pendingPdfService.findByFileHash(fileHash);
 
       // 6. 检查是否启用PDF转订单功能
-      const isPdfToOrderEnabled = await this.pdfToOrderService.isPdfToOrderEnabled();
+      const isPdfToOrderEnabled = await this.pdfDifyProcessorService.isPdfToOrderEnabled();
       
       // 7. 如果启用了PDF转订单功能，使用Dify解析
       if (isPdfToOrderEnabled) {
-        this.logger.log(`PDF转订单功能已启用，使用Dify解析: ${filename}`);
-        const hospitalName = await this.pdfToOrderService.getSystemName(); 
-        
-        try {
-          // 调用PDF转订单服务（传递filename参数）
-          const createResult = await this.pdfToOrderService.createOrderFromPdf(
-            buffer,
-            hospitalName, // hospitalName
-            filename   // filename
-          );
-          
-          // 如果是重复文件，直接返回
-          if (createResult.isDuplicate) {
-            this.logger.log(`⏭️ PDF文件已处理过: ${filename}`);
-            return {
-              filename,
-              success: true,
-              customerName: createResult.customerName,
-              orderCode: createResult.orderCode,
-              message: createResult.message || '文件已处理过，返回已有订单信息',
-            };
-          }
-          
-          if (createResult.success) {
-            this.logger.log(`✅ 通过Dify成功创建订单: ${filename}, 订单ID: ${createResult.orderId}`);
-            
-            // 订单创建成功后，尝试上传review
-            try {
-              const filePath = await this.fileService.uploadFile(file, {
-                type: FileType.RREVIEW,
-                customerName: createResult.customerName,
-                orderCode: createResult.orderCode,
-              });
-
-              return {
-                filename,
-                success: true,
-                customerName: createResult.customerName,
-                orderCode: createResult.orderCode,
-                filePath,
-                message: '通过Dify自动解析并创建订单成功',
-              };
-            } catch (uploadError) {
-              this.logger.error(`订单创建成功但上传review失败: ${uploadError.message}`);
-              return {
-                filename,
-                success: true,
-                customerName: createResult.customerName,
-                orderCode: createResult.orderCode,
-                message: `订单创建成功，但上传review失败: ${uploadError.message}`,
-              };
-            }
-          } else {
-            this.logger.warn(`通过Dify创建订单失败: ${createResult.error}`);
-            return {
-              filename,
-              success: false,
-              error: `无法解析PDF并创建订单: ${createResult.error}`,
-            };
-          }
-        } catch (pdfToOrderError) {
-          this.logger.error(`PDF转订单过程出错: ${pdfToOrderError.message}`, pdfToOrderError.stack);
-          return {
-            filename,
-            success: false,
-            error: `PDF转订单失败: ${pdfToOrderError.message}`,
-          };
-        }
+        return await this.processPdfToOrder(file, buffer, filename);
       }
 
       // 8. 未启用PDF转订单功能，使用现有的解析逻辑
-      this.logger.log(`使用现有解析逻辑处理: ${filename}`);
-      const info = await this.pdfParserService.extractInfo(buffer);
-
-      if (!info.customerName || !info.orderCode) {
-        return {
-          filename,
-          success: false,
-          customerName: info.customerName,
-          orderCode: info.orderCode,
-          error: "无法解析PDF：未能提取完整的姓名或订单号",
-        };
-      }
-
-      // 9. 尝试验证订单和客户是否存在
-      try {
-        const order = await this.reviewBusinessService.validateOrderAndCustomer(
-          info.orderCode,
-          info.customerName
-        );
-
-        // 订单存在，正常上传
-        const filePath = await this.fileService.uploadFile(file, {
-          type: FileType.RREVIEW,
-          customerName: info.customerName,
-          orderCode: info.orderCode,
-        });
-
-        // 如果待处理列表中有记录，标记为成功
-        if (existingPending) {
-          await this.pendingPdfService.markAsSuccess(existingPending.id);
-          this.logger.log(
-            `✅ 待处理记录已匹配成功: ${filename} (ID: ${existingPending.id})`
-          );
-        } else {
-          // 上传成功时也创建一条成功状态的记录
-          // 保存文件到临时目录（用于记录）
-          const pendingFilePath = await this.savePendingFile(
-            buffer,
-            fileHash,
-            filename
-          );
-
-          // 创建成功状态的记录
-          const successRecord =
-            await this.pendingPdfService.createSuccessRecord({
-              filename,
-              filePath: pendingFilePath,
-              fileHash,
-              customerName: info.customerName,
-              orderCode: info.orderCode,
-            });
-
-          this.logger.log(
-            `✅ 创建上传成功记录: ${filename} (ID: ${successRecord.id})`
-          );
-        }
-
-        return {
-          filename,
-          success: true,
-          customerName: info.customerName,
-          orderCode: info.orderCode,
-          filePath,
-        };
-      } catch (orderError) {
-        // 6. 订单或客户不存在，保存到待处理列表
-        if (existingPending) {
-          // 更新上传时间
-          await this.pendingPdfService.updateUploadTime(existingPending.id);
-          this.logger.log(
-            `🔄 更新待处理记录上传时间: ${filename} (ID: ${existingPending.id})`
-          );
-          return {
-            filename,
-            success: false,
-            customerName: info.customerName,
-            orderCode: info.orderCode,
-            error: `订单暂未同步，已更新待处理记录: ${orderError.message}`,
-          };
-        } else {
-          // 保存文件到临时目录
-          const pendingFilePath = await this.savePendingFile(
-            buffer,
-            fileHash,
-            filename
-          );
-
-          // 创建待处理记录
-          const pendingRecord = await this.pendingPdfService.create({
-            filename,
-            filePath: pendingFilePath,
-            fileHash,
-            customerName: info.customerName,
-            orderCode: info.orderCode,
-          });
-
-          this.logger.log(
-            `💾 保存到待处理列表: ${filename} (ID: ${pendingRecord.id})`
-          );
-
-          return {
-            filename,
-            success: true,
-            customerName: info.customerName,
-            orderCode: info.orderCode,
-            message: "订单暂未同步，已保存到待处理列表，系统会自动处理",
-            isPending: true,
-          };
-        }
-      }
+      return await this.processTraditionalParsing(file, buffer, filename, fileHash, existingPending);
     } catch (error) {
       this.logger.error(`处理PDF失败: ${filename}`, error.stack);
       return {

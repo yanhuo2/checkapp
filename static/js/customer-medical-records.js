@@ -401,77 +401,117 @@ class CustomerMedicalRecords {
                 position: relative;
                 display: inline-block;
             }
-            
+
             .report-dropdown-button {
-                background: #007bff;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
                 color: white;
-                padding: 6px 12px;
+                padding: 8px 16px;
                 border: none;
-                border-radius: 4px;
-                cursor: pointer;
-                font-size: 12px;
-                display: flex;
-                align-items: center;
-                gap: 4px;
-                transition: background-color 0.2s;
-            }
-            
-            .report-dropdown-button:hover {
-                background: #0056b3;
-            }
-            
-            .report-dropdown-button.small {
-                padding: 4px 8px;
-                font-size: 11px;
-            }
-            
-            .report-dropdown-content {
-                display: none;
-                position: absolute;
-                right: 0;
-                bottom: 100%;
-                background-color: white;
-                min-width: 160px;
-                box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
-                border-radius: 4px;
-                border: 1px solid #ddd;
-                z-index: 9999;
-                overflow: hidden;
-                margin-bottom: 5px;
-            }
-            
-            .report-dropdown-content.dropdown-down {
-                bottom: auto;
-                top: 100%;
-                margin-bottom: 0;
-                margin-top: 5px;
-            }
-            
-            .report-dropdown-content.show {
-                display: block;
-            }
-            
-            .report-dropdown-item {
-                color: #333;
-                padding: 10px 12px;
-                text-decoration: none;
-                display: block;
+                border-radius: 20px;
                 cursor: pointer;
                 font-size: 13px;
-                transition: background-color 0.2s;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                transition: all 0.3s ease;
+                box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+                font-weight: 500;
+            }
+
+            .report-dropdown-button:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(102, 126, 234, 0.6);
+            }
+
+            .report-dropdown-button.small {
+                padding: 5px 12px;
+                font-size: 12px;
+                border-radius: 15px;
+            }
+
+            /* 多个报告按钮样式 */
+            .report-dropdown-button.multiple {
+                background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+                box-shadow: 0 2px 8px rgba(245, 87, 108, 0.4);
+            }
+
+            .report-dropdown-button.multiple:hover {
+                box-shadow: 0 4px 12px rgba(245, 87, 108, 0.6);
+            }
+
+            .report-dropdown-content {
+                display: none;
+                background-color: white;
+                min-width: 200px;
+                max-height: 70vh;
+                overflow-x: hidden;
+                overflow-y: auto;
+                box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+                border-radius: 12px;
+                border: 1px solid #e8e8e8;
+                z-index: 9999;
+                animation: dropdownFadeIn 0.2s ease;
+            }
+
+            .report-dropdown-content.show {
+                display: flex;
+                flex-direction: column;
+            }
+
+            @keyframes dropdownFadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .report-dropdown-item {
+                color: #495057;
+                padding: 10px 16px;
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                cursor: pointer;
+                font-size: 13px;
+                transition: all 0.2s ease;
                 border: none;
                 background: none;
                 width: 100%;
                 text-align: left;
+                gap: 10px;
             }
-            
+
             .report-dropdown-item:hover {
-                background-color: #f8f9fa;
+                background: linear-gradient(90deg, #f8f9ff 0%, #e8f4ff 100%);
+                color: #667eea;
             }
-            
+
             .report-dropdown-item i {
-                margin-right: 8px;
-                width: 14px;
+                width: 16px;
+                text-align: center;
+                color: #667eea;
+            }
+
+            .report-dropdown-item:hover i {
+                color: #667eea;
+            }
+
+            /* 分隔线 */
+            .report-dropdown-divider {
+                height: 1px;
+                background: linear-gradient(90deg, transparent, #e9ecef, transparent);
+                margin: 4px 0;
+            }
+
+            /* 多报告下拉框容器样式 */
+            .report-multi-dropdown {
+                position: relative;
+                display: inline-block;
+            }
             }
 
             /* ========== 快速跳转功能样式 ========== */
@@ -1323,7 +1363,7 @@ class CustomerMedicalRecords {
           : "未知日期",
         orderNo: order.Order_Code || "无订单号",
         status: "已完成",
-        reportUrl: reportInfo.hasReport ? reportInfo.url : "#",
+        reportUrls: reportInfo.hasReport ? reportInfo.urls : [],
         positiveIndicators: diagnosisData, // 诊断情况作为阳性指标
         // 添加体检记录的体格测量数据
         physicalData: {
@@ -1468,10 +1508,16 @@ class CustomerMedicalRecords {
       const reportResponse = await fetch(`/api/orders/report/${orderId}`);
       if (reportResponse.ok) {
         const reportData = await reportResponse.json();
-        if (reportData && reportData.reportUrl) {
+        // 支持单个URL和多个URL两种格式
+        if (reportData && reportData.reportUrls && Array.isArray(reportData.reportUrls) && reportData.reportUrls.length > 0) {
           return {
             hasReport: true,
-            url: reportData.reportUrl,
+            urls: reportData.reportUrls,
+          };
+        } else if (reportData && reportData.reportUrl) {
+          return {
+            hasReport: true,
+            urls: [reportData.reportUrl],
           };
         }
       }
@@ -1480,7 +1526,7 @@ class CustomerMedicalRecords {
     }
     return {
       hasReport: false,
-      url: "",
+      urls: [],
     };
   }
 
@@ -2395,7 +2441,7 @@ class CustomerMedicalRecords {
                             <span class="summary-item ${exam.status === "已完成" ? "status-completed" : "status-pending"}">
                                 <i class="fas fa-${exam.status === "已完成" ? "check-circle" : "clock"} me-1"></i>状态: ${exam.status}
                             </span>
-${this.createReportDropdown(exam.reportUrl, false)}
+                            ${this.createReportDropdowns(exam.reportUrls, false)}
                             ${positiveCount > 0
         ? `<span class="summary-item status-abnormal">
                                 <i class="fas fa-exclamation-triangle me-1"></i>阳性指标: ${positiveCount}项
@@ -3271,12 +3317,71 @@ ${this.createReportDropdown(exam.reportUrl, false)}
         <div class="report-dropdown-content">
           <button class="report-dropdown-item" onclick="customerMedicalRecords.downloadReport('${reportUrl}', event)">
             <i class="fas fa-download"></i>
-            下载电子报告
+            下载报告
           </button>
           <button class="report-dropdown-item" onclick="customerMedicalRecords.copyReportUrl('${reportUrl}', event)">
             <i class="fas fa-copy"></i>
-            复制报告链接
+            复制链接
           </button>
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * 创建多个电子报告下拉框组件（支持一个订单多个报告）
+   * @param {string[]} reportUrls - 报告URL数组
+   * @param {boolean} isSmall - 是否为小尺寸样式
+   * @returns {string} HTML字符串
+   */
+  createReportDropdowns(reportUrls, isSmall = false) {
+    if (!reportUrls || !Array.isArray(reportUrls) || reportUrls.length === 0) {
+      return '<span class="text-muted">暂无报告</span>';
+    }
+
+    // 过滤有效URL
+    const validUrls = reportUrls.filter(url => url && url !== "#");
+
+    if (validUrls.length === 0) {
+      return '<span class="text-muted">暂无报告</span>';
+    }
+
+    // 只有一个报告时使用原有样式
+    if (validUrls.length === 1) {
+      return this.createReportDropdown(validUrls[0], isSmall);
+    }
+
+    // 多个报告时使用更美观的样式
+    const sizeClass = isSmall ? 'small' : '';
+    const containerId = `report-multi-dropdown-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+    // 构建报告选项
+    let itemsHtml = '';
+    console.log('validUrls:', validUrls); // 调试日志
+    validUrls.forEach((url, index) => {
+      const reportName = `报告${index + 1}`;
+      itemsHtml += `
+        <button class="report-dropdown-item" onclick="customerMedicalRecords.downloadReport('${url}', event)">
+          <i class="fas fa-file-pdf"></i>
+          ${reportName}
+        </button>
+        <button class="report-dropdown-item" onclick="customerMedicalRecords.copyReportUrl('${url}', event)">
+          <i class="fas fa-copy"></i>
+          复制链接
+        </button>
+        ${index < validUrls.length - 1 ? '<div class="report-dropdown-divider"></div>' : ''}
+      `;
+    });
+
+    return `
+      <div class="report-multi-dropdown" id="${containerId}">
+        <button class="report-dropdown-button ${sizeClass} multiple" onclick="customerMedicalRecords.toggleReportDropdown('${containerId}', event)">
+          <i class="fas fa-files-o"></i>
+          电子报告 (${validUrls.length})
+          <i class="fas fa-chevron-down" style="font-size: 10px;"></i>
+        </button>
+        <div class="report-dropdown-content">
+          ${itemsHtml}
         </div>
       </div>
     `;
@@ -3296,6 +3401,14 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       if (dropdown.parentElement.id !== dropdownId) {
         dropdown.classList.remove('show');
         dropdown.classList.remove('dropdown-down');
+        // 如果之前移到了 body，恢复到原位置
+        if (dropdown._originalParent && dropdown._originalParent !== dropdown.parentElement) {
+          dropdown._originalParent.appendChild(dropdown);
+        }
+        dropdown.style.position = '';
+        dropdown.style.left = '';
+        dropdown.style.top = '';
+        dropdown.style.width = '';
       }
     });
 
@@ -3306,12 +3419,43 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       const isShowing = content.classList.contains('show');
 
       if (!isShowing) {
-        // 智能定位检测
-        this.adjustDropdownPosition(dropdown, content);
+        // 获取按钮位置
+        const button = dropdown.querySelector('.report-dropdown-button');
+        const buttonRect = button.getBoundingClientRect();
+
+        // 将内容移动到 body 下面（避免被父容器裁切）
+        if (!content._originalParent) {
+          content._originalParent = content.parentElement;
+        }
+        document.body.appendChild(content);
+
+        // 设置 fixed 定位
+        content.style.position = 'fixed';
+        content.style.left = `${buttonRect.left}px`;
+        content.style.top = `${buttonRect.bottom + 5}px`;
+        content.style.width = '200px';
+
+        // 检查是否超出视窗底部
+        const contentRect = content.getBoundingClientRect();
+        if (contentRect.bottom > window.innerHeight) {
+          content.style.top = `${buttonRect.top - contentRect.height - 5}px`;
+          content.classList.add('dropdown-down');
+        } else {
+          content.classList.remove('dropdown-down');
+        }
+
         content.classList.add('show');
       } else {
         content.classList.remove('show');
         content.classList.remove('dropdown-down');
+        // 恢复到原位置
+        if (content._originalParent) {
+          content._originalParent.appendChild(content);
+        }
+        content.style.position = '';
+        content.style.left = '';
+        content.style.top = '';
+        content.style.width = '';
       }
     }
   }
@@ -3349,6 +3493,14 @@ ${this.createReportDropdown(exam.reportUrl, false)}
       document.querySelectorAll('.report-dropdown-content.show').forEach(dropdown => {
         dropdown.classList.remove('show');
         dropdown.classList.remove('dropdown-down');
+        // 恢复到原位置
+        if (dropdown._originalParent) {
+          dropdown._originalParent.appendChild(dropdown);
+        }
+        dropdown.style.position = '';
+        dropdown.style.left = '';
+        dropdown.style.top = '';
+        dropdown.style.width = '';
       });
     }
   }
@@ -3372,6 +3524,14 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     document.querySelectorAll('.report-dropdown-content.show').forEach(dropdown => {
       dropdown.classList.remove('show');
       dropdown.classList.remove('dropdown-down');
+      // 恢复到原位置
+      if (dropdown._originalParent) {
+        dropdown._originalParent.appendChild(dropdown);
+      }
+      dropdown.style.position = '';
+      dropdown.style.left = '';
+      dropdown.style.top = '';
+      dropdown.style.width = '';
     });
   }
 
@@ -3418,6 +3578,14 @@ ${this.createReportDropdown(exam.reportUrl, false)}
     document.querySelectorAll('.report-dropdown-content.show').forEach(dropdown => {
       dropdown.classList.remove('show');
       dropdown.classList.remove('dropdown-down');
+      // 恢复到原位置
+      if (dropdown._originalParent) {
+        dropdown._originalParent.appendChild(dropdown);
+      }
+      dropdown.style.position = '';
+      dropdown.style.left = '';
+      dropdown.style.top = '';
+      dropdown.style.width = '';
     });
   }
 

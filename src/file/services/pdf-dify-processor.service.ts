@@ -4,23 +4,25 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { DifyApiService } from '../../dify/dify-api.service';
 import { SystemConfigService } from '../../system-config/system-config.service';
-import { Order } from '../entities/order.entity';
-import { PendingPdfUpload, PendingPdfStatus } from '../../file/entities/pending-pdf-upload.entity';
+import { PendingPdfUpload, PendingPdfStatus } from '../entities/pending-pdf-upload.entity';
+import { OrderService } from '../../order/order.service';
+import { Order } from '../../order/entities/order.entity';
 import axios from 'axios';
 import * as crypto from 'crypto';
 
 /**
- * PDF转订单服务
+ * PDF Dify处理服务
  * 负责将PDF文件通过Dify AI解析并通过前置机推送接口创建订单
  */
 @Injectable()
-export class PdfToOrderService {
-  private readonly logger = new Logger(PdfToOrderService.name);
+export class PdfDifyProcessorService {
+  private readonly logger = new Logger(PdfDifyProcessorService.name);
 
   constructor(
     private readonly difyApiService: DifyApiService,
     private readonly configService: ConfigService,
     private readonly systemConfigService: SystemConfigService,
+    private readonly orderService: OrderService,
     @InjectRepository(Order)
     private readonly orderRepository: Repository<Order>,
     @InjectRepository(PendingPdfUpload)
@@ -103,7 +105,10 @@ export class PdfToOrderService {
     }
   }
 
-  async getSystemName() {
+  /**
+   * 获取系统名称
+   */
+  async getSystemName(): Promise<string> {
     try {
       const configValue = await this.systemConfigService.getConfigValue(
         'system.name'
@@ -420,6 +425,7 @@ export class PdfToOrderService {
       const syncPayload = {
         api_id: 28,
         forceUpdate: true,
+        skip_review: true,
         orderDetail: {
           id: orderData.order_code || `PDF_${Date.now()}`,
           code: orderData.order_code || '',

@@ -19,6 +19,9 @@ import { PendingPdfUpload } from "./entities/pending-pdf-upload.entity";
 import { PendingPdfService } from "./services/pending-pdf.service";
 import { PendingPdfProcessorService } from "./services/pending-pdf-processor.service";
 import { OrderModule } from "../order/order.module";
+import { PdfDifyProcessorService } from "./services/pdf-dify-processor.service";
+import { DifyModule } from "../dify/dify.module";
+import { SystemConfigModule } from "../system-config/system-config.module";
 
 @Module({
   imports: [
@@ -32,6 +35,8 @@ import { OrderModule } from "../order/order.module";
       PendingPdfUpload,
     ]),
     forwardRef(() => OrderModule),
+    DifyModule,
+    SystemConfigModule,
   ],
   controllers: [FileController],
   providers: [
@@ -39,6 +44,7 @@ import { OrderModule } from "../order/order.module";
     ReviewBusinessService,
     PdfParserService,
     PendingPdfService,
+    PdfDifyProcessorService,
 
     // 文件处理器（依赖基础服务和实体）
     RecordFileHandler,
@@ -53,6 +59,6 @@ import { OrderModule } from "../order/order.module";
     // 待处理PDF处理器（依赖PendingPdfService和FileService）
     PendingPdfProcessorService,
   ],
-  exports: [FileService, PendingPdfProcessorService],
+  exports: [FileService, PendingPdfProcessorService, PdfDifyProcessorService],
 })
 export class FileModule {}

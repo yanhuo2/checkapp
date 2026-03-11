@@ -68,12 +68,12 @@ export abstract class BaseFileHandler {
     // 检查文件是否已存在
     try {
       await fs.promises.access(filePath);
-      // 文件已存在，直接返回路径
-      return path.join("uploads", relativePath, fileName);
+      // 文件已存在确保，直接返回路径（使用正斜杠）
+      return path.join("uploads", relativePath, fileName).replace(/\\/g, "/");
     } catch (error) {
       // 文件不存在，写入新文件
       await fs.promises.writeFile(filePath, file.buffer);
-      return path.join("uploads", relativePath, fileName);
+      return path.join("uploads", relativePath, fileName).replace(/\\/g, "/");
     }
   }
 }

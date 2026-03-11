@@ -112,7 +112,8 @@ export class HealthCheckService {
     if (!review.reportUrl) {
       throw new NotFoundException("报告文件不存在");
     }
-    return review.reportUrl;
+    // 确保使用正斜杠
+    return review.reportUrl.replace(/\\/g, "/");
   }
 
   /**

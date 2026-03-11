@@ -90,6 +90,26 @@ export class ReviewBusinessService {
   }
 
   /**
+   * 根据fileHash查找Review
+   * @param fileHash 文件hash值
+   * @returns Review记录或null
+   */
+  async findReviewByHash(fileHash: string): Promise<ReviewEntity | null> {
+    return await this.reviewRepository.findOne({
+      where: { reportName: fileHash },
+    });
+  }
+
+  /**
+   * 保存Review记录
+   * @param review Review实体
+   * @returns 保存后的Review
+   */
+  async saveReview(review: ReviewEntity): Promise<ReviewEntity> {
+    return await this.reviewRepository.save(review);
+  }
+
+  /**
    * 获取医院系统API配置
    * @returns 医院系统API配置
    */
@@ -103,6 +123,44 @@ export class ReviewBusinessService {
     }
 
     return hospitalSystemApi;
+  }
+
+  /**
+   * 获取或创建Review记录
+   * 如果fileHash已存在，返回已存在的Review（同时更新reportUrl）
+   * 如果不存在，创建新的Review
+   * @param fileHash 文件hash值
+   * @param reportUrl 报告URL
+   * @param hospitalSystemApi 医院系统API配置
+   * @returns Review记录
+   */
+  async getOrCreateReview(
+    fileHash: string,
+    reportUrl: string,
+    hospitalSystemApi: HospitalSystemApi
+  ): Promise<ReviewEntity> {
+    const existingReview = await this.reviewRepository.findOne({
+      where: { reportName: fileHash },
+    });
+
+    if (existingReview) {
+      // 存在则更新reportUrl（因为路径可能不同）
+      existingReview.reportUrl = reportUrl;
+      existingReview.generateDateTime = new Date();
+      return await this.reviewRepository.save(existingReview);
+    }
+
+    // 不存在则创建新的
+    const review = this.reviewRepository.create({
+      reportName: fileHash,
+      reportUrl,
+      hospitalId: hospitalSystemApi.hospitalId,
+      systemId: hospitalSystemApi.systemId,
+      apiId: hospitalSystemApi.ID,
+      generateDateTime: new Date(),
+    });
+
+    return await this.reviewRepository.save(review);
   }
 
   /**
@@ -127,6 +185,22 @@ export class ReviewBusinessService {
     });
 
     return await this.reviewRepository.save(review);
+  }
+
+  /**
+   * 检查订单是否已关联该Review
+   * @param orderId 订单ID
+   * @param reviewId Review ID
+   * @returns 是否已关联
+   */
+  async isOrderReviewExists(
+    orderId: number,
+    reviewId: number
+  ): Promise<boolean> {
+    const existing = await this.orderReviewRepository.findOne({
+      where: { orderId, reviewId },
+    });
+    return !!existing;
   }
 
   /**

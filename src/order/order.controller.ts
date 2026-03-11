@@ -396,62 +396,71 @@ export class OrderController {
           throw new HttpException(`订单不存在: ${id}`, HttpStatus.NOT_FOUND);
         }
 
-        // 使用Order_Review表中的信息
-        const orderReview = orderReviewInfo[0];
-        console.log("Order_Review info:", orderReview);
+        // 获取所有关联的Review报告URL
+        const reviewIds = orderReviewInfo.map((or: any) => or.ReviewID);
+        if (reviewIds.length === 0) {
+          throw new HttpException(`订单没有关联的评审记录: ${id}`, HttpStatus.NOT_FOUND);
+        }
 
-        // 获取报告URL
+        console.log("Order_Review info:", orderReviewInfo);
+
+        // 查询所有Review的报告URL
         const query = `
           SELECT ID, ReviewID, ReportURL 
           FROM Review
-          WHERE ID = ?
+          WHERE ID IN (?) AND ReportURL IS NOT NULL AND ReportURL != ''
         `;
 
-        const result = await this.orderService.executeQuery(query, [
-          orderReview.ReviewID,
-        ]);
+        const result = await this.orderService.executeQuery(query, [reviewIds.join(',')]);
 
-        if (!result || result.length === 0 || !result[0].ReportURL) {
+        if (!result || result.length === 0) {
           throw new HttpException(
-            `报告不存在: OrderID=${id}, ReviewID=${orderReview.ReviewID}`,
+            `订单没有关联的报告: ${id}`,
             HttpStatus.NOT_FOUND
           );
         }
 
-        const reportUrl = result[0].ReportURL;
+        const reportUrls = result.map((r: any) => r.ReportURL).map(url => url.replace(/\\/g, "/"));
 
-        // 添加调试日志，帮助排查问题
-        console.log(`订单ID: ${id} 的报告URL:`, reportUrl);
+        console.log(`订单ID: ${id} 的报告URL数量: ${reportUrls.length}`, reportUrls);
 
-        return { reportUrl };
+        // 兼容旧版本
+        return reportUrls.length === 1
+          ? { reportUrl: reportUrls[0] }
+          : { reportUrls };
       }
 
       const order = orderInfo[0];
       console.log("Order info:", order);
 
-      // 简化查询，只通过OrderID查询，不附加其他条件
+      // 简化查询，只通过OrderID查询，获取所有关联的报告URL
       const query = `
-        SELECT DISTINCT or_r.OrderID, rev.ReportURL 
+        SELECT DISTINCT or_r.OrderID, rev.ID as ReviewID, rev.ReportURL 
         FROM Order_Review or_r
         JOIN Review rev ON or_r.ReviewID = rev.ID
-        WHERE or_r.OrderID = ?
+        WHERE or_r.OrderID = ? AND rev.ReportURL IS NOT NULL AND rev.ReportURL != ''
       `;
 
       const result = await this.orderService.executeQuery(query, [order.ID]);
 
-      if (!result || result.length === 0 || !result[0].ReportURL) {
+      if (!result || result.length === 0) {
         throw new HttpException(
           `订单 ${id} 没有关联的报告`,
           HttpStatus.NOT_FOUND
         );
       }
 
-      const reportUrl = result[0].ReportURL;
+      // 返回所有报告URL，确保使用正斜杠
+      const reportUrls = result.map((r: any) => r.ReportURL).map(url => url.replace(/\\/g, "/"));
 
       // 添加调试日志，帮助排查问题
-      console.log(`订单ID: ${id} 的报告URL:`, reportUrl);
+      console.log(`订单ID: ${id} 的报告URL数量: ${reportUrls.length}`, reportUrls);
 
-      return { reportUrl };
+      // 兼容旧版本：如果只有一个报告URL，直接返回字符串
+      // 否则返回数组
+      return reportUrls.length === 1
+        ? { reportUrl: reportUrls[0] }
+        : { reportUrls };
     } catch (error) {
       console.error("Error getting report URL:", error);
       throw new HttpException(error.message, HttpStatus.INTERNAL_SERVER_ERROR);

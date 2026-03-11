@@ -1411,6 +1411,33 @@ export class OrderService {
   }
 
   /**
+   * 通过订单号查询订单ID
+   * @param orderCode 订单号
+   * @returns 订单ID，如果未找到则返回 null
+   */
+  async getOrderIdByCode(orderCode: string): Promise<number | null> {
+    try {
+      this.logger.log(`查询订单号: ${orderCode}`);
+      
+      const order = await this.orderRepository.findOne({
+        where: { orderCode: orderCode },
+        select: ['ID'],
+      });
+
+      if (!order) {
+        this.logger.warn(`未找到订单号为 ${orderCode} 的订单`);
+        return null;
+      }
+
+      this.logger.log(`找到订单ID: ${order.ID}`);
+      return order.ID;
+    } catch (error) {
+      this.logger.error(`查询订单ID失败: ${error.message}`);
+      return null;
+    }
+  }
+
+  /**
    * 根据订单ID获取随访任务字典信息
    * @param orderId 订单ID
    * @returns 包含字典ID和名称的对象
