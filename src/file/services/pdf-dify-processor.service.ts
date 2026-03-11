@@ -414,6 +414,7 @@ export class PdfDifyProcessorService {
     error?: string;
   }> {
     try {
+      
       const customerData = data.customer;
       const orderData = data.order;
 
@@ -421,9 +422,11 @@ export class PdfDifyProcessorService {
         throw new Error('解析数据不完整');
       }
 
+      const hospitalSystemApi = await this.configService.get('HOSPITAL_SYSTEM_API_ID');
+
       // 转换为前置机推送接口格式
       const syncPayload = {
-        api_id: 28,
+        api_id: hospitalSystemApi,
         forceUpdate: true,
         skip_review: true,
         orderDetail: {

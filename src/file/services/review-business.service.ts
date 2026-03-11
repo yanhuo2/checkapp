@@ -11,6 +11,7 @@ import { Order } from "../../order/entities/order.entity";
 import { Customer } from "../../customer/entities/customer.entity";
 import { HospitalSystemApi } from "../../hospital/entities/hospital-system-api.entity";
 import { cleanTrimForString } from "src/common/utils/helper.util";
+import { ConfigService } from "@nestjs/config";
 
 /**
  * Review业务逻辑服务
@@ -27,7 +28,8 @@ export class ReviewBusinessService {
     @InjectRepository(Customer)
     private customerRepository: Repository<Customer>,
     @InjectRepository(HospitalSystemApi)
-    private hospitalSystemApiRepository: Repository<HospitalSystemApi>
+    private hospitalSystemApiRepository: Repository<HospitalSystemApi>,
+    private readonly configService: ConfigService,
   ) {}
 
   /**
@@ -114,12 +116,13 @@ export class ReviewBusinessService {
    * @returns 医院系统API配置
    */
   async getHospitalSystemApi(): Promise<HospitalSystemApi> {
+    const hospitalSystemApiId = this.configService.get('HOSPITAL_SYSTEM_API_ID');
     const hospitalSystemApi = await this.hospitalSystemApiRepository.findOne({
-      where: { ID: 27 },
+      where: { ID: hospitalSystemApiId },
     });
 
     if (!hospitalSystemApi) {
-      throw new NotFoundException("未找到ID为27的hospital_system_api配置");
+      throw new NotFoundException(`未找到ID为${hospitalSystemApiId}的hospital_system_api配置`);
     }
 
     return hospitalSystemApi;
