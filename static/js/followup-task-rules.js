@@ -181,8 +181,7 @@ function bindRuleEvents() {
 
     $('.btn-toggle').on('click', function () {
         const id = $(this).data('id');
-        const enabled = $(this).data('enabled');
-        toggleRule(id, !enabled);
+        toggleRule(id);
     });
 
     $('.btn-delete').on('click', function () {
@@ -1015,16 +1014,22 @@ function showAllTestResults(results, triggerType) {
     $('#allTestResultModal').modal('show');
 }
 
-function toggleRule(id, enabled) {
-    if (!confirm(`确定要${enabled ? '启用' : '禁用'}此规则吗？`)) return;
+function toggleRule(id) {
+    const currentEnabled = $(`.btn-toggle[data-id="${id}"]`).data('enabled');
+    const actionText = currentEnabled ? '禁用' : '启用';
+    if (!confirm(`确定要${actionText}此规则吗？`)) return;
 
     $.ajax({
-        url: `${API_BASE}/${id}/${enabled ? 'enable' : 'disable'}`,
+        url: `${API_BASE}/${id}/toggle`,
         method: 'PUT',
-        success: () => {
-            alert(`规则已${enabled ? '启用' : '禁用'}`);
+        success: (response) => {
+            alert(`规则已${response.data?.enabled ? '启用' : '禁用'}`);
             loadRules();
             loadStatistics();
+        },
+        error: (xhr) => {
+            const error = xhr.responseJSON?.message || '操作失败';
+            alert(`操作失败：${error}`);
         }
     });
 }
