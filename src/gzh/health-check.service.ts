@@ -427,7 +427,7 @@ export class HealthCheckService {
     const results: ExamResultDto[] = examDetails.map((detail) => ({
       id: detail.ID.toString(),
       itemName: detail.Item_Name,
-      textValue: detail.Text_Value,
+      textValue: detail.Text_Value || detail.Diagnosis,
       diagnosis: detail.Diagnosis,
       unit: detail.Unit,
       refRange: detail.Ref_Range,
@@ -619,7 +619,7 @@ export class HealthCheckService {
       const results: ExamResultDto[] = examDetails.map((detail) => ({
         id: detail.ID.toString(),
         itemName: detail.Item_Name,
-        textValue: detail.Text_Value,
+        textValue: detail.Text_Value || detail.Diagnosis,
         diagnosis: detail.Diagnosis,
         unit: detail.Unit,
         refRange: detail.Ref_Range,
