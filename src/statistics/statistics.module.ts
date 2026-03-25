@@ -12,6 +12,7 @@ import { TimeTrendController } from './controllers/time-trend.controller';
 import { ReexamStatisticsController } from './controllers/reexam-statistics.controller';
 import { ReexamDetailController } from './controllers/reexam-detail.controller';
 import { FollowupDetailController } from './controllers/followup-detail.controller';
+import { AiRecheckRatioController } from './controllers/ai-recheck-ratio.controller';
 import { CheckinStatisticsService } from './services/checkin-statistics.service';
 import { CustomerServiceWorkloadService } from './services/customer-service-workload.service';
 import { TaskCompletionService } from './services/task-completion.service';
@@ -22,6 +23,7 @@ import { TimeTrendService } from './services/time-trend.service';
 import { ReexamStatisticsService } from './services/reexam-statistics.service';
 import { ReexamDetailService } from './services/reexam-detail.service';
 import { FollowupDetailService } from './services/followup-detail.service';
+import { AiRecheckRatioService } from './services/ai-recheck-ratio.service';
 import { SystemConfigModule } from '../system-config/system-config.module';
 
 @Module({
@@ -39,6 +41,7 @@ import { SystemConfigModule } from '../system-config/system-config.module';
     ReexamStatisticsController,
     ReexamDetailController,
     FollowupDetailController,
+    AiRecheckRatioController,
   ],
   providers: [
     StatisticsService,
@@ -52,6 +55,7 @@ import { SystemConfigModule } from '../system-config/system-config.module';
     ReexamStatisticsService,
     ReexamDetailService,
     FollowupDetailService,
+    AiRecheckRatioService,
   ],
   exports: [
     StatisticsService,
@@ -65,6 +69,7 @@ import { SystemConfigModule } from '../system-config/system-config.module';
     ReexamStatisticsService,
     ReexamDetailService,
     FollowupDetailService,
+    AiRecheckRatioService,
   ],
 })
 export class StatisticsModule {}

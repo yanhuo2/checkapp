@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI复查占比统计 - 健康管理系统</title>
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/libs/daterangepicker/daterangepicker.css" rel="stylesheet">
+  <link href="/static/css/libs/font-awesome/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f5f7fa;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .container-fluid {
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    .page-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #2d3748;
+    }
+
+    .filter-section {
+      background: linear-gradient(135deg, #f9fafc, #f3f6fb);
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+      border: 1px solid #edf2f7;
+    }
+
+    .filter-section .form-label {
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    .filter-section .form-control,
+    .filter-section .form-select {
+      font-size: 0.875rem;
+      padding: 0.375rem 0.75rem;
+      height: auto;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid #e2e8f0;
+      height: 100%;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    .stat-card .stat-icon {
+      font-size: 2rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .stat-card .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: #2d3748;
+    }
+
+    .stat-card .stat-label {
+      font-size: 0.875rem;
+      color: #718096;
+      font-weight: 500;
+    }
+
+    .stat-card.primary { border-left: 4px solid #4299e1; }
+    .stat-card.primary .stat-icon { color: #4299e1; }
+    .stat-card.success { border-left: 4px solid #48bb78; }
+    .stat-card.success .stat-icon { color: #48bb78; }
+    .stat-card.warning { border-left: 4px solid #ed8936; }
+    .stat-card.warning .stat-icon { color: #ed8936; }
+    .stat-card.info { border-left: 4px solid #667eea; }
+    .stat-card.info .stat-icon { color: #667eea; }
+
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+      overflow: visible;
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px 12px 0 0 !important;
+      padding: 1rem 1.5rem;
+      font-weight: 600;
+    }
+
+    .table {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
+    .table thead th {
+      background-color: #f7fafc;
+      color: #4a5568;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0.75rem;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .table tbody tr:hover {
+      background-color: #f7fafc;
+    }
+
+    .badge-ratio {
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+
+    .badge-empty { background: #edf2f7; color: #718096; }
+    .badge-zero { background: #edf2f7; color: #718096; }
+    .badge-low { background: #dbeafe; color: #1d4ed8; }
+    .badge-medium { background: #feebc8; color: #9a3412; }
+    .badge-high { background: #c6f6d5; color: #22543d; }
+
+    .metric-help-popover {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .metric-help-popover::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      right: 0;
+      width: 180px;
+      height: 14px;
+    }
+
+    .metric-help-trigger {
+      border: 0;
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+    }
+
+    .metric-help-panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 20;
+      width: min(860px, calc(100vw - 120px));
+      max-height: 70vh;
+      overflow: auto;
+      padding: 16px;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.18);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.16s ease, visibility 0.16s ease;
+    }
+
+    .metric-help-popover:hover .metric-help-panel,
+    .metric-help-popover:focus-within .metric-help-panel {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .metric-help-table {
+      min-width: 780px;
+    }
+
+    .metric-help-table td,
+    .metric-help-table th {
+      white-space: normal;
+      vertical-align: top;
+    }
+
+    .table-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #a0aec0;
+    }
+
+    .small-text {
+      font-size: 0.82rem;
+      color: #718096;
+    }
+
+    @media (max-width: 768px) {
+      .metric-help-panel {
+        position: static;
+        width: 100%;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        margin-top: 12px;
+      }
+
+      .metric-help-popover {
+        width: 100%;
+        display: block;
+      }
+
+      .metric-help-popover::after {
+        display: none;
+      }
+
+      .table-toolbar {
+        justify-content: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <%- include('../partials/navigation', { session: session, user: user, currentPage: 'statistics' }) %>
+
+  <div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="page-title mb-1">
+          <i class="fas fa-robot me-2"></i>AI复查占比统计
+        </h1>
+        <p class="text-muted mb-0" style="font-size: 0.875rem;">
+          <i class="fas fa-info-circle me-1"></i>
+          按订单时间范围统计 AI / 医嘱复查建议占比，并展示订单级明细。
+        </p>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label for="timeRange" class="form-label">时间范围</label>
+          <select class="form-select" id="timeRange">
+            <option value="today">今天</option>
+            <option value="yesterday">昨天</option>
+            <option value="thisWeek">本周</option>
+            <option value="lastWeek">上周</option>
+            <option value="thisMonth">本月</option>
+            <option value="lastMonth">上月</option>
+            <option value="last7Days">最近7天</option>
+            <option value="last30Days">最近30天</option>
+            <option value="last90Days">最近90天</option>
+            <option value="thisQuarter">本季度</option>
+            <option value="lastQuarter">上季度</option>
+            <option value="thisYear">本年</option>
+            <option value="lastYear">去年</option>
+            <option value="custom" selected>自定义</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label for="dateRange" class="form-label">自定义日期</label>
+          <input type="text" class="form-control" id="dateRange" placeholder="选择日期范围">
+        </div>
+        <div class="col-md-2">
+          <button id="queryBtn" class="btn btn-primary w-100">
+            <i class="fas fa-search me-1"></i>查询
+          </button>
+        </div>
+      </div>
+      <div class="mt-3 small-text">
+        统计口径：按 <code>orders.Order_Time</code> 的时间范围统计，仅纳入同时存在订单小结与复查建议的订单，其中 <code>data_source = 'AiGenerated'</code> 视为 AI 复查建议。
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="stat-card success">
+          <div class="stat-icon"><i class="fas fa-notes-medical"></i></div>
+          <div class="stat-value" id="totalSummaryCount">0</div>
+          <div class="stat-label">小结数量</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card info">
+          <div class="stat-icon"><i class="fas fa-microchip"></i></div>
+          <div class="stat-value" id="overallAiRatio">0.00%</div>
+          <div class="stat-label">综合AI占比</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card warning">
+          <div class="stat-icon"><i class="fas fa-user-md"></i></div>
+          <div class="stat-value" id="overallManualRatio">0.00%</div>
+          <div class="stat-label">综合医嘱占比</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-chart-bar me-2"></i>汇总指标</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-2 col-6"><strong>平均AI占比：</strong><span id="avgAiRatio">0.00%</span></div>
+          <div class="col-md-2 col-6"><strong>平均医嘱占比：</strong><span id="avgManualRatio">0.00%</span></div>
+          <div class="col-md-2 col-6"><strong>AI复查总条数：</strong><span id="totalAiRecheckCount">0</span></div>
+          <div class="col-md-2 col-6"><strong>医嘱复查总条数：</strong><span id="totalManualRecheckCount">0</span></div>
+          <div class="col-md-2 col-6"><strong>复查总条数：</strong><span id="totalRecheckCount">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fas fa-table me-2"></i>订单级明细</span>
+      </div>
+      <div class="card-body">
+        <div class="table-toolbar">
+          <div class="metric-help-popover">
+            <button type="button" class="metric-help-trigger">指标说明</button>
+            <div class="metric-help-panel">
+              <h6 class="mb-3">工作量指标说明</h6>
+              <div class="table-responsive">
+                <table class="table table-sm metric-help-table">
+                  <thead>
+                    <tr>
+                      <th>指标名称</th>
+                      <th>计算公式</th>
+                      <th>数据来源</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>小结数</td><td>COUNT(DISTINCT order_summary.SummaryID)</td><td>订单关联的小结数量，仅统计同时有复查的订单</td></tr>
+                    <tr><td>小结数量</td><td>SUM(明细中的小结数)</td><td>当前时间范围内同时有小结且有复查的订单的小结汇总数</td></tr>
+                    <tr><td>复查总条数</td><td>COUNT(DISTINCT summary_recheck.ID)</td><td>小结下挂载的复查记录总数</td></tr>
+                    <tr><td>AI复查条数</td><td>COUNT(DISTINCT CASE WHEN summary_recheck.data_source = 'AiGenerated' THEN summary_recheck.ID END)</td><td>来源为 AiGenerated 的复查记录数</td></tr>
+                    <tr><td>医嘱复查条数</td><td>COUNT(DISTINCT CASE WHEN summary_recheck.data_source &lt;&gt; 'AiGenerated' OR summary_recheck.data_source IS NULL THEN summary_recheck.ID END)</td><td>非 AiGenerated 或空值的复查记录数</td></tr>
+                    <tr><td>AI占比</td><td>AI复查条数 / 复查总条数</td><td>AI复查记录占全部复查记录的比例</td></tr>
+                    <tr><td>医嘱占比</td><td>医嘱复查条数 / 复查总条数</td><td>医嘱复查记录占全部复查记录的比例</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="detailTable">
+            <thead>
+              <tr>
+                <th>订单ID</th>
+                <th>订单编号</th>
+                <th>客户ID</th>
+                <th>客户姓名</th>
+                <th>订单时间</th>
+                <th>小结数</th>
+                <th>复查总条数</th>
+                <th>AI复查条数</th>
+                <th>医嘱复查条数</th>
+                <th>AI占比</th>
+                <th>医嘱占比</th>
+              </tr>
+            </thead>
+            <tbody id="detailTableBody">
+              <tr><td colspan="11" class="text-center text-muted py-4">暂无数据</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="text-center text-white">
+      <div class="spinner-border mb-3" role="status"></div>
+      <div>正在加载报表数据...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/libs/moment/moment.min.js"></script>
+  <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script>
+    $(document).ready(function () {
+      initDateRange();
+      bindEvents();
+      updateDateRangeInputState();
+      loadData();
+    });
+
+    function initDateRange() {
+      $('#dateRange').daterangepicker({
+        autoUpdateInput: true,
+        locale: {
+          format: 'YYYY-MM-DD',
+          separator: ' 至 ',
+          applyLabel: '确定',
+          cancelLabel: '取消',
+          fromLabel: '开始',
+          toLabel: '结束',
+          customRangeLabel: '自定义',
+          weekLabel: '周',
+          daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+          monthNames: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          firstDay: 1,
+        },
+        startDate: moment().startOf('month'),
+        endDate: moment(),
+      });
+    }
+
+    function bindEvents() {
+      $('#timeRange').on('change', function () {
+        updateDateRangeInputState();
+      });
+
+      $('#queryBtn').on('click', function () {
+        loadData();
+      });
+    }
+
+    function updateDateRangeInputState() {
+      const isCustom = $('#timeRange').val() === 'custom';
+      $('#dateRange').prop('disabled', !isCustom);
+    }
+
+    function getParams() {
+      const params = {
+        timeRange: $('#timeRange').val(),
+      };
+
+      if (params.timeRange === 'custom') {
+        const picker = $('#dateRange').data('daterangepicker');
+        params.startDate = picker.startDate.format('YYYY-MM-DD');
+        params.endDate = picker.endDate.format('YYYY-MM-DD');
+      }
+
+      return params;
+    }
+
+    function loadData() {
+      showLoading(true);
+      const params = getParams();
+
+      Promise.all([
+        $.get('/statistics/ai-recheck-ratio/summary', params),
+        $.get('/statistics/ai-recheck-ratio/detail', params),
+      ]).then(function ([summaryRes, detailRes]) {
+        renderSummary(summaryRes.data || {});
+        renderDetail(detailRes.data || []);
+      }).catch(function () {
+        renderSummary({});
+        renderDetail([]);
+      }).finally(function () {
+        showLoading(false);
+      });
+    }
+
+    function renderSummary(data) {
+      $('#totalSummaryCount').text(formatNumber(data.totalSummaryCount));
+      $('#overallAiRatio').text(formatPercent(data.overallAiRatio));
+      $('#overallManualRatio').text(formatPercent(data.overallManualRatio));
+      $('#avgAiRatio').text(formatPercent(data.avgAiRatioPerOrder));
+      $('#avgManualRatio').text(formatPercent(data.avgManualRatioPerOrder));
+      $('#totalAiRecheckCount').text(formatNumber(data.totalAiRecheckCount));
+      $('#totalManualRecheckCount').text(formatNumber(data.totalManualRecheckCount));
+      $('#totalRecheckCount').text(formatNumber(data.totalRecheckCount));
+    }
+
+    function renderDetail(rows) {
+      const $tbody = $('#detailTableBody');
+      if (!Array.isArray(rows) || rows.length === 0) {
+        $tbody.html('<tr><td colspan="11" class="text-center text-muted py-4">暂无数据</td></tr>');
+        return;
+      }
+
+      const html = rows.map(function (row) {
+        return `
+          <tr>
+            <td>${escapeHtml(row.orderId)}</td>
+            <td>${escapeHtml(row.orderCode)}</td>
+            <td>${escapeHtml(row.customerId)}</td>
+            <td>${escapeHtml(row.customerName)}</td>
+            <td>${escapeHtml(row.orderTime)}</td>
+            <td>${escapeHtml(row.summaryCount)}</td>
+            <td>${escapeHtml(row.totalRecheckCount)}</td>
+            <td>${escapeHtml(row.aiRecheckCount)}</td>
+            <td>${escapeHtml(row.manualRecheckCount)}</td>
+            <td>${renderRatioBadge(row.aiRatio)}</td>
+            <td>${renderRatioBadge(row.manualRatio)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      $tbody.html(html);
+    }
+
+    function renderRatioBadge(value) {
+      if (value === null || value === undefined || value === '') {
+        return '<span class="badge-ratio badge-empty">空</span>';
+      }
+      const ratio = parseFloat(value);
+      let cls = 'badge-zero';
+      if (ratio > 0 && ratio < 0.3) {
+        cls = 'badge-low';
+      } else if (ratio >= 0.3 && ratio < 0.8) {
+        cls = 'badge-medium';
+      } else if (ratio >= 0.8) {
+        cls = 'badge-high';
+      }
+      return `<span class="badge-ratio ${cls}">${escapeHtml(ratio.toFixed(4))}</span>`;
+    }
+
+    function formatPercent(value) {
+      const ratio = parseFloat(value || 0);
+      return (ratio * 100).toFixed(2) + '%';
+    }
+
+    function formatNumber(value) {
+      return Number(value || 0).toLocaleString('zh-CN');
+    }
+
+    function showLoading(show) {
+      $('#loadingOverlay').css('display', show ? 'flex' : 'none');
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
