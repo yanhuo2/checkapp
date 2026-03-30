@@ -207,17 +207,114 @@
       margin-bottom: 12px;
     }
 
-    .loading-overlay {
+    .detail-table-wrapper {
+      position: relative;
+    }
+
+    .detail-table-loading {
       display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(0, 0, 0, 0.5);
-      z-index: 9999;
-      justify-content: center;
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(1px);
+      z-index: 3;
       align-items: center;
+      justify-content: center;
+    }
+
+    .detail-table-loading.show {
+      display: flex;
+    }
+
+    .detail-table-loading .loading-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .detail-table-loading .spinner-border {
+      width: 1.1rem;
+      height: 1.1rem;
+      border-width: 0.16em;
+    }
+
+    .pagination-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #edf2f7;
+      flex-wrap: wrap;
+    }
+
+    .pagination-summary {
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .page-size-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .page-size-label,
+    .page-size-suffix {
+      white-space: nowrap;
+    }
+
+    .page-size-select {
+      width: auto;
+      min-width: 74px;
+      border: 0;
+      background-color: transparent;
+      box-shadow: none;
+      padding: 0 20px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+      height: auto;
+    }
+
+    .page-size-select:focus {
+      box-shadow: none;
+    }
+
+    .page-nav-btn {
+      min-width: 68px;
+      border-radius: 10px;
+    }
+
+    .page-indicator {
+      min-width: 88px;
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 500;
     }
 
     .empty-state {
@@ -252,6 +349,14 @@
 
       .table-toolbar {
         justify-content: stretch;
+      }
+
+      .pagination-container {
+        align-items: stretch;
+      }
+
+      .pagination-controls {
+        width: 100%;
       }
     }
   </style>
@@ -380,36 +485,51 @@
             </div>
           </div>
         </div>
-        <div class="table-responsive">
-          <table class="table table-hover align-middle" id="detailTable">
-            <thead>
-              <tr>
-                <th>订单ID</th>
-                <th>订单编号</th>
-                <th>客户ID</th>
-                <th>客户姓名</th>
-                <th>订单时间</th>
-                <th>小结数</th>
-                <th>复查总条数</th>
-                <th>AI复查条数</th>
-                <th>医嘱复查条数</th>
-                <th>AI占比</th>
-                <th>医嘱占比</th>
-              </tr>
-            </thead>
-            <tbody id="detailTableBody">
-              <tr><td colspan="11" class="text-center text-muted py-4">暂无数据</td></tr>
-            </tbody>
-          </table>
+        <div class="detail-table-wrapper">
+          <div class="detail-table-loading" id="detailTableLoading">
+            <div class="loading-box">
+              <div class="spinner-border text-primary" role="status"></div>
+              <span>正在加载明细...</span>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle" id="detailTable">
+              <thead>
+                <tr>
+                  <th>客户姓名</th>
+                  <th>订单时间</th>
+                  <th>小结数</th>
+                  <th>复查总条数</th>
+                  <th>AI复查条数</th>
+                  <th>医嘱复查条数</th>
+                  <th>AI占比</th>
+                  <th>医嘱占比</th>
+                </tr>
+              </thead>
+              <tbody id="detailTableBody">
+                <tr><td colspan="8" class="text-center text-muted py-4">暂无数据</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pagination-container">
+          <div class="pagination-summary" id="paginationSummary">共 0 条</div>
+          <div class="pagination-controls">
+            <div class="page-size-group">
+              <span class="page-size-label">每页</span>
+              <select class="form-select form-select-sm page-size-select" id="pageSizeSelect">
+                <option value="10">10</option>
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+              </select>
+              <span class="page-size-suffix">条</span>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm page-nav-btn" id="prevPageBtn">上一页</button>
+            <span class="page-indicator" id="pageIndicator">第 1 / 1 页</span>
+            <button class="btn btn-outline-secondary btn-sm page-nav-btn" id="nextPageBtn">下一页</button>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <div class="loading-overlay" id="loadingOverlay">
-    <div class="text-center text-white">
-      <div class="spinner-border mb-3" role="status"></div>
-      <div>正在加载报表数据...</div>
     </div>
   </div>
 
@@ -417,7 +537,12 @@
   <script src="/static/js/bootstrap.bundle.min.js"></script>
   <script src="/static/js/libs/moment/moment.min.js"></script>
   <script src="/static/js/libs/daterangepicker/daterangepicker.min.js"></script>
+  <script src="/public/common/loading.js"></script>
   <script>
+    let currentPage = 1;
+    let currentPageSize = 20;
+    let currentTotalPages = 1;
+
     $(document).ready(function () {
       initDateRange();
       bindEvents();
@@ -452,7 +577,30 @@
       });
 
       $('#queryBtn').on('click', function () {
+        currentPage = 1;
         loadData();
+      });
+
+      $('#pageSizeSelect').on('change', function () {
+        currentPageSize = parseInt($(this).val(), 10) || 20;
+        currentPage = 1;
+        loadDetail();
+      });
+
+      $('#prevPageBtn').on('click', function () {
+        if (currentPage <= 1) {
+          return;
+        }
+        currentPage -= 1;
+        loadDetail();
+      });
+
+      $('#nextPageBtn').on('click', function () {
+        if (currentPage >= currentTotalPages) {
+          return;
+        }
+        currentPage += 1;
+        loadDetail();
       });
     }
 
@@ -464,6 +612,8 @@
     function getParams() {
       const params = {
         timeRange: $('#timeRange').val(),
+        page: currentPage,
+        pageSize: currentPageSize,
       };
 
       if (params.timeRange === 'custom') {
@@ -476,21 +626,38 @@
     }
 
     function loadData() {
-      showLoading(true);
+      showLoading('正在加载报表数据...', false);
       const params = getParams();
 
-      Promise.all([
+      $.when(
         $.get('/statistics/ai-recheck-ratio/summary', params),
         $.get('/statistics/ai-recheck-ratio/detail', params),
-      ]).then(function ([summaryRes, detailRes]) {
+      ).done(function (summaryResponse, detailResponse) {
+        const summaryRes = summaryResponse[0] || {};
+        const detailRes = detailResponse[0] || {};
         renderSummary(summaryRes.data || {});
-        renderDetail(detailRes.data || []);
-      }).catch(function () {
+        renderDetailResult(detailRes.data || {});
+      }).fail(function () {
         renderSummary({});
-        renderDetail([]);
-      }).finally(function () {
-        showLoading(false);
+        renderDetailResult({});
+      }).always(function () {
+        hideLoading(true);
       });
+    }
+
+    function loadDetail() {
+      showDetailLoading(true);
+
+      $.get('/statistics/ai-recheck-ratio/detail', getParams())
+        .done(function (detailRes) {
+          renderDetailResult(detailRes.data || {});
+        })
+        .fail(function () {
+          renderDetailResult({});
+        })
+        .always(function () {
+          showDetailLoading(false);
+        });
     }
 
     function renderSummary(data) {
@@ -504,21 +671,29 @@
       $('#totalRecheckCount').text(formatNumber(data.totalRecheckCount));
     }
 
-    function renderDetail(rows) {
+    function renderDetailResult(data) {
+      const rows = Array.isArray(data.list) ? data.list : [];
+      const pagination = data.pagination || {};
+      currentPage = Number(pagination.page || currentPage || 1);
+      currentPageSize = Number(pagination.pageSize || currentPageSize || 20);
+      currentTotalPages = Math.max(Number(pagination.totalPages || 1), 1);
+      $('#pageSizeSelect').val(String(currentPageSize));
+      $('#pageIndicator').text(`第 ${currentPage} / ${currentTotalPages} 页`);
+      $('#paginationSummary').text(`共 ${formatNumber(pagination.total || 0)} 条`);
+      $('#prevPageBtn').prop('disabled', currentPage <= 1);
+      $('#nextPageBtn').prop('disabled', currentPage >= currentTotalPages);
+
       const $tbody = $('#detailTableBody');
       if (!Array.isArray(rows) || rows.length === 0) {
-        $tbody.html('<tr><td colspan="11" class="text-center text-muted py-4">暂无数据</td></tr>');
+        $tbody.html('<tr><td colspan="8" class="text-center text-muted py-4">暂无数据</td></tr>');
         return;
       }
 
       const html = rows.map(function (row) {
         return `
           <tr>
-            <td>${escapeHtml(row.orderId)}</td>
-            <td>${escapeHtml(row.orderCode)}</td>
-            <td>${escapeHtml(row.customerId)}</td>
             <td>${escapeHtml(row.customerName)}</td>
-            <td>${escapeHtml(row.orderTime)}</td>
+            <td>${escapeHtml(formatDateTime(row.orderTime))}</td>
             <td>${escapeHtml(row.summaryCount)}</td>
             <td>${escapeHtml(row.totalRecheckCount)}</td>
             <td>${escapeHtml(row.aiRecheckCount)}</td>
@@ -557,8 +732,27 @@
       return Number(value || 0).toLocaleString('zh-CN');
     }
 
-    function showLoading(show) {
-      $('#loadingOverlay').css('display', show ? 'flex' : 'none');
+    function formatDateTime(value) {
+      if (!value) {
+        return '';
+      }
+
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) {
+        return String(value).replace('T', ' ').replace('.000Z', '').replace('.00Z', '').replace(/\.\d+Z$/, '');
+      }
+
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const seconds = String(date.getSeconds()).padStart(2, '0');
+      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+    }
+
+    function showDetailLoading(show) {
+      $('#detailTableLoading').toggleClass('show', show);
     }
 
     function escapeHtml(value) {

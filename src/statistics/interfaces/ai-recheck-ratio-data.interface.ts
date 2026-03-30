@@ -22,3 +22,15 @@ export interface AiRecheckRatioDetailData {
   aiRatio: number | null;
   manualRatio: number | null;
 }
+
+export interface AiRecheckRatioDetailPagination {
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface AiRecheckRatioDetailResult {
+  list: AiRecheckRatioDetailData[];
+  pagination: AiRecheckRatioDetailPagination;
+}

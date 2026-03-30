@@ -66,16 +66,22 @@ export class AiRecheckRatioController {
   @ApiQuery({ name: 'timeRange', required: false })
   @ApiQuery({ name: 'startDate', required: false })
   @ApiQuery({ name: 'endDate', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'pageSize', required: false })
   async getDetail(
     @Query('timeRange') timeRange?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
   ) {
     try {
       const data = await this.aiRecheckRatioService.getDetail({
         timeRange,
         startDate,
         endDate,
+        page,
+        pageSize,
       });
       return { code: 200, message: '获取成功', data };
     } catch (error) {

@@ -44,4 +44,22 @@ export class AiRecheckRatioQueryDto {
   @IsOptional()
   @IsString()
   endDate?: string;
+
+  @ApiProperty({
+    description: '页码',
+    required: false,
+    example: '1',
+  })
+  @IsOptional()
+  @IsString()
+  page?: string;
+
+  @ApiProperty({
+    description: '每页数量',
+    required: false,
+    example: '20',
+  })
+  @IsOptional()
+  @IsString()
+  pageSize?: string;
 }

@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { AiRecheckRatioQueryDto } from '../dto/ai-recheck-ratio-query.dto';
 import {
   AiRecheckRatioDetailData,
+  AiRecheckRatioDetailResult,
   AiRecheckRatioSummaryData,
 } from '../interfaces/ai-recheck-ratio-data.interface';
 
@@ -72,8 +73,9 @@ export class AiRecheckRatioService {
     }
   }
 
-  async getDetail(query: AiRecheckRatioQueryDto): Promise<AiRecheckRatioDetailData[]> {
+  async getDetail(query: AiRecheckRatioQueryDto): Promise<AiRecheckRatioDetailResult> {
     const { startDate, endDate } = this.processTimeRange(query);
+    const { page, pageSize, offset } = this.processPagination(query);
     const sql = `
       WITH order_ratios AS (
           SELECT
@@ -121,11 +123,36 @@ export class AiRecheckRatioService {
           manual_ratio
       FROM order_ratios
       ORDER BY order_time DESC
+      LIMIT ? OFFSET ?
+    `;
+
+    const countSql = `
+      SELECT COUNT(*) AS total
+      FROM (
+          SELECT
+              o.ID AS order_id
+          FROM orders o
+          LEFT JOIN customer c
+              ON c.ID = o.Customer_ID
+          LEFT JOIN order_summary os
+              ON os.OrderID = o.ID
+          LEFT JOIN summary_recheck sr
+              ON sr.summary_id = os.SummaryID
+          WHERE o.Order_Time >= ?
+            AND o.Order_Time < DATE_ADD(?, INTERVAL 1 DAY)
+          GROUP BY o.ID, o.Order_Code, o.Customer_ID, c.name, o.Order_Time
+          HAVING COUNT(DISTINCT os.SummaryID) > 0
+             AND COUNT(DISTINCT sr.ID) > 0
+      ) counted_orders
     `;
 
     try {
-      const result = await this.dataSource.query(sql, [startDate, endDate]);
-      return result.map((row: any) => ({
+      const [result, countResult] = await Promise.all([
+        this.dataSource.query(sql, [startDate, endDate, pageSize, offset]),
+        this.dataSource.query(countSql, [startDate, endDate]),
+      ]);
+
+      const list = result.map((row: any) => ({
         orderId: this.toInt(row.order_id),
         orderCode: row.order_code || '',
         customerId: this.toInt(row.customer_id),
@@ -138,6 +165,18 @@ export class AiRecheckRatioService {
         aiRatio: this.toNullableFloat(row.ai_ratio),
         manualRatio: this.toNullableFloat(row.manual_ratio),
       }));
+
+      const total = this.toInt(countResult[0]?.total);
+
+      return {
+        list,
+        pagination: {
+          total,
+          page,
+          pageSize,
+          totalPages: Math.ceil(total / pageSize) || 1,
+        },
+      };
     } catch (error) {
       this.logger.error(`获取AI复查占比明细失败: ${error.message}`, error.stack);
       throw new BadRequestException(`获取AI复查占比明细失败: ${error.message}`);
@@ -253,6 +292,17 @@ export class AiRecheckRatioService {
     }
 
     return { startDate, endDate };
+  }
+
+  private processPagination(query: AiRecheckRatioQueryDto): { page: number; pageSize: number; offset: number } {
+    const page = Math.max(this.toInt(query.page) || 1, 1);
+    const pageSize = Math.min(Math.max(this.toInt(query.pageSize) || 20, 1), 100);
+
+    return {
+      page,
+      pageSize,
+      offset: (page - 1) * pageSize,
+    };
   }
 
   private toInt(value: unknown): number {
