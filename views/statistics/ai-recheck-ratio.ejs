@@ -140,6 +140,38 @@
     .badge-medium { background: #feebc8; color: #9a3412; }
     .badge-high { background: #c6f6d5; color: #22543d; }
 
+    .workbench-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.38rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      color: #1d4ed8;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1;
+      text-decoration: none;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .workbench-link:hover {
+      color: #1e40af;
+      border-color: #93c5fd;
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      box-shadow: 0 8px 18px rgba(59, 130, 246, 0.18);
+      transform: translateY(-1px);
+      text-decoration: none;
+    }
+
+    .workbench-link:focus {
+      color: #1e40af;
+      text-decoration: none;
+      box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.2);
+    }
+
     .metric-help-popover {
       position: relative;
       display: inline-flex;
@@ -504,10 +536,11 @@
                   <th>医嘱复查条数</th>
                   <th>AI占比</th>
                   <th>医嘱占比</th>
+                  <th>操作</th>
                 </tr>
               </thead>
               <tbody id="detailTableBody">
-                <tr><td colspan="8" class="text-center text-muted py-4">暂无数据</td></tr>
+                <tr><td colspan="9" class="text-center text-muted py-4">暂无数据</td></tr>
               </tbody>
             </table>
           </div>
@@ -685,11 +718,12 @@
 
       const $tbody = $('#detailTableBody');
       if (!Array.isArray(rows) || rows.length === 0) {
-        $tbody.html('<tr><td colspan="8" class="text-center text-muted py-4">暂无数据</td></tr>');
+        $tbody.html('<tr><td colspan="9" class="text-center text-muted py-4">暂无数据</td></tr>');
         return;
       }
 
       const html = rows.map(function (row) {
+        const customerWorkbenchUrl = `/customer-health?customerId=${encodeURIComponent(row.customerId || '')}&from=customers`;
         return `
           <tr>
             <td>${escapeHtml(row.customerName)}</td>
@@ -700,6 +734,7 @@
             <td>${escapeHtml(row.manualRecheckCount)}</td>
             <td>${renderRatioBadge(row.aiRatio)}</td>
             <td>${renderRatioBadge(row.manualRatio)}</td>
+            <td><a href="${customerWorkbenchUrl}" class="workbench-link"><i class="fas fa-external-link-alt"></i><span>客户工作台</span></a></td>
           </tr>
         `;
       }).join('');
@@ -720,7 +755,7 @@
       } else if (ratio >= 0.8) {
         cls = 'badge-high';
       }
-      return `<span class="badge-ratio ${cls}">${escapeHtml(ratio.toFixed(4))}</span>`;
+      return `<span class="badge-ratio ${cls}">${escapeHtml((ratio * 100).toFixed(2) + '%')}</span>`;
     }
 
     function formatPercent(value) {
