@@ -1,0 +1,54 @@
+import { AbstractClient } from "../../../common/abstract_client";
+import { ClientConfig } from "../../../common/interface";
+import { GetKnowledgeBaseListRequest, AddChunkRequest, ModifyChunkResponse, ChatAIResponse, DeleteChunkRequest, GetSessionDetailsResponse, DeleteChunkResponse, QueryChunkListResponse, QueryChunkListRequest, StopChatAIRequest, GetSessionDetailsRequest, ModifyKnowledgeBaseRequest, ModifyChunkRequest, CreateDataAgentSessionResponse, StopChatAIResponse, DeleteDataAgentSessionResponse, ChatAIRequest, AddChunkResponse, CreateDataAgentSessionRequest, ModifyKnowledgeBaseResponse, DeleteDataAgentSessionRequest, GetKnowledgeBaseListResponse } from "./dataagent_models";
+/**
+ * dataagent client
+ * @class
+ */
+export declare class Client extends AbstractClient {
+    constructor(clientConfig: ClientConfig);
+    /**
+     * 编辑修改分片
+     */
+    ModifyChunk(req: ModifyChunkRequest, cb?: (error: string, rep: ModifyChunkResponse) => void): Promise<ModifyChunkResponse>;
+    /**
+     * 文档切片删除
+     */
+    DeleteChunk(req: DeleteChunkRequest, cb?: (error: string, rep: DeleteChunkResponse) => void): Promise<DeleteChunkResponse>;
+    /**
+     * 获取知识库列表
+     */
+    GetKnowledgeBaseList(req: GetKnowledgeBaseListRequest, cb?: (error: string, rep: GetKnowledgeBaseListResponse) => void): Promise<GetKnowledgeBaseListResponse>;
+    /**
+     * 文档切片新增
+     */
+    AddChunk(req: AddChunkRequest, cb?: (error: string, rep: AddChunkResponse) => void): Promise<AddChunkResponse>;
+    /**
+     * 提供DataAgent 产品服务API
+     */
+    ChatAI(req: ChatAIRequest, cb?: (error: string, rep: ChatAIResponse) => void): Promise<ChatAIResponse>;
+    /**
+     * 生成DataAgent 会话ID
+     */
+    CreateDataAgentSession(req: CreateDataAgentSessionRequest, cb?: (error: string, rep: CreateDataAgentSessionResponse) => void): Promise<CreateDataAgentSessionResponse>;
+    /**
+     * 操作知识库
+     */
+    ModifyKnowledgeBase(req: ModifyKnowledgeBaseRequest, cb?: (error: string, rep: ModifyKnowledgeBaseResponse) => void): Promise<ModifyKnowledgeBaseResponse>;
+    /**
+     * 删除会话
+     */
+    DeleteDataAgentSession(req: DeleteDataAgentSessionRequest, cb?: (error: string, rep: DeleteDataAgentSessionResponse) => void): Promise<DeleteDataAgentSessionResponse>;
+    /**
+     * 文档切片查询
+     */
+    QueryChunkList(req: QueryChunkListRequest, cb?: (error: string, rep: QueryChunkListResponse) => void): Promise<QueryChunkListResponse>;
+    /**
+     * 获取用户会话记录详情列表
+     */
+    GetSessionDetails(req: GetSessionDetailsRequest, cb?: (error: string, rep: GetSessionDetailsResponse) => void): Promise<GetSessionDetailsResponse>;
+    /**
+     * 中断DataAgent的回答输出
+     */
+    StopChatAI(req: StopChatAIRequest, cb?: (error: string, rep: StopChatAIResponse) => void): Promise<StopChatAIResponse>;
+}
